@@ -16,9 +16,9 @@
 
   /* Grupos mostrados no modal */
   var GRUPOS = [
-    {t:'Quem é', c:['Contato (pessoa)','Ramo','Endereço','Bairro','Cidade','Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)','Plataforma de terceiros (qual)']},
-    {t:'Leitura do lead', c:['Oportunidade','Serviços indicados','Ângulo','Prioridade','Score (0-10)','Fonte','Data de captura']},
-    {t:'Captura da auditoria', c:['Data da captura (auditoria)','Perfil no Google (achado)','Link das evidências']},
+    {t:'Quem é', ic:'lead', c:['Contato (pessoa)','Ramo','Endereço','Bairro','Cidade','Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)','Plataforma de terceiros (qual)']},
+    {t:'Leitura do lead', ic:'lead', c:['Oportunidade','Serviços indicados','Ângulo','Prioridade','Score (0-10)','Fonte','Data de captura']},
+    {t:'Captura da auditoria', ic:'status', c:['Data da captura (auditoria)','Perfil no Google (achado)','Link das evidências']},
     {t:'Google', c:['Google verificado','Nota Google','Avaliações Google','Fotos no Google','Responde avaliações','Última avaliação (data)','Novidades no Google (30 dias)','Posição no Maps','Horário e telefone no Google','Categoria e serviços no Google','Serviço elogiado (tema)','Site']},
     {t:'Instagram', c:['Instagram profissional','Seguidores Instagram','Última postagem (data)','Bio completa']},
     {t:'WhatsApp e atendimento', c:['WhatsApp comercial','Catálogo no WhatsApp','Agenda ou pedido online','Identidade visual igual','Tempo de resposta (min)']},
@@ -26,21 +26,32 @@
   ];
 
 
+  /* Logos simples (SVG inline) para ilustrar os cards */
+  var LOGO = {
+    google:'<svg viewBox="0 0 24 24" width="22" height="22"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9c-.3 1.4-1 2.5-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.2 1-3.8 1-2.9 0-5.4-2-6.3-4.6H2.1v2.8C3.9 20.4 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.7 14c-.2-.7-.4-1.3-.4-2s.1-1.4.4-2V7.2H2.1C1.4 8.7 1 10.3 1 12s.4 3.3 1.1 4.8L5.7 14z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1C17.5 2.2 15 1 12 1 7.700 1 3.900 3.600 2.100 7.200L5.700 10c.9-2.600 3.400-4.600 6.300-4.600z"/></svg>',
+    instagram:'<svg viewBox="0 0 24 24" width="22" height="22"><defs><linearGradient id="igG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".4" stop-color="#fa7e1e"/><stop offset=".7" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igG)"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff"/></svg>',
+    whatsapp:'<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="10.5" fill="#25D366"/><path fill="#fff" d="M12 5.2a6.800 6.800 0 0 0-5.800 10.300L5.200 18.800l3.400-1A6.800 6.800 0 1 0 12 5.200zm3.600 9.600c-.2.500-1 .9-1.400 1-.4 0-.8.200-2.700-.600-2.300-1-3.700-3.300-3.800-3.500-.1-.2-.9-1.200-.9-2.300s.600-1.600.8-1.900c.2-.2.400-.3.600-.3h.4c.1 0 .3 0 .5.400l.700 1.700c.1.100.1.300 0 .400l-.3.400-.3.300c-.1.100-.2.300-.1.500.5.900 1.200 1.600 2.100 2.100.2.100.3.100.5-.1l.7-.8c.1-.2.300-.2.500-.1l1.600.8c.2.100.3.200.3.300 0 .1 0 .6-.2 1.100z"/></svg>',
+    site:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#3b82f6" stroke-width="1.8"><circle cx="12" cy="12" r="9.500"/><path d="M2.500 12h19M12 2.500c3 3 3 16.500 0 19M12 2.500c-3 3-3 16.500 0 19"/></svg>',
+    core:'<svg viewBox="0 0 24 24" width="22" height="22"><rect x="2" y="2" width="20" height="20" rx="6" fill="#3b82f6"/><path d="M7 17V11a5 5 0 0 1 10 0v6" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/></svg>',
+    lead:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#8a94a8" stroke-width="1.800"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6 8-6s7 1.500 8 6"/></svg>',
+    status:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#8a94a8" stroke-width="1.800"><path d="M4 12l5 5L20 6"/></svg>'
+  };
+
   /* Modal em 3 blocos: informações do lead, dores e soluções (o que a auditoria lê e o que entregamos), status do lead e auditoria */
   var BLOCOS = [
     {t:'1 · Informações do lead', cards:[
-      {t:'Quem é', c:['Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)']},
-      {t:'Leitura do lead', c:['Oportunidade','Serviços indicados','Ângulo','Fonte','Data de captura']}
+      {t:'Quem é', ic:'lead', c:['Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)']},
+      {t:'Leitura do lead', ic:'lead', c:['Oportunidade','Serviços indicados','Ângulo','Fonte','Data de captura']}
     ]},
     {t:'2 · Dores e soluções', cards:[
-      {t:'Como é encontrada', sol:'Perfil de Empresa no Google', c:['Perfil no Google (achado)','Google verificado','Posição no Maps','Categoria e serviços no Google','Horário e telefone no Google','Fotos no Google','Novidades no Google (30 dias)']},
-      {t:'Como é vista e confiável', sol:'Site próprio', c:['Site','Identidade visual igual','Nota Google','Avaliações Google','Responde avaliações','Última avaliação (data)','Serviço elogiado (tema)']},
-      {t:'Como atende', sol:'AbertoCore', c:['WhatsApp comercial','Catálogo no WhatsApp','Agenda ou pedido online','Plataforma de terceiros (qual)','Tempo de resposta (min)']},
-      {t:'Redes sociais', c:['Instagram profissional','Seguidores Instagram','Última postagem (data)','Bio completa']}
+      {t:'Como é encontrada', ic:'google', sol:'Perfil de Empresa no Google', c:['Perfil no Google (achado)','Google verificado','Posição no Maps','Categoria e serviços no Google','Horário e telefone no Google','Fotos no Google','Novidades no Google (30 dias)']},
+      {t:'Como é vista e confiável', ic:'site', sol:'Site próprio', c:['Site','Identidade visual igual','Nota Google','Avaliações Google','Responde avaliações','Última avaliação (data)','Serviço elogiado (tema)']},
+      {t:'Como atende', ic:'whatsapp', sol:'AbertoCore', c:['WhatsApp comercial','Catálogo no WhatsApp','Agenda ou pedido online','Plataforma de terceiros (qual)','Tempo de resposta (min)']},
+      {t:'Redes sociais', ic:'instagram', c:['Instagram profissional','Seguidores Instagram','Última postagem (data)','Bio completa']}
     ]},
     {t:'3 · Status do lead e auditoria', cards:[
-      {t:'Andamento do lead', c:['Respondeu em','Resultado','Motivo de perda','Última mensagem do lead','Observações']},
-      {t:'Captura da auditoria', c:['Data da captura (auditoria)','Link das evidências']}
+      {t:'Andamento do lead', ic:'status', c:['Respondeu em','Resultado','Motivo de perda','Última mensagem do lead','Observações']},
+      {t:'Captura da auditoria', ic:'status', c:['Data da captura (auditoria)','Link das evidências']}
     ]}
   ];
 
@@ -196,7 +207,7 @@
       '.aud-top h3{margin:0;font-size:18px}.aud-top .sub{color:var(--muted,#667);font-size:13px;margin-top:2px}' +
       '.aud-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.aud-chip{font-size:12px;border-radius:999px;padding:2px 10px;background:rgba(127,138,160,.2)}' +
       '.aud-chip.ok{background:rgba(30,142,90,.18);color:#1e8e5a}.aud-chip.no{background:rgba(192,57,43,.18);color:#c0392b}.aud-chip.am{background:rgba(255,176,32,.2)}' +
-      '.aud-cols{columns:2 300px;column-gap:12px}.aud-bl{font-size:15px;font-weight:700;margin:6px 0 8px}.aud-sol{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:#1e8e5a;font-size:12px}' +
+      '.aud-cols{columns:2 300px;column-gap:12px}.aud-g{display:flex;align-items:center;gap:8px}.aud-ic{display:inline-flex;flex:none}.aud-gt{flex:1}.aud-sol{float:none!important;margin-left:auto}.aud-perfil{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.35)}.aud-perfil b{display:block;font-size:14px}.aud-perfil span.d{display:block;font-size:12.5px;color:var(--muted,#667)}.aud-bl{font-size:15px;font-weight:700;margin:6px 0 8px}.aud-sol{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:#1e8e5a;font-size:12px}' +
       '.aud-card{break-inside:avoid;border:1px solid rgba(127,138,160,.25);border-radius:12px;padding:10px 12px;margin:0 0 12px}' +
       '.aud-g{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted,#667);font-weight:600}' +
       '.aud-l{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(127,138,160,.15);font-size:13.5px}.aud-l:first-of-type{border-top:0}' +
@@ -228,10 +239,15 @@
     if (pg === 'confirmado') ch += chip('Google confirmado', 'ok'); else if (pg === 'provavel') ch += chip('Google provável', 'am'); else if (pg === 'nao achei') ch += chip('Sem Google', 'no');
     if (!vazio(d['Nota Google']) && !naoAchei(d['Nota Google'])) ch += chip('★ ' + d['Nota Google'] + (vazio(d['Avaliações Google']) ? '' : ' (' + d['Avaliações Google'] + ')'));
     if (!vazio(d['Ramo'])) ch += chip(d['Ramo']);
+    var pf = '';
+    if (lead){
+      var pk = perfil(respostas(d, c).r || {}, d), P = PERFIS[pk];
+      pf = P ? '<div class="aud-perfil"><span class="aud-ic">' + LOGO.core + '</span><div><span class="d">Perfil do lead</span><b>' + esc(P.nome) + '</b><span class="d">' + esc(P.desc) + '</span></div></div>' : '<div class="aud-perfil"><span class="aud-ic">' + LOGO.core + '</span><div><span class="d">Perfil do lead</span><b>A definir</b><span class="d">Faltam dados verificados para classificar.</span></div></div>';
+    }
     return '<div class="aud-top"><div class="aud-av">' + esc(String(nome).trim().charAt(0).toUpperCase()) + '</div><div style="min-width:0"><h3>' + esc(nome) + '</h3>' +
       '<div class="sub">' + esc(pess) + (end ? ' · ' + esc(end) : '') + '</div>' +
       '<div class="sub">' + (lead ? 'lead ' + esc(lead.id) + ' · achado por ' + esc(lead.por) : 'Dados da auditoria') + '</div>' +
-      (ch ? '<div class="aud-chips">' + ch + '</div>' : '') + '</div></div>';
+      (ch ? '<div class="aud-chips">' + ch + '</div>' : '') + pf + '</div></div>';
   }
 
   /* Modal "Dados da auditoria" do card do lead (só a equipe da abertodigital) */
@@ -256,7 +272,7 @@
               if (col !== 'Tempo de resposta (min)') return linha(col, d[col]);
               return '<div class="aud-l' + (tr ? '' : ' vz') + '"><span>Tempo de resposta (da conversa)</span><span><b>' + (tr ? esc(txtTempo(tr)) + (tr.canal ? ' · ' + esc(tr.canal) : '') : '–') + '</b>' + (tr ? '<span class="aud-e v">medido</span>' : '<span class="aud-e c">a confirmar</span>') + '</span></div>';
             }).join('');
-            h += '<div class="aud-card"><div class="aud-g">' + esc(g.t) + (g.sol ? '<span class="aud-sol">Solução: ' + esc(g.sol) + '</span>' : '') + '</div>' + ls + '</div>';
+            h += '<div class="aud-card"><div class="aud-g"><span class="aud-ic">' + (LOGO[g.ic] || '') + '</span><span class="aud-gt">' + esc(g.t) + '</span>' + (g.sol ? '<span class="aud-sol">Solução: ' + esc(g.sol) + '</span>' : '') + '</div>' + ls + '</div>';
           });
           h += '</div>';
         });

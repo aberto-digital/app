@@ -3,6 +3,8 @@
 //   POST /api/abertocore/leads-auditoria/sync   a planilha envia as linhas (1x por dia). Chave no cabeçalho X-Sync-Key.
 //   GET  /api/abertocore/leads-status           a planilha busca a situação das conversas (script das 8h). Mesma chave.
 //   GET  /api/abertocore/leads-auditoria        equipe da abertodigital: dados do lead de um contato (?tel=&ig=&nome=)
+//   POST /api/abertocore/leads-auditoria/editar equipe da abertodigital: edita dados do lead (volta para a planilha às 8h/10h)
+//   GET  /api/abertocore/leads-edicoes          a planilha busca as edições pendentes. Mesma chave.
 // A chave fica na coleção leads_sync (painel do PocketBase), nunca neste repositório.
 
 routerAdd("POST", "/api/abertocore/leads-auditoria/sync", (e) => {
@@ -28,7 +30,7 @@ routerAdd("GET", "/api/abertocore/leads-auditoria", (e) => {
   const q = e.request.url.query()
   const r = L.acha(e.app, { tel: q.get("tel"), ig: q.get("ig"), nome: q.get("nome") })
   if (!r) return e.json(200, { lead: null })
-  return e.json(200, { lead: { id: r.rec.getString("lead_id"), empresa: r.rec.getString("empresa"), por: r.por, atualizado: r.rec.getString("updated"), dados: r.rec.get("dados") } })
+  return e.json(200, { lead: { id: r.rec.getString("lead_id"), empresa: r.rec.getString("empresa"), por: r.por, atualizado: r.rec.getString("updated"), dados: L.comEdicoes(L.lerDados(r.rec)) } })
 }, $apis.requireAuth("users"))
 
 routerAdd("GET", "/api/abertocore/leads-status", (e) => {
@@ -38,4 +40,26 @@ routerAdd("GET", "/api/abertocore/leads-status", (e) => {
   if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
   const L = require(`${__hooks}/leads_auditoria.js`)
   return e.json(200, { ok: true, contatos: L.statusContatos(e.app) })
+})
+
+routerAdd("POST", "/api/abertocore/leads-auditoria/editar", (e) => {
+  function agencia(app, auth) {
+    if (!auth || auth.getString("papel") === "equipe") return false
+    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
+  }
+  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const b = e.requestInfo().body || {}
+  const L = require(`${__hooks}/leads_auditoria.js`)
+  const d = L.edita(e.app, b.lead_id, b.edicoes && typeof b.edicoes === "object" ? b.edicoes : {})
+  if (!d) throw new NotFoundError("Lead não encontrado.")
+  return e.json(200, { ok: true, dados: d })
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/abertocore/leads-edicoes", (e) => {
+  let chave = ""
+  try { chave = e.app.findRecordsByFilter("leads_sync", "chave != ''", "", 1, 0)[0].getString("chave") } catch (er) { chave = "" }
+  const enviada = e.request.header.get("X-Sync-Key") || ""
+  if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
+  const L = require(`${__hooks}/leads_auditoria.js`)
+  return e.json(200, { ok: true, edicoes: L.edicoesPendentes(e.app) })
 })

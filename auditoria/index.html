@@ -84,7 +84,7 @@
   .passo[aria-current="true"] small{color:rgba(255,255,255,.85)}
   .passo .aud-ic,.sec h2 .aud-ic{display:inline-flex;align-items:center}
   .passo svg{width:17px;height:17px}
-  .sec .passos{position:static;flex-wrap:nowrap;gap:3px;overflow-x:auto;padding:0 0 12px;border-bottom:1px solid var(--linha);margin-bottom:10px}
+  .sec .passos{position:static;background:transparent;flex-wrap:nowrap;gap:3px;overflow-x:auto;padding:0 0 12px;border-bottom:1px solid var(--linha);margin-bottom:10px}
   .lead-av{margin:0 0 10px}
   .lhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 18px;padding:0 0 6px}
   .lhead h4{font-family:var(--display);font-weight:800;font-stretch:85%;font-size:.95rem;color:var(--navy)}
@@ -273,6 +273,7 @@
   <div class="marca"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span class="nm">Aberto<b>Core</b></span></div>
   <span class="sep"></span><span class="tt">Auditoria de presença digital</span>
   <div class="dir">
+    <select class="btn" id="f_lang" data-lang aria-label="Idioma do relatório"><option value="pt">Português (BR)</option><option value="en">Inglês (EUA)</option></select>
     <select class="btn" id="salvas" aria-label="Contato do CRM"></select>
     <button class="btn" id="nova"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="txt">Nova</span></button>
     <button class="btn" id="salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><span class="txt">Salvar</span></button>
@@ -666,7 +667,7 @@
   var CANAL_SECAO = {google:'google', site:'site', agenda:'site', ig:'ig', wa:'wa', fb:'fb', ads:'fb', geral:'geral'};
   /* colunas da aba Leads de cada canal: t texto, n número, d data, s lista, ro só leitura */
   var CAMPOS_LEAD = {
-    empresa:[['Contato (pessoa)','t'], ['Ramo','t'], ['Endereço','t'], ['Bairro','t'], ['Cidade','t']],
+    empresa:[['Empresa','t'], ['Contato (pessoa)','t'], ['Ramo','t'], ['Endereço','t'], ['Bairro','t'], ['Cidade','t']],
     google:[['Perfil no Google (achado)','s',['Confirmado','Provável','Não achei']], ['Google verificado','s',['Sim','Não']], ['Nota Google','n'], ['Avaliações Google','n'], ['Fotos no Google','n'],
       ['Responde avaliações','s',['Todas','Algumas','Nenhuma']], ['Última avaliação (data)','d'], ['Novidades no Google (30 dias)','s',['Sim','Não']],
       ['Posição no Maps','s',['Top 3','Até o 10º','Não aparece']], ['Horário e telefone no Google','s',SIM3], ['Categoria e serviços no Google','s',SIM3], ['Serviço elogiado (tema)','t'],
@@ -685,7 +686,7 @@
   }
 
   function campoLead(def){
-    var nome = def[0], tp = def[1], d = LEAD && LEAD.d || {}, v = d[nome] == null ? '' : String(d[nome]);
+    var nome = def[0], tp = def[1], d = LEAD && LEAD.d || {}, v = d[nome] == null ? (nome === 'Empresa' ? String(A.empresa || '') : '') : String(d[nome]);
     var pend = d._ed && d._ed[nome], id = 'lf_' + nome.replace(/\W+/g, '_'), ctl;
     if (tp === 'ro') ctl = '<span class="ro">' + (v ? esc(v) : 'medido pela conversa') + '</span>';
     else if (tp === 's'){
@@ -721,14 +722,12 @@
     var R = [], usados = {};
     if (k === 'empresa'){
       var camp = function(a, b, c, d, e){ return campo(a, b, c, d, e); };
-      R.push({esq:'', dir:'<div class="campos"><div class="campo cheio"><label for="f_lang">Idioma do relatório</label><select id="f_lang" data-lang><option value="pt"' + (en() ? '' : ' selected') + '>Português · preços em R$ (Brasil)</option><option value="en"' + (en() ? ' selected' : '') + '>Inglês · preços em US$ (EUA, sem WhatsApp)</option></select></div>' + campo('empresa', 'Nome da empresa', 'text', 'cheio') + '</div>'});
+      R.push({esq:camposEsq(['Empresa']), dir:'<div class="campos">' + campo('empresa', 'Nome da empresa', 'text', 'cheio') + '</div>'});
       R.push({esq:camposEsq(['Ramo']), dir:'<div class="campos">' + campo('ramo', en() ? 'Ramo (em inglês, vai na busca)' : 'Ramo', 'text', 'cheio', en() ? 'ex.: auto repair' : 'ex.: oficina mecânica') + '</div>'});
       R.push({esq:camposEsq(['Cidade']), dir:'<div class="campos">' + campo('cidade', 'Cidade', 'text', 'cheio', en() ? 'ex.: Orlando, FL' : '') + '</div>'});
       R.push({esq:camposEsq(['Endereço', 'Bairro']), dir:''});
       R.push({esq:camposEsq(['Contato (pessoa)']), dir:'<div class="campos">' + campo('resp', 'Responsável', 'text', 'cheio') + '</div>'});
-      R.push({esq:'', dir:'<div class="campos"><div class="campo"><label for="f_perfil">Perfil do cliente</label><select id="f_perfil" data-k="perfil"><option value="">Sem perfil</option>' + Object.keys(window.AudDados ? AudDados.PERFIS : {}).map(function(p){ return '<option value="' + p + '"' + (A.perfil === p ? ' selected' : '') + '>' + esc(AudDados.PERFIS[p].nome) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="campo"><label for="f_modo">Versão do relatório</label><select id="f_modo" data-k="modo"><option value="simples"' + (A.modo === 'interna' ? '' : ' selected') + '>Simples (sem preços)</option><option value="interna"' + (A.modo === 'interna' ? ' selected' : '') + '>Completa (interna)</option></select></div>' +
-        campo('data', 'Data da auditoria', 'date') + campo('msgs', 'Mensagens por dia (aprox.)', 'number', '', 'opcional') + '</div>'});
+      R.push({esq:'', dir:'<div class="campos"><div class="campo"><label for="f_perfil">Perfil do cliente</label><select id="f_perfil" data-k="perfil"><option value="">Sem perfil</option>' + Object.keys(window.AudDados ? AudDados.PERFIS : {}).map(function(p){ return '<option value="' + p + '"' + (A.perfil === p ? ' selected' : '') + '>' + esc(AudDados.PERFIS[p].nome) + '</option>'; }).join('') + '</select></div></div>'});
       if (LEAD && LEAD.d) R.push({esq:topoLead(), dir:''});
       return R;
     }
@@ -793,6 +792,7 @@
     var l = linkCanal(k); return l ? '<a class="canal-link" href="' + esc(l.u) + '" target="_blank" rel="noopener">' + esc(l.t) + ' ↗</a>' : '';
   }
   function desenhaForm(){
+    sincLang();
     var R = linhasSecao(SEC), av = avisoLead();
     $('#form').innerHTML = '<div class="bloco sec"><div class="passos" id="passos">' + passosHtml() + '</div>' +
       linkCanalHtml(SEC) +
@@ -803,6 +803,7 @@
   }
   function editarLead(campo, valor){
     if (!LEAD || !LEAD.d) return;
+    if (campo === 'Empresa'){ A.empresa = valor; var fe = document.getElementById('f_empresa'); if (fe) fe.value = valor; }
     LEAD.d[campo] = valor; LEAD.d._ed = LEAD.d._ed || {}; LEAD.d._ed[campo] = {v:valor};
     LEAD.x = AudDados.respostas(LEAD.d, Core.contato(Core.carrega(), A.cid));
     var corpo = {lead_id:LEAD.id, edicoes:{}}; corpo.edicoes[campo] = valor;
@@ -837,6 +838,13 @@
     if (t.hasAttribute('data-lf')){ editarLead(t.getAttribute('data-lf'), t.value.trim()); return; }
     if (!t.hasAttribute('data-lang')) return;
     A.lang = t.value === 'en' ? 'en' : 'pt';
+    if (en() && A.cidade === 'Arujá/SP') A.cidade = '';
+    document.documentElement.lang = en() ? 'en' : 'pt-BR';
+    desenhaForm(); desenhaRel();
+  });
+  function sincLang(){ var l = $('#f_lang'); if (l) l.value = en() ? 'en' : 'pt'; }
+  $('#f_lang').addEventListener('change', function(e){
+    A.lang = e.target.value === 'en' ? 'en' : 'pt';
     if (en() && A.cidade === 'Arujá/SP') A.cidade = '';
     document.documentElement.lang = en() ? 'en' : 'pt-BR';
     desenhaForm(); desenhaRel();

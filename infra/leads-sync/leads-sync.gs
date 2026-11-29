@@ -446,7 +446,7 @@ function resumoSemanal_(seco) {
 
 /** Gatilho das 8h (Brasília). */
 function rotinaDiaria() {
-  aplicaEdicoes_(false);
+  try { aplicaEdicoes_(false); } catch (e) { Logger.log('Edições não aplicadas: ' + e.message); } // não derruba a rotina
   puxarStatus_(false);
   painel_(false);
   montarFila_(false, false);
@@ -455,7 +455,7 @@ function rotinaDiaria() {
 
 /** Teste: mostra no registro de execução o que a rotina faria, sem gravar nada. */
 function rodarTeste() {
-  aplicaEdicoes_(true);
+  try { aplicaEdicoes_(true); } catch (e) { Logger.log('Edições: ' + e.message); }
   puxarStatus_(true);
   painel_(true);
   montarFila_(true, true);
@@ -465,7 +465,7 @@ function rodarTeste() {
 
 /** Gatilho das 10h (Brasília): envia ao AbertoCore as auditorias capturadas. */
 function enviarAuditorias() {
-  aplicaEdicoes_(false); // edições feitas na auditoria entram na planilha antes de enviar
+  try { aplicaEdicoes_(false); } catch (e) { Logger.log('Edições não aplicadas: ' + e.message); } // edições feitas na auditoria entram na planilha antes de enviar
   var chave = chave_();
   var fol = planilha_().getSheetByName(ABA);
   var v = fol.getDataRange().getDisplayValues();

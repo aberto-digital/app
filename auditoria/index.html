@@ -140,7 +140,20 @@
   .gauge{text-align:center}
   .gauge svg{width:100%;height:auto;display:block}
   .gauge .nivel{font-weight:700;margin-top:-4px}
-  .pilares .p{margin-bottom:13px}
+  .pilares .p{margin-bottom:11px}
+  .pilares .pt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .pilares .pt .cns{margin-top:0;gap:4px}
+  .pilares .pb{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:10px;align-items:center}
+  .pilares .pn{font-size:14px;font-weight:600}
+  .pilares .pv{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+  .vs{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;white-space:nowrap;margin:12px 0 0;padding:7px 12px;border:1px solid var(--linha);border-radius:10px;font-size:12px}
+  .vs .vt{font-weight:700;color:var(--sec);margin-right:auto}
+  .vs .vi{display:inline-flex;align-items:baseline;gap:6px;min-width:0}
+  .vs .vn{color:var(--slate);font-weight:600}
+  .vs .vi b{font-family:var(--display);font-weight:800;font-size:1rem}
+  .vs .vr{color:var(--sec)}
+  .vs .vx{color:var(--sec);font-weight:700}
+  .perfil-card .resumo-pf{margin-top:6px;padding-top:6px;border-top:1px dashed var(--linha);font-size:13px;color:var(--slate)}
   .resumo-rel{margin:-8px 0 4px;font-size:14px;color:var(--slate)}
   .pilares .p .l{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:5px}
   .pilares .p .l b{font-variant-numeric:tabular-nums}
@@ -245,7 +258,7 @@
   .perfil-card span{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--sec)}
   .perfil-card b{display:block;font-family:var(--display);font-size:1.25rem;margin:2px 0 4px}
   .perfil-card p{color:var(--slate)}
-  .nota-ast{margin:10px 0;font-size:.9rem;color:var(--slate)}
+  .nota-ast{margin:8px 0 0;font-size:.78rem;color:var(--sec)}
   .nota-ast span{display:block;color:var(--sec);font-size:.8rem;margin-top:2px}
   .prox{margin:22px 0 8px;padding:14px 16px;border-radius:12px;background:var(--navy);color:#fff}
   .prox b{display:block;margin-bottom:2px;color:var(--ambar)}
@@ -312,57 +325,57 @@
   var AREAS = [
     {id:'enc', nome:'Ser encontrado', peso:30, itens:[
       {id:'g_perfil', sol:'Start', q:'Tem perfil no Google (Maps)?', peso:25, tipo:'op', ops:[['Sim, verificado',1],['Sim, sem verificar',.5],['Não tem',0]],
-        perda:'Quem procura no Google ou no Maps não encontra a empresa', acao:'Criar e verificar o perfil no Google'},
+        perda:'Quem procura você no Google não te encontra e acaba no concorrente', acao:'Colocar sua empresa no Google e no Maps, com perfil verificado'},
       {id:'g_busca', sol:'Start', q:'Aparece nos 3 primeiros do Maps buscando "[ramo] em [cidade]"?', peso:20, tipo:'op', ops:[['Top 3',1],['Até o 10º',.5],['Não aparece',0]],
-        perda:'Os clientes encontram os concorrentes primeiro', acao:'Otimizar categoria, serviços e palavras do perfil'},
+        perda:'Na busca da sua região, o concorrente aparece antes de você', acao:'Ajustar o perfil para você aparecer entre os primeiros'},
       {id:'g_fotos', sol:'Start', q:'Quantas fotos tem no perfil do Google?', peso:15, tipo:'num', ph:'nº de fotos', nota:function(n){ return n >= 10 ? 1 : n >= 1 ? .5 : 0; },
-        perda:'Sem fotos, o perfil parece abandonado e recebe menos cliques', acao:'Publicar pelo menos 10 fotos boas do local e dos serviços'},
+        perda:'Perfil sem fotos parece abandonado e o cliente passa direto', acao:'Fotos de qualidade do espaço e dos serviços, já no seu perfil'},
       {id:'g_categoria', sol:'Start', q:'Categoria e serviços estão corretos?', peso:10, tipo:'op', ops:SIM,
-        perda:'O Google não mostra a empresa nas buscas certas', acao:'Corrigir categoria principal e listar os serviços'},
+        perda:'O Google não sabe o que você faz, então não te mostra para quem procura', acao:'Categoria e serviços certos para aparecer nas buscas certas'},
       {id:'g_horario', sol:'Start', q:'Horário e telefone estão atualizados?', peso:10, tipo:'op', ops:SIM,
-        perda:'Clientes chegam com a loja fechada ou ligam para o número errado', acao:'Atualizar horário, feriados e telefone'},
+        perda:'O cliente chega com a porta fechada ou liga para o número errado', acao:'Horário, feriados e telefone sempre corretos no Google'},
       {id:'site', sol:'Start', q:'Tem site próprio?', peso:10, tipo:'op', ops:[['Sim',1],['Só link de rede social',.5],['Não',0]],
-        perda:'Falta um endereço oficial para o cliente conferir serviços e preços', acao:'Criar site de 1 página com botão de WhatsApp'},
+        perda:'Sem site, o cliente não tem onde conferir quem você é e o que oferece', acao:'Site de uma página, direto ao ponto, com botão de WhatsApp'},
       {id:'site_mob', sol:'Start', q:'O site abre bem no celular e tem cadeado (HTTPS)?', peso:5, tipo:'op', ops:[['Sim',1],['Mais ou menos',.5],['Não / sem site',0]],
-        perda:'O site assusta ou demora no celular, e o cliente desiste', acao:'Site rápido, responsivo e seguro'},
+        perda:'No celular o site demora ou quebra e o cliente desiste', acao:'Site que abre rápido e funciona bem no celular'},
       {id:'g_posts', sol:'Gestão mensal do perfil no Google', q:'Publicou novidades no Google nos últimos 30 dias?', peso:5, tipo:'op', ops:[['Sim',1],['Não',0]],
-        perda:'O perfil parece parado em comparação aos concorrentes', acao:'Publicar ofertas e novidades no Google todo mês'}
+        perda:'Perfil sem novidades parece que a empresa parou', acao:'Novidades e ofertas no Google todo mês, sem você precisar lembrar'}
     ]},
     {id:'conf', nome:'Confiança e reputação', peso:25, itens:[
       {id:'nota', sol:'Pós-venda que pede avaliação', q:'Nota média no Google', peso:30, tipo:'num', ph:'ex.: 4,6', passo:'0.1', nota:function(n){ return !n ? 0 : n >= 4.7 ? 1 : n >= 4.3 ? .7 : n >= 4 ? .4 : .1; },
-        perda:'Nota baixa ou sem nota faz o cliente desconfiar do serviço', acao:'Pedir avaliação aos clientes satisfeitos depois de cada venda'},
+        perda:'Nota baixa ou sem nota faz o cliente desconfiar antes de falar com você', acao:'Pedido de avaliação automático para quem saiu satisfeito'},
       {id:'aval', sol:'Pós-venda que pede avaliação', q:'Quantas avaliações no Google?', peso:25, tipo:'num', ph:'nº de avaliações', nota:function(n){ return n >= 50 ? 1 : n >= 20 ? .7 : n >= 5 ? .4 : n >= 1 ? .15 : 0; },
-        perda:'Poucas avaliações passam a impressão de negócio pequeno ou novo demais', acao:'Campanha de avaliações com link direto'},
+        perda:'Com poucas avaliações, o cliente acha que o negócio é novo ou pouco conhecido', acao:'Link direto de avaliação enviado a cada cliente atendido'},
       {id:'resp', sol:'Respostas às avaliações do Google', q:'Responde às avaliações?', peso:20, tipo:'op', ops:[['Todas',1],['Algumas',.5],['Nenhuma',0]],
-        perda:'Avaliações sem resposta, principalmente as ruins, afastam clientes', acao:'Responder todas as avaliações, com apoio da IA'},
+        perda:'Avaliação sem resposta, principalmente a ruim, afasta quem está decidindo', acao:'Todas as avaliações respondidas, com cuidado no tom e apoio da IA'},
       {id:'recente', sol:'Pós-venda que pede avaliação', q:'Recebeu avaliação nos últimos 3 meses?', peso:10, tipo:'op', ops:[['Sim',1],['Não',0]],
-        perda:'Avaliações antigas fazem o cliente duvidar se o serviço continua bom', acao:'Pedir avaliação a cada atendimento'},
+        perda:'Última avaliação antiga: o cliente duvida se o serviço continua bom', acao:'Avaliações novas chegando todo mês, de forma automática'},
       {id:'visual', sol:'Presença', q:'Logo e cores são profissionais e iguais em todo lugar?', peso:15, tipo:'op', ops:SIM,
-        perda:'Visual amador ou diferente em cada canal reduz a confiança', acao:'Criar identidade visual e aplicar em todos os canais'}
+        perda:'Visual diferente em cada canal passa imagem de negócio improvisado', acao:'Identidade visual única, aplicada no Google, no site, no Instagram e no WhatsApp'}
     ]},
     {id:'atend', nome:'Atendimento', peso:25, itens:[
       {id:'tempo', sol:'Presença', q:'Teste: quanto tempo levou para responder uma mensagem?', peso:35, tipo:'op', ops:[['Até 15 min',1],['Até 2 horas',.6],['Mais de 2 horas',.2],['Não respondeu',0]],
-        perda:'O cliente que espera fecha com quem respondeu antes', acao:'Chatbot que responde na hora, 24 horas'},
+        perda:'Quem demora a ser respondido fecha com quem respondeu primeiro', acao:'Atendente virtual que responde na hora, a qualquer horário'},
       {id:'wa_bus', sol:'Presença', q:'Usa WhatsApp Business (e não o pessoal)?', peso:15, tipo:'op', ops:[['Sim',1],['Não',0]],
-        perda:'Sem perfil comercial, o atendimento fica desorganizado e pouco profissional', acao:'Configurar WhatsApp Business com perfil completo'},
+        perda:'Sem WhatsApp comercial, o atendimento parece amador e as conversas se perdem', acao:'WhatsApp Business configurado: perfil completo, mensagens prontas e etiquetas'},
       {id:'catalogo', sol:'Presença', q:'Tem catálogo ou lista de preços no WhatsApp?', peso:15, tipo:'op', ops:SIM,
-        perda:'O cliente precisa perguntar tudo e desiste no meio do caminho', acao:'Montar catálogo com produtos, serviços e preços'},
+        perda:'O cliente tem que perguntar tudo, e quem tem pressa desiste', acao:'Catálogo com serviços e preços à vista no WhatsApp'},
       {id:'agenda', sol:'Agendamento online', q:'Dá para agendar ou pedir online?', peso:15, tipo:'op', ops:[['Sim',1],['Só pelo WhatsApp',.5],['Não',0]],
-        perda:'Quem decide fora do horário comercial não consegue marcar e esquece', acao:'Agendamento online com lembrete automático'},
+        perda:'Quem decide à noite ou no fim de semana não consegue marcar e esquece', acao:'Agendamento online 24 horas, com lembrete automático'},
       {id:'link_wa', sol:'Start', q:'O WhatsApp está fácil de achar (Google, site, Instagram)?', peso:10, tipo:'op', ops:SIM,
-        perda:'O cliente não acha como falar com a empresa', acao:'Botão de WhatsApp em todos os canais'}
+        perda:'O cliente quer falar com você e não encontra o caminho', acao:'Botão de WhatsApp no Google, no site e no Instagram'}
     ]},
     {id:'redes', nome:'Redes sociais', peso:20, itens:[
       {id:'ig', sol:'Instagram profissional', q:'Tem Instagram profissional?', peso:20, tipo:'op', ops:[['Sim',1],['Pessoal',.5],['Não',0]],
-        perda:'Muitos clientes conferem o Instagram antes de comprar e não encontram nada', acao:'Criar ou converter para perfil profissional'},
-      {id:'ultimo', sol:'Calendário mensal de conteúdo', q:'Quando foi a última postagem?', peso:30, tipo:'op', ops:[['Até 7 dias',1],['Até 30 dias',.6],['Mais de 30 dias',.2],['Nunca postou',0]],
-        perda:'Perfil parado passa a impressão de que o negócio fechou', acao:'Calendário mensal de conteúdo'},
+        perda:'O cliente confere seu Instagram antes de chamar e não encontra uma vitrine profissional', acao:'Perfil profissional no Instagram, pronto para vender'},
+      {id:'ultimo', sol:'Calendário mensal de posts, pronto para publicar', q:'Quando foi a última postagem?', peso:30, tipo:'op', ops:[['Até 7 dias',1],['Até 30 dias',.6],['Mais de 30 dias',.2],['Nunca postou',0]],
+        perda:'Instagram parado: o cliente acha que o negócio fechou', acao:'Calendário mensal de posts, pronto para publicar'},
       {id:'bio', sol:'Instagram profissional', q:'A bio diz o que faz, a cidade e tem link de contato?', peso:20, tipo:'op', ops:SIM,
-        perda:'O visitante não entende o que a empresa faz nem como chamar', acao:'Reescrever bio com link de WhatsApp'},
+        perda:'Na bio, o visitante não entende o que você faz nem como chamar', acao:'Bio clara: o que você faz, onde fica e link direto de WhatsApp'},
       {id:'qualidade', sol:'Fotos e vídeos curtos com IA', q:'Fotos e vídeos têm boa qualidade?', peso:20, tipo:'op', ops:SIM,
-        perda:'Imagens fracas desvalorizam o produto e o preço', acao:'Fotos e vídeos curtos editados com IA'},
-      {id:'seg', sol:'Calendário mensal de conteúdo', q:'Quantos seguidores?', peso:10, tipo:'num', ph:'nº de seguidores', nota:function(n){ return n >= 1000 ? 1 : n >= 300 ? .6 : n >= 1 ? .3 : 0; },
-        perda:'Alcance pequeno: poucas pessoas da região conhecem a empresa', acao:'Conteúdo frequente e local para ganhar seguidores da região'}
+        perda:'Fotos e vídeos fracos fazem seu trabalho parecer menos do que vale', acao:'Fotos e vídeos curtos bem editados, com ajuda de IA'},
+      {id:'seg', sol:'Calendário mensal de posts, pronto para publicar', q:'Quantos seguidores?', peso:10, tipo:'num', ph:'nº de seguidores', nota:function(n){ return n >= 1000 ? 1 : n >= 300 ? .6 : n >= 1 ? .3 : 0; },
+        perda:'Poucos seguidores: pouca gente da região conhece a empresa', acao:'Conteúdo frequente e local para atrair gente da sua região'}
     ]}
   ];
 
@@ -420,13 +433,13 @@
     {id:'redes', nome:'Social media', nf:'Redes sociais', peso:20, itens:[
       {id:'ig', sol:'Instagram profissional', qf:'Tem Instagram profissional?', q:'Has a business Instagram account?', peso:20, tipo:'op', ops:[['Sim',1,'Yes'],['Pessoal',.5,'Personal account'],['Não',0,'No']],
         perda:'Many customers check Instagram before buying and find nothing', acao:'Create or switch to a business account'},
-      {id:'ultimo', sol:'Calendário mensal de conteúdo', qf:'Quando foi a última postagem?', q:'Last post', peso:30, tipo:'op', ops:[['Até 7 dias',1,'Within 7 days'],['Até 30 dias',.6,'Within 30 days'],['Mais de 30 dias',.2,'Over 30 days'],['Nunca postou',0,'Never posted']],
+      {id:'ultimo', sol:'Calendário mensal de posts, pronto para publicar', qf:'Quando foi a última postagem?', q:'Last post', peso:30, tipo:'op', ops:[['Até 7 dias',1,'Within 7 days'],['Até 30 dias',.6,'Within 30 days'],['Mais de 30 dias',.2,'Over 30 days'],['Nunca postou',0,'Never posted']],
         perda:'An inactive profile makes it look like the business closed', acao:'Monthly content calendar'},
       {id:'bio', sol:'Instagram profissional', qf:'A bio diz o que faz, a cidade e tem link de contato ou agendamento?', q:'Does the bio say what you do, the city, and have a contact or booking link?', peso:20, tipo:'op', ops:SIM_EN,
         perda:'Visitors don\'t understand what the business does or how to reach it', acao:'Rewrite the bio with a booking or contact link'},
       {id:'qualidade', sol:'Fotos e vídeos curtos com IA', qf:'Fotos e vídeos têm boa qualidade?', q:'Are photos and videos good quality?', peso:20, tipo:'op', ops:SIM_EN,
         perda:'Weak images make the work and the price look worse', acao:'Photos and short videos edited with AI'},
-      {id:'seg', sol:'Calendário mensal de conteúdo', qf:'Quantos seguidores?', q:'Followers', peso:10, tipo:'num', ph:'nº de seguidores', nota:function(n){ return n >= 1000 ? 1 : n >= 300 ? .6 : n >= 1 ? .3 : 0; },
+      {id:'seg', sol:'Calendário mensal de posts, pronto para publicar', qf:'Quantos seguidores?', q:'Followers', peso:10, tipo:'num', ph:'nº de seguidores', nota:function(n){ return n >= 1000 ? 1 : n >= 300 ? .6 : n >= 1 ? .3 : 0; },
         perda:'Small reach: few people in the area know the business', acao:'Frequent local content to gain followers in the area'}
     ]}
   ];
@@ -476,20 +489,20 @@
     ];
     return [
       it('fb_pag', 'Presença', 'A página do Facebook existe e está atualizada?', 'A página do Facebook existe e está atualizada?', S,
-        'Parte dos clientes confere o Facebook e encontra uma página abandonada ou nada', 'Criar ou atualizar a página do Facebook, ligada ao WhatsApp'),
+        'Quem confere o Facebook encontra uma página abandonada, ou nada', 'Página do Facebook atualizada e ligada ao WhatsApp'),
       it('ads', 'Start', 'Anuncia na internet? O anúncio leva direto ao WhatsApp?', 'Anuncia na internet? O anúncio leva direto ao WhatsApp?',
         [['Sim, leva ao WhatsApp',1],['Anuncia, mas sem destino claro',.5],['Não anuncia',0]],
         'Quem clica no anúncio não encontra um caminho fácil até a conversa', 'Anúncio com destino em site de 1 página com botão de WhatsApp'),
       it('site_prova', 'Start', 'O site mostra depoimentos, fotos reais e dados da empresa?', 'O site mostra depoimentos, fotos reais e dados da empresa?', S,
-        'Sem prova no site, o visitante hesita em chamar', 'Site com depoimentos, fotos reais e dados da empresa'),
+        'Site sem prova de qualidade: o visitante hesita em chamar', 'Depoimentos, fotos reais e dados da empresa no site'),
       it('fb_aval', 'Pós-venda que pede avaliação', 'Tem avaliações ou recomendações no Facebook?', 'Tem avaliações ou recomendações no Facebook?', S,
-        'Sem avaliações no Facebook, quem confere ali não vê prova de qualidade', 'Juntar avaliações do Facebook e do Google com o pedido pós-venda'),
+        'Sem avaliações no Facebook, quem confere ali não vê prova de qualidade', 'Avaliações do Facebook e do Google juntas, com pedido pós-venda'),
       it('pos_lembrete', 'Agendamento online', 'Envia confirmação e lembrete automático do horário?', 'Envia confirmação e lembrete automático do horário?', S,
         'O cliente esquece e falta, e o horário fica vazio', 'Confirmação e lembrete automáticos pelo WhatsApp'),
       it('pos_aval', 'Pós-venda que pede avaliação', 'Pede avaliação depois do atendimento?', 'Pede avaliação depois do atendimento?', S,
-        'Clientes satisfeitos vão embora sem deixar avaliação', 'Mensagem automática pedindo avaliação com link direto'),
+        'Cliente satisfeito vai embora sem deixar avaliação', 'Mensagem automática pedindo avaliação, com link direto'),
       it('pos_retorno', 'Presença', 'Chama o cliente de volta (retorno, manutenção, aniversário)?', 'Chama o cliente de volta (retorno, manutenção, aniversário)?', S,
-        'O cliente que comprou uma vez não volta sem um lembrete', 'Lembretes automáticos de retorno e manutenção')
+        'Quem comprou uma vez não volta se ninguém lembrar', 'Lembretes automáticos de retorno e manutenção')
     ];
   }
   function reorganiza(L, en){
@@ -524,7 +537,7 @@
     'Respostas às avaliações do Google':{nome:'Google review replies', setup:0, mensal:79, ds:'AI drafts the reply, we review and post it within 48h'},
     'Pós-venda que pede avaliação':{nome:'Review request kit', setup:150, mensal:0, ds:'Text template, QR code and counter card with a direct review link'},
     'Instagram profissional':{nome:'Business Instagram setup', setup:250, mensal:0, ds:'Business account, bio with city and booking link, organized highlights and 9 starter posts'},
-    'Calendário mensal de conteúdo':{nome:'Monthly content calendar', setup:0, mensal:390, ds:'12 ready-to-post graphics with captions every month'},
+    'Calendário mensal de posts, pronto para publicar':{nome:'Monthly content calendar', setup:0, mensal:390, ds:'12 ready-to-post graphics with captions every month'},
     'Fotos e vídeos curtos com IA':{nome:'Photos and short videos with AI', setup:290, mensal:0, ds:'1-hour on-site session: 10 edited photos and 3 short videos'},
     'Agendamento online':{nome:'Online booking', setup:250, mensal:0, ds:'Booking link on the site, Google and Instagram with automatic reminders'},
     'Cardápio ou catálogo com QR Code':{nome:'Menu or catalog with QR code', setup:350, mensal:0, ds:'Menu or catalog page and a printed QR code for the counter and tables'},
@@ -627,12 +640,14 @@
     return v;
   }
   function calcula(){
+    /* o tempo de resposta pertence ao canal em que o contato foi atendido (Instagram, WhatsApp...) */
+    var ct = 'wa'; try { var cc = A.cid && Core.contato(Core.carrega(), A.cid); if (cc && cc.canal === 'Instagram') ct = 'ig'; } catch (e) {}
     var total = 0, pesoUsado = 0, lista = areas().map(function(ar){
       var s = 0, p = 0, resp = 0, cs = {}, ordem = [];
-      ar.itens.forEach(function(it){ var v = valor(it); if (!cs[it.canal]){ cs[it.canal] = {s:0, p:0}; ordem.push(it.canal); } if (v !== null){ s += v * it.peso; p += it.peso; resp++; cs[it.canal].s += v * it.peso; cs[it.canal].p += it.peso; } });
+      ar.itens.forEach(function(it){ var v = valor(it), k = it.id === 'tempo' ? ct : it.canal; if (!cs[k]){ cs[k] = {s:0, p:0}; ordem.push(k); } if (v !== null){ s += v * it.peso; p += it.peso; resp++; cs[k].s += v * it.peso; cs[k].p += it.peso; if (it.id === 'tempo') cs[k].ast = true; } });
       var nota = p ? Math.round(s / p * 100) : null;
       if (nota !== null){ total += nota * ar.peso; pesoUsado += ar.peso; }
-      return {id:ar.id, nome:ar.nome, nota:nota, resp:resp, n:ar.itens.length, canais:ordem.map(function(k){ return {k:k, nota:cs[k].p ? Math.round(cs[k].s / cs[k].p * 100) : null}; })};
+      return {id:ar.id, nome:ar.nome, nota:nota, resp:resp, n:ar.itens.length, canais:ordem.map(function(k){ return {k:k, ast:!!cs[k].ast, nota:cs[k].p ? Math.round(cs[k].s / cs[k].p * 100) : null}; })};
     });
     return {areas:lista, geral:pesoUsado ? Math.round(total / pesoUsado) : null};
   }
@@ -897,7 +912,7 @@
       '<text x="110" y="112" text-anchor="middle" font-size="11" style="fill:var(--sec)">' + tx('de100') + '</text></svg><div class="nivel" style="color:' + nv.c + '">' + nv.t + '</div>';
   }
   function chipsCanais(a){
-    var h = a.canais.filter(function(c){ return c.nota !== null; }).map(function(c){ return '<span><i style="background:' + nivel(c.nota).c + '"></i>' + esc(canalNome(c.k)) + '</span>'; }).join('');
+    var h = a.canais.filter(function(c){ return c.nota !== null; }).map(function(c){ return '<span><i style="background:' + nivel(c.nota).c + '"></i>' + esc(canalNome(c.k)) + (c.ast ? '*' : '') + '</span>'; }).join('');
     return h ? '<div class="cns">' + h + '</div>' : '';
   }
   function desenhaRel(){
@@ -905,7 +920,7 @@
     c.areas.forEach(function(a){ var el = $('#nf_' + a.id); if (el) el.textContent = a.nota === null ? a.resp + '/' + a.n : a.nota + '/100'; });
     $('#mobScore').textContent = c.geral === null ? '' : '(' + c.geral + ')';
     var resumo = c.geral === null ? tx('preencha') : emp + tx(c.geral >= 70 ? 'r70' : c.geral >= 40 ? 'r40' : 'r0');
-    var pil = c.areas.map(function(a){ var nv = nivel(a.nota); return '<div class="p"><div class="l"><span>' + a.nome + '</span><b style="color:' + nv.c + '">' + (a.nota === null ? '–' : a.nota) + '</b></div><div class="trilho-b"><i style="width:' + (a.nota || 0) + '%;background:' + nv.c + '"></i></div>' + chipsCanais(a) + '</div>'; }).join('');
+    var pil = c.areas.map(function(a){ var nv = nivel(a.nota); return '<div class="p"><div class="pt"><span class="pn">' + a.nome + '</span>' + chipsCanais(a) + '</div><div class="pb"><div class="trilho-b"><i style="width:' + (a.nota || 0) + '%;background:' + nv.c + '"></i></div><b class="pv" style="color:' + nv.c + '">' + (a.nota === null ? '–' : a.nota) + '</b></div></div>'; }).join('');
     var perdasHtml = !L.length ? (c.geral === null ? '<p class="vazio-rel">' + tx('vazioPerdas') + '</p>' : '<div class="ok-tudo">' + tx('nenhum') + '</div>') :
       '<ul class="perdas"><li class="cab" aria-hidden="true"><span>' + tx('ponto') + '</span><span>' + tx('solucao') + '</span></li>' + L.slice(0, 6).map(function(p){ var solNome = Core.ORDEM_PACOTES.indexOf(p.it.sol) >= 0 ? tx('pacote') + nomeProd(rec.pacote || p.it.sol) + (en() ? ' plan' : '') : nomeProd(p.it.sol); return '<li class="' + (p.v >= .5 ? 'media' : '') + '"><i></i><div><b>' + esc(p.it.perda) + '</b><span>' + p.ar.nome + ' · ' + esc(canalNome(p.it.canal)) + ': ' + esc(pergunta(p.it).replace(/\?$/, '')) + '</span></div><div class="sol"><b>' + esc(p.it.acao) + '</b>' + (solNome !== p.it.acao ? '<span>' + esc(solNome) + '</span>' : '') + '</div></li>'; }).join('') + '</ul>';
     var tab = '<table><thead><tr><th></th><th>' + tx('item') + '</th><th>' + tx('resultado') + '</th></tr></thead><tbody>' + areas().map(function(ar){
@@ -920,11 +935,13 @@
         return cl + '<tr><td class="st ' + cls + '">' + sym + '</td><td>' + esc(pergunta(it)) + '</td><td>' + esc(res) + (it.id === 'tempo' && v !== null && A.tempoTxt ? '* (' + esc(A.tempoTxt) + ')' : '') + '</td></tr>';
       }).join('');
     }).join('') + '</tbody></table>';
+    var canalAst = ''; c.areas.forEach(function(ar){ ar.canais.forEach(function(cn){ if (cn.ast) canalAst = canalNome(cn.k); }); });
+    var notaTempo = !en() && canalAst && A.tempoTxt ? '<p class="nota-ast">* Tempo de resposta: ' + esc(A.tempoTxt) + ', medido na primeira mensagem que a abertodigital enviou pelo ' + esc(canalAst) + '. Pode variar conforme o horário e o dia.</p>' : '';
     var comp = '';
     if (A.conc){
       var minhaNota = A.r.nota ? numRel(A.r.nota) : '–', minhasAval = A.r.aval || '0';
-      comp = '<h3>' + tx('compT') + '</h3><div class="comp"><div class="c"><div class="r">' + esc(emp) + '</div><div class="n">' + minhaNota + ' ★</div><div class="r">' + esc(minhasAval) + tx('avalG') + '</div></div>' +
-        '<div class="c"><div class="r">' + esc(A.conc) + '</div><div class="n">' + (A.concNota ? numRel(A.concNota) : '–') + ' ★</div><div class="r">' + esc(A.concAval || '0') + tx('avalG') + '</div></div></div>';
+      comp = '<div class="vs"><span class="vt">' + (en() ? 'Google vs competitor' : 'Google: você vs concorrente') + '</span><span class="vi"><span class="vn">' + esc(emp) + '</span><b>' + minhaNota + ' ★</b><span class="vr">' + esc(minhasAval) + (en() ? ' reviews' : ' aval.') + '</span></span><span class="vx">vs</span>' +
+        '<span class="vi"><span class="vn">' + esc(A.conc) + '</span><b>' + (A.concNota ? numRel(A.concNota) : '–') + ' ★</b><span class="vr">' + esc(A.concAval || '0') + (en() ? ' reviews' : ' aval.') + '</span></span></div>';
     }
     /* Itens de cada pacote, iguais à tabela do site (abertodigital.com/#pacotes).
        p = a partir de qual pacote entra (0 Start, 1 Presença, 2 Completo); ids = itens da auditoria que ele resolve.
@@ -1023,16 +1040,16 @@
     var tituloEl = '<div class="titulo-linha"><h1>' + esc(emp) + '</h1><span class="tit-aud">' + tx('tituloH') + '</span></div>';
     if (simples){
       var pf = window.AudDados && AudDados.PERFIS[A.perfil], vistos = {}, tres = L.filter(function(p){ if (vistos[p.it.acao]) return false; vistos[p.it.acao] = 1; return true; }).slice(0, 3);
-      var pfHtml = pf && !en() ? '<div class="perfil-card"><span>Perfil do negócio</span><b>' + esc(pf.nome) + '</b><p>' + esc(pf.desc) + '</p></div>' : '';
+      var pfHtml = pf && !en() ? '<div class="perfil-card"><span>Perfil do negócio</span><b>' + esc(pf.nome) + '</b><p>' + esc(pf.desc) + '</p><p class="resumo-pf">' + esc(resumo) + '</p></div>' : '';
       var tresHtml = tres.length ? '<h3>' + (en() ? 'Where to start' : 'Por onde começar') + '</h3><ul class="perdas simples">' + tres.map(function(p){
         return '<li class="' + (p.v >= .5 ? 'media' : '') + '"><i></i><div><b>' + esc(p.it.perda) + '</b></div><div class="sol"><b>' + esc(p.it.acao) + '</b></div></li>'; }).join('') + '</ul>' :
         (c.geral === null ? '' : '<div class="ok-tudo">' + tx('nenhum') + '</div>');
-      var ast = A.r.tempo !== undefined && A.r.tempo !== null && A.r.tempo !== '' && A.tempoTxt && !en() ? '<p class="nota-ast"><b>Tempo de resposta*:</b> ' + esc(A.tempoTxt) + '. <span>* Medido na primeira mensagem que a abertodigital enviou. Pode variar conforme o horário e o dia.</span></p>' : '';
+      var ast = '';
       var prox = c.geral === null ? '' : '<div class="prox"><b>' + (en() ? 'Next step' : 'Próximo passo') + '</b><p>' + (en() ? 'Reply to us and we will walk you through these points and how to fix them, with no commitment.' : 'Responda a nossa mensagem e conversamos sobre esses pontos e a melhor forma de resolver, sem compromisso.') + '</p></div>';
       document.documentElement.lang = en() ? 'en' : 'pt-BR';
       document.title = en() ? 'Digital presence audit' + (A.empresa ? ' - ' + A.empresa : '') : 'Auditoria de presença digital | abertodigital';
       $('#rel').innerHTML = tituloEl + '<div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
-        '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div><p class="resumo-rel">' + esc(resumo) + '</p>' + ast + pfHtml + tresHtml + comp + prox + rodapeEl;
+        '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div>' + (pfHtml ? '' : '<p class="resumo-rel">' + esc(resumo) + '</p>') + ast + pfHtml + tresHtml + comp + prox + notaTempo + rodapeEl;
       return;
     }
     document.documentElement.lang = en() ? 'en' : 'pt-BR';
@@ -1040,7 +1057,7 @@
     $('#rel').innerHTML = tituloEl + '<div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
       '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div>' + '<p class="resumo-rel">' + esc(resumo) + '</p>' +
       '<h3>' + tx('perdendo1') + esc(emp) + tx('perdendo2') + '</h3>' + perdasHtml + comp + (plano ? '<div class="plano-pag">' + plano + '</div>' : '') +
-      '<h3>' + tx('detalhes') + '</h3>' + tab +
+      '<h3>' + tx('detalhes') + '</h3>' + tab + notaTempo +
       rodapeEl;
   }
 
@@ -1121,6 +1138,6 @@
   desenhaForm(); desenhaRel(); desenhaContatos(); preenche();
 })();
 </script>
-<script src="../core/pdf.js?v=3"></script>
+<script src="../core/pdf.js?v=4"></script>
 </body>
 </html>

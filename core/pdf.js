@@ -31,6 +31,21 @@
     document.body.classList.add('modo-pdf');
     var el = document.querySelector('.rel') || document.querySelector('#doc');
     if (!el || !el.textContent.trim()) return devolve({ erro: 'O documento está vazio.' });
+    // auditoria: cabe numa página A4 (piso de 66% para continuar legível)
+    var larg = 700, alvo = el, escala = 2;
+    if (el.matches('.rel') && /\/auditoria\//.test(location.pathname)) {
+      var alto = 1032 * 0.97, h = el.scrollHeight, z = h > alto ? Math.max(0.66, Math.floor(alto / h * 100) / 100) : 1;
+      if (z < 1) {
+        // a altura depende da largura: refaz a medida na largura 700/z, depois encolhe tudo por z com transform
+        el.style.setProperty('width', Math.round(700 / z) + 'px', 'important'); el.style.setProperty('max-width', Math.round(700 / z) + 'px', 'important');
+        h = el.scrollHeight; z = Math.max(0.66, Math.min(z, Math.floor(alto / h * 100) / 100));
+        el.style.setProperty('width', Math.round(700 / z) + 'px', 'important'); el.style.setProperty('max-width', Math.round(700 / z) + 'px', 'important');
+        h = el.scrollHeight;
+        el.style.transformOrigin = 'top left'; el.style.transform = 'scale(' + z + ')';
+        alvo = document.createElement('div'); alvo.style.cssText = 'width:700px;height:' + Math.ceil(h * z) + 'px;overflow:hidden;position:relative;background:#fff';
+        el.parentNode.insertBefore(alvo, el); alvo.appendChild(el);
+      }
+    }
     // SVG sem largura/altura e com cor em var(--x) some no html2canvas: fixa tamanho e cores calculadas
     el.querySelectorAll('svg').forEach(function (sv) {
       var b = sv.getBoundingClientRect();
@@ -52,7 +67,7 @@
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 700, scrollX: 0, scrollY: 0, x: 0, y: 0 },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['css', 'legacy'], avoid: ['.perdas li', '.plano', '.plano-pag', 'tr', '.destaque', '.assin'] }
-      }).from(el).outputPdf('blob');
+      }).from(alvo).outputPdf('blob');
     }).then(function (blob) { devolve({ blob: blob, nome: nome }); })
       .catch(function (e) { devolve({ erro: e.message || String(e) }); });
   }

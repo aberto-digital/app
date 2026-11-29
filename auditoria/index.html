@@ -30,6 +30,8 @@
   .barra .marca b{color:var(--ceu);font-weight:800}
   .barra .sep{width:1px;height:28px;background:var(--linha2)}
   .barra .tt{font-weight:600;color:var(--sec);white-space:nowrap}
+  .acoes-fim{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+  .acoes-fim .btn.pri{margin-left:auto}
   .barra .dir{margin-left:auto;display:flex;gap:8px;align-items:center}
   .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;font-weight:600;font-size:14px;background:var(--branco);border:1px solid var(--linha2);white-space:nowrap}
   .btn:hover{background:#EEF1F6}
@@ -47,6 +49,7 @@
   .grade{display:grid;grid-template-columns:minmax(620px,1.05fr) 1fr;gap:18px;padding:20px;max-width:1760px;margin:0 auto;align-items:start}
 
   /* ===== Formulário ===== */
+  .form-col{min-width:0}
   .form{display:flex;flex-direction:column;gap:14px}
   .bloco{background:var(--branco);border:1px solid var(--linha);border-radius:14px;padding:16px 18px}
   .bloco h2{font-family:var(--display);font-weight:800;font-stretch:85%;font-size:1.1rem;margin-bottom:4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -84,7 +87,7 @@
   .passo[aria-current="true"] small{color:rgba(255,255,255,.85)}
   .passo .aud-ic,.sec h2 .aud-ic{display:inline-flex;align-items:center}
   .passo svg{width:17px;height:17px}
-  .sec .passos{position:static;flex-wrap:nowrap;gap:3px;overflow-x:auto;padding:0 0 12px;border-bottom:1px solid var(--linha);margin-bottom:10px}
+  .sec .passos{position:static;background:transparent;flex-wrap:nowrap;gap:3px;overflow-x:auto;padding:0 0 12px;border-bottom:1px solid var(--linha);margin-bottom:10px}
   .lead-av{margin:0 0 10px}
   .lhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 18px;padding:0 0 6px}
   .lhead h4{font-family:var(--display);font-weight:800;font-stretch:85%;font-size:.95rem;color:var(--navy)}
@@ -208,7 +211,7 @@
     .abas-mob button{flex:1;padding:8px;border-radius:9px;font-weight:700;color:var(--sec);background:var(--papel)}
     .abas-mob button[aria-selected="true"]{background:var(--ink);color:#fff}
     body[data-aba="form"] .rel{display:none}
-    body[data-aba="rel"] .form{display:none}
+    body[data-aba="rel"] .form-col{display:none}
   }
   @media (max-width:980px){
     .grade{grid-template-columns:1fr;padding:12px}
@@ -217,13 +220,13 @@
     .abas-mob button{flex:1;padding:8px;border-radius:9px;font-weight:700;color:var(--sec);background:var(--papel)}
     .abas-mob button[aria-selected="true"]{background:var(--ink);color:#fff}
     body[data-aba="form"] .rel{display:none}
-    body[data-aba="rel"] .form{display:none}
+    body[data-aba="rel"] .form-col{display:none}
     .barra .tt,.barra .sep,.btn .txt,.barra .marca .nm{display:none}
     .barra .dir{gap:6px}
     #salvas{max-width:110px}
   }
   @media (max-width:520px){
-    .barra .marca,#nova{display:none}
+    .barra .marca{display:none}
     .barra{gap:6px}
     .barra .dir{min-width:0;flex:1;justify-content:flex-end}
     #salvas{min-width:0;flex:1;max-width:160px}
@@ -250,7 +253,7 @@
   @media print{
     @page{size:A4;margin:12mm}
     body{background:#fff;font-size:12.5px}
-    .barra,.abas-mob,.form,.aviso{display:none!important}
+    .barra,.abas-mob,.form-col,.aviso{display:none!important}
     .grade{display:block;padding:0;max-width:none}
     .rel{display:block!important;position:static;border:0;padding:0;border-radius:0}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -273,12 +276,8 @@
   <div class="marca"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span class="nm">Aberto<b>Core</b></span></div>
   <span class="sep"></span><span class="tt">Auditoria de presença digital</span>
   <div class="dir">
+    <select class="btn" id="f_lang" data-lang aria-label="Idioma do relatório"><option value="pt">Português (BR)</option><option value="en">Inglês (EUA)</option></select>
     <select class="btn" id="salvas" aria-label="Contato do CRM"></select>
-    <button class="btn" id="nova"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="txt">Nova</span></button>
-    <button class="btn" id="salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><span class="txt">Salvar</span></button>
-    <a class="btn" id="irBriefing" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4"/></svg><span class="txt">Briefing</span></a>
-    <a class="btn" id="irProposta" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><span class="txt">Gerar proposta</span></a>
-    <button class="btn pri" id="imprimir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span class="txt">Imprimir / PDF</span></button>
   </div>
 </header>
 <div class="abas-mob" role="tablist">
@@ -287,7 +286,8 @@
 </div>
 
 <main class="grade">
-  <section class="form" id="form" aria-label="Dados da auditoria"></section>
+  <div class="form-col"><section class="form" id="form" aria-label="Dados da auditoria"></section>
+  <div class="acoes-fim"><button class="btn" id="nova"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="txt">Nova</span></button><button class="btn" id="salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><span class="txt">Salvar</span></button><button class="btn pri" id="imprimir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span class="txt">Imprimir / PDF</span></button></div></div>
   <article class="rel" id="rel" aria-label="Relatório"></article>
 </main>
 
@@ -666,7 +666,7 @@
   var CANAL_SECAO = {google:'google', site:'site', agenda:'site', ig:'ig', wa:'wa', fb:'fb', ads:'fb', geral:'geral'};
   /* colunas da aba Leads de cada canal: t texto, n número, d data, s lista, ro só leitura */
   var CAMPOS_LEAD = {
-    empresa:[['Contato (pessoa)','t'], ['Ramo','t'], ['Endereço','t'], ['Bairro','t'], ['Cidade','t']],
+    empresa:[['Empresa','t'], ['Contato (pessoa)','t'], ['Ramo','t'], ['Endereço','t'], ['Bairro','t'], ['Cidade','t']],
     google:[['Perfil no Google (achado)','s',['Confirmado','Provável','Não achei']], ['Google verificado','s',['Sim','Não']], ['Nota Google','n'], ['Avaliações Google','n'], ['Fotos no Google','n'],
       ['Responde avaliações','s',['Todas','Algumas','Nenhuma']], ['Última avaliação (data)','d'], ['Novidades no Google (30 dias)','s',['Sim','Não']],
       ['Posição no Maps','s',['Top 3','Até o 10º','Não aparece']], ['Horário e telefone no Google','s',SIM3], ['Categoria e serviços no Google','s',SIM3], ['Serviço elogiado (tema)','t'],
@@ -685,7 +685,7 @@
   }
 
   function campoLead(def){
-    var nome = def[0], tp = def[1], d = LEAD && LEAD.d || {}, v = d[nome] == null ? '' : String(d[nome]);
+    var nome = def[0], tp = def[1], d = LEAD && LEAD.d || {}, v = d[nome] == null ? (nome === 'Empresa' ? String(A.empresa || '') : '') : String(d[nome]);
     var pend = d._ed && d._ed[nome], id = 'lf_' + nome.replace(/\W+/g, '_'), ctl;
     if (tp === 'ro') ctl = '<span class="ro">' + (v ? esc(v) : 'medido pela conversa') + '</span>';
     else if (tp === 's'){
@@ -721,15 +721,13 @@
     var R = [], usados = {};
     if (k === 'empresa'){
       var camp = function(a, b, c, d, e){ return campo(a, b, c, d, e); };
-      R.push({esq:'', dir:'<div class="campos"><div class="campo cheio"><label for="f_lang">Idioma do relatório</label><select id="f_lang" data-lang><option value="pt"' + (en() ? '' : ' selected') + '>Português · preços em R$ (Brasil)</option><option value="en"' + (en() ? ' selected' : '') + '>Inglês · preços em US$ (EUA, sem WhatsApp)</option></select></div>' + campo('empresa', 'Nome da empresa', 'text', 'cheio') + '</div>'});
+      R.push({esq:camposEsq(['Empresa']), dir:'<div class="campos">' + campo('empresa', 'Nome da empresa', 'text', 'cheio') + '</div>'});
       R.push({esq:camposEsq(['Ramo']), dir:'<div class="campos">' + campo('ramo', en() ? 'Ramo (em inglês, vai na busca)' : 'Ramo', 'text', 'cheio', en() ? 'ex.: auto repair' : 'ex.: oficina mecânica') + '</div>'});
       R.push({esq:camposEsq(['Cidade']), dir:'<div class="campos">' + campo('cidade', 'Cidade', 'text', 'cheio', en() ? 'ex.: Orlando, FL' : '') + '</div>'});
       R.push({esq:camposEsq(['Endereço', 'Bairro']), dir:''});
       R.push({esq:camposEsq(['Contato (pessoa)']), dir:'<div class="campos">' + campo('resp', 'Responsável', 'text', 'cheio') + '</div>'});
-      R.push({esq:'', dir:'<div class="campos"><div class="campo"><label for="f_perfil">Perfil do cliente</label><select id="f_perfil" data-k="perfil"><option value="">Sem perfil</option>' + Object.keys(window.AudDados ? AudDados.PERFIS : {}).map(function(p){ return '<option value="' + p + '"' + (A.perfil === p ? ' selected' : '') + '>' + esc(AudDados.PERFIS[p].nome) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="campo"><label for="f_modo">Versão do relatório</label><select id="f_modo" data-k="modo"><option value="simples"' + (A.modo === 'interna' ? '' : ' selected') + '>Simples (sem preços)</option><option value="interna"' + (A.modo === 'interna' ? ' selected' : '') + '>Completa (interna)</option></select></div>' +
-        campo('data', 'Data da auditoria', 'date') + campo('msgs', 'Mensagens por dia (aprox.)', 'number', '', 'opcional') + '</div>'});
-      if (LEAD && LEAD.d) R.push({esq:topoLead(), dir:''});
+      var dirPerfil = '<div class="campos"><div class="campo"><label for="f_perfil">Perfil do cliente</label><select id="f_perfil" data-k="perfil"><option value="">Sem perfil</option>' + Object.keys(window.AudDados ? AudDados.PERFIS : {}).map(function(p){ return '<option value="' + p + '"' + (A.perfil === p ? ' selected' : '') + '>' + esc(AudDados.PERFIS[p].nome) + '</option>'; }).join('') + '</select></div></div>';
+      R.push({esq:LEAD && LEAD.d ? topoLead() : '', dir:dirPerfil});
       return R;
     }
     itensDaSecao(k).forEach(function(it){
@@ -793,6 +791,7 @@
     var l = linkCanal(k); return l ? '<a class="canal-link" href="' + esc(l.u) + '" target="_blank" rel="noopener">' + esc(l.t) + ' ↗</a>' : '';
   }
   function desenhaForm(){
+    sincLang();
     var R = linhasSecao(SEC), av = avisoLead();
     $('#form').innerHTML = '<div class="bloco sec"><div class="passos" id="passos">' + passosHtml() + '</div>' +
       linkCanalHtml(SEC) +
@@ -803,12 +802,32 @@
   }
   function editarLead(campo, valor){
     if (!LEAD || !LEAD.d) return;
+    if (campo === 'Empresa'){ A.empresa = valor; var fe = document.getElementById('f_empresa'); if (fe) fe.value = valor; }
     LEAD.d[campo] = valor; LEAD.d._ed = LEAD.d._ed || {}; LEAD.d._ed[campo] = {v:valor};
     LEAD.x = AudDados.respostas(LEAD.d, Core.contato(Core.carrega(), A.cid));
     var corpo = {lead_id:LEAD.id, edicoes:{}}; corpo.edicoes[campo] = valor;
     window.Nuvem.api('POST', '/api/abertocore/leads-auditoria/editar', corpo).then(function(){ aviso('Salvo. Vai para a planilha no próximo envio (8h ou 10h).'); }).catch(function(e){ aviso('Não consegui salvar a edição do lead: ' + e.message); });
     var lf = document.querySelector('[data-lf="' + campo.replace(/"/g, '\\"') + '"]'); if (lf && lf.closest('.lf')) lf.closest('.lf').classList.add('pend');
     pintaDir(); desenhaRel();
+  }
+  /* o que foi preenchido à mão na auditoria e o lead ainda não tinha volta para os dados do lead (e para a planilha) */
+  function devolveAoLead(id){
+    if (!LEAD || !LEAD.d || en()) return;
+    var nomes = ITEM_LEAD[id]; if (!nomes) return;
+    var nome = nomes[0], def = DEF_LEAD[nome], d = LEAD.d, v = A.r[id], it = null;
+    if (!def || def[1] === 'd' || def[1] === 'ro') return;
+    if (!vazioTxt(d[nome]) && String(d[nome]).trim() !== '') return;
+    areas().forEach(function(ar){ ar.itens.forEach(function(q){ if (q.id === id) it = q; }); });
+    if (!it || v === undefined || v === null || v === '') return;
+    var val = null;
+    if (it.tipo === 'num') val = String(v).trim();
+    else if (def[1] === 's'){
+      var o = it.ops.filter(function(q){ return q[1] === v; })[0];
+      if (o) (def[2] || []).forEach(function(x){ if (x.toLowerCase() === String(o[0]).toLowerCase()) val = x; });
+    }
+    if (!val) return;
+    editarLead(nome, val);
+    var c = document.querySelector('[data-lf="' + nome.replace(/"/g, '\\"') + '"]'); if (c) c.value = val;
   }
   function campo(k, rot, tipo, cls, ph){
     return '<div class="campo ' + (cls || '') + '"><label for="f_' + k + '">' + rot + '</label><input id="f_' + k + '" data-k="' + k + '" type="' + tipo + '"' + (tipo === 'number' ? ' min="0" step="any" inputmode="decimal"' : '') + (ph ? ' placeholder="' + ph + '"' : '') + ' value="' + esc(A[k]) + '"></div>';
@@ -830,13 +849,21 @@
     var b = e.target.closest('button[data-it]'); if (!b) return;
     var id = b.getAttribute('data-it'), v = parseFloat(b.getAttribute('data-v'));
     A.r[id] = A.r[id] === v ? undefined : v;
-    pintaDir(); desenhaRel();
+    pintaDir(); desenhaRel(); devolveAoLead(id);
   });
   $('#form').addEventListener('change', function(e){
     var t = e.target;
+    if (t.hasAttribute('data-num')){ devolveAoLead(t.getAttribute('data-num')); return; }
     if (t.hasAttribute('data-lf')){ editarLead(t.getAttribute('data-lf'), t.value.trim()); return; }
     if (!t.hasAttribute('data-lang')) return;
     A.lang = t.value === 'en' ? 'en' : 'pt';
+    if (en() && A.cidade === 'Arujá/SP') A.cidade = '';
+    document.documentElement.lang = en() ? 'en' : 'pt-BR';
+    desenhaForm(); desenhaRel();
+  });
+  function sincLang(){ var l = $('#f_lang'); if (l) l.value = en() ? 'en' : 'pt'; }
+  $('#f_lang').addEventListener('change', function(e){
+    A.lang = e.target.value === 'en' ? 'en' : 'pt';
     if (en() && A.cidade === 'Arujá/SP') A.cidade = '';
     document.documentElement.lang = en() ? 'en' : 'pt-BR';
     desenhaForm(); desenhaRel();
@@ -1023,7 +1050,6 @@
     $('#salvas').innerHTML = '<option value="">Novo contato</option>' + S.contatos.slice().sort(function(a, b){ return (a.negocio || a.nome).localeCompare(b.negocio || b.nome); }).map(function(c){
       return '<option value="' + c.id + '"' + (c.id === A.cid ? ' selected' : '') + '>' + esc(c.negocio || c.nome) + (c.auditoria ? ' (' + c.auditoria.geral + ')' : '') + '</option>';
     }).join('');
-    ['#irProposta', '#irBriefing'].forEach(function(s){ var b = $(s); if (A.cid){ b.removeAttribute('disabled'); b.href = (s === '#irProposta' ? '../proposta/' : '../briefing/') + '?c=' + A.cid; } else { b.setAttribute('disabled', ''); b.removeAttribute('href'); } });
     $('#voltarCrm').href = '../' + (A.cid ? '?c=' + A.cid : '') + '#mensagens';
   }
   function salvar(){
@@ -1056,8 +1082,6 @@
   $('#salvar').onclick = salvar;
   $('#salvas').onchange = function(e){ LEAD = null; A = e.target.value ? deContato(e.target.value) : vazio(); history.replaceState(null, '', e.target.value ? '?c=' + e.target.value : '?'); desenhaForm(); desenhaRel(); desenhaContatos(); preenche(); };
   $('#nova').onclick = function(){ LEAD = null; A = vazio(); history.replaceState(null, '', '?'); desenhaForm(); desenhaRel(); desenhaContatos(); window.scrollTo(0, 0); };
-  $('#irProposta').onclick = function(e){ if (!salvar()) e.preventDefault(); };
-  $('#irBriefing').onclick = function(e){ if (!salvar()) e.preventDefault(); };
   $('#imprimir').onclick = function(){
     var t = document.title; document.title = tx('arquivo') + (A.empresa || tx('empresa')) + ' ' + dataRel(A.data).replace(/\//g, '-');
     window.print(); setTimeout(function(){ document.title = t; }, 500);

@@ -30,7 +30,7 @@ var DIAS_ENTRE_FOLLOWUPS = 3;
 var DIAS_AUDITORIA_VELHA = 14;
 var MARCA_AC = 'AC: ';            // texto escrito pelo script em "Última mensagem do lead"
 
-var COLUNAS = ['Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Nota Google', 'Avaliações Google', 'Seguidores Instagram', 'Site',
+var COLUNAS = ['Empresa', 'Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Nota Google', 'Avaliações Google', 'Seguidores Instagram', 'Site',
   'Fonte', 'Prioridade', 'Score (0-10)', 'Oportunidade', 'Serviços indicados', 'Observações', 'Data de captura',
   'Respondeu em', 'Resultado', 'Motivo de perda', 'Última mensagem do lead', 'Ângulo',
   'Confiança do dono', 'Fonte do dono', 'Formalização', 'CNPJ (se houver)',

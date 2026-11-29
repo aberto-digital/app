@@ -186,7 +186,7 @@
     var semSite = r.site === 'Não', seg = r.seg || 0, aval = r.aval;
     if (semSite && aval >= 100) return 'PROCURADO';
     if (semSite && seg >= 1000) return 'VITRINE';
-    if (semSite && (r.g_perfil === 'Não tem' || (aval !== undefined && aval < 30))) return 'INVISIVEL';
+    if (semSite && (r.g_perfil === 'Não tem' || (!r.g_perfil && aval !== undefined && aval < 30))) return 'INVISIVEL';
     if (semSite && r.agenda === 'Só pelo WhatsApp') return 'VITRINE';
     return '';
   }

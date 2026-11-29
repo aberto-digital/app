@@ -172,7 +172,7 @@
   function css(){
     if (document.getElementById('audCss')) return;
     var s = document.createElement('style'); s.id = 'audCss';
-    s.textContent = '.aud-modal{min-width:min(560px,92vw)}.aud-modal h3{margin:0 0 4px}.aud-modal small.sub{color:var(--muted,#667);display:block;margin-bottom:10px}' +
+    s.textContent = '.aud-modal h3{margin:0 0 4px}.aud-modal small.sub{color:var(--muted,#667);display:block;margin-bottom:10px}' +
       '.aud-g{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted,#667)}' +
       '.aud-l{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid rgba(127,138,160,.2);font-size:14px}.aud-l span:first-child{color:var(--muted,#667)}' +
       '.aud-l b{font-weight:600;text-align:right;word-break:break-word}.aud-e{font-size:11px;border-radius:10px;padding:1px 7px;margin-left:6px;white-space:nowrap}' +

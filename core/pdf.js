@@ -11,11 +11,12 @@
     '.modo-pdf .rel,.modo-pdf .folha,.modo-pdf #doc{width:700px!important;max-width:700px!important;margin:0!important}' +
     /* o html2canvas mede com a fonte condensada e desenha normal: palavras se sobrepõem. Sem condensar no PDF */
     '.modo-pdf *{font-stretch:100%!important;letter-spacing:normal!important;font-variation-settings:normal!important}' +
-    '.modo-pdf .gauge{width:200px!important}' +
+    '.modo-pdf .gauge{width:170px!important}' +
     '.modo-pdf .barra,.modo-pdf .abas-mob,.modo-pdf .form,.modo-pdf .aviso,.modo-pdf .so-tela,.modo-pdf .nv-chip{display:none!important}' +
     '.modo-pdf .grade{display:block!important;padding:0!important;max-width:none!important;margin:0!important}' +
     '.modo-pdf .rel,.modo-pdf .folha{display:block!important;position:static!important;border:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important}' +
-    '.modo-pdf .topo-rel{grid-template-columns:200px 1fr!important;gap:26px!important}' +
+    '.modo-pdf .topo-rel{grid-template-columns:170px 140px 1fr!important;gap:20px!important}' +
+    '.modo-pdf .topo-rel.sem-vs{grid-template-columns:170px 1fr!important}' +
     '.modo-pdf .gauge{max-width:none!important;margin:0!important}' +
     '.modo-pdf .perdas li.cab{display:grid!important}' +
     '.modo-pdf .perdas li:not(.cab){grid-template-columns:8px 1fr 1fr!important}' +

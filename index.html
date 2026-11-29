@@ -1066,6 +1066,7 @@
 <script src="core/i18n.js?v=6"></script>
 <script src="core/dados.js?v=3"></script>
 <script src="core/nuvem.js?v=19"></script>
+<script src="core/auditoria-dados.js?v=1"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
 <script>
@@ -3226,6 +3227,7 @@
     ligaLigacao(c);
     [['#dIgnora', 'ignorar'], ['#dArquiva', 'arquivar'], ['#dReabre', 'reabrir'], ['#dProsp', 'prospeccao']].forEach(function(x){ var b = $(x[0]); if (b) b.onclick = function(){ if (sel === c.id && ACOES[x[1]]) ACOES[x[1]](); }; });
     box.querySelectorAll('[data-envdoc]').forEach(function(b){ b.onclick = function(){ enviaDoc(b.getAttribute('data-envdoc'), c.id, b); }; });
+    box.querySelectorAll('[data-daud]').forEach(function(b){ b.onclick = function(){ if (window.AudDados) AudDados.modal(c); }; });
     box.insertAdjacentHTML('beforeend', '<button class="btn det-excluir" id="dExclui">' + ic('x') + 'Excluir conversa</button>');
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ modalContato(c.id); };
@@ -3300,7 +3302,7 @@
     var e = c.empresa || {}, b = c.briefing || {}, a = c.auditoria, p = c.proposta, k = c.contrato;
     var nb = Object.keys(b).filter(function(x){ return x !== 'materiais' && x !== 'atualizado' && b[x]; }).length;
     var podeEnviar = !!viaDe(c);
-    function lin(nome, st, url, acao, ok, doc){ return '<div class="doc-l"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-bts"><a class="btn peq" href="' + url + '?c=' + c.id + '">' + acao + '</a>' + (doc && ok && podeEnviar ? '<button type="button" class="btn peq pri" data-envdoc="' + doc + '">Enviar</button>' : '') + '</span></div>'; }
+    function lin(nome, st, url, acao, ok, doc){ return '<div class="doc-l"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-bts">' + (doc === 'auditoria' && c.tipo !== 'Cliente' ? '<button type="button" class="btn peq" data-daud="1" title="Dados levantados do Google, Instagram e WhatsApp">Dados</button>' : '') + '<a class="btn peq" href="' + url + '?c=' + c.id + '">' + acao + '</a>' + (doc && ok && podeEnviar ? '<button type="button" class="btn peq pri" data-envdoc="' + doc + '">Enviar</button>' : '') + '</span></div>'; }
     if (!ehAgencia()) {
       // os modelos de auditoria, briefing, proposta e contrato são da abertodigital; cada empresa terá os seus
       return '<div class="grupo-t">Empresa e documentos</div><div class="docs">' +

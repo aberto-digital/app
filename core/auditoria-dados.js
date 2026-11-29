@@ -1,0 +1,216 @@
+/* AbertoCore: dados de auditoria dos leads (planilha Leads da abertodigital).
+   Usado pelo botão "Dados" do card do lead (modal) e pela página de auditoria (preenchimento inicial).
+   Só a equipe da abertodigital recebe esses dados do servidor (GET /api/abertocore/leads-auditoria).
+   Regra dos 3 estados: vazio = a confirmar (fica fora da nota); "não achei" = procurado e inexistente (vale zero);
+   qualquer outro valor = verificado. Os nomes das colunas são os da aba Campos da auditoria da planilha. */
+(function(){
+  'use strict';
+
+  /* Nomes provisórios dos perfis (a definir com o Julio). Mudar aqui muda no modal e na auditoria. */
+  var PERFIS = {
+    VITRINE:   {nome:'Vitrine sem porta',        desc:'O Instagram mostra o trabalho, mas quem não segue o perfil não acha. O WhatsApp é a única porta.'},
+    PROCURADO: {nome:'Procurado, mas escondido', desc:'O negócio já é procurado e bem avaliado, mas falta uma casa própria na internet.'},
+    ALUGADA:   {nome:'Casa alugada',             desc:'Os clientes chegam por plataformas de terceiros, e não por um canal do próprio negócio.'},
+    INVISIVEL: {nome:'Invisível',                desc:'Hoje quem procura esse serviço no Google não encontra o negócio.'}
+  };
+
+  /* Grupos mostrados no modal */
+  var GRUPOS = [
+    {t:'Captura', c:['Data da captura (auditoria)','Fonte da captura','Perfil no Google (achado)','Link das evidências']},
+    {t:'Dono e negócio', c:['Dono (nome)','Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)','Telefone 2','Celular BR confere','Plataforma de terceiros (qual)']},
+    {t:'Google', c:['Google verificado','Nota Google','Avaliações Google','Fotos no Google','Responde avaliações','Última avaliação (data)','Novidades no Google (30 dias)','Posição no Maps','Horário e telefone no Google','Categoria e serviços no Google','Serviço elogiado (tema)','Site']},
+    {t:'Instagram', c:['Instagram profissional','Seguidores Instagram','Última postagem (data)','Postou nos últimos 30 dias','Bio completa']},
+    {t:'WhatsApp e atendimento', c:['WhatsApp comercial','Catálogo no WhatsApp','Agenda ou pedido online','Identidade visual igual','Tempo de resposta (min)','Canal do teste']}
+  ];
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function norm(s){ return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[º°]/g, '').replace(/\s+/g, ' ').trim(); }
+  function vazio(v){ return v === undefined || v === null || String(v).trim() === ''; }
+  function naoAchei(v){ return /^n(a|ã)o achei$/i.test(String(v || '').trim()); }
+  function estado(v){ return vazio(v) ? 'confirmar' : naoAchei(v) ? 'naoachei' : 'verificado'; }
+
+  /* "3,1 mil" -> 3100; "6.986" -> 6986; "4,7" -> 4.7 */
+  function num(s){
+    if (vazio(s)) return null;
+    var t = String(s).toLowerCase().replace(/\s/g, ''), mil = /mil/.test(t);
+    t = t.replace(/mil|k/g, '');
+    if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ''); else t = t.replace(',', '.');
+    var n = parseFloat(t);
+    if (isNaN(n)) return null;
+    return mil ? Math.round(n * 1000) : n;
+  }
+  function data(s){
+    if (vazio(s)) return null;
+    var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/) ; if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    m = String(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+    return null;
+  }
+  function diasEntre(a, b){ return Math.round((b - a) / 864e5); }
+  function dataBR(d){ if (!d) return ''; return ('0' + d.getUTCDate()).slice(-2) + '/' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '/' + d.getUTCFullYear(); }
+
+  /* mapa de valor da planilha para a opção do formulário da auditoria; "não achei" vira a pior opção */
+  function opc(v, mapa, pior){
+    if (vazio(v)) return undefined;
+    if (naoAchei(v)) return pior;
+    var k = norm(v);
+    return mapa[k];
+  }
+  var SIM = {'sim':'Sim', 'parcial':'Parcial', 'nao':'Não'};
+
+  /* Tempo de resposta a partir da conversa do contato: 1ª mensagem nossa até a 1ª resposta humana.
+     Resposta automática não conta. Fora do horário (antes das 8h, depois das 20h, Brasília) conta a partir das 8h seguintes. */
+  var AUTO = /(mensagem autom|resposta autom|obrigad[oa] pel[oa] (seu )?contato|recebemos sua mensagem|seja bem[- ]vind|cart[aã]o de contato|esta [eé] uma confirma|no momento n[aã]o (estamos|posso|podemos)|retornaremos|hor[aá]rio de atendimento|estamos ausentes|fora do hor[aá]rio)/i;
+  function inicioConta(ts){
+    var loc = new Date(ts - 3 * 36e5), h = loc.getUTCHours();
+    if (h >= 8 && h < 20) return ts;
+    var d = Date.UTC(loc.getUTCFullYear(), loc.getUTCMonth(), loc.getUTCDate(), 8, 0, 0);
+    if (h >= 20) d += 864e5;
+    return d + 3 * 36e5;
+  }
+  function tempoResposta(c){
+    var ms = (c && c.msgs) || [], i0 = -1, i;
+    for (i = 0; i < ms.length; i++){ if (ms[i].de === 'eq'){ i0 = i; break; } }
+    if (i0 < 0) return null;
+    var ini = inicioConta(ms[i0].ts);
+    for (i = i0 + 1; i < ms.length; i++){
+      var m = ms[i];
+      if (m.de !== 'cli') continue;
+      if (AUTO.test(m.txt || '') || /^📇/.test(m.txt || '')) continue;
+      var min = Math.max(0, Math.round((m.ts - ini) / 6e4));
+      return {min:min, canal:c.canal || '', de:ms[i0].ts, ate:m.ts};
+    }
+    if (Date.now() - ms[i0].ts >= 2 * 864e5) return {min:null, naoRespondeu:true, canal:c.canal || '', de:ms[i0].ts};
+    return null;
+  }
+  function baldeTempo(t){
+    if (!t) return undefined;
+    if (t.naoRespondeu) return 'Não respondeu';
+    return t.min <= 15 ? 'Até 15 min' : t.min <= 120 ? 'Até 2 horas' : 'Mais de 2 horas';
+  }
+  function txtTempo(t){
+    if (!t) return '';
+    if (t.naoRespondeu) return 'sem resposta em 2 dias úteis';
+    var m = t.min;
+    return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 6) / 10 + ' h' : Math.round(m / 144) / 10 + ' dias';
+  }
+
+  /* Respostas iniciais do formulário da auditoria (ids dos itens de auditoria/index.html).
+     Devolve {r: respostas, avisos: [...]}. Só preenche o que está verificado ou "não achei". */
+  function respostas(d, c){
+    d = d || {};
+    var r = {}, av = [];
+    var cap = data(d['Data da captura (auditoria)']) || new Date();
+    var pg = norm(d['Perfil no Google (achado)']);
+    var semG = pg === 'nao achei';
+    if (semG){
+      r.g_perfil = 'Não tem'; r.g_busca = 'Não aparece'; r.g_fotos = 0; r.g_categoria = 'Não'; r.g_horario = 'Não'; r.g_posts = 'Não';
+      r.nota = 0; r.aval = 0; r.resp = 'Nenhuma'; r.recente = 'Não';
+    } else if (pg === 'confirmado'){
+      var ver = norm(d['Google verificado']);
+      if (ver === 'sim') r.g_perfil = 'Sim, verificado'; else if (ver === 'nao') r.g_perfil = 'Sim, sem verificar';
+      var b = opc(d['Posição no Maps'], {'top 3':'Top 3', 'ate o 10':'Até o 10º', 'top 10':'Até o 10º', 'nao aparece':'Não aparece'}, 'Não aparece'); if (b) r.g_busca = b;
+      var f = num(d['Fotos no Google']); if (f !== null) r.g_fotos = f; else if (naoAchei(d['Fotos no Google'])) r.g_fotos = 0;
+      var ct = opc(d['Categoria e serviços no Google'], SIM, 'Não'); if (ct) r.g_categoria = ct;
+      var hr = opc(d['Horário e telefone no Google'], SIM, 'Não'); if (hr) r.g_horario = hr;
+      var po = opc(d['Novidades no Google (30 dias)'], {'sim':'Sim', 'nao':'Não'}, 'Não'); if (po) r.g_posts = po;
+      var nt = num(d['Nota Google']); if (nt !== null) r.nota = nt;
+      var av2 = num(d['Avaliações Google']); if (av2 !== null) r.aval = av2;
+      var rs = opc(d['Responde avaliações'], {'todas':'Todas', 'algumas':'Algumas', 'nenhuma':'Nenhuma'}, 'Nenhuma'); if (rs) r.resp = rs;
+      var ua = data(d['Última avaliação (data)']); if (ua) r.recente = diasEntre(ua, cap) <= 92 ? 'Sim' : 'Não';
+    } else if (pg === 'provavel'){
+      av.push('O perfil do Google é só "provável": confirme que é do lead antes de usar os itens do Google.');
+    }
+    // site
+    var st = String(d['Site'] || '').toLowerCase();
+    if (naoAchei(d['Site'])) r.site = 'Não';
+    else if (!vazio(st)){
+      if (/linktr|bio\.link|beacons/.test(st)) r.site = 'Só link de rede social';
+      else if (/sem site|só instagram|so instagram|só whatsapp|so whatsapp|wa\.me|fora do ar/.test(st)) r.site = 'Não';
+      else if (/[\w-]+\.(com|br|app|net|site|me)/.test(st)) r.site = 'Sim';
+    }
+    if (r.site === 'Não') r.site_mob = 'Não / sem site';
+    // atendimento
+    var ag = opc(d['Agenda ou pedido online'], {'sim':'Sim', 'so pelo whatsapp':'Só pelo WhatsApp', 'nao':'Não'}, 'Não'); if (ag) r.agenda = ag;
+    var wb = opc(d['WhatsApp comercial'], {'sim':'Sim', 'nao':'Não'}, 'Não'); if (wb) r.wa_bus = wb;
+    var ca = opc(d['Catálogo no WhatsApp'], SIM, 'Não'); if (ca) r.catalogo = ca;
+    var vi = opc(d['Identidade visual igual'], SIM, 'Não'); if (vi) r.visual = vi;
+    // redes
+    var ig = opc(d['Instagram profissional'], {'sim':'Sim', 'pessoal':'Pessoal', 'nao':'Não'}, 'Não'); if (ig) r.ig = ig;
+    var up = data(d['Última postagem (data)']);
+    if (up){ var dd = diasEntre(up, cap); r.ultimo = dd <= 7 ? 'Até 7 dias' : dd <= 30 ? 'Até 30 dias' : 'Mais de 30 dias'; }
+    else if (/^nunca/.test(norm(d['Última postagem (data)']))) r.ultimo = 'Nunca postou';
+    var bi = opc(d['Bio completa'], SIM, 'Não'); if (bi) r.bio = bi;
+    var sg = num(d['Seguidores Instagram']); if (sg !== null) r.seg = sg;
+    // tempo de resposta: da conversa do AbertoCore
+    var tr = tempoResposta(c), bt = baldeTempo(tr);
+    if (bt) r.tempo = bt;
+    return {r:r, avisos:av, tempo:tr};
+  }
+
+  /* Perfil sugerido (o Julio pode trocar na auditoria) */
+  function perfil(r, d){
+    d = d || {};
+    if (!vazio(d['Plataforma de terceiros (qual)']) && !naoAchei(d['Plataforma de terceiros (qual)'])) return 'ALUGADA';
+    var semSite = r.site === 'Não', seg = r.seg || 0, aval = r.aval;
+    if (semSite && aval >= 100) return 'PROCURADO';
+    if (semSite && seg >= 1000) return 'VITRINE';
+    if (semSite && (r.g_perfil === 'Não tem' || (aval !== undefined && aval < 30))) return 'INVISIVEL';
+    if (semSite && r.agenda === 'Só pelo WhatsApp') return 'VITRINE';
+    return '';
+  }
+
+  function carrega(c){
+    var N = window.Nuvem;
+    if (!N || !N.api || !c) return Promise.resolve(null);
+    var q = '?tel=' + encodeURIComponent(c.tel || '') + '&ig=' + encodeURIComponent(c.usuario || (c.lead && c.lead.insta) || '') + '&nome=' + encodeURIComponent(c.negocio || '');
+    return N.api('GET', '/api/abertocore/leads-auditoria' + q).then(function(j){ return j && j.lead ? j.lead : null; });
+  }
+
+  function css(){
+    if (document.getElementById('audCss')) return;
+    var s = document.createElement('style'); s.id = 'audCss';
+    s.textContent = '.aud-modal{min-width:min(560px,92vw)}.aud-modal h3{margin:0 0 4px}.aud-modal small.sub{color:var(--muted,#667);display:block;margin-bottom:10px}' +
+      '.aud-g{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted,#667)}' +
+      '.aud-l{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid rgba(127,138,160,.2);font-size:14px}.aud-l span:first-child{color:var(--muted,#667)}' +
+      '.aud-l b{font-weight:600;text-align:right;word-break:break-word}.aud-e{font-size:11px;border-radius:10px;padding:1px 7px;margin-left:6px;white-space:nowrap}' +
+      '.aud-e.v{background:rgba(30,142,90,.15);color:#1e8e5a}.aud-e.n{background:rgba(192,57,43,.15);color:#c0392b}.aud-e.c{background:rgba(127,138,160,.2);color:inherit}' +
+      '.aud-aviso{background:rgba(255,176,32,.15);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}';
+    document.head.appendChild(s);
+  }
+
+  function linha(rot, v){
+    var e = estado(v), tag = e === 'verificado' ? '<span class="aud-e v">verificado</span>' : e === 'naoachei' ? '<span class="aud-e n">não achei</span>' : '<span class="aud-e c">a confirmar</span>';
+    var val = e === 'confirmar' ? '–' : e === 'naoachei' ? '' : (/^https?:\/\//.test(String(v)) ? '<a href="' + esc(v) + '" target="_blank" rel="noopener">abrir</a>' : esc(v));
+    return '<div class="aud-l"><span>' + esc(rot) + '</span><span><b>' + val + '</b>' + tag + '</span></div>';
+  }
+
+  /* Modal "Dados da auditoria" do card do lead (só a equipe da abertodigital) */
+  function modal(c){
+    css();
+    var M = document.getElementById('modal'); if (!M) return;
+    M.innerHTML = '<form method="dialog" class="aud-modal"><h3>Dados da auditoria</h3><small class="sub">' + esc(c.negocio || c.nome) + '</small><p>Carregando…</p><div class="bts"><button class="btn" value="cancelar">Fechar</button></div></form>';
+    if (!M.open) M.showModal();
+    carrega(c).then(function(lead){
+      var tr = tempoResposta(c), h = '<form method="dialog" class="aud-modal"><h3>Dados da auditoria</h3><small class="sub">' + esc(c.negocio || c.nome);
+      if (!lead){
+        h += '</small><div class="aud-aviso">Não encontrei esse lead na planilha. Procurei pelo telefone, pelo @ do Instagram e pelo nome do negócio. A planilha é lida uma vez por dia.</div>';
+      } else {
+        var d = lead.dados || {}, cap = data(d['Data da captura (auditoria)']), idade = cap ? diasEntre(cap, new Date()) : null;
+        h += ' · lead ' + esc(lead.id) + ' · achado por ' + esc(lead.por) + '</small>';
+        if (idade === null) h += '<div class="aud-aviso">Sem data de captura: os dados ainda não foram levantados.</div>';
+        else if (idade > 14) h += '<div class="aud-aviso">Captura de ' + dataBR(cap) + ', há ' + idade + ' dias. Reler Google e Instagram antes de enviar a auditoria.</div>';
+        GRUPOS.forEach(function(g){
+          var ls = g.c.map(function(col){ return col === 'Tempo de resposta (min)' ? '' : linha(col, d[col]); }).join('');
+          h += '<div class="aud-g">' + esc(g.t) + '</div>' + ls;
+          if (g.t === 'WhatsApp e atendimento') h += '<div class="aud-l"><span>Tempo de resposta (da conversa)</span><span><b>' + (tr ? esc(txtTempo(tr)) + (tr.canal ? ' · ' + esc(tr.canal) : '') : '–') + '</b>' + (tr ? '<span class="aud-e v">medido</span>' : '<span class="aud-e c">a confirmar</span>') + '</span></div>';
+        });
+      }
+      h += '<div class="bts"><button class="btn" value="cancelar">Fechar</button></div></form>';
+      M.innerHTML = h;
+    }).catch(function(){
+      M.innerHTML = '<form method="dialog" class="aud-modal"><h3>Dados da auditoria</h3><div class="aud-aviso">Não consegui ler os dados agora.</div><div class="bts"><button class="btn" value="cancelar">Fechar</button></div></form>';
+    });
+  }
+
+  window.AudDados = {PERFIS:PERFIS, GRUPOS:GRUPOS, estado:estado, respostas:respostas, perfil:perfil, tempoResposta:tempoResposta, txtTempo:txtTempo, carrega:carrega, modal:modal, num:num, data:data};
+})();

@@ -16,12 +16,15 @@
 
   /* Grupos mostrados no modal */
   var GRUPOS = [
-    {t:'Captura', c:['Data da captura (auditoria)','Fonte da captura','Perfil no Google (achado)','Link das evidências']},
-    {t:'Dono e negócio', c:['Dono (nome)','Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)','Telefone 2','Celular BR confere','Plataforma de terceiros (qual)']},
+    {t:'Quem é', c:['Contato (pessoa)','Ramo','Endereço','Bairro','Cidade','Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)','Plataforma de terceiros (qual)']},
+    {t:'Leitura do lead', c:['Oportunidade','Serviços indicados','Ângulo','Prioridade','Score (0-10)','Fonte','Data de captura']},
+    {t:'Captura da auditoria', c:['Data da captura (auditoria)','Perfil no Google (achado)','Link das evidências']},
     {t:'Google', c:['Google verificado','Nota Google','Avaliações Google','Fotos no Google','Responde avaliações','Última avaliação (data)','Novidades no Google (30 dias)','Posição no Maps','Horário e telefone no Google','Categoria e serviços no Google','Serviço elogiado (tema)','Site']},
-    {t:'Instagram', c:['Instagram profissional','Seguidores Instagram','Última postagem (data)','Postou nos últimos 30 dias','Bio completa']},
-    {t:'WhatsApp e atendimento', c:['WhatsApp comercial','Catálogo no WhatsApp','Agenda ou pedido online','Identidade visual igual','Tempo de resposta (min)','Canal do teste']}
+    {t:'Instagram', c:['Instagram profissional','Seguidores Instagram','Última postagem (data)','Bio completa']},
+    {t:'WhatsApp e atendimento', c:['WhatsApp comercial','Catálogo no WhatsApp','Agenda ou pedido online','Identidade visual igual','Tempo de resposta (min)']},
+    {t:'Andamento', c:['Respondeu em','Resultado','Motivo de perda','Última mensagem do lead','Observações']}
   ];
+
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function norm(s){ return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[º°]/g, '').replace(/\s+/g, ' ').trim(); }

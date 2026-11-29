@@ -202,12 +202,12 @@
     if (document.getElementById('audCss')) return;
     var s = document.createElement('style'); s.id = 'audCss';
     s.textContent = '.aud-modal{display:block}' +
-      '.aud-top{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:rgba(127,138,160,.12);margin-bottom:12px}' +
+      '.aud-top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:14px;border-radius:14px;background:rgba(127,138,160,.12);margin-bottom:12px}' +
       '.aud-av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--accent,#3b82f6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}' +
       '.aud-top h3{margin:0;font-size:18px}.aud-top .sub{color:var(--muted,#667);font-size:13px;margin-top:2px}' +
       '.aud-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.aud-chip{font-size:12px;border-radius:999px;padding:2px 10px;background:rgba(127,138,160,.2)}' +
       '.aud-chip.ok{background:rgba(30,142,90,.18);color:#1e8e5a}.aud-chip.no{background:rgba(192,57,43,.18);color:#c0392b}.aud-chip.am{background:rgba(255,176,32,.2)}' +
-      '.aud-cols{columns:2 300px;column-gap:12px}.aud-g{display:flex;align-items:center;gap:8px}.aud-ic{display:inline-flex;flex:none}.aud-gt{flex:1}.aud-sol{float:none!important;margin-left:auto}.aud-perfil{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.35)}.aud-perfil b{display:block;font-size:14px}.aud-perfil span.d{display:block;font-size:12.5px;color:var(--muted,#667)}.aud-bl{font-size:15px;font-weight:700;margin:6px 0 8px}.aud-sol{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:#1e8e5a;font-size:12px}' +
+      '.aud-cols{columns:2 300px;column-gap:12px}.aud-g{display:flex;align-items:center;gap:8px}.aud-ic{display:inline-flex;flex:none}.aud-gt{flex:1}.aud-sol{float:none!important;margin-left:auto}.aud-perfil{display:flex;gap:10px;align-items:flex-start;flex:0 1 330px;min-width:240px;margin-left:auto;padding:10px 12px;border-radius:12px;background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.35)}.aud-perfil b{display:block;font-size:14px}.aud-perfil span.d{display:block;font-size:12.5px;color:var(--muted,#667)}.aud-bl{font-size:15px;font-weight:700;margin:6px 0 8px}.aud-sol{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:#1e8e5a;font-size:12px}' +
       '.aud-card{break-inside:avoid;border:1px solid rgba(127,138,160,.25);border-radius:12px;padding:10px 12px;margin:0 0 12px}' +
       '.aud-g{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted,#667);font-weight:600}' +
       '.aud-l{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(127,138,160,.15);font-size:13.5px}.aud-l:first-of-type{border-top:0}' +
@@ -244,10 +244,10 @@
       var pk = perfil(respostas(d, c).r || {}, d), P = PERFIS[pk];
       pf = P ? '<div class="aud-perfil"><span class="aud-ic">' + LOGO.core + '</span><div><span class="d">Perfil do lead</span><b>' + esc(P.nome) + '</b><span class="d">' + esc(P.desc) + '</span></div></div>' : '<div class="aud-perfil"><span class="aud-ic">' + LOGO.core + '</span><div><span class="d">Perfil do lead</span><b>A definir</b><span class="d">Faltam dados verificados para classificar.</span></div></div>';
     }
-    return '<div class="aud-top"><div class="aud-av">' + esc(String(nome).trim().charAt(0).toUpperCase()) + '</div><div style="min-width:0"><h3>' + esc(nome) + '</h3>' +
+    return '<div class="aud-top"><div class="aud-av">' + esc(String(nome).trim().charAt(0).toUpperCase()) + '</div><div style="min-width:0;flex:1 1 300px"><h3>' + esc(nome) + '</h3>' +
       '<div class="sub">' + esc(pess) + (end ? ' · ' + esc(end) : '') + '</div>' +
       '<div class="sub">' + (lead ? 'lead ' + esc(lead.id) + ' · achado por ' + esc(lead.por) : 'Dados da auditoria') + '</div>' +
-      (ch ? '<div class="aud-chips">' + ch + '</div>' : '') + pf + '</div></div>';
+      (ch ? '<div class="aud-chips">' + ch + '</div>' : '') + '</div>' + pf + '</div>';
   }
 
   /* Modal "Dados da auditoria" do card do lead (só a equipe da abertodigital) */

@@ -97,6 +97,12 @@
 
   /* ===== Relatório ===== */
   .rel{background:var(--branco);border:1px solid var(--linha);border-radius:16px;padding:34px 38px;position:sticky;top:76px}
+  .titulo-linha{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;padding-bottom:14px;border-bottom:2px solid var(--ink);margin-bottom:6px}
+  .tit-aud{font-weight:600;color:var(--sec);font-size:.95rem;text-align:right;margin-left:auto}
+  .rodape-un{margin-top:26px;padding-top:14px;border-top:1px solid var(--linha);display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--sec)}
+  .rodape-un .logo{display:flex;align-items:center;gap:7px;font-family:var(--display);font-weight:800;font-stretch:85%;font-size:1rem;color:var(--ink)}
+  .rodape-un .logo svg{width:22px;height:22px}
+  .rodape-un .logo b{color:var(--ambar);font-weight:800}
   .rel-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:18px;border-bottom:2px solid var(--ink);margin-bottom:22px}
   .rel-cab .logo{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-stretch:85%;font-size:1.05rem}
   .rel-cab .logo svg{width:30px;height:30px}
@@ -521,7 +527,7 @@
       total:'Total do Pacote ', implantacao:'Implantação ', unico:' (pagamento único)', pronto:', pronto em ', dias:' dias úteis', mensalidade:'. Mensalidade:',
       mes:'/mês', fid:'fidelidade de ', meses:' meses', off:'% off', semFid:'sem fidelidade', pagUnico:'pagamento único', unicoCurto:' único', sobConsulta:'Sob consulta', inclusoV:'Incluso',
       modOpc:'Módulos opcionais <small>(contrate junto ou depois)</small>', modRec:'Módulos recomendados', produto:'Produto', solucaoC:'Solução', preco:'Preço', totMod:'Total dos módulos',
-      tituloRel:'Auditoria de presença digital', para:'Para: ', perdendo1:'O que ', perdendo2:' está perdendo hoje', detalhes:'Detalhes da auditoria',
+      tituloRel:'Auditoria de presença digital', tituloH:'Auditoria de Presença Digital', para:'Para: ', perdendo1:'O que ', perdendo2:' está perdendo hoje', detalhes:'Detalhes da auditoria',
       rodape:'abertodigital · Julio Romanelli · WhatsApp (11) 99123-3627 · abertodigital.com', feita1:'Avaliação feita em ', feita2:' com base no que é visível publicamente.', empresa:'Empresa', arquivo:'Auditoria '},
     en:{semDados:'No data', boa:'Strong presence', atencao:'Needs attention', critica:'Critical', de100:'out of 100', notaGeral:'Overall score',
       preencha:'Fill in the items to generate the score.',
@@ -533,7 +539,7 @@
       total:'Total for ', implantacao:'Setup ', unico:' (one-time)', pronto:', ready in ', dias:' business days', mensalidade:'. Monthly:',
       mes:'/mo', fid:'', meses:'-month plan', off:'% off', semFid:'month to month', pagUnico:'one-time', unicoCurto:' one-time', sobConsulta:'On request', inclusoV:'Included',
       modOpc:'Optional add-ons <small>(now or later)</small>', modRec:'Recommended add-ons', produto:'Product', solucaoC:'What it does', preco:'Price', totMod:'Add-ons total',
-      tituloRel:'Digital presence audit', para:'For: ', perdendo1:'What ', perdendo2:' is missing out on today', detalhes:'Audit details',
+      tituloRel:'Digital presence audit', tituloH:'Digital Presence Audit', para:'For: ', perdendo1:'What ', perdendo2:' is missing out on today', detalhes:'Audit details',
       rodape:'abertodigital · Julio Romanelli · contato@abertodigital.com · abertodigital.com', feita1:'Assessment made on ', feita2:' based on publicly visible information.', empresa:'Business', arquivo:'Digital presence audit - '}
   };
   function en(){ return A.lang === 'en'; }
@@ -859,9 +865,9 @@
       }
     }
     var simples = A.modo !== 'interna';
-    var rodapeEl = '<div class="rodape"><span>' + tx('rodape') + '</span><span>' + tx('feita1') + dataRel(A.data) + tx('feita2') + '</span></div>';
-    var cabEl = '<div class="rel-cab"><div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span>aberto<b>digital</b></span></div>' +
-        '<div class="meta">' + tx('tituloRel') + '<br>' + dataRel(A.data) + (A.resp ? '<br>' + tx('para') + esc(A.resp) : '') + '</div></div>';
+    var contatos = tx('rodape').split(' \u00b7 ').slice(1);
+    var rodapeEl = '<div class="rodape-un"><span class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span>aberto<b>digital</b></span></span><span>' + dataRel(A.data) + '</span>' + contatos.map(function(x){ return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
+    var tituloEl = '<div class="titulo-linha"><h1>' + esc(emp) + '</h1><span class="tit-aud">' + tx('tituloH') + '</span></div>';
     if (simples){
       var pf = window.AudDados && AudDados.PERFIS[A.perfil], vistos = {}, tres = L.filter(function(p){ if (vistos[p.it.acao]) return false; vistos[p.it.acao] = 1; return true; }).slice(0, 3);
       var pfHtml = pf && !en() ? '<div class="perfil-card"><span>Perfil do negócio</span><b>' + esc(pf.nome) + '</b><p>' + esc(pf.desc) + '</p></div>' : '';
@@ -872,19 +878,17 @@
       var prox = c.geral === null ? '' : '<div class="prox"><b>' + (en() ? 'Next step' : 'Próximo passo') + '</b><p>' + (en() ? 'Reply to us and we will walk you through these points and how to fix them, with no commitment.' : 'Responda a nossa mensagem e conversamos sobre esses pontos e a melhor forma de resolver, sem compromisso.') + '</p></div>';
       document.documentElement.lang = en() ? 'en' : 'pt-BR';
       document.title = en() ? 'Digital presence audit' + (A.empresa ? ' - ' + A.empresa : '') : 'Auditoria de presença digital | abertodigital';
-      $('#rel').innerHTML = cabEl + '<h1>' + esc(emp) + '</h1><div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
+      $('#rel').innerHTML = tituloEl + '<div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
         '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div><p class="resumo-rel">' + esc(resumo) + '</p>' + ast + pfHtml + tresHtml + comp + prox + rodapeEl;
       return;
     }
     document.documentElement.lang = en() ? 'en' : 'pt-BR';
     document.title = en() ? 'Digital presence audit' + (A.empresa ? ' - ' + A.empresa : '') : 'Auditoria de presença digital | abertodigital';
-    $('#rel').innerHTML = '<div class="rel-cab"><div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span>aberto<b>digital</b></span></div>' +
-        '<div class="meta">' + tx('tituloRel') + '<br>' + dataRel(A.data) + (A.resp ? '<br>' + tx('para') + esc(A.resp) : '') + '</div></div>' +
-      '<h1>' + esc(emp) + '</h1><div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
+    $('#rel').innerHTML = tituloEl + '<div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
       '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div>' + '<p class="resumo-rel">' + esc(resumo) + '</p>' +
       '<h3>' + tx('perdendo1') + esc(emp) + tx('perdendo2') + '</h3>' + perdasHtml + comp + (plano ? '<div class="plano-pag">' + plano + '</div>' : '') +
       '<h3>' + tx('detalhes') + '</h3>' + tab +
-      '<div class="rodape"><span>' + tx('rodape') + '</span><span>' + tx('feita1') + dataRel(A.data) + tx('feita2') + '</span></div>';
+      rodapeEl;
   }
 
   /* ---------- contato, salvar, imprimir ---------- */

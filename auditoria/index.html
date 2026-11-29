@@ -153,6 +153,7 @@
   .vs .vi b{font-family:var(--display);font-weight:800;font-size:1rem}
   .vs .vr{color:var(--sec)}
   .vs .vx{color:var(--sec);font-weight:700}
+  .perfil-card .resumo-pf{margin-top:6px;padding-top:6px;border-top:1px dashed var(--linha);font-size:13px;color:var(--slate)}
   .resumo-rel{margin:-8px 0 4px;font-size:14px;color:var(--slate)}
   .pilares .p .l{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:5px}
   .pilares .p .l b{font-variant-numeric:tabular-nums}
@@ -1039,7 +1040,7 @@
     var tituloEl = '<div class="titulo-linha"><h1>' + esc(emp) + '</h1><span class="tit-aud">' + tx('tituloH') + '</span></div>';
     if (simples){
       var pf = window.AudDados && AudDados.PERFIS[A.perfil], vistos = {}, tres = L.filter(function(p){ if (vistos[p.it.acao]) return false; vistos[p.it.acao] = 1; return true; }).slice(0, 3);
-      var pfHtml = pf && !en() ? '<div class="perfil-card"><span>Perfil do negócio</span><b>' + esc(pf.nome) + '</b><p>' + esc(pf.desc) + '</p></div>' : '';
+      var pfHtml = pf && !en() ? '<div class="perfil-card"><span>Perfil do negócio</span><b>' + esc(pf.nome) + '</b><p>' + esc(pf.desc) + '</p><p class="resumo-pf">' + esc(resumo) + '</p></div>' : '';
       var tresHtml = tres.length ? '<h3>' + (en() ? 'Where to start' : 'Por onde começar') + '</h3><ul class="perdas simples">' + tres.map(function(p){
         return '<li class="' + (p.v >= .5 ? 'media' : '') + '"><i></i><div><b>' + esc(p.it.perda) + '</b></div><div class="sol"><b>' + esc(p.it.acao) + '</b></div></li>'; }).join('') + '</ul>' :
         (c.geral === null ? '' : '<div class="ok-tudo">' + tx('nenhum') + '</div>');
@@ -1048,7 +1049,7 @@
       document.documentElement.lang = en() ? 'en' : 'pt-BR';
       document.title = en() ? 'Digital presence audit' + (A.empresa ? ' - ' + A.empresa : '') : 'Auditoria de presença digital | abertodigital';
       $('#rel').innerHTML = tituloEl + '<div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
-        '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div><p class="resumo-rel">' + esc(resumo) + '</p>' + ast + pfHtml + tresHtml + comp + prox + notaTempo + rodapeEl;
+        '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div>' + (pfHtml ? '' : '<p class="resumo-rel">' + esc(resumo) + '</p>') + ast + pfHtml + tresHtml + comp + prox + notaTempo + rodapeEl;
       return;
     }
     document.documentElement.lang = en() ? 'en' : 'pt-BR';

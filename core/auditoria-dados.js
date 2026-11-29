@@ -283,5 +283,5 @@
     });
   }
 
-  window.AudDados = {PERFIS:PERFIS, GRUPOS:GRUPOS, estado:estado, respostas:respostas, perfil:perfil, tempoResposta:tempoResposta, txtTempo:txtTempo, carrega:carrega, modal:modal, num:num, data:data};
+  window.AudDados = {LOGO:LOGO, PERFIS:PERFIS, GRUPOS:GRUPOS, estado:estado, respostas:respostas, perfil:perfil, tempoResposta:tempoResposta, txtTempo:txtTempo, carrega:carrega, modal:modal, num:num, data:data};
 })();

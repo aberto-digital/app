@@ -1067,7 +1067,7 @@
 <script src="core/i18n.js?v=6"></script>
 <script src="core/dados.js?v=3"></script>
 <script src="core/nuvem.js?v=19"></script>
-<script src="core/auditoria-dados.js?v=6"></script>
+<script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
 <script>
@@ -3174,16 +3174,19 @@
   /* Faixa de contato no topo do card: so o que existe. Junta os dados do contato com os do lead importado. */
   function endCurto(e){ var p = String(e || '').split(' - ')[0].split(','); return p.slice(0, 2).join(',').trim(); }
   function siteValido(t){ t = String(t || '').trim(); return t && /\.[a-z]{2,}/i.test(t) && !/\s/.test(t) ? (/^https?:/.test(t) ? t : 'https://' + t) : ''; }
+  function celularBR(t){ var d = String(t || '').replace(/\D/g, ''); if (d.length === 13 && d.indexOf('55') === 0) d = d.slice(2); return d.length === 11 && d.charAt(2) === '9'; }
   function viaContato(c){
     var L = [], ld = c.lead || {};
     function via(cls, icone, txt, href){ L.push('<a class="via ' + cls + '" href="' + esc(href) + '"' + (/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : '') + ' title="' + esc(txt) + '">' + (icone ? ic(icone) : '') + '<span>' + esc(txt) + '</span></a>'); }
     var usu = c.usuario || String(ld.insta || '').replace(/^.*instagram\.com\//i, '').replace(/^@/, '').replace(/\/.*$/, '');
     if (usu) via('ig', 'ig', '@' + usu, 'https://instagram.com/' + encodeURIComponent(usu));
     if (c.tel){
-      var wa = c.canal === 'WhatsApp' || (c.canais || []).indexOf('WhatsApp') >= 0;
-      if (wa) via('wa', 'wa', c.tel, 'https://wa.me/' + foneWa(c.tel)); else via('tel', 'tel', c.tel, 'tel:' + String(c.tel).replace(/[^\d+]/g, ''));
+      var wa = c.canal === 'WhatsApp' || (c.canais || []).indexOf('WhatsApp') >= 0 || celularBR(c.tel);
+      if (wa && foneWa(c.tel)) via('wa', 'wa', c.tel, 'https://wa.me/' + foneWa(c.tel)); else via('tel', 'tel', c.tel, 'tel:' + String(c.tel).replace(/[^\d+]/g, ''));
     }
-    if (ld.telefone && ld.telefone !== c.tel) via('tel', 'tel', ld.telefone, 'tel:' + String(ld.telefone).replace(/[^\d+]/g, ''));
+    if (ld.telefone && ld.telefone !== c.tel){
+      if (celularBR(ld.telefone) && foneWa(ld.telefone)) via('wa', 'wa', ld.telefone, 'https://wa.me/' + foneWa(ld.telefone)); else via('tel', 'tel', ld.telefone, 'tel:' + String(ld.telefone).replace(/[^\d+]/g, ''));
+    }
     var em = c.email || ld.email; if (em) via('em', 'mail', em, 'mailto:' + em);
     var st = siteValido(c.site) || siteValido(ld.site);
     if (st) via('site', 'globo', st.replace(/^https?:\/\//, '').replace(/\/$/, ''), st);

@@ -44,7 +44,7 @@
   select.btn{padding-right:10px}
 
   .abas-mob{display:none}
-  .grade{display:grid;grid-template-columns:minmax(380px,520px) 1fr;gap:20px;padding:20px;max-width:1400px;margin:0 auto;align-items:start}
+  .grade{display:grid;grid-template-columns:minmax(340px,430px) minmax(270px,330px) 1fr;gap:18px;padding:20px;max-width:1760px;margin:0 auto;align-items:start}
 
   /* ===== Formulário ===== */
   .form{display:flex;flex-direction:column;gap:14px}
@@ -68,8 +68,41 @@
   .ops button[aria-pressed="true"].v3{background:#FCE6E6;border-color:#EBA9A9;color:#A82F2F}
   .crit input[type=number]{width:120px;padding:7px 10px;border:1px solid var(--linha2);border-radius:9px;min-height:36px}
 
+  .cn{display:flex;align-items:center;gap:8px;margin:14px 0 2px;padding-top:12px;border-top:2px solid var(--linha);font-family:var(--display);font-weight:800;font-stretch:85%;font-size:.95rem;color:var(--navy)}
+  .cn:first-of-type{margin-top:6px;padding-top:0;border-top:0}
+  .cn svg{width:18px;height:18px;flex:none}
+  .cns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .cns span{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--linha2);color:var(--slate);background:var(--papel);display:inline-flex;align-items:center;gap:5px}
+  .cns span i{width:8px;height:8px;border-radius:50%;display:block}
+  .area-t.canal-t td{background:none;font-weight:700;font-size:12px;color:var(--navy);padding-top:10px}
+
+  /* ===== Dados do lead (coluna do meio) ===== */
+  .dados{display:flex;flex-direction:column;gap:12px;position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}
+  .dados .bloco{padding:13px 14px}
+  .dados h2{font-size:1rem}
+  .dados .vz{color:var(--sec);font-size:13px}
+  .dl-top .nm{font-weight:800;font-size:1rem}
+  .dl-top .sb{font-size:12.5px;color:var(--sec);margin-top:2px}
+  .dl-top .ev{margin-top:8px;font-size:12.5px;color:var(--slate)}
+  .dl-row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 0;border-top:1px solid var(--linha);align-items:center}
+  .dl-row:first-of-type{border-top:0}
+  .dl-row .qq{font-size:12.5px;color:var(--sec);grid-column:1/-1}
+  .dl-row .vv{font-weight:700;font-size:13.5px}
+  .dl-row .vv.nd{font-weight:600;color:var(--muted);font-size:12.5px}
+  .dl-row .ok{color:var(--bom);font-weight:800;font-size:12.5px}
+  .dl-row button{padding:3px 10px;border-radius:8px;border:1px solid var(--ceu);color:var(--ceu);font-weight:700;font-size:12px;background:var(--branco)}
+  .dl-row button:hover{background:var(--ceu);color:#fff}
+  .dl-usar{width:100%;margin-top:8px;padding:7px;border-radius:9px;background:var(--ceu);color:#fff;font-weight:700;font-size:13px}
+  .dl-cn{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--sec);margin:10px 0 0}
+
   /* ===== Relatório ===== */
   .rel{background:var(--branco);border:1px solid var(--linha);border-radius:16px;padding:34px 38px;position:sticky;top:76px}
+  .titulo-linha{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;padding-bottom:14px;border-bottom:2px solid var(--ink);margin-bottom:6px}
+  .tit-aud{font-weight:600;color:var(--sec);font-size:.95rem;text-align:right;margin-left:auto}
+  .rodape-un{margin-top:26px;padding-top:14px;border-top:1px solid var(--linha);display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--sec)}
+  .rodape-un .logo{display:flex;align-items:center;gap:7px;font-family:var(--display);font-weight:800;font-stretch:85%;font-size:1rem;color:var(--ink)}
+  .rodape-un .logo svg{width:22px;height:22px}
+  .rodape-un .logo b{color:var(--ambar);font-weight:800}
   .rel-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:18px;border-bottom:2px solid var(--ink);margin-bottom:22px}
   .rel-cab .logo{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-stretch:85%;font-size:1.05rem}
   .rel-cab .logo svg{width:30px;height:30px}
@@ -146,6 +179,16 @@
 
   .aviso{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;box-shadow:0 8px 24px rgba(16,26,44,.3)}
 
+  @media (max-width:1279px){
+    .grade{grid-template-columns:1fr;padding:12px}
+    .rel,.dados{position:static;max-height:none}
+    .abas-mob{display:flex;position:sticky;top:57px;z-index:15;background:var(--branco);border-bottom:1px solid var(--linha);padding:8px 12px;gap:6px}
+    .abas-mob button{flex:1;padding:8px;border-radius:9px;font-weight:700;color:var(--sec);background:var(--papel)}
+    .abas-mob button[aria-selected="true"]{background:var(--ink);color:#fff}
+    body[data-aba="form"] .rel,body[data-aba="form"] .dados{display:none}
+    body[data-aba="dados"] .rel,body[data-aba="dados"] .form{display:none}
+    body[data-aba="rel"] .form,body[data-aba="rel"] .dados{display:none}
+  }
   @media (max-width:980px){
     .grade{grid-template-columns:1fr;padding:12px}
     .rel{position:static;padding:22px 18px}
@@ -186,7 +229,7 @@
   @media print{
     @page{size:A4;margin:12mm}
     body{background:#fff;font-size:12.5px}
-    .barra,.abas-mob,.form,.aviso{display:none!important}
+    .barra,.abas-mob,.form,.dados,.aviso{display:none!important}
     .grade{display:block;padding:0;max-width:none}
     .rel{display:block!important;position:static;border:0;padding:0;border-radius:0}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -219,17 +262,19 @@
 </header>
 <div class="abas-mob" role="tablist">
   <button role="tab" data-a="form" aria-selected="true">Preencher</button>
+  <button role="tab" data-a="dados" aria-selected="false">Dados do lead</button>
   <button role="tab" data-a="rel" aria-selected="false">Relatório <span id="mobScore"></span></button>
 </div>
 
 <main class="grade">
   <section class="form" id="form" aria-label="Dados da auditoria"></section>
+  <aside class="dados" id="dados" aria-label="Dados do lead"></aside>
   <article class="rel" id="rel" aria-label="Relatório"></article>
 </main>
 
 <script src="../core/dados.js?v=3"></script>
 <script src="../core/nuvem.js?v=9"></script>
-<script src="../core/auditoria-dados.js?v=6"></script>
+<script src="../core/auditoria-dados.js?v=7"></script>
 <script>
 (function(){
   'use strict';
@@ -367,6 +412,89 @@
     ]}
   ];
 
+  /* ===================================================================
+     MATRIZ PILAR x CANAL (padrão da auditoria)
+     4 pilares, cada um separado por canal. Os ids dos itens não mudam
+     (as auditorias salvas continuam valendo). Facebook e anúncios são
+     preenchidos à mão. A nota é por pilar.
+     =================================================================== */
+  var CANAL_NOME = {
+    pt:{google:'Google', site:'Site', ig:'Instagram', fb:'Facebook', wa:'WhatsApp', ads:'Anúncios', agenda:'Agendamento (site e Google)', geral:'Visual em todos os canais'},
+    en:{google:'Google', site:'Website', ig:'Instagram', fb:'Facebook', wa:'Phone, text and DM', ads:'Ads', agenda:'Booking (site and Google)', geral:'Look across every channel'}
+  };
+  var PESO_ITEM = {g_perfil:25, g_busca:20, g_fotos:15, g_categoria:10, g_horario:10, g_posts:5, site:10, site_mob:5, ig:10, bio:8, fb_pag:5, link_wa:10, ads:3,
+    nota:30, aval:25, resp:20, recente:10, site_prova:8, ultimo:14, qualidade:10, seg:6, fb_aval:5, visual:12,
+    tempo:35, wa_bus:15, catalogo:15, agenda:15, pos_lembrete:10, pos_aval:10, pos_retorno:10};
+  var PLANO_AUD = [
+    {id:'enc', peso:30, canais:[['google',['g_perfil','g_busca','g_fotos','g_categoria','g_horario','g_posts']], ['site',['site','site_mob']], ['ig',['ig','bio']], ['fb',['fb_pag']], ['wa',['link_wa']], ['ads',['ads']]]},
+    {id:'conf', peso:25, canais:[['google',['nota','aval','recente','resp']], ['site',['site_prova']], ['ig',['ultimo','qualidade','seg']], ['fb',['fb_aval']], ['geral',['visual']]]},
+    {id:'atend', peso:25, canais:[['wa',['tempo','wa_bus','catalogo']], ['agenda',['agenda']]]},
+    {id:'pos', peso:20, canais:[['wa',['pos_lembrete','pos_aval','pos_retorno']]]}
+  ];
+  var NOME_PILAR = {
+    pt:{enc:'Ser encontrado', conf:'Confiança e reputação', atend:'Atendimento', pos:'Confirmação e pós-venda'},
+    en:{enc:'Getting found', conf:'Trust and reputation', atend:'Customer response', pos:'Booking confirmation and follow-up'}
+  };
+  function itensNovos(en){
+    var S = en ? SIM_EN : SIM;
+    function it(id, sol, qf, q, ops, perda, acao){ return {id:id, sol:sol, qf:qf, q:q, tipo:'op', ops:ops, perda:perda, acao:acao}; }
+    if (en) return [
+      it('fb_pag', 'Presença', 'A página do Facebook existe e está atualizada?', 'Does the business have an up-to-date Facebook page?', S,
+        'Customers who check Facebook find an abandoned page, or nothing', 'Create or update the Facebook page and link it to your text and call options'),
+      it('ads', 'Start', 'Anuncia na internet? O anúncio leva direto para ligar, SMS ou agendar?', 'Does it run ads, and do they lead straight to call, text or booking?',
+        [['Sim, leva ao contato',1,'Yes, straight to contact'],['Anuncia, mas sem destino claro',.5,'Runs ads, unclear destination'],['Não anuncia',0,'No ads']],
+        'People who click an ad don\'t find an easy way to reach the business', 'Ads that lead to a 1-page site with Call, Text and Book buttons'),
+      it('site_prova', 'Start', 'O site mostra depoimentos, fotos reais e dados da empresa?', 'Does the site show testimonials, real photos and business details?', S,
+        'Without proof on the site, visitors hesitate to get in touch', 'Site with testimonials, real photos and business details'),
+      it('fb_aval', 'Pós-venda que pede avaliação', 'Tem avaliações ou recomendações no Facebook?', 'Does it have reviews or recommendations on Facebook?', S,
+        'Without Facebook reviews, people who check there find no proof of quality', 'Collect Facebook and Google reviews with the post-visit request'),
+      it('pos_lembrete', 'Agendamento online', 'Envia confirmação e lembrete automático do horário?', 'Does it send automatic booking confirmations and reminders?', S,
+        'Customers forget and skip, and the time slot goes empty', 'Automatic confirmation and reminder by text'),
+      it('pos_aval', 'Pós-venda que pede avaliação', 'Pede avaliação depois do atendimento?', 'Does it ask for a review after the visit?', S,
+        'Happy customers leave without writing a review', 'Automatic message asking for a review with a direct link'),
+      it('pos_retorno', 'Presença', 'Chama o cliente de volta (retorno, manutenção, aniversário)?', 'Does it reach back out to customers (return visits, maintenance, birthdays)?', S,
+        'A customer who bought once doesn\'t come back without a reminder', 'Automatic reminders for return visits and maintenance')
+    ];
+    return [
+      it('fb_pag', 'Presença', 'A página do Facebook existe e está atualizada?', 'A página do Facebook existe e está atualizada?', S,
+        'Parte dos clientes confere o Facebook e encontra uma página abandonada ou nada', 'Criar ou atualizar a página do Facebook, ligada ao WhatsApp'),
+      it('ads', 'Start', 'Anuncia na internet? O anúncio leva direto ao WhatsApp?', 'Anuncia na internet? O anúncio leva direto ao WhatsApp?',
+        [['Sim, leva ao WhatsApp',1],['Anuncia, mas sem destino claro',.5],['Não anuncia',0]],
+        'Quem clica no anúncio não encontra um caminho fácil até a conversa', 'Anúncio com destino em site de 1 página com botão de WhatsApp'),
+      it('site_prova', 'Start', 'O site mostra depoimentos, fotos reais e dados da empresa?', 'O site mostra depoimentos, fotos reais e dados da empresa?', S,
+        'Sem prova no site, o visitante hesita em chamar', 'Site com depoimentos, fotos reais e dados da empresa'),
+      it('fb_aval', 'Pós-venda que pede avaliação', 'Tem avaliações ou recomendações no Facebook?', 'Tem avaliações ou recomendações no Facebook?', S,
+        'Sem avaliações no Facebook, quem confere ali não vê prova de qualidade', 'Juntar avaliações do Facebook e do Google com o pedido pós-venda'),
+      it('pos_lembrete', 'Agendamento online', 'Envia confirmação e lembrete automático do horário?', 'Envia confirmação e lembrete automático do horário?', S,
+        'O cliente esquece e falta, e o horário fica vazio', 'Confirmação e lembrete automáticos pelo WhatsApp'),
+      it('pos_aval', 'Pós-venda que pede avaliação', 'Pede avaliação depois do atendimento?', 'Pede avaliação depois do atendimento?', S,
+        'Clientes satisfeitos vão embora sem deixar avaliação', 'Mensagem automática pedindo avaliação com link direto'),
+      it('pos_retorno', 'Presença', 'Chama o cliente de volta (retorno, manutenção, aniversário)?', 'Chama o cliente de volta (retorno, manutenção, aniversário)?', S,
+        'O cliente que comprou uma vez não volta sem um lembrete', 'Lembretes automáticos de retorno e manutenção')
+    ];
+  }
+  function reorganiza(L, en){
+    var todos = {};
+    L.forEach(function(a){ a.itens.forEach(function(i){ todos[i.id] = i; }); });
+    itensNovos(en).forEach(function(i){ todos[i.id] = i; });
+    var nomes = NOME_PILAR[en ? 'en' : 'pt'];
+    return PLANO_AUD.map(function(p){
+      var itens = [];
+      p.canais.forEach(function(c){ c[1].forEach(function(id){ var i = todos[id]; i.canal = c[0]; if (PESO_ITEM[id]) i.peso = PESO_ITEM[id]; itens.push(i); }); });
+      return {id:p.id, nome:nomes[p.id], nf:NOME_PILAR.pt[p.id], peso:p.peso, itens:itens};
+    });
+  }
+  AREAS = reorganiza(AREAS, false);
+  AREAS_EN = reorganiza(AREAS_EN, true);
+  function canalIc(k){
+    var L = (window.AudDados && AudDados.LOGO) || {}, sv = function(x){ return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#5B6678" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x + '</svg>'; };
+    var m = {google:L.google, site:L.site, ig:L.instagram, wa:L.whatsapp, geral:L.core,
+      fb:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#1877F2"/><path fill="#fff" d="M13.4 20v-6.8h2.3l.4-2.7h-2.7V8.8c0-.8.2-1.3 1.3-1.3h1.4V5.1c-.2 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2h-2.3v2.7h2.3V20z"/></svg>',
+      ads:sv('<path d="M4 10v4h3l7 4V6l-7 4zM17 9a4 4 0 0 1 0 6"/>'), agenda:sv('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>')};
+    return '<span class="aud-ic">' + (m[k] || '') + '</span>';
+  }
+  function canalNome(k){ return CANAL_NOME[en() ? 'en' : 'pt'][k] || k; }
+
   /* Tabela em US$ (aprovada pelo Julio em 26/11/2026). A chave é o nome do produto no catálogo em português. */
   var PRODUTOS_USD = {
     'Start':{nome:'Start', setup:590, mensal:59, prazo:7},
@@ -399,7 +527,7 @@
       total:'Total do Pacote ', implantacao:'Implantação ', unico:' (pagamento único)', pronto:', pronto em ', dias:' dias úteis', mensalidade:'. Mensalidade:',
       mes:'/mês', fid:'fidelidade de ', meses:' meses', off:'% off', semFid:'sem fidelidade', pagUnico:'pagamento único', unicoCurto:' único', sobConsulta:'Sob consulta', inclusoV:'Incluso',
       modOpc:'Módulos opcionais <small>(contrate junto ou depois)</small>', modRec:'Módulos recomendados', produto:'Produto', solucaoC:'Solução', preco:'Preço', totMod:'Total dos módulos',
-      tituloRel:'Auditoria de presença digital', para:'Para: ', perdendo1:'O que ', perdendo2:' está perdendo hoje', detalhes:'Detalhes da auditoria',
+      tituloRel:'Auditoria de presença digital', tituloH:'Auditoria de Presença Digital', para:'Para: ', perdendo1:'O que ', perdendo2:' está perdendo hoje', detalhes:'Detalhes da auditoria',
       rodape:'abertodigital · Julio Romanelli · WhatsApp (11) 99123-3627 · abertodigital.com', feita1:'Avaliação feita em ', feita2:' com base no que é visível publicamente.', empresa:'Empresa', arquivo:'Auditoria '},
     en:{semDados:'No data', boa:'Strong presence', atencao:'Needs attention', critica:'Critical', de100:'out of 100', notaGeral:'Overall score',
       preencha:'Fill in the items to generate the score.',
@@ -411,7 +539,7 @@
       total:'Total for ', implantacao:'Setup ', unico:' (one-time)', pronto:', ready in ', dias:' business days', mensalidade:'. Monthly:',
       mes:'/mo', fid:'', meses:'-month plan', off:'% off', semFid:'month to month', pagUnico:'one-time', unicoCurto:' one-time', sobConsulta:'On request', inclusoV:'Included',
       modOpc:'Optional add-ons <small>(now or later)</small>', modRec:'Recommended add-ons', produto:'Product', solucaoC:'What it does', preco:'Price', totMod:'Add-ons total',
-      tituloRel:'Digital presence audit', para:'For: ', perdendo1:'What ', perdendo2:' is missing out on today', detalhes:'Audit details',
+      tituloRel:'Digital presence audit', tituloH:'Digital Presence Audit', para:'For: ', perdendo1:'What ', perdendo2:' is missing out on today', detalhes:'Audit details',
       rodape:'abertodigital · Julio Romanelli · contato@abertodigital.com · abertodigital.com', feita1:'Assessment made on ', feita2:' based on publicly visible information.', empresa:'Business', arquivo:'Digital presence audit - '}
   };
   function en(){ return A.lang === 'en'; }
@@ -425,7 +553,8 @@
 
   /* ---------- estado ---------- */
   function vazio(){ return {cid:null, lang:'pt', empresa:'', ramo:'', cidade:'Arujá/SP', resp:'', data:hojeISO(), msgs:'', conc:'', concNota:'', concAval:'', r:{}, modo:'simples', perfil:'', tempoTxt:'', avisos:[]}; }
-  var A = vazio();
+  var A = vazio(), LEAD = null;
+  function vazioTxt(v){ v = String(v == null ? '' : v).trim().toLowerCase(); return !v || v === 'a confirmar'; }
   /* Carrega a auditoria salva no contato, ou prepara uma nova com os dados dele. */
   function deContato(id){
     var S = Core.carrega(), c = Core.contato(S, id); if (!c) return vazio();
@@ -437,13 +566,16 @@
 
   /* Preenche a auditoria nova com os dados que a planilha de leads trouxe (só o que está verificado). */
   function preenche(){
-    var D = window.AudDados; if (!D || !A.cid || en()) return;
+    var D = window.AudDados; LEAD = null; desenhaDados(); if (!D || !A.cid || en()) return;
     var cid = A.cid, S = Core.carrega(), c = Core.contato(S, cid);
     if (!c) return;
     D.carrega(c).then(function(lead){
-      if (!lead || A.cid !== cid) return;
+      if (A.cid !== cid) return;
+      if (!lead){ LEAD = {nao:true}; desenhaDados(); return; }
       var d = lead.dados || {};
       var x = D.respostas(d, c), n = 0;
+      LEAD = {d:d, x:x, id:lead.id, por:lead.por};
+      if (!A.ramo && !vazioTxt(d['Ramo'])){ A.ramo = String(d['Ramo']).trim(); n++; }
       areas().forEach(function(ar){ ar.itens.forEach(function(it){
         var v = x.r[it.id]; if (v === undefined || A.r[it.id] !== undefined) return;
         if (it.tipo === 'num') A.r[it.id] = v;
@@ -454,9 +586,52 @@
       if (!A.perfil) A.perfil = D.perfil(x.r, d);
       if (d['Data da captura (auditoria)']) A.captura = String(d['Data da captura (auditoria)']).slice(0, 10);
       if (n) aviso(n + ' itens preenchidos com os dados da planilha de leads.');
-      desenhaForm(); desenhaRel();
+      desenhaForm(); desenhaRel(); desenhaDados();
     }).catch(function(){});
   }
+
+  /* ---------- coluna do meio: dados do lead (planilha) para comparar e usar ---------- */
+  function valorLead(it){
+    if (!LEAD || !LEAD.x) return undefined;
+    var v = LEAD.x.r[it.id]; if (v === undefined) return undefined;
+    if (it.tipo === 'num') return {txt:numRel(v), set:v};
+    var o = it.ops.filter(function(q){ return q[0] === v; })[0];
+    return o ? {txt:v, set:o[1]} : undefined;
+  }
+  function jaUsado(it, vl){ var a = A.r[it.id]; return a !== undefined && a !== null && a !== '' && String(a) === String(vl.set); }
+  function desenhaDados(){
+    var box = $('#dados'); if (!box) return;
+    if (!A.cid){ box.innerHTML = '<div class="bloco"><h2>Dados do lead</h2><p class="vz">Escolha um contato do CRM para ver aqui o que a captura trouxe da planilha.</p></div>'; return; }
+    if (en()){ box.innerHTML = '<div class="bloco"><h2>Dados do lead</h2><p class="vz">Os dados da planilha só preenchem a versão em português.</p></div>'; return; }
+    if (!LEAD){ box.innerHTML = '<div class="bloco"><h2>Dados do lead</h2><p class="vz">Buscando na planilha de leads…</p></div>'; return; }
+    if (LEAD.nao){ box.innerHTML = '<div class="bloco"><h2>Dados do lead</h2><p class="vz">Esse contato não está na planilha de leads (procurei por telefone, @ do Instagram e nome). Preencha à mão.</p></div>'; return; }
+    var d = LEAD.d, pend = 0;
+    var top = '<div class="bloco dl-top"><h2>Dados do lead <small>planilha</small></h2><div class="nm">' + esc(A.empresa || '') + '</div><div class="sb">lead ' + esc(LEAD.id) + ' · achado por ' + esc(LEAD.por || '') + (d['Data da captura (auditoria)'] ? ' · captura ' + esc(dataBR(String(d['Data da captura (auditoria)']).slice(0, 10))) : '') + '</div>' +
+      '<div class="sb">Perfil no Google: <b>' + esc(d['Perfil no Google (achado)'] || 'a confirmar') + '</b>' + (d['Fonte do dono'] ? ' · Fonte: ' + esc(d['Fonte do dono']) : '') + '</div>' +
+      (d['Link das evidências'] ? '<div class="ev">' + esc(d['Link das evidências']) + '</div>' : '') + (d['Observações'] ? '<div class="ev">' + esc(d['Observações']) + '</div>' : '') + '<button type="button" class="dl-usar" data-usar="*">Usar todos os dados</button></div>';
+    var corpo = areas().map(function(ar){
+      var cAt = '', h = '';
+      ar.itens.forEach(function(it){
+        if (it.canal !== cAt){ cAt = it.canal; h += '<div class="dl-cn">' + esc(canalNome(it.canal)) + '</div>'; }
+        var vl = valorLead(it), q = esc(pergunta(it).replace(/\?$/, ''));
+        if (!vl){ h += '<div class="dl-row"><span class="qq">' + q + '</span><span class="vv nd">a confirmar</span></div>'; return; }
+        var feito = jaUsado(it, vl); if (!feito) pend++;
+        h += '<div class="dl-row"><span class="qq">' + q + '</span><span class="vv">' + esc(vl.txt) + '</span>' + (feito ? '<span class="ok">✓</span>' : '<button type="button" data-usar="' + it.id + '">Usar</button>') + '</div>';
+      });
+      return '<div class="bloco"><h2>' + esc(ar.nf || ar.nome) + '</h2>' + h + '</div>';
+    }).join('');
+    box.innerHTML = top + corpo;
+    var bt = box.querySelector('.dl-usar'); if (bt && !pend){ bt.textContent = 'Todos os dados já estão no formulário'; bt.disabled = true; bt.style.opacity = '.6'; }
+  }
+  $('#dados').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-usar]'); if (!b || !LEAD || !LEAD.x) return;
+    var id = b.getAttribute('data-usar');
+    areas().forEach(function(ar){ ar.itens.forEach(function(it){
+      if (id !== '*' && id !== it.id) return;
+      var vl = valorLead(it); if (vl) A.r[it.id] = vl.set;
+    }); });
+    desenhaForm(); desenhaRel(); desenhaDados();
+  });
 
   /* ---------- cálculo ---------- */
   function valor(it){
@@ -467,11 +642,11 @@
   }
   function calcula(){
     var total = 0, pesoUsado = 0, lista = areas().map(function(ar){
-      var s = 0, p = 0, resp = 0;
-      ar.itens.forEach(function(it){ var v = valor(it); if (v !== null){ s += v * it.peso; p += it.peso; resp++; } });
+      var s = 0, p = 0, resp = 0, cs = {}, ordem = [];
+      ar.itens.forEach(function(it){ var v = valor(it); if (!cs[it.canal]){ cs[it.canal] = {s:0, p:0}; ordem.push(it.canal); } if (v !== null){ s += v * it.peso; p += it.peso; resp++; cs[it.canal].s += v * it.peso; cs[it.canal].p += it.peso; } });
       var nota = p ? Math.round(s / p * 100) : null;
       if (nota !== null){ total += nota * ar.peso; pesoUsado += ar.peso; }
-      return {id:ar.id, nome:ar.nome, nota:nota, resp:resp, n:ar.itens.length};
+      return {id:ar.id, nome:ar.nome, nota:nota, resp:resp, n:ar.itens.length, canais:ordem.map(function(k){ return {k:k, nota:cs[k].p ? Math.round(cs[k].s / cs[k].p * 100) : null}; })};
     });
     return {areas:lista, geral:pesoUsado ? Math.round(total / pesoUsado) : null};
   }
@@ -508,10 +683,12 @@
       campo('resp', 'Responsável', 'text') + campo('data', 'Data da auditoria', 'date') +
       campo('msgs', 'Mensagens por dia (aprox.)', 'number', '', 'opcional') + '</div></div>';
     var corpo = areas().map(function(ar){
+      var cAtual = '';
       return '<div class="bloco" data-area="' + ar.id + '"><h2>' + (ar.nf || ar.nome) + ' <small id="nf_' + ar.id + '"></small></h2>' + ar.itens.map(function(it){
-        var q = esc(pergunta(it, true));
-        if (it.tipo === 'num') return '<div class="crit"><div class="q">' + q + '</div><input type="number" min="0" step="' + (it.passo || '1') + '" inputmode="decimal" data-num="' + it.id + '" placeholder="' + it.ph + '" value="' + esc(A.r[it.id] == null ? '' : A.r[it.id]) + '"></div>';
-        return '<div class="crit"><div class="q">' + q + '</div><div class="ops">' + it.ops.map(function(o, i){
+        var q = esc(pergunta(it, true)), cab = '';
+        if (it.canal !== cAtual){ cAtual = it.canal; cab = '<div class="cn">' + canalIc(it.canal) + canalNome(it.canal) + '</div>'; }
+        if (it.tipo === 'num') return cab + '<div class="crit"><div class="q">' + q + '</div><input type="number" min="0" step="' + (it.passo || '1') + '" inputmode="decimal" data-num="' + it.id + '" placeholder="' + it.ph + '" value="' + esc(A.r[it.id] == null ? '' : A.r[it.id]) + '"></div>';
+        return cab + '<div class="crit"><div class="q">' + q + '</div><div class="ops">' + it.ops.map(function(o, i){
           var cls = o[1] >= 1 ? 'v1' : o[1] > 0 ? 'v2' : 'v3';
           return '<button type="button" class="' + cls + '" data-it="' + it.id + '" data-v="' + o[1] + '" aria-pressed="' + (A.r[it.id] === o[1]) + '">' + o[0] + '</button>';
         }).join('') + '</div></div>';
@@ -529,7 +706,7 @@
     var id = b.getAttribute('data-it'), v = parseFloat(b.getAttribute('data-v'));
     A.r[id] = A.r[id] === v ? undefined : v;
     b.parentNode.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', A.r[id] === parseFloat(x.getAttribute('data-v'))); });
-    desenhaRel();
+    desenhaRel(); desenhaDados();
   });
   $('#form').addEventListener('change', function(e){
     if (!e.target.hasAttribute('data-lang')) return;
@@ -544,7 +721,7 @@
     if (t.hasAttribute('data-k')){ A[t.getAttribute('data-k')] = t.value; if (t.getAttribute('data-k') === 'ramo' || t.getAttribute('data-k') === 'cidade') atualizaBusca(); }
     if (t.getAttribute('data-k') === 'modo'){ desenhaForm(); }
     if (t.hasAttribute('data-num')) A.r[t.getAttribute('data-num')] = t.value === '' ? undefined : t.value;
-    desenhaRel();
+    desenhaRel(); if (t.hasAttribute('data-num')) desenhaDados();
   });
   function atualizaBusca(){
     var q = document.querySelector('[data-it="g_busca"]'); if (!q) return;
@@ -566,22 +743,28 @@
       '<text x="110" y="92" text-anchor="middle" font-family="Archivo,system-ui" font-weight="800" font-size="46" style="fill:var(--ink)">' + (n === null ? '–' : n) + '</text>' +
       '<text x="110" y="112" text-anchor="middle" font-size="11" style="fill:var(--sec)">' + tx('de100') + '</text></svg><div class="nivel" style="color:' + nv.c + '">' + nv.t + '</div>';
   }
+  function chipsCanais(a){
+    var h = a.canais.filter(function(c){ return c.nota !== null; }).map(function(c){ return '<span><i style="background:' + nivel(c.nota).c + '"></i>' + esc(canalNome(c.k)) + '</span>'; }).join('');
+    return h ? '<div class="cns">' + h + '</div>' : '';
+  }
   function desenhaRel(){
     var c = calcula(), L = perdas(), emp = A.empresa || tx('empresa'), rec = recomenda(L);
     c.areas.forEach(function(a){ var el = $('#nf_' + a.id); if (el) el.textContent = a.nota === null ? a.resp + '/' + a.n : a.nota + '/100'; });
     $('#mobScore').textContent = c.geral === null ? '' : '(' + c.geral + ')';
     var resumo = c.geral === null ? tx('preencha') : emp + tx(c.geral >= 70 ? 'r70' : c.geral >= 40 ? 'r40' : 'r0');
-    var pil = c.areas.map(function(a){ var nv = nivel(a.nota); return '<div class="p"><div class="l"><span>' + a.nome + '</span><b style="color:' + nv.c + '">' + (a.nota === null ? '–' : a.nota) + '</b></div><div class="trilho-b"><i style="width:' + (a.nota || 0) + '%;background:' + nv.c + '"></i></div></div>'; }).join('');
+    var pil = c.areas.map(function(a){ var nv = nivel(a.nota); return '<div class="p"><div class="l"><span>' + a.nome + '</span><b style="color:' + nv.c + '">' + (a.nota === null ? '–' : a.nota) + '</b></div><div class="trilho-b"><i style="width:' + (a.nota || 0) + '%;background:' + nv.c + '"></i></div>' + chipsCanais(a) + '</div>'; }).join('');
     var perdasHtml = !L.length ? (c.geral === null ? '<p class="vazio-rel">' + tx('vazioPerdas') + '</p>' : '<div class="ok-tudo">' + tx('nenhum') + '</div>') :
-      '<ul class="perdas"><li class="cab" aria-hidden="true"><span>' + tx('ponto') + '</span><span>' + tx('solucao') + '</span></li>' + L.slice(0, 6).map(function(p){ var solNome = Core.ORDEM_PACOTES.indexOf(p.it.sol) >= 0 ? tx('pacote') + nomeProd(rec.pacote || p.it.sol) + (en() ? ' plan' : '') : nomeProd(p.it.sol); return '<li class="' + (p.v >= .5 ? 'media' : '') + '"><i></i><div><b>' + esc(p.it.perda) + '</b><span>' + p.ar.nome + ': ' + esc(pergunta(p.it).replace(/\?$/, '')) + '</span></div><div class="sol"><b>' + esc(p.it.acao) + '</b>' + (solNome !== p.it.acao ? '<span>' + esc(solNome) + '</span>' : '') + '</div></li>'; }).join('') + '</ul>';
+      '<ul class="perdas"><li class="cab" aria-hidden="true"><span>' + tx('ponto') + '</span><span>' + tx('solucao') + '</span></li>' + L.slice(0, 6).map(function(p){ var solNome = Core.ORDEM_PACOTES.indexOf(p.it.sol) >= 0 ? tx('pacote') + nomeProd(rec.pacote || p.it.sol) + (en() ? ' plan' : '') : nomeProd(p.it.sol); return '<li class="' + (p.v >= .5 ? 'media' : '') + '"><i></i><div><b>' + esc(p.it.perda) + '</b><span>' + p.ar.nome + ' · ' + esc(canalNome(p.it.canal)) + ': ' + esc(pergunta(p.it).replace(/\?$/, '')) + '</span></div><div class="sol"><b>' + esc(p.it.acao) + '</b>' + (solNome !== p.it.acao ? '<span>' + esc(solNome) + '</span>' : '') + '</div></li>'; }).join('') + '</ul>';
     var tab = '<table><thead><tr><th></th><th>' + tx('item') + '</th><th>' + tx('resultado') + '</th></tr></thead><tbody>' + areas().map(function(ar){
+      var cAt = '';
       return '<tr class="area-t"><td colspan="3">' + ar.nome + '</td></tr>' + ar.itens.map(function(it){
-        var v = valor(it), raw = A.r[it.id], res = '';
+        var v = valor(it), raw = A.r[it.id], res = '', cl = '';
+        if (it.canal !== cAt){ cAt = it.canal; cl = '<tr class="area-t canal-t"><td colspan="3">' + esc(canalNome(it.canal)) + '</td></tr>'; }
         if (raw === undefined || raw === null || raw === '') res = tx('naoAval');
         else if (it.tipo === 'num') res = numRel(raw);
         else { var o = it.ops.filter(function(x){ return x[1] === raw; })[0]; res = o ? rotulo(o) : ''; }
         var cls = v === null ? 'vx' : v >= 1 ? 'v1' : v > 0 ? 'v2' : 'v3', sym = v === null ? '–' : v >= 1 ? '✓' : v > 0 ? '!' : '✕';
-        return '<tr><td class="st ' + cls + '">' + sym + '</td><td>' + esc(pergunta(it)) + '</td><td>' + esc(res) + (it.id === 'tempo' && v !== null && A.tempoTxt ? '* (' + esc(A.tempoTxt) + ')' : '') + '</td></tr>';
+        return cl + '<tr><td class="st ' + cls + '">' + sym + '</td><td>' + esc(pergunta(it)) + '</td><td>' + esc(res) + (it.id === 'tempo' && v !== null && A.tempoTxt ? '* (' + esc(A.tempoTxt) + ')' : '') + '</td></tr>';
       }).join('');
     }).join('') + '</tbody></table>';
     var comp = '';
@@ -682,9 +865,9 @@
       }
     }
     var simples = A.modo !== 'interna';
-    var rodapeEl = '<div class="rodape"><span>' + tx('rodape') + '</span><span>' + tx('feita1') + dataRel(A.data) + tx('feita2') + '</span></div>';
-    var cabEl = '<div class="rel-cab"><div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span>aberto<b>digital</b></span></div>' +
-        '<div class="meta">' + tx('tituloRel') + '<br>' + dataRel(A.data) + (A.resp ? '<br>' + tx('para') + esc(A.resp) : '') + '</div></div>';
+    var contatos = tx('rodape').split(' \u00b7 ').slice(1);
+    var rodapeEl = '<div class="rodape-un"><span class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span>aberto<b>digital</b></span></span><span>' + dataRel(A.data) + '</span>' + contatos.map(function(x){ return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
+    var tituloEl = '<div class="titulo-linha"><h1>' + esc(emp) + '</h1><span class="tit-aud">' + tx('tituloH') + '</span></div>';
     if (simples){
       var pf = window.AudDados && AudDados.PERFIS[A.perfil], vistos = {}, tres = L.filter(function(p){ if (vistos[p.it.acao]) return false; vistos[p.it.acao] = 1; return true; }).slice(0, 3);
       var pfHtml = pf && !en() ? '<div class="perfil-card"><span>Perfil do negócio</span><b>' + esc(pf.nome) + '</b><p>' + esc(pf.desc) + '</p></div>' : '';
@@ -695,19 +878,17 @@
       var prox = c.geral === null ? '' : '<div class="prox"><b>' + (en() ? 'Next step' : 'Próximo passo') + '</b><p>' + (en() ? 'Reply to us and we will walk you through these points and how to fix them, with no commitment.' : 'Responda a nossa mensagem e conversamos sobre esses pontos e a melhor forma de resolver, sem compromisso.') + '</p></div>';
       document.documentElement.lang = en() ? 'en' : 'pt-BR';
       document.title = en() ? 'Digital presence audit' + (A.empresa ? ' - ' + A.empresa : '') : 'Auditoria de presença digital | abertodigital';
-      $('#rel').innerHTML = cabEl + '<h1>' + esc(emp) + '</h1><div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
+      $('#rel').innerHTML = tituloEl + '<div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
         '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div><p class="resumo-rel">' + esc(resumo) + '</p>' + ast + pfHtml + tresHtml + comp + prox + rodapeEl;
       return;
     }
     document.documentElement.lang = en() ? 'en' : 'pt-BR';
     document.title = en() ? 'Digital presence audit' + (A.empresa ? ' - ' + A.empresa : '') : 'Auditoria de presença digital | abertodigital';
-    $('#rel').innerHTML = '<div class="rel-cab"><div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span>aberto<b>digital</b></span></div>' +
-        '<div class="meta">' + tx('tituloRel') + '<br>' + dataRel(A.data) + (A.resp ? '<br>' + tx('para') + esc(A.resp) : '') + '</div></div>' +
-      '<h1>' + esc(emp) + '</h1><div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
+    $('#rel').innerHTML = tituloEl + '<div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
       '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div>' + '<p class="resumo-rel">' + esc(resumo) + '</p>' +
       '<h3>' + tx('perdendo1') + esc(emp) + tx('perdendo2') + '</h3>' + perdasHtml + comp + (plano ? '<div class="plano-pag">' + plano + '</div>' : '') +
       '<h3>' + tx('detalhes') + '</h3>' + tab +
-      '<div class="rodape"><span>' + tx('rodape') + '</span><span>' + tx('feita1') + dataRel(A.data) + tx('feita2') + '</span></div>';
+      rodapeEl;
   }
 
   /* ---------- contato, salvar, imprimir ---------- */
@@ -747,8 +928,8 @@
     return true;
   }
   $('#salvar').onclick = salvar;
-  $('#salvas').onchange = function(e){ A = e.target.value ? deContato(e.target.value) : vazio(); history.replaceState(null, '', e.target.value ? '?c=' + e.target.value : '?'); desenhaForm(); desenhaRel(); desenhaContatos(); preenche(); };
-  $('#nova').onclick = function(){ A = vazio(); history.replaceState(null, '', '?'); desenhaForm(); desenhaRel(); desenhaContatos(); window.scrollTo(0, 0); };
+  $('#salvas').onchange = function(e){ LEAD = null; A = e.target.value ? deContato(e.target.value) : vazio(); history.replaceState(null, '', e.target.value ? '?c=' + e.target.value : '?'); desenhaForm(); desenhaRel(); desenhaContatos(); preenche(); };
+  $('#nova').onclick = function(){ LEAD = null; A = vazio(); desenhaDados(); history.replaceState(null, '', '?'); desenhaForm(); desenhaRel(); desenhaContatos(); window.scrollTo(0, 0); };
   $('#irProposta').onclick = function(e){ if (!salvar()) e.preventDefault(); };
   $('#irBriefing').onclick = function(e){ if (!salvar()) e.preventDefault(); };
   $('#imprimir').onclick = function(){

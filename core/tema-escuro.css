@@ -26,5 +26,22 @@
   html[data-tema="escuro"] .prox b{color:#FFB020}
   html[data-tema="escuro"] .perfil-card{background:#18284A;color:#E7EBF2}
   html[data-tema="escuro"] .ok-tudo{background:#14382A;color:#7CDCA6}
+  /* tabela do pacote (auditoria completa e proposta) */
+  html[data-tema="escuro"] .tp{background:var(--branco);border-color:#2B4A8F}
+  html[data-tema="escuro"] .tp th{background:#223047;color:#E7EBF2}
+  html[data-tema="escuro"] .tp td{border-bottom-color:var(--linha);color:var(--ink)}
+  html[data-tema="escuro"] .tp tr:nth-child(even) td{background:#1A2332}
+  html[data-tema="escuro"] .tp .tag{background:#2A364C;color:#E7EBF2}
+  html[data-tema="escuro"] .tp .aud{color:#F1F4FA}
+  html[data-tema="escuro"] .tp .ben{color:var(--sec)}
+  html[data-tema="escuro"] .tp .tp-foot td{background:#18284A!important;color:#E7EBF2}
+  html[data-tema="escuro"] .tp .tot-l span,html[data-tema="escuro"] .tp.mod .tp-foot td.tp-pm small{color:#B9C2D3}
+  html[data-tema="escuro"] .tp .tot-l span b{color:#fff}
+  html[data-tema="escuro"] .tp .fid{border-color:rgba(231,235,242,.25)}
+  html[data-tema="escuro"] .tp .fid span{color:#B9C2D3}
+  html[data-tema="escuro"] .tp .fid.melhor{background:#FFB020;border-color:#FFB020}
+  html[data-tema="escuro"] .tp .fid.melhor b,html[data-tema="escuro"] .tp .fid.melhor span{color:#101A2C}
+  html[data-tema="escuro"] .plano table{background:var(--branco)}
+  html[data-tema="escuro"] .plano table td,html[data-tema="escuro"] .plano table th{color:var(--ink)}
   html[data-tema="escuro"] .barra .marca svg rect{stroke:rgba(255,255,255,.18)}
 }

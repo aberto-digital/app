@@ -18,8 +18,13 @@
   html[data-tema="escuro"] .ops button[aria-pressed="true"].v1{background:#14382A;border-color:#2C6B4C;color:#7CDCA6}
   html[data-tema="escuro"] .ops button[aria-pressed="true"].v2{background:#3A2E12;border-color:#6B5418;color:#FFCF6B}
   html[data-tema="escuro"] .ops button[aria-pressed="true"].v3{background:#3D1C1F;border-color:#7A3236;color:#FF9C9C}
-  html[data-tema="escuro"] .perdas li{background:#2C1A1C}
-  html[data-tema="escuro"] .perdas li.media{background:#2A2312}
+  html[data-tema="escuro"] .perdas li,html[data-tema="escuro"] .perdas li.media{background:#1B2434;border:1px solid #2A364C}
+  html[data-tema="escuro"] .perdas li b{color:#F1F4FA}
+  html[data-tema="escuro"] .perdas li .sol{border-left-color:rgba(231,235,242,.2)}
+  html[data-tema="escuro"] .perdas li .sol b{color:#7CDCA6}
+  html[data-tema="escuro"] .prox{background:#18284A;border:1px solid #2B4A8F;color:#E7EBF2}
+  html[data-tema="escuro"] .prox b{color:#FFB020}
+  html[data-tema="escuro"] .perfil-card{background:#18284A;color:#E7EBF2}
   html[data-tema="escuro"] .ok-tudo{background:#14382A;color:#7CDCA6}
   html[data-tema="escuro"] .barra .marca svg rect{stroke:rgba(255,255,255,.18)}
 }

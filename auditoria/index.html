@@ -229,7 +229,7 @@
 
 <script src="../core/dados.js?v=3"></script>
 <script src="../core/nuvem.js?v=9"></script>
-<script src="../core/auditoria-dados.js?v=1"></script>
+<script src="../core/auditoria-dados.js?v=6"></script>
 <script>
 (function(){
   'use strict';
@@ -439,9 +439,10 @@
   function preenche(){
     var D = window.AudDados; if (!D || !A.cid || en()) return;
     var cid = A.cid, S = Core.carrega(), c = Core.contato(S, cid);
-    if (!c || c.auditoria) return;
-    D.carrega(c).then(function(d){
-      if (!d || A.cid !== cid) return;
+    if (!c) return;
+    D.carrega(c).then(function(lead){
+      if (!lead || A.cid !== cid) return;
+      var d = lead.dados || {};
       var x = D.respostas(d, c), n = 0;
       areas().forEach(function(ar){ ar.itens.forEach(function(it){
         var v = x.r[it.id]; if (v === undefined || A.r[it.id] !== undefined) return;

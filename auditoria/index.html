@@ -84,12 +84,17 @@
   .passo[aria-current="true"] small{color:rgba(255,255,255,.85)}
   .passo .aud-ic,.sec h2 .aud-ic{display:inline-flex;align-items:center}
   .passo svg{width:17px;height:17px}
-  .sec h2{display:flex;align-items:center;gap:8px;justify-content:flex-start;margin-bottom:10px}
-  .sec h2 svg{width:22px;height:22px}
-  .sec-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
-  .sec-col h4{font-family:var(--display);font-weight:800;font-stretch:85%;font-size:.95rem;margin-bottom:8px;color:var(--navy)}
-  .sec-col h4 small{font-family:var(--corpo);font-weight:600;color:var(--muted);font-size:11.5px;margin-left:4px}
-  .sec-col:first-child{background:var(--papel);border-radius:12px;padding:12px 14px}
+  .sec .passos{position:static;padding:0 0 12px;border-bottom:1px solid var(--linha);margin-bottom:10px}
+  .lead-av{margin:0 0 10px}
+  .lhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 18px;padding:0 0 6px}
+  .lhead h4{font-family:var(--display);font-weight:800;font-stretch:85%;font-size:.95rem;color:var(--navy)}
+  .lhead h4 small{font-family:var(--corpo);font-weight:600;color:var(--muted);font-size:11.5px;margin-left:4px}
+  .lrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 18px;padding:10px 0;border-top:1px solid var(--linha);align-items:start}
+  .lrow .lc{background:var(--papel);border-radius:10px;padding:8px 10px;min-height:44px}
+  .lrow .lc:empty{background:none;padding:0}
+  .lrow .rc .crit{padding:0;border-top:0}
+  .lrow .lc .lf:last-child{margin-bottom:0}
+  .opc{font-weight:500;color:var(--muted);font-size:11.5px}
   .vz{color:var(--sec);font-size:13px}
   .lf{margin-bottom:9px}
   .lf label{display:block;font-size:12px;font-weight:700;color:var(--sec);margin-bottom:3px}
@@ -108,7 +113,7 @@
   .conc-b h4{font-family:var(--display);font-weight:800;font-size:.95rem;margin-bottom:8px}
   .conc-b h4 small{font-family:var(--corpo);font-weight:500;color:var(--muted);font-size:11.5px}
   .sec-nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--linha)}
-  @media (max-width:1500px){ .sec-grid{grid-template-columns:1fr} }
+  @media (max-width:760px){ .lhead{display:none} .lrow{grid-template-columns:1fr;gap:8px} }
 
   /* ===== Relatório ===== */
   .rel{background:var(--branco);border:1px solid var(--linha);border-radius:16px;padding:34px 38px;position:sticky;top:76px}
@@ -693,14 +698,50 @@
     if (d['Observações']) h += '<div class="lf-info">' + esc(d['Observações']) + '</div>';
     return h + '<button type="button" class="dl-usar" data-usar="*">Usar todos os dados na auditoria</button>';
   }
-  function esqHtml(k){
-    if (!A.cid) return '<p class="vz">Escolha um contato do CRM para trazer os dados da planilha.</p>';
-    if (en()) return '<p class="vz">Os dados da planilha só valem para a versão em português.</p>';
-    if (!LEAD) return '<p class="vz">Buscando na planilha de leads…</p>';
-    if (LEAD.nao) return '<p class="vz">Esse contato não está na planilha de leads (procurei por telefone, @ do Instagram e nome). Preencha à mão.</p>';
-    var campos = CAMPOS_LEAD[k] || [];
-    return (campos.length ? campos.map(campoLead).join('') : '<p class="vz">Esse canal não tem coluna na planilha. Preencha na auditoria, ao lado.</p>') + (k === 'empresa' ? topoLead() : '');
+  function avisoLead(){
+    if (!A.cid) return 'Escolha um contato do CRM para trazer os dados da planilha.';
+    if (en()) return 'Os dados da planilha só valem para a versão em português.';
+    if (!LEAD) return 'Buscando na planilha de leads…';
+    if (LEAD.nao) return 'Esse contato não está na planilha de leads (procurei por telefone, @ do Instagram e nome). Preencha à mão.';
+    return '';
   }
+  /* cada pergunta da auditoria fica na mesma linha do(s) dado(s) do lead que respondem a ela */
+  var ITEM_LEAD = {
+    g_perfil:['Perfil no Google (achado)', 'Google verificado'], g_busca:['Posição no Maps'], g_fotos:['Fotos no Google'], g_categoria:['Categoria e serviços no Google'],
+    g_horario:['Horário e telefone no Google'], g_posts:['Novidades no Google (30 dias)'], nota:['Nota Google'], aval:['Avaliações Google'], recente:['Última avaliação (data)'], resp:['Responde avaliações'],
+    agenda:['Agenda ou pedido online', 'Plataforma de terceiros (qual)'], site:['Site'],
+    ig:['Instagram profissional'], bio:['Bio completa'], ultimo:['Última postagem (data)'], seg:['Seguidores Instagram'],
+    wa_bus:['WhatsApp comercial'], catalogo:['Catálogo no WhatsApp'], tempo:['Tempo de resposta (min)'], visual:['Identidade visual igual']
+  };
+  var DEF_LEAD = {}; Object.keys(CAMPOS_LEAD).forEach(function(k){ CAMPOS_LEAD[k].forEach(function(d){ DEF_LEAD[d[0]] = d; }); });
+  function camposEsq(nomes){ return !LEAD || !LEAD.d ? '' : nomes.map(function(n){ return campoLead(DEF_LEAD[n]); }).join(''); }
+  function linhasSecao(k){
+    var R = [], usados = {};
+    if (k === 'empresa'){
+      var camp = function(a, b, c, d, e){ return campo(a, b, c, d, e); };
+      R.push({esq:'', dir:'<div class="campos"><div class="campo cheio"><label for="f_lang">Idioma do relatório</label><select id="f_lang" data-lang><option value="pt"' + (en() ? '' : ' selected') + '>Português · preços em R$ (Brasil)</option><option value="en"' + (en() ? ' selected' : '') + '>Inglês · preços em US$ (EUA, sem WhatsApp)</option></select></div>' + campo('empresa', 'Nome da empresa', 'text', 'cheio') + '</div>'});
+      R.push({esq:camposEsq(['Ramo']), dir:'<div class="campos">' + campo('ramo', en() ? 'Ramo (em inglês, vai na busca)' : 'Ramo', 'text', 'cheio', en() ? 'ex.: auto repair' : 'ex.: oficina mecânica') + '</div>'});
+      R.push({esq:camposEsq(['Cidade']), dir:'<div class="campos">' + campo('cidade', 'Cidade', 'text', 'cheio', en() ? 'ex.: Orlando, FL' : '') + '</div>'});
+      R.push({esq:camposEsq(['Endereço', 'Bairro']), dir:''});
+      R.push({esq:camposEsq(['Contato (pessoa)']), dir:'<div class="campos">' + campo('resp', 'Responsável', 'text', 'cheio') + '</div>'});
+      R.push({esq:'', dir:'<div class="campos"><div class="campo"><label for="f_perfil">Perfil do cliente</label><select id="f_perfil" data-k="perfil"><option value="">Sem perfil</option>' + Object.keys(window.AudDados ? AudDados.PERFIS : {}).map(function(p){ return '<option value="' + p + '"' + (A.perfil === p ? ' selected' : '') + '>' + esc(AudDados.PERFIS[p].nome) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="campo"><label for="f_modo">Versão do relatório</label><select id="f_modo" data-k="modo"><option value="simples"' + (A.modo === 'interna' ? '' : ' selected') + '>Simples (sem preços)</option><option value="interna"' + (A.modo === 'interna' ? ' selected' : '') + '>Completa (interna)</option></select></div>' +
+        campo('data', 'Data da auditoria', 'date') + campo('msgs', 'Mensagens por dia (aprox.)', 'number', '', 'opcional') + '</div>'});
+      if (LEAD && LEAD.d) R.push({esq:topoLead(), dir:''});
+      return R;
+    }
+    itensDaSecao(k).forEach(function(it){
+      var n = ITEM_LEAD[it.id] || []; n.forEach(function(x){ usados[x] = 1; });
+      R.push({esq:camposEsq(n), item:it});
+    });
+    if (k === 'google'){
+      ['Concorrente principal', 'Nota do concorrente', 'Avaliações do concorrente'].forEach(function(x){ usados[x] = 1; });
+      R.push({esq:camposEsq(['Concorrente principal', 'Nota do concorrente', 'Avaliações do concorrente']), dir:'conc'});
+    }
+    (CAMPOS_LEAD[k] || []).forEach(function(d){ if (!usados[d[0]]) R.push({esq:camposEsq([d[0]]), dir:''}); });
+    return R;
+  }
+  function dirCelula(r){ return r.item ? linhaItem(r.item) : r.dir === 'conc' ? concHtml() : r.dir; }
   function linhaItem(it){
     var q = esc(pergunta(it, true)), vl = valorLead(it), usa = '', corpo;
     if (vl && !jaUsado(it, vl)) usa = '<div class="usarl"><button type="button" class="usa" data-usar="' + it.id + '">lead: ' + esc(vl.txt) + ' · usar</button></div>';
@@ -711,23 +752,11 @@
     }).join('') + '</div>';
     return '<div class="crit"><div class="q">' + q + ' <span class="ptag">' + esc(NOME_PILAR.pt[it.pilarId] || '') + '</span></div>' + corpo + usa + '</div>';
   }
-  function empresaHtml(){
-    return '<p class="dica">Os dados aparecem no relatório. O ramo e a cidade montam a busca do teste no Maps.</p>' + (A.avisos && A.avisos.length ? '<p class="dica" style="color:var(--medio)">' + A.avisos.map(esc).join(' ') + '</p>' : '') + '<div class="campos">' +
-      '<div class="campo cheio"><label for="f_lang">Idioma do relatório</label><select id="f_lang" data-lang><option value="pt"' + (en() ? '' : ' selected') + '>Português · preços em R$ (Brasil)</option><option value="en"' + (en() ? ' selected' : '') + '>Inglês · preços em US$ (EUA, sem WhatsApp)</option></select></div>' +
-      campo('empresa', 'Nome da empresa', 'text', 'cheio') + campo('ramo', en() ? 'Ramo (em inglês, vai na busca)' : 'Ramo', 'text', '', en() ? 'ex.: auto repair' : 'ex.: oficina mecânica') + campo('cidade', 'Cidade', 'text', '', en() ? 'ex.: Orlando, FL' : '') +
-      '<div class="campo"><label for="f_perfil">Perfil do cliente</label><select id="f_perfil" data-k="perfil"><option value="">Sem perfil</option>' + Object.keys(window.AudDados ? AudDados.PERFIS : {}).map(function(k){ return '<option value="' + k + '"' + (A.perfil === k ? ' selected' : '') + '>' + esc(AudDados.PERFIS[k].nome) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="campo"><label for="f_modo">Versão do relatório</label><select id="f_modo" data-k="modo"><option value="simples"' + (A.modo === 'interna' ? '' : ' selected') + '>Simples (para o cliente, sem preços)</option><option value="interna"' + (A.modo === 'interna' ? ' selected' : '') + '>Completa com pacote e preços (interna)</option></select></div>' +
-      campo('resp', 'Responsável', 'text') + campo('data', 'Data da auditoria', 'date') +
-      campo('msgs', 'Mensagens por dia (aprox.)', 'number', '', 'opcional') + '</div>';
-  }
   function concHtml(){
     var d = LEAD && LEAD.d || {}, usa = '';
     if (!en() && d['Concorrente principal'] && String(d['Concorrente principal']).toLowerCase() !== 'a confirmar' && String(d['Concorrente principal']) !== A.conc) usa = '<div class="usarl"><button type="button" class="usa" data-usar="conc">lead: ' + esc(d['Concorrente principal']) + ' · usar</button></div>';
-    return '<div class="conc-b"><h4>Concorrente principal <small>opcional, aparece no relatório</small></h4><div class="campos">' +
-      campo('conc', 'Nome do concorrente', 'text', 'cheio') + campo('concNota', 'Nota no Google', 'number', '', en() ? 'ex.: 4.8' : 'ex.: 4,8') + campo('concAval', 'Nº de avaliações', 'number') + '</div>' + usa + '</div>';
-  }
-  function dirHtml(k){
-    return (k === 'empresa' ? empresaHtml() : '') + itensDaSecao(k).map(linhaItem).join('') + (k === 'google' ? concHtml() : '');
+    return '<div class="q">Concorrente principal <small class="opc">aparece no relatório</small></div><div class="campos">' +
+      campo('conc', 'Nome do concorrente', 'text', 'cheio') + campo('concNota', 'Nota no Google', 'number', '', en() ? 'ex.: 4.8' : 'ex.: 4,8') + campo('concAval', 'Nº de avaliações', 'number') + '</div>' + usa;
   }
   function passosHtml(){
     return SECOES.map(function(s){
@@ -740,12 +769,17 @@
     return (a ? '<button type="button" class="btn" data-sec="' + a[0] + '">← ' + esc(a[1]) + '</button>' : '<span></span>') + (p ? '<button type="button" class="btn pri" data-sec="' + p[0] + '">Próximo: ' + esc(p[1]) + ' →</button>' : '<span></span>');
   }
   function pintaPassos(){ var el = $('#passos'); if (el) el.innerHTML = passosHtml(); }
-  function pintaDir(){ var el = $('#sec-dir'); if (el) el.innerHTML = dirHtml(SEC); pintaPassos(); }
+  function pintaDir(){
+    var R = linhasSecao(SEC), cel = document.querySelectorAll('#form .lrow .rc');
+    R.forEach(function(r, i){ if (cel[i]) cel[i].innerHTML = dirCelula(r); });
+    pintaPassos();
+  }
   function desenhaForm(){
-    $('#form').innerHTML = '<div class="passos" id="passos">' + passosHtml() + '</div>' +
-      '<div class="bloco sec"><h2>' + secIc(SEC) + secNome(SEC) + '</h2><div class="sec-grid">' +
-      '<div class="sec-col"><h4>Dados do lead <small>planilha · editável</small></h4><div id="sec-esq">' + esqHtml(SEC) + '</div></div>' +
-      '<div class="sec-col"><h4>Auditoria</h4><div id="sec-dir">' + dirHtml(SEC) + '</div></div></div>' +
+    var R = linhasSecao(SEC), av = avisoLead();
+    $('#form').innerHTML = '<div class="bloco sec"><div class="passos" id="passos">' + passosHtml() + '</div>' +
+      (av ? '<p class="vz lead-av">' + esc(av) + '</p>' : '') +
+      '<div class="lhead"><h4>Dados do lead <small>planilha · editável</small></h4><h4>Auditoria</h4></div>' +
+      R.map(function(r){ return '<div class="lrow"><div class="lc">' + r.esq + '</div><div class="rc">' + dirCelula(r) + '</div></div>'; }).join('') +
       '<div class="sec-nav" id="sec-nav">' + navHtml() + '</div></div>';
   }
   function editarLead(campo, valor){

@@ -37,7 +37,8 @@ var COLUNAS = ['Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Not
   'Google verificado', 'Fotos no Google', 'Responde avaliações', 'Última avaliação (data)', 'Novidades no Google (30 dias)',
   'Posição no Maps', 'Horário e telefone no Google', 'Serviço elogiado (tema)', 'Instagram profissional', 'Última postagem (data)',
   'Bio completa', 'WhatsApp comercial', 'Catálogo no WhatsApp', 'Identidade visual igual',
-  'Tempo de resposta (min)', 'Categoria e serviços no Google', 'Agenda ou pedido online', 'Plataforma de terceiros (qual)'];
+  'Tempo de resposta (min)', 'Categoria e serviços no Google', 'Agenda ou pedido online', 'Plataforma de terceiros (qual)',
+  'Concorrente principal', 'Nota do concorrente', 'Avaliações do concorrente'];
 
 /* ================= utilidades puras (testáveis fora do Google) ================= */
 

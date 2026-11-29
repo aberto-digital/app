@@ -576,6 +576,7 @@
       var x = D.respostas(d, c), n = 0;
       LEAD = {d:d, x:x, id:lead.id, por:lead.por};
       if (!A.ramo && !vazioTxt(d['Ramo'])){ A.ramo = String(d['Ramo']).trim(); n++; }
+      if (!A.conc && !vazioTxt(d['Concorrente principal']) && !/^n[aã]o achei$/i.test(String(d['Concorrente principal']).trim())){ A.conc = String(d['Concorrente principal']).trim(); if (!vazioTxt(d['Nota do concorrente'])) A.concNota = String(d['Nota do concorrente']).replace(',', '.'); if (!vazioTxt(d['Avaliações do concorrente'])) A.concAval = String(d['Avaliações do concorrente']); n++; }
       areas().forEach(function(ar){ ar.itens.forEach(function(it){
         var v = x.r[it.id]; if (v === undefined || A.r[it.id] !== undefined) return;
         if (it.tipo === 'num') A.r[it.id] = v;

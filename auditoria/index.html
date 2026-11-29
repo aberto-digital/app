@@ -78,13 +78,13 @@
 
   /* ===== Editor por canal: dados do lead ao lado da auditoria ===== */
   .passos{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:58px;z-index:10;background:var(--papel);padding:6px 0}
-  .passo{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:10px;border:1px solid var(--linha2);background:var(--branco);font-weight:700;font-size:13.5px;color:var(--slate)}
+  .passo{display:inline-flex;align-items:center;gap:4px;padding:5px 6px;border-radius:10px;border:1px solid var(--linha2);background:var(--branco);font-weight:700;font-size:13px;color:var(--slate);white-space:nowrap;flex:none}
   .passo small{font-weight:700;color:var(--muted);font-size:11.5px}
   .passo[aria-current="true"]{background:var(--ceu);border-color:var(--ceu);color:#fff}
   .passo[aria-current="true"] small{color:rgba(255,255,255,.85)}
   .passo .aud-ic,.sec h2 .aud-ic{display:inline-flex;align-items:center}
   .passo svg{width:17px;height:17px}
-  .sec .passos{position:static;padding:0 0 12px;border-bottom:1px solid var(--linha);margin-bottom:10px}
+  .sec .passos{position:static;flex-wrap:nowrap;gap:3px;overflow-x:auto;padding:0 0 12px;border-bottom:1px solid var(--linha);margin-bottom:10px}
   .lead-av{margin:0 0 10px}
   .lhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 18px;padding:0 0 6px}
   .lhead h4{font-family:var(--display);font-weight:800;font-stretch:85%;font-size:.95rem;color:var(--navy)}
@@ -103,6 +103,8 @@
   .lf input:focus,.lf select:focus{border-color:var(--ceu)}
   .lf.pend input,.lf.pend select{border-color:var(--medio);background:rgba(224,138,0,.14)}
   .lf .ro{display:block;padding:7px 9px;border:1px dashed var(--linha2);border-radius:9px;color:var(--sec);font-size:13.5px}
+  .canal-link{display:inline-block;margin:0 0 10px;padding:6px 12px;border:1px solid var(--linha);border-radius:8px;font-size:13px;font-weight:600;color:var(--azul,#3b82f6);text-decoration:none}
+  .canal-link:hover{background:rgba(59,130,246,.12)}
   .lf-info{font-size:12px;color:var(--sec);margin:6px 0}
   .dl-usar{width:100%;margin-top:8px;padding:7px;border-radius:9px;background:var(--ceu);color:#fff;font-weight:700;font-size:13px}
   .ptag{display:inline-block;margin-left:4px;padding:0 7px;border-radius:999px;background:var(--papel);border:1px solid var(--linha2);font-size:10.5px;font-weight:700;color:var(--sec);vertical-align:1px}
@@ -660,7 +662,7 @@
   /* ---------- formulário ---------- */
   /* ---------- editor por canal: dados do lead (planilha) ao lado das perguntas da auditoria ---------- */
   var SIM3 = ['Sim', 'Parcial', 'Não'];
-  var SECOES = [['empresa', 'Empresa'], ['google', 'Google'], ['site', 'Site'], ['ig', 'Instagram'], ['wa', 'WhatsApp'], ['fb', 'Facebook e anúncios'], ['geral', 'Visual']];
+  var SECOES = [['empresa', 'Empresa'], ['google', 'Google'], ['site', 'Site'], ['ig', 'Instagram'], ['wa', 'WhatsApp'], ['fb', 'Facebook'], ['geral', 'Visual']];
   var CANAL_SECAO = {google:'google', site:'site', agenda:'site', ig:'ig', wa:'wa', fb:'fb', ads:'fb', geral:'geral'};
   /* colunas da aba Leads de cada canal: t texto, n número, d data, s lista, ro só leitura */
   var CAMPOS_LEAD = {
@@ -774,9 +776,26 @@
     R.forEach(function(r, i){ if (cel[i]) cel[i].innerHTML = dirCelula(r); });
     pintaPassos();
   }
+  /* link que abre o perfil da empresa no canal (ou a busca, quando não há endereço salvo) */
+  function linkCanal(k){
+    var S = Core.carrega(), c = (A.cid && Core.contato(S, A.cid)) || {}, d = (LEAD && LEAD.d) || {};
+    var nome = A.empresa || c.negocio || '', cid = A.cidade || d['Cidade'] || '', q = encodeURIComponent((nome + ' ' + cid).trim());
+    var ig = String(c.usuario || '').replace(/^@/, '').trim(), st = String(c.site || d['Site'] || '').trim();
+    var tel = String(c.tel || '').replace(/\D/g, ''); if (tel.length === 11 || tel.length === 10) tel = '55' + tel;
+    if (k === 'google') return {t:'Abrir no Google Maps', u:'https://www.google.com/maps/search/?api=1&query=' + q};
+    if (k === 'site') return st && !/^(n[aã]o|sem)/i.test(st) ? {t:'Abrir o site', u:/^https?:/i.test(st) ? st : 'https://' + st} : null;
+    if (k === 'ig') return ig ? {t:'Abrir @' + ig, u:'https://www.instagram.com/' + encodeURIComponent(ig) + '/'} : null;
+    if (k === 'wa') return tel.length >= 12 ? {t:'Abrir WhatsApp', u:'https://wa.me/' + tel} : null;
+    if (k === 'fb') return {t:'Procurar no Facebook', u:'https://www.facebook.com/search/top?q=' + q};
+    return null;
+  }
+  function linkCanalHtml(k){
+    var l = linkCanal(k); return l ? '<a class="canal-link" href="' + esc(l.u) + '" target="_blank" rel="noopener">' + esc(l.t) + ' ↗</a>' : '';
+  }
   function desenhaForm(){
     var R = linhasSecao(SEC), av = avisoLead();
     $('#form').innerHTML = '<div class="bloco sec"><div class="passos" id="passos">' + passosHtml() + '</div>' +
+      linkCanalHtml(SEC) +
       (av ? '<p class="vz lead-av">' + esc(av) + '</p>' : '') +
       '<div class="lhead"><h4>Dados do lead <small>planilha · editável</small></h4><h4>Auditoria</h4></div>' +
       R.map(function(r){ return '<div class="lrow"><div class="lc">' + r.esq + '</div><div class="rc">' + dirCelula(r) + '</div></div>'; }).join('') +

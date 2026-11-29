@@ -172,46 +172,78 @@
   function css(){
     if (document.getElementById('audCss')) return;
     var s = document.createElement('style'); s.id = 'audCss';
-    s.textContent = '.aud-modal h3{margin:0 0 4px}.aud-modal small.sub{color:var(--muted,#667);display:block;margin-bottom:10px}' +
-      '.aud-g{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted,#667)}' +
-      '.aud-l{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid rgba(127,138,160,.2);font-size:14px}.aud-l span:first-child{color:var(--muted,#667)}' +
-      '.aud-l b{font-weight:600;text-align:right;word-break:break-word}.aud-e{font-size:11px;border-radius:10px;padding:1px 7px;margin-left:6px;white-space:nowrap}' +
+    s.textContent = '.aud-modal{display:block}' +
+      '.aud-top{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:rgba(127,138,160,.12);margin-bottom:12px}' +
+      '.aud-av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--accent,#3b82f6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}' +
+      '.aud-top h3{margin:0;font-size:18px}.aud-top .sub{color:var(--muted,#667);font-size:13px;margin-top:2px}' +
+      '.aud-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.aud-chip{font-size:12px;border-radius:999px;padding:2px 10px;background:rgba(127,138,160,.2)}' +
+      '.aud-chip.ok{background:rgba(30,142,90,.18);color:#1e8e5a}.aud-chip.no{background:rgba(192,57,43,.18);color:#c0392b}.aud-chip.am{background:rgba(255,176,32,.2)}' +
+      '.aud-cols{columns:2 300px;column-gap:12px}' +
+      '.aud-card{break-inside:avoid;border:1px solid rgba(127,138,160,.25);border-radius:12px;padding:10px 12px;margin:0 0 12px}' +
+      '.aud-g{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted,#667);font-weight:600}' +
+      '.aud-l{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(127,138,160,.15);font-size:13.5px}.aud-l:first-of-type{border-top:0}' +
+      '.aud-l>span:first-child{color:var(--muted,#667)}.aud-l>span:last-child{text-align:right;min-width:0}' +
+      '.aud-l b{font-weight:600;word-break:break-word}.aud-l.vz b{font-weight:400;color:var(--muted,#667)}' +
+      '.aud-e{font-size:11px;border-radius:10px;padding:1px 7px;margin-left:6px;white-space:nowrap}' +
       '.aud-e.v{background:rgba(30,142,90,.15);color:#1e8e5a}.aud-e.n{background:rgba(192,57,43,.15);color:#c0392b}.aud-e.c{background:rgba(127,138,160,.2);color:inherit}' +
       '.aud-aviso{background:rgba(255,176,32,.15);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}';
     document.head.appendChild(s);
   }
 
   function linha(rot, v){
-    var e = estado(v), tag = e === 'verificado' ? '<span class="aud-e v">verificado</span>' : e === 'naoachei' ? '<span class="aud-e n">não achei</span>' : '<span class="aud-e c">a confirmar</span>';
+    var e = estado(v), tag = e === 'verificado' ? '' : e === 'naoachei' ? '<span class="aud-e n">não achei</span>' : '<span class="aud-e c">a confirmar</span>';
     var val = e === 'confirmar' ? '–' : e === 'naoachei' ? '' : (/^https?:\/\//.test(String(v)) ? '<a href="' + esc(v) + '" target="_blank" rel="noopener">abrir</a>' : esc(v));
-    return '<div class="aud-l"><span>' + esc(rot) + '</span><span><b>' + val + '</b>' + tag + '</span></div>';
+    return '<div class="aud-l' + (e === 'confirmar' ? ' vz' : '') + '"><span>' + esc(rot) + '</span><span><b>' + val + '</b>' + tag + '</span></div>';
+  }
+
+  var NO_CARD = ['Contato (pessoa)','Ramo','Endereço','Bairro','Cidade','Prioridade','Score (0-10)'];
+  function chip(t, k){ return '<span class="aud-chip' + (k ? ' ' + k : '') + '">' + esc(t) + '</span>'; }
+
+  /* Cabeçalho: card do contato com os dados de "quem é" e os principais sinais */
+  function topo(c, lead, d){
+    var nome = c.negocio || c.nome || '?', pess = d['Contato (pessoa)'] || c.nome || '';
+    var end = [d['Endereço'], d['Bairro'], d['Cidade']].filter(function(x){ return !vazio(x); }).join(' · ');
+    var ch = '';
+    if (!vazio(d['Prioridade'])) ch += chip('Prioridade ' + d['Prioridade']);
+    if (!vazio(d['Score (0-10)'])) ch += chip('Score ' + d['Score (0-10)'] + '/10');
+    var pg = norm(d['Perfil no Google (achado)']);
+    if (pg === 'confirmado') ch += chip('Google confirmado', 'ok'); else if (pg === 'provavel') ch += chip('Google provável', 'am'); else if (pg === 'nao achei') ch += chip('Sem Google', 'no');
+    if (!vazio(d['Nota Google']) && !naoAchei(d['Nota Google'])) ch += chip('★ ' + d['Nota Google'] + (vazio(d['Avaliações Google']) ? '' : ' (' + d['Avaliações Google'] + ')'));
+    if (!vazio(d['Ramo'])) ch += chip(d['Ramo']);
+    return '<div class="aud-top"><div class="aud-av">' + esc(String(nome).trim().charAt(0).toUpperCase()) + '</div><div style="min-width:0"><h3>' + esc(nome) + '</h3>' +
+      '<div class="sub">' + esc(pess) + (end ? ' · ' + esc(end) : '') + '</div>' +
+      '<div class="sub">' + (lead ? 'lead ' + esc(lead.id) + ' · achado por ' + esc(lead.por) : 'Dados da auditoria') + '</div>' +
+      (ch ? '<div class="aud-chips">' + ch + '</div>' : '') + '</div></div>';
   }
 
   /* Modal "Dados da auditoria" do card do lead (só a equipe da abertodigital) */
   function modal(c){
     css();
     var M = document.getElementById('modal'); if (!M) return;
-    M.innerHTML = '<form method="dialog" class="aud-modal"><h3>Dados da auditoria</h3><small class="sub">' + esc(c.negocio || c.nome) + '</small><p>Carregando…</p><div class="bts"><button class="btn" value="cancelar">Fechar</button></div></form>';
+    var fecha = '<div class="bts"><button class="btn" value="cancelar">Fechar</button></div></form>';
+    M.innerHTML = '<form method="dialog" class="aud-modal">' + topo(c, null, {}) + '<p>Carregando…</p>' + fecha;
     if (!M.open) M.showModal();
     carrega(c).then(function(lead){
-      var tr = tempoResposta(c), h = '<form method="dialog" class="aud-modal"><h3>Dados da auditoria</h3><small class="sub">' + esc(c.negocio || c.nome);
+      var tr = tempoResposta(c), d = lead ? (lead.dados || {}) : {}, h = '<form method="dialog" class="aud-modal">' + topo(c, lead, d);
       if (!lead){
-        h += '</small><div class="aud-aviso">Não encontrei esse lead na planilha. Procurei pelo telefone, pelo @ do Instagram e pelo nome do negócio. A planilha é lida uma vez por dia.</div>';
+        h += '<div class="aud-aviso">Não encontrei esse lead na planilha. Procurei pelo telefone, pelo @ do Instagram e pelo nome do negócio. A planilha é lida uma vez por dia.</div>';
       } else {
-        var d = lead.dados || {}, cap = data(d['Data da captura (auditoria)']), idade = cap ? diasEntre(cap, new Date()) : null;
-        h += ' · lead ' + esc(lead.id) + ' · achado por ' + esc(lead.por) + '</small>';
+        var cap = data(d['Data da captura (auditoria)']), idade = cap ? diasEntre(cap, new Date()) : null;
         if (idade === null) h += '<div class="aud-aviso">Sem data de captura: os dados ainda não foram levantados.</div>';
         else if (idade > 14) h += '<div class="aud-aviso">Captura de ' + dataBR(cap) + ', há ' + idade + ' dias. Reler Google e Instagram antes de enviar a auditoria.</div>';
+        h += '<div class="aud-cols">';
         GRUPOS.forEach(function(g){
-          var ls = g.c.map(function(col){ return col === 'Tempo de resposta (min)' ? '' : linha(col, d[col]); }).join('');
-          h += '<div class="aud-g">' + esc(g.t) + '</div>' + ls;
-          if (g.t === 'WhatsApp e atendimento') h += '<div class="aud-l"><span>Tempo de resposta (da conversa)</span><span><b>' + (tr ? esc(txtTempo(tr)) + (tr.canal ? ' · ' + esc(tr.canal) : '') : '–') + '</b>' + (tr ? '<span class="aud-e v">medido</span>' : '<span class="aud-e c">a confirmar</span>') + '</span></div>';
+          var cols = g.c.filter(function(col){ return NO_CARD.indexOf(col) < 0; });
+          if (!cols.length) return;
+          var ls = cols.map(function(col){ return col === 'Tempo de resposta (min)' ? '' : linha(col, d[col]); }).join('');
+          if (g.t === 'WhatsApp e atendimento') ls += '<div class="aud-l' + (tr ? '' : ' vz') + '"><span>Tempo de resposta (da conversa)</span><span><b>' + (tr ? esc(txtTempo(tr)) + (tr.canal ? ' · ' + esc(tr.canal) : '') : '–') + '</b>' + (tr ? '<span class="aud-e v">medido</span>' : '<span class="aud-e c">a confirmar</span>') + '</span></div>';
+          h += '<div class="aud-card"><div class="aud-g">' + esc(g.t) + '</div>' + ls + '</div>';
         });
+        h += '</div>';
       }
-      h += '<div class="bts"><button class="btn" value="cancelar">Fechar</button></div></form>';
-      M.innerHTML = h;
+      M.innerHTML = h + fecha;
     }).catch(function(){
-      M.innerHTML = '<form method="dialog" class="aud-modal"><h3>Dados da auditoria</h3><div class="aud-aviso">Não consegui ler os dados agora.</div><div class="bts"><button class="btn" value="cancelar">Fechar</button></div></form>';
+      M.innerHTML = '<form method="dialog" class="aud-modal"><h3>Dados da auditoria</h3><div class="aud-aviso">Não consegui ler os dados agora.</div>' + fecha;
     });
   }
 

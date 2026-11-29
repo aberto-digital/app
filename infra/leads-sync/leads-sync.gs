@@ -1,12 +1,33 @@
 /**
- * AbertoCore: envio diário dos dados de auditoria da planilha Leads para o servidor.
- * Colar em Extensões > Apps Script da planilha de leads (script ligado à planilha).
- * A chave NÃO fica aqui: vai em Configurações do projeto > Propriedades do script (SYNC_KEY).
- * Só sobem linhas com "Data da captura (auditoria)" preenchida, e só as colunas da lista COLUNAS.
+ * AbertoCore: rotina diária da planilha Leads (Apps Script, projeto avulso na conta da abertodigital).
+ *
+ *   8h  rotinaDiaria()      1) puxa do AbertoCore a situação das conversas e registra envios e respostas na aba Leads
+ *                           2) atualiza a aba Painel (estoque, follow-ups, frescor da auditoria)
+ *                           3) monta a Fila do dia SEM o texto das mensagens (a tarefa do Claude escreve G e H)
+ *                           4) na sexta: pausa abertura com taxa menos que a metade da melhor (15+ envios)
+ *   10h enviarAuditorias()  manda ao AbertoCore as linhas com "Data da captura (auditoria)" preenchida
+ *
+ * A chave NÃO fica aqui: Configurações do projeto > Propriedades do script (SYNC_KEY).
+ * Qualquer função pode ser testada sem escrever nada: rodarTeste() (só registra no log o que faria).
  */
 var ID_PLANILHA = '1bDMFM5MGj0C0wR6eHcmwzh9uYDrBFaL589YPEw6iBuE';
 var ABA = 'Leads';
+var ABA_FILA = 'Fila do dia';
+var ABA_PAINEL = 'Painel';
+var ABA_TEXTOS = 'Textos';
+var ABA_APRENDIZADOS = 'Aprendizados';
+var ABA_RESULTADOS = 'Resultados';
 var URL_SYNC = 'https://api.abertodigital.com/api/abertocore/leads-auditoria/sync';
+var URL_STATUS = 'https://api.abertodigital.com/api/abertocore/leads-status';
+var TZ = 'America/Sao_Paulo';
+
+var LIM_NOVOS_ARUJA = 20, LIM_NOVOS_EUA = 10, LIM_POR_RAMO = 8;
+var ESTOQUE_MIN_ARUJA = 60, ESTOQUE_MIN_EUA = 30;
+var DIAS_FOLLOWUP = [3, 7, 14];   // desde o 1º contato
+var DIAS_ENTRE_FOLLOWUPS = 3;
+var DIAS_AUDITORIA_VELHA = 14;
+var MARCA_AC = 'AC: ';            // texto escrito pelo script em "Última mensagem do lead"
+
 var COLUNAS = ['Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Nota Google', 'Avaliações Google', 'Seguidores Instagram', 'Site',
   'Fonte', 'Prioridade', 'Score (0-10)', 'Oportunidade', 'Serviços indicados', 'Observações', 'Data de captura',
   'Respondeu em', 'Resultado', 'Motivo de perda', 'Última mensagem do lead', 'Ângulo',
@@ -17,10 +38,404 @@ var COLUNAS = ['Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Not
   'Bio completa', 'WhatsApp comercial', 'Catálogo no WhatsApp', 'Identidade visual igual',
   'Tempo de resposta (min)', 'Categoria e serviços no Google', 'Agenda ou pedido online', 'Plataforma de terceiros (qual)'];
 
+/* ================= utilidades puras (testáveis fora do Google) ================= */
+
+function digitos_(s) { return String(s || '').replace(/\D/g, ''); }
+function tel_(s) {
+  var d = digitos_(s);
+  if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
+  return d.length >= 10 ? d : '';
+}
+function ig_(s) {
+  return String(s || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/^@/, '').replace(/[\/?#].*$/, '');
+}
+function nome_(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function pad_(n) { return (n < 10 ? '0' : '') + n; }
+function diaBR_(ts) { return Utilities.formatDate(new Date(ts), TZ, 'yyyy-MM-dd'); }
+function horaBR_(ts) { return Utilities.formatDate(new Date(ts), TZ, 'HH:mm'); }
+function diasDesde_(isoA, isoB) { // B - A, em dias
+  var a = isoA.split('-'), b = isoB.split('-');
+  return Math.round((Date.UTC(+b[0], +b[1] - 1, +b[2]) - Date.UTC(+a[0], +a[1] - 1, +a[2])) / 864e5);
+}
+function somaDias_(iso, n) {
+  var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+  return d.getUTCFullYear() + '-' + pad_(d.getUTCMonth() + 1) + '-' + pad_(d.getUTCDate());
+}
+function ehData_(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').trim()); }
+function numero_(s) { var n = parseFloat(String(s || '').replace(',', '.')); return isNaN(n) ? 0 : n; }
+function pri_(p) { var v = { A: 0, B: 1, C: 2 }[String(p || '').trim().toUpperCase()]; return v === undefined ? 3 : v; }
+
+/** Feriados nacionais do Brasil (2026-2027). */
+function feriadoNacional_(iso) {
+  var fixos = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
+  var moveis = ['2026-12-25', '2027-02-08', '2027-02-09', '2027-03-26', '2027-05-27'];
+  return fixos.indexOf(iso.slice(5)) >= 0 || moveis.indexOf(iso) >= 0;
+}
+
+/** n horários crescentes entre ini e fim (minutos do dia), com 12+ min entre envios. */
+function horarios_(n, ini, fim, rnd) {
+  rnd = rnd || Math.random;
+  var out = [], i;
+  if (n <= 0) return out;
+  var sobra = Math.max(0, (fim - ini) - (n - 1) * 12), pesos = [], total = 0;
+  for (i = 0; i <= n; i++) { var w = 0.2 + rnd(); pesos.push(w); total += w; }
+  var acum = 0;
+  for (i = 0; i < n; i++) { acum += pesos[i]; out.push(Math.floor(ini + i * 12 + sobra * acum / total)); }
+  return out;
+}
+function hhmm_(min) { return pad_(Math.floor(min / 60)) + ':' + pad_(min % 60); }
+
+/** Índices para achar o lead de uma conversa: telefone, @ do Instagram, nome. Só valem os que não se repetem. */
+function indiceLeads_(leads) {
+  var idx = { tel: {}, ig: {}, nome: {} };
+  function poe(mapa, chave, i) { if (!chave) return; mapa[chave] = (mapa[chave] === undefined) ? i : -1; }
+  leads.forEach(function (l, i) {
+    poe(idx.tel, tel_(l['WhatsApp']), i);
+    var t2 = tel_(l['Telefone']);
+    if (t2 && t2 !== tel_(l['WhatsApp'])) poe(idx.tel, t2, i);
+    poe(idx.ig, ig_(l['Instagram']), i);
+    var m = String(l['Contato (pessoa)'] || '').match(/@([A-Za-z0-9_.]+)/);
+    if (m) poe(idx.ig, ig_(m[1]), i);
+    poe(idx.nome, nome_(l['Empresa']), i);
+  });
+  return idx;
+}
+function achaLead_(idx, c) {
+  var i = idx.tel[tel_(c.tel)];
+  if (tel_(c.tel) && i !== undefined && i >= 0) return i;
+  i = idx.ig[ig_(c.usuario)];
+  if (ig_(c.usuario) && i !== undefined && i >= 0) return i;
+  var ns = [nome_(c.negocio), nome_(c.nome)];
+  for (var k = 0; k < ns.length; k++) {
+    i = idx.nome[ns[k]];
+    if (ns[k] && i !== undefined && i >= 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * Decide o que escrever na aba Leads a partir da situação das conversas.
+ * leads: linhas como objetos {título: valor}. Devolve [{i, col, val}].
+ * Regras: só preenche vazio; "Resultado" e "Última mensagem" só trocam se forem automáticos (nunca a edição manual).
+ */
+function atualizacoes_(leads, contatos, varianteFila, hoje) {
+  var idx = indiceLeads_(leads), ups = [], sem = 0, vistos = {};
+  var RANK = { 'Respondeu': 1, 'Interessado': 2 };
+  contatos.forEach(function (c) {
+    var i = achaLead_(idx, c);
+    if (i < 0) { sem++; return; }
+    if (vistos[i]) return; // dois contatos para o mesmo lead: vale o primeiro
+    vistos[i] = true;
+    var L = leads[i], id = L['ID'];
+    function poe(col, val) { if (val !== '' && val !== undefined && String(L[col] || '') !== String(val)) { ups.push({ i: i, col: col, val: val }); L[col] = val; } }
+    function poeVazio(col, val) { if (!String(L[col] || '').trim() && val) poe(col, val); }
+
+    // 1) envios: 1ª DM e follow-ups
+    var env = c.envios || [];
+    if (env.length) {
+      if (!String(L['Data 1º contato'] || '').trim()) {
+        poe('Data 1º contato', diaBR_(env[0]));
+        poe('Horário do envio', horaBR_(env[0]));
+        poeVazio('Canal', 'Instagram');
+        poeVazio('Texto (variante)', varianteFila[id] || '');
+        if (['Novo', 'Novo (EUA)'].indexOf(L['Status']) >= 0) poe('Status', 'Contatado');
+      }
+      var cols = ['Follow-up 1 (dia 2)', 'Follow-up 2 (dia 5)', 'Follow-up 3 (dia 10)'];
+      var ultimo = diaBR_(env[0]), k = 0, j;
+      for (j = 1; j < env.length && k < 3; j++) {
+        var dj = diaBR_(env[j]);
+        if (diasDesde_(ultimo, dj) >= 2) { // gap de 2+ dias entre mensagens nossas = follow-up
+          poeVazio(cols[k], dj); ultimo = dj; k++;
+        }
+      }
+    }
+    // 2) resposta do lead
+    if (c.resp) {
+      poeVazio('Respondeu em', diaBR_(c.resp.ts));
+      var texto = (c.resumo || (c.ultima && c.ultima.txt) || '');
+      var atual = String(L['Última mensagem do lead'] || '');
+      if (texto && (!atual.trim() || atual.indexOf(MARCA_AC) === 0)) poe('Última mensagem do lead', MARCA_AC + texto.slice(0, 220));
+      var res = 'Respondeu';
+      if (c.optout) res = 'Pediu para parar';
+      else if (c.tipo === 'Cliente' || c.etapa === 'Fechado') res = 'Virou cliente';
+      else if (['Qualificado', 'Proposta enviada', 'Negociação'].indexOf(c.etapa) >= 0) res = 'Interessado';
+      var cur = String(L['Resultado'] || '').trim();
+      if (!cur || (RANK[cur] && (RANK[res] || 0) >= RANK[cur]) || (RANK[cur] && ['Pediu para parar', 'Virou cliente'].indexOf(res) >= 0)) poe('Resultado', res);
+      if (c.optout || c.ignorado || c.etapa === 'Perdido') {
+        if (['Cliente', 'Não contatar'].indexOf(L['Status']) < 0) poe('Status', 'Perdido');
+        poeVazio('Motivo de perda', c.optout ? 'Pediu para não receber mensagens' : (c.motivoPerda || 'Perdido no AbertoCore'));
+      } else if (c.tipo === 'Cliente' || c.etapa === 'Fechado') {
+        poe('Status', 'Cliente');
+      } else if (L['Status'] === 'Contatado') {
+        poe('Status', 'Respondeu');
+      }
+    }
+  });
+  return { ups: ups, semLead: sem };
+}
+
+/** Escolhe quem entra na fila de hoje e marca quem terminou os follow-ups sem resposta. */
+function selecionaFila_(leads, hoje) {
+  var r = { assumir: [], followups: [], novosAruja: [], novosEua: [], encerrar: [], estoqueAruja: 0, estoqueEua: 0, followupsElegiveis: 0 };
+  leads.forEach(function (L, i) {
+    var st = String(L['Status'] || '').trim(), eua = String(L['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0;
+    var d1 = String(L['Data 1º contato'] || '').trim(), res = String(L['Resultado'] || '').trim();
+    var item = { i: i, eua: eua };
+    if (!String(L['ID'] || '').trim() || ['Cliente', 'Perdido', 'Não contatar'].indexOf(st) >= 0 || st.indexOf('Agrupado') === 0) return;
+    if (res === 'Interessado' || res === 'Reunião marcada') { r.assumir.push(item); return; }
+    var ig = ig_(L['Instagram']);
+    if (!d1) {
+      if (st === 'Novo' && !eua && ig) { r.estoqueAruja++; r.novosAruja.push(item); }
+      else if (st === 'Novo (EUA)') { r.estoqueEua++; r.novosEua.push(item); }
+      return;
+    }
+    if (st !== 'Contatado' || String(L['Respondeu em'] || '').trim() || res || String(L['Motivo de perda'] || '').trim()) return;
+    var f1 = String(L['Follow-up 1 (dia 2)'] || '').trim(), f2 = String(L['Follow-up 2 (dia 5)'] || '').trim(), f3 = String(L['Follow-up 3 (dia 10)'] || '').trim();
+    if (!ehData_(d1)) return;
+    var dd = diasDesde_(d1, hoje);
+    if (!f1) { if (dd >= DIAS_FOLLOWUP[0]) { item.n = 1; r.followups.push(item); } }
+    else if (!f2) { if (dd >= DIAS_FOLLOWUP[1] && ehData_(f1) && diasDesde_(f1, hoje) >= DIAS_ENTRE_FOLLOWUPS) { item.n = 2; r.followups.push(item); } }
+    else if (!f3) { if (dd >= DIAS_FOLLOWUP[2] && ehData_(f2) && diasDesde_(f2, hoje) >= DIAS_ENTRE_FOLLOWUPS) { item.n = 3; r.followups.push(item); } }
+    else if (ehData_(f3) && diasDesde_(f3, hoje) >= 3) r.encerrar.push(item);
+  });
+  r.followupsElegiveis = r.followups.length;
+  function ordem(a, b) {
+    var A = leads[a.i], B = leads[b.i];
+    return (pri_(A['Prioridade']) - pri_(B['Prioridade'])) || (numero_(B['Score (0-10)']) - numero_(A['Score (0-10)'])) || (a.i - b.i);
+  }
+  r.novosAruja.sort(ordem); r.novosEua.sort(ordem);
+  var porRamo = {}, escolhidos = [];
+  r.novosAruja.forEach(function (it) {
+    if (escolhidos.length >= LIM_NOVOS_ARUJA) return;
+    var ramo = nome_(leads[it.i]['Ramo']) || '?';
+    if ((porRamo[ramo] || 0) >= LIM_POR_RAMO) return;
+    porRamo[ramo] = (porRamo[ramo] || 0) + 1; escolhidos.push(it);
+  });
+  r.novosAruja = escolhidos;
+  r.novosEua = r.novosEua.slice(0, LIM_NOVOS_EUA);
+  return r;
+}
+
+/* ================= planilha (Google) ================= */
+
+function planilha_() { return SpreadsheetApp.getActive() || SpreadsheetApp.openById(ID_PLANILHA); }
+function chave_() {
+  var k = PropertiesService.getScriptProperties().getProperty('SYNC_KEY');
+  if (!k) throw new Error('Falta a propriedade SYNC_KEY.');
+  return k;
+}
+function lerAba_(aba) {
+  var v = aba.getDataRange().getDisplayValues();
+  var h = {}; v[0].forEach(function (n, i) { if (n !== '') h[n] = i; });
+  var linhas = [];
+  for (var i = 1; i < v.length; i++) {
+    var o = { _linha: i + 1 };
+    for (var n in h) o[n] = v[i][h[n]];
+    linhas.push(o);
+  }
+  return { h: h, linhas: linhas, valores: v };
+}
+var COLS_TEXTO_ = ['Data 1º contato', 'Horário do envio', 'Follow-up 1 (dia 2)', 'Follow-up 2 (dia 5)', 'Follow-up 3 (dia 10)', 'Respondeu em'];
+
+function gravaCelulas_(aba, h, leads, ups, seco) {
+  var n = 0;
+  ups.forEach(function (u) {
+    if (h[u.col] === undefined) throw new Error('Coluna não encontrada: ' + u.col);
+    if (seco) { Logger.log('[teste] ' + leads[u.i]['ID'] + ' · ' + u.col + ' ← ' + String(u.val).slice(0, 80)); return; }
+    var cel = aba.getRange(leads[u.i]._linha, h[u.col] + 1);
+    if (COLS_TEXTO_.indexOf(u.col) >= 0) cel.setNumberFormat('@'); // mantém AAAA-MM-DD e HH:mm como texto
+    cel.setValue(u.val); n++;
+  });
+  return n;
+}
+
+/** 1) Situação das conversas do AbertoCore -> aba Leads. */
+function puxarStatus_(seco) {
+  var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+  var contatos = JSON.parse(res.getContentText()).contatos || [];
+  var ss = planilha_(), aba = ss.getSheetByName(ABA), L = lerAba_(aba);
+  ['ID', 'Empresa', 'Status', 'Data 1º contato', 'Resultado', 'Última mensagem do lead', 'Follow-up 1 (dia 2)'].forEach(function (n) { if (L.h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
+  // variante do texto usada ontem (aba Fila do dia): coluna H, só das aberturas
+  var variante = {}, fila = ss.getSheetByName(ABA_FILA);
+  if (fila) {
+    var F = lerAba_(fila);
+    F.linhas.forEach(function (f) { if (/novo/i.test(f['Tipo']) && f['ID'] && f['Texto']) variante[f['ID']] = f['Texto']; });
+    // Resultado e resposta coladas à mão na fila ainda valem
+    var extras = [];
+    var idxL = {}; L.linhas.forEach(function (l, i) { idxL[l['ID']] = i; });
+    F.linhas.forEach(function (f) {
+      var i = idxL[f['ID']]; if (i === undefined) return;
+      if (f['Resultado'] && !String(L.linhas[i]['Resultado'] || '').trim() && ['Interessado', 'Respondeu', 'Reunião marcada', 'Pediu para parar', 'Não é o perfil', 'Virou cliente'].indexOf(f['Resultado']) >= 0) { extras.push({ i: i, col: 'Resultado', val: f['Resultado'] }); L.linhas[i]['Resultado'] = f['Resultado']; }
+      var rl = f['Resposta do lead (cole aqui)'];
+      if (rl && !String(L.linhas[i]['Última mensagem do lead'] || '').trim()) { extras.push({ i: i, col: 'Última mensagem do lead', val: rl }); L.linhas[i]['Última mensagem do lead'] = rl; }
+    });
+    gravaCelulas_(aba, L.h, L.linhas, extras, seco);
+  }
+  var r = atualizacoes_(L.linhas, contatos, variante, diaBR_(Date.now()));
+  var n = gravaCelulas_(aba, L.h, L.linhas, r.ups, seco);
+  Logger.log('puxarStatus: ' + contatos.length + ' conversas, ' + r.ups.length + ' mudanças' + (seco ? ' (teste, nada gravado)' : ' gravadas: ' + n) + ', ' + r.semLead + ' conversas sem lead na planilha');
+  return r;
+}
+
+/** 2) Painel: números do dia para a tarefa do Claude decidir. */
+function painel_(seco) {
+  var ss = planilha_(), L = lerAba_(ss.getSheetByName(ABA)), hoje = diaBR_(Date.now());
+  var sel = selecionaFila_(L.linhas, hoje);
+  var contatados = 0, resp = 0, interessados = 0, comAud = 0, velhas = 0, semAudNaFila = 0;
+  L.linhas.forEach(function (l) {
+    if (String(l['Data 1º contato']).trim()) contatados++;
+    if (String(l['Respondeu em']).trim()) resp++;
+    if (['Interessado', 'Reunião marcada'].indexOf(String(l['Resultado']).trim()) >= 0) interessados++;
+    var d = String(l['Data da captura (auditoria)'] || '').trim();
+    if (d) { comAud++; if (ehData_(d) && diasDesde_(d, hoje) > DIAS_AUDITORIA_VELHA) velhas++; }
+  });
+  [].concat(sel.novosAruja, sel.novosEua, sel.assumir).forEach(function (it) { if (!String(L.linhas[it.i]['Data da captura (auditoria)'] || '').trim()) semAudNaFila++; });
+  var linhas = [
+    ['Painel do dia', 'Atualizado em ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')],
+    ['', ''],
+    ['Estoque de novos em Arujá (Instagram, nunca contatados)', sel.estoqueAruja],
+    ['Varrer Arujá hoje? (abaixo de ' + ESTOQUE_MIN_ARUJA + ')', sel.estoqueAruja < ESTOQUE_MIN_ARUJA ? 'SIM' : 'NÃO'],
+    ['Estoque de novos nos EUA', sel.estoqueEua],
+    ['Varrer EUA hoje? (abaixo de ' + ESTOQUE_MIN_EUA + ')', sel.estoqueEua < ESTOQUE_MIN_EUA ? 'SIM' : 'NÃO'],
+    ['Follow-ups elegíveis hoje', sel.followupsElegiveis],
+    ['Para você assumir (interessados)', sel.assumir.length],
+    ['Contatados no total', contatados],
+    ['Responderam', resp],
+    ['Interessados ou reunião', interessados],
+    ['Leads com auditoria capturada', comAud],
+    ['Auditorias com mais de ' + DIAS_AUDITORIA_VELHA + ' dias (recapturar)', velhas],
+    ['Na fila de hoje sem auditoria capturada', semAudNaFila],
+    ['Feriado nacional hoje?', feriadoNacional_(hoje) ? 'SIM' : 'NÃO']
+  ];
+  if (seco) { Logger.log('[teste] painel: ' + JSON.stringify(linhas)); return sel; }
+  var aba = ss.getSheetByName(ABA_PAINEL) || ss.insertSheet(ABA_PAINEL);
+  aba.clearContents();
+  aba.getRange(1, 1, linhas.length, 2).setValues(linhas);
+  aba.getRange(1, 1).setFontWeight('bold');
+  aba.setColumnWidth(1, 430);
+  return sel;
+}
+
+/** 3) Fila do dia sem texto: Assumir, follow-ups e novos, com horários e links. */
+function montarFila_(seco, forcar) {
+  var ss = planilha_(), hoje = diaBR_(Date.now()), aba = ss.getSheetByName(ABA), L = lerAba_(aba), fila = ss.getSheetByName(ABA_FILA);
+  var F = lerAba_(fila);
+  var jaTemTexto = F.linhas.some(function (f) { return f['Data da fila'] === hoje && String(f['Mensagem (copiar e colar)']).trim(); });
+  if (jaTemTexto && !forcar) { Logger.log('montarFila: a fila de hoje já tem mensagens escritas; nada foi alterado.'); return; }
+  var sel = selecionaFila_(L.linhas, hoje), feriado = feriadoNacional_(hoje), linhas = L.linhas;
+  function usuario(l, eua) {
+    if (eua) { var m = String(l['Contato (pessoa)'] || '').match(/@([A-Za-z0-9_.]+)/); if (m) return m[1]; }
+    return ig_(l['Instagram']);
+  }
+  function linhaFila(l, eua, hora, tipo, nota, res, ultima) {
+    var u = usuario(l, eua);
+    return [hora, (eua ? 'EUA – ' : '') + tipo, l['ID'], l['Empresa'], u ? '@' + u : '', u ? '=HYPERLINK("https://ig.me/m/' + u + '","Abrir DM")' : '', '', '', false, res || '', ultima || '', nota || '', hoje];
+  }
+  var rows = [];
+  sel.assumir.forEach(function (it) {
+    var l = linhas[it.i];
+    rows.push(linhaFila(l, it.eua, 'Hoje', 'Assumir', 'Preencher o próximo passo (ver Argumentos Ativos).', l['Resultado'], l['Última mensagem do lead']));
+  });
+  // Arujá: follow-ups primeiro, depois os novos
+  var aruja = [].concat(sel.followups.filter(function (x) { return !x.eua; }).map(function (x) { return { it: x, tipo: 'Follow-up ' + x.n }; }),
+    sel.novosAruja.map(function (x) { return { it: x, tipo: 'Novo' }; }));
+  if (feriado) rows.push(['Hoje', 'Aviso', '', 'Feriado nacional: sem fila de Arujá hoje.', '', '', '', '', false, '', '', '', hoje]);
+  else {
+    var h = horarios_(aruja.length, 9 * 60, 18 * 60);
+    aruja.forEach(function (x, k) {
+      var l = linhas[x.it.i], bio = /bio ainda n[aã]o conferida/i.test(l['Observações']) ? 'Conferir a bio antes de enviar.' : '';
+      rows.push(linhaFila(l, false, hhmm_(h[k]), x.tipo, bio));
+    });
+  }
+  // EUA (horário da Flórida)
+  var eua = [].concat(sel.followups.filter(function (x) { return x.eua; }).map(function (x) { return { it: x, tipo: 'Follow-up ' + x.n }; }),
+    sel.novosEua.map(function (x) { return { it: x, tipo: 'Novo' }; }));
+  var he = horarios_(eua.length, 10 * 60, 19 * 60);
+  eua.forEach(function (x, k) {
+    var l = linhas[x.it.i], u = usuario(l, true), neg = ig_(l['Instagram']);
+    rows.push(linhaFila(l, true, hhmm_(he[k]) + ' (FL)', x.tipo, 'Enviar pelo @jrfinetattoo' + (u && neg && u !== neg ? ' na conversa com @' + u : '')));
+  });
+  // quem terminou os 3 follow-ups sem resposta
+  var enc = sel.encerrar.map(function (it) { return { i: it.i, col: 'Resultado', val: 'Sem resposta – retomar em 60 dias' }; });
+  if (seco) { Logger.log('[teste] fila: ' + rows.length + ' linhas (' + sel.assumir.length + ' assumir, ' + aruja.length + ' Arujá, ' + eua.length + ' EUA); encerrar ' + enc.length); rows.slice(0, 40).forEach(function (r) { Logger.log(r.slice(0, 5).join(' | ') + ' | ' + r[11]); }); gravaCelulas_(aba, L.h, L.linhas, enc, true); return; }
+  gravaCelulas_(aba, L.h, L.linhas, enc, false);
+  var ultima = Math.max(fila.getLastRow(), 2);
+  fila.getRange(2, 1, ultima - 1, 13).clearContent();
+  if (rows.length) {
+    fila.getRange(2, 1, rows.length, 13).setValues(rows);
+    fila.getRange(2, 9, rows.length, 1).insertCheckboxes();
+    fila.getRange(2, 9, rows.length, 1).setValue(false);
+    fila.getRange(2, 13, rows.length, 1).setNumberFormat('@').setValues(rows.map(function () { return [hoje]; }));
+    fila.getRange(2, 1, rows.length, 1).setNumberFormat('@').setValues(rows.map(function (r) { return [r[0]]; }));
+  }
+  Logger.log('montarFila: ' + rows.length + ' linhas (' + sel.assumir.length + ' assumir, ' + aruja.length + ' Arujá, ' + eua.length + ' EUA).');
+}
+
+/** 4) Sexta: pausa abertura com taxa menor que a metade da melhor (15+ envios). */
+function ajustaTextos_(seco) {
+  var ss = planilha_(), aba = ss.getSheetByName(ABA_TEXTOS), T = lerAba_(aba), hoje = diaBR_(Date.now());
+  var base = T.linhas.filter(function (t) { return t['Tipo'] === 'Abertura' && ['Ativo', 'Teste'].indexOf(t['Status']) >= 0 && numero_(t['Enviados']) >= 15; });
+  base.forEach(function (t) { t._taxa = numero_(t['Respostas']) / numero_(t['Enviados']); });
+  if (base.length < 2) { Logger.log('ajustaTextos: poucos textos com 15+ envios.'); return; }
+  var melhor = base.reduce(function (m, t) { return Math.max(m, t._taxa); }, 0);
+  base.forEach(function (t) {
+    if (t._taxa >= melhor / 2) return;
+    var msg = 'Texto ' + t['ID'] + ' pausado: taxa ' + Math.round(t._taxa * 100) + '% em ' + t['Enviados'] + ' envios, menos da metade da melhor (' + Math.round(melhor * 100) + '%).';
+    if (seco) { Logger.log('[teste] ' + msg); return; }
+    aba.getRange(t._linha, T.h['Status'] + 1).setValue('Pausado');
+    planilha_().getSheetByName(ABA_APRENDIZADOS).appendRow([hoje, '', msg, 'Texto com resposta bem abaixo da melhor sai da rotação.', t['ID'] + ' para Pausado (automático)', 'Script']);
+  });
+}
+
+/** Resumo semanal (sexta): funil e melhores textos/horários, na aba Painel. */
+function resumoSemanal_(seco) {
+  var ss = planilha_(), r = ss.getSheetByName(ABA_RESULTADOS);
+  if (!r) return;
+  var v = r.getRange(1, 1, Math.min(r.getLastRow(), 120), 3).getDisplayValues(), funil = [], secao = '', melhor = {};
+  v.forEach(function (x) {
+    if (x[0] === 'Por texto de abertura') secao = 'texto'; else if (x[0] === 'Por horário do envio') secao = 'hora';
+    else if (x[0] === 'Texto' || x[0] === 'Hora' || !x[0]) { if (!x[0] && secao) secao = secao + '_fim'; }
+    else if (!secao) funil.push([x[0], x[1]]);
+    else if (secao === 'texto' || secao === 'hora') {
+      var en = numero_(x[1]), rs = numero_(x[2]);
+      if (en >= 10 && (!melhor[secao] || rs / en > melhor[secao].t)) melhor[secao] = { n: x[0], t: rs / en };
+    }
+  });
+  var linhas = [['Resumo semanal', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')]].concat(funil.slice(1));
+  if (melhor.texto) linhas.push(['Melhor texto (10+ envios)', melhor.texto.n + ' · ' + Math.round(melhor.texto.t * 100) + '%']);
+  if (melhor.hora) linhas.push(['Melhor horário (10+ envios)', melhor.hora.n + ' · ' + Math.round(melhor.hora.t * 100) + '%']);
+  if (seco) { Logger.log('[teste] resumo semanal: ' + JSON.stringify(linhas)); return; }
+  var aba = ss.getSheetByName(ABA_PAINEL) || ss.insertSheet(ABA_PAINEL);
+  aba.getRange(20, 1, linhas.length, 2).setValues(linhas);
+  aba.getRange(20, 1).setFontWeight('bold');
+}
+
+/* ================= pontos de entrada ================= */
+
+/** Gatilho das 8h (Brasília). */
+function rotinaDiaria() {
+  puxarStatus_(false);
+  painel_(false);
+  montarFila_(false, false);
+  if (Number(Utilities.formatDate(new Date(), TZ, 'u')) === 5) { ajustaTextos_(false); resumoSemanal_(false); } // sexta
+}
+
+/** Teste: mostra no registro de execução o que a rotina faria, sem gravar nada. */
+function rodarTeste() {
+  puxarStatus_(true);
+  painel_(true);
+  montarFila_(true, true);
+  ajustaTextos_(true);
+  resumoSemanal_(true);
+}
+
+/** Gatilho das 10h (Brasília): envia ao AbertoCore as auditorias capturadas. */
 function enviarAuditorias() {
-  var chave = PropertiesService.getScriptProperties().getProperty('SYNC_KEY');
-  if (!chave) throw new Error('Falta a propriedade SYNC_KEY.');
-  var fol = (SpreadsheetApp.getActive() || SpreadsheetApp.openById(ID_PLANILHA)).getSheetByName(ABA);
+  var chave = chave_();
+  var fol = planilha_().getSheetByName(ABA);
   var v = fol.getDataRange().getDisplayValues();
   var h = {}; v[0].forEach(function (n, i) { h[n] = i; });
   ['ID', 'Empresa', 'Data da captura (auditoria)'].forEach(function (n) { if (h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
@@ -42,10 +457,13 @@ function enviarAuditorias() {
   }
 }
 
-/** Rode uma vez para criar o disparo diário (10h de Brasília, depois da captura das 9h). */
+/** Rode uma vez para criar os dois disparos diários (8h rotina, 10h auditorias), no horário de Brasília. */
 function criarDisparoDiario() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'enviarAuditorias') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('enviarAuditorias').timeBased().inTimezone('America/Sao_Paulo').everyDays(1).atHour(10).create();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (['enviarAuditorias', 'rotinaDiaria'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('rotinaDiaria').timeBased().inTimezone(TZ).everyDays(1).atHour(8).create();
+  ScriptApp.newTrigger('enviarAuditorias').timeBased().inTimezone(TZ).everyDays(1).atHour(10).create();
 }
 
 /** Rode uma vez: cria a chave e guarda em Propriedades do script. Copie a chave do registro de execução para o PocketBase (coleção leads_sync, campo chave). */

@@ -811,6 +811,25 @@
     var lf = document.querySelector('[data-lf="' + campo.replace(/"/g, '\\"') + '"]'); if (lf && lf.closest('.lf')) lf.closest('.lf').classList.add('pend');
     pintaDir(); desenhaRel();
   }
+  /* o que foi preenchido à mão na auditoria e o lead ainda não tinha volta para os dados do lead (e para a planilha) */
+  function devolveAoLead(id){
+    if (!LEAD || !LEAD.d || en()) return;
+    var nomes = ITEM_LEAD[id]; if (!nomes) return;
+    var nome = nomes[0], def = DEF_LEAD[nome], d = LEAD.d, v = A.r[id], it = null;
+    if (!def || def[1] === 'd' || def[1] === 'ro') return;
+    if (!vazioTxt(d[nome]) && String(d[nome]).trim() !== '') return;
+    areas().forEach(function(ar){ ar.itens.forEach(function(q){ if (q.id === id) it = q; }); });
+    if (!it || v === undefined || v === null || v === '') return;
+    var val = null;
+    if (it.tipo === 'num') val = String(v).trim();
+    else if (def[1] === 's'){
+      var o = it.ops.filter(function(q){ return q[1] === v; })[0];
+      if (o) (def[2] || []).forEach(function(x){ if (x.toLowerCase() === String(o[0]).toLowerCase()) val = x; });
+    }
+    if (!val) return;
+    editarLead(nome, val);
+    var c = document.querySelector('[data-lf="' + nome.replace(/"/g, '\\"') + '"]'); if (c) c.value = val;
+  }
   function campo(k, rot, tipo, cls, ph){
     return '<div class="campo ' + (cls || '') + '"><label for="f_' + k + '">' + rot + '</label><input id="f_' + k + '" data-k="' + k + '" type="' + tipo + '"' + (tipo === 'number' ? ' min="0" step="any" inputmode="decimal"' : '') + (ph ? ' placeholder="' + ph + '"' : '') + ' value="' + esc(A[k]) + '"></div>';
   }
@@ -831,10 +850,11 @@
     var b = e.target.closest('button[data-it]'); if (!b) return;
     var id = b.getAttribute('data-it'), v = parseFloat(b.getAttribute('data-v'));
     A.r[id] = A.r[id] === v ? undefined : v;
-    pintaDir(); desenhaRel();
+    pintaDir(); desenhaRel(); devolveAoLead(id);
   });
   $('#form').addEventListener('change', function(e){
     var t = e.target;
+    if (t.hasAttribute('data-num')){ devolveAoLead(t.getAttribute('data-num')); return; }
     if (t.hasAttribute('data-lf')){ editarLead(t.getAttribute('data-lf'), t.value.trim()); return; }
     if (!t.hasAttribute('data-lang')) return;
     A.lang = t.value === 'en' ? 'en' : 'pt';

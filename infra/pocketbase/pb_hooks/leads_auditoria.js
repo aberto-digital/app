@@ -17,6 +17,57 @@ function nome(s) {
   return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
 }
 
+// Colunas da aba Leads que o editor da auditoria pode alterar (mesma lista do script da planilha).
+const CAMPOS = ["Contato (pessoa)", "Ramo", "Endereço", "Bairro", "Cidade", "Nota Google", "Avaliações Google", "Seguidores Instagram", "Site",
+  "Perfil no Google (achado)", "Google verificado", "Fotos no Google", "Responde avaliações", "Última avaliação (data)", "Novidades no Google (30 dias)",
+  "Posição no Maps", "Horário e telefone no Google", "Serviço elogiado (tema)", "Instagram profissional", "Última postagem (data)",
+  "Bio completa", "WhatsApp comercial", "Catálogo no WhatsApp", "Identidade visual igual", "Categoria e serviços no Google",
+  "Agenda ou pedido online", "Plataforma de terceiros (qual)", "Concorrente principal", "Nota do concorrente", "Avaliações do concorrente"]
+
+function lerDados(rec) {
+  try { return JSON.parse(rec.getString("dados") || "{}") || {} } catch (e) { return {} }
+}
+
+// "5,0" e "5" contam como iguais; texto compara sem caixa nem espaços nas pontas
+function igual(a, b) {
+  const x = String(a == null ? "" : a).trim().toLowerCase(), y = String(b == null ? "" : b).trim().toLowerCase()
+  if (x === y) return true
+  const nx = parseFloat(x.replace(",", ".")), ny = parseFloat(y.replace(",", "."))
+  return !isNaN(nx) && !isNaN(ny) && /^[\d.,]+$/.test(x) && /^[\d.,]+$/.test(y) && nx === ny
+}
+
+// Dados do lead para a equipe: o que veio da planilha, com as edições feitas no AbertoCore por cima (ainda não aplicadas na planilha).
+function comEdicoes(d) {
+  const out = Object.assign({}, d), ed = d._ed || {}
+  Object.keys(ed).forEach((c) => { out[c] = ed[c].v })
+  return out
+}
+
+// Edição feita na auditoria. Fica guardada em dados._ed até a planilha receber o valor (script das 8h e das 10h).
+function edita(app, leadId, edicoes) {
+  let rec
+  try { rec = app.findFirstRecordByData("leads_auditoria", "lead_id", String(leadId)) } catch (e) { return null }
+  const d = lerDados(rec), ed = d._ed || {}
+  Object.keys(edicoes || {}).forEach((c) => {
+    if (CAMPOS.indexOf(c) < 0) return
+    ed[c] = { v: String(edicoes[c] == null ? "" : edicoes[c]).slice(0, 300), ts: Date.now() }
+  })
+  d._ed = ed
+  rec.set("dados", d)
+  app.save(rec)
+  return comEdicoes(d)
+}
+
+// Edições que a planilha ainda precisa receber (script das 8h e das 10h).
+function edicoesPendentes(app) {
+  const out = []
+  app.findRecordsByFilter("leads_auditoria", "id != ''", "", 3000, 0).forEach((rec) => {
+    const ed = lerDados(rec)._ed || {}
+    Object.keys(ed).forEach((c) => { if (CAMPOS.indexOf(c) >= 0) out.push({ lead_id: rec.getString("lead_id"), campo: c, valor: ed[c].v }) })
+  })
+  return out
+}
+
 // Grava as linhas que a planilha mandou. Devolve quantas foram criadas e atualizadas.
 function grava(app, linhas) {
   const col = app.findCollectionByNameOrId("leads_auditoria")
@@ -30,7 +81,12 @@ function grava(app, linhas) {
     rec.set("empresa", String(l.empresa || "").slice(0, 200))
     rec.set("tel", tel(l.tel))
     rec.set("ig", ig(l.ig))
-    rec.set("dados", l.dados && typeof l.dados === "object" ? l.dados : {})
+    const novo = l.dados && typeof l.dados === "object" ? l.dados : {}
+    // edições feitas no AbertoCore: somem quando a planilha já tem o mesmo valor; as demais continuam esperando
+    const ed = lerDados(rec)._ed || {}
+    Object.keys(ed).forEach((c) => { if (igual(novo[c], ed[c].v)) delete ed[c] })
+    if (Object.keys(ed).length) novo._ed = ed
+    rec.set("dados", novo)
     app.save(rec)
   })
   return { novos: novos, atualizados: atualizados }
@@ -97,4 +153,4 @@ function statusContatos(app) {
   return out
 }
 
-module.exports = { grava, acha, statusContatos, tel, ig, nome }
+module.exports = { grava, acha, statusContatos, edita, edicoesPendentes, comEdicoes, lerDados, CAMPOS, tel, ig, nome }

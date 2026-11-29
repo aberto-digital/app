@@ -19,6 +19,7 @@ var ABA_APRENDIZADOS = 'Aprendizados';
 var ABA_RESULTADOS = 'Resultados';
 var URL_SYNC = 'https://api.abertodigital.com/api/abertocore/leads-auditoria/sync';
 var URL_STATUS = 'https://api.abertodigital.com/api/abertocore/leads-status';
+var URL_EDICOES = 'https://api.abertodigital.com/api/abertocore/leads-edicoes';
 var TZ = 'America/Sao_Paulo';
 
 var LIM_NOVOS_ARUJA = 20, LIM_NOVOS_EUA = 10, LIM_POR_RAMO = 8;
@@ -258,6 +259,27 @@ function gravaCelulas_(aba, h, leads, ups, seco) {
   return n;
 }
 
+/** Edições feitas na auditoria do AbertoCore (dados do lead) -> aba Leads. O servidor as limpa quando a planilha já tem o valor. */
+function aplicaEdicoes_(seco) {
+  var res = UrlFetchApp.fetch(URL_EDICOES, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+  var eds = JSON.parse(res.getContentText()).edicoes || [];
+  if (!eds.length) return 0;
+  var aba = planilha_().getSheetByName(ABA), L = lerAba_(aba), porId = {};
+  L.linhas.forEach(function (l) { porId[String(l['ID'])] = l; });
+  var n = 0;
+  eds.forEach(function (e) {
+    var l = porId[String(e.lead_id)];
+    if (!l || L.h[e.campo] === undefined) return;
+    if (String(l[e.campo]).trim() === String(e.valor).trim()) return;
+    if (seco) { Logger.log('[teste] ' + e.lead_id + ' · ' + e.campo + ' ← ' + String(e.valor).slice(0, 80)); return; }
+    var cel = aba.getRange(l._linha, L.h[e.campo] + 1);
+    if (/\(data\)/.test(e.campo)) cel.setNumberFormat('@'); // datas ficam como texto AAAA-MM-DD
+    cel.setValue(e.valor); n++;
+  });
+  return n;
+}
+
 /** 1) Situação das conversas do AbertoCore -> aba Leads. */
 function puxarStatus_(seco) {
   var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
@@ -424,6 +446,7 @@ function resumoSemanal_(seco) {
 
 /** Gatilho das 8h (Brasília). */
 function rotinaDiaria() {
+  aplicaEdicoes_(false);
   puxarStatus_(false);
   painel_(false);
   montarFila_(false, false);
@@ -432,6 +455,7 @@ function rotinaDiaria() {
 
 /** Teste: mostra no registro de execução o que a rotina faria, sem gravar nada. */
 function rodarTeste() {
+  aplicaEdicoes_(true);
   puxarStatus_(true);
   painel_(true);
   montarFila_(true, true);
@@ -441,6 +465,7 @@ function rodarTeste() {
 
 /** Gatilho das 10h (Brasília): envia ao AbertoCore as auditorias capturadas. */
 function enviarAuditorias() {
+  aplicaEdicoes_(false); // edições feitas na auditoria entram na planilha antes de enviar
   var chave = chave_();
   var fol = planilha_().getSheetByName(ABA);
   var v = fol.getDataRange().getDisplayValues();

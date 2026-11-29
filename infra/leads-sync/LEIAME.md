@@ -1,14 +1,30 @@
-# Sincronização da planilha de leads (auditoria)
+# Rotina diária da planilha de leads
 
-A planilha Leads (Google Sheets) manda 1x por dia, para o servidor do AbertoCore, os dados de auditoria dos leads que já têm "Data da captura (auditoria)". Sem conta de serviço e sem link público: o script roda na conta do dono da planilha.
+O script (`leads-sync.gs`) roda no Apps Script da conta da abertodigital (projeto avulso, lê a planilha pelo ID). Sem conta de serviço e sem link público. Os dados dos leads não ficam neste repositório.
 
-Passo único (Julio):
-1. No PocketBase (api.abertodigital.com/_/), coleção `leads_sync`: crie um registro com `chave` = texto aleatório de 32+ caracteres.
-2. Na planilha: Extensões > Apps Script, cole `leads-sync.gs`.
-3. Configurações do projeto > Propriedades do script: `SYNC_KEY` = a mesma chave.
-4. Rode `criarDisparoDiario` uma vez (autorize) e `enviarAuditorias` para testar. A resposta mostra quantos leads entraram.
+## O que roda e quando (horário de Brasília)
 
-Os dados aparecem no botão "Dados" do card do lead e pré-preenchem a Auditoria. Só a equipe da abertodigital enxerga. Os dados dos leads não ficam neste repositório.
+| Hora | Função | O que faz |
+|---|---|---|
+| 8h | `rotinaDiaria` | 1) busca no AbertoCore a situação das conversas e registra na aba Leads: 1ª DM e follow-ups enviados, resposta, resumo, resultado, perdido/cliente. 2) atualiza a aba **Painel** (estoque, follow-ups, frescor da auditoria). 3) monta a **Fila do dia** sem o texto das mensagens. 4) na sexta, pausa textos de abertura fracos e escreve o resumo semanal. |
+| ~9h | tarefa do Claude | varre perfis se o Painel mandar, captura a auditoria, escreve as mensagens (colunas G e H da Fila) e propõe argumentos. |
+| 10h | `enviarAuditorias` | manda ao AbertoCore as linhas com "Data da captura (auditoria)" preenchida. |
 
+## Regras importantes
 
-Feito em 29/11/2026: o script roda como projeto avulso na conta da abertodigital (lê a planilha pelo ID). Funções: `gerarChave` (cria a chave em Propriedades do script e mostra no registro de execução; copiar para `leads_sync.chave` no PocketBase), `criarDisparoDiario` (10h (Brasília)) e `enviarAuditorias`.
+- O script só preenche campos vazios. "Última mensagem do lead" escrita por ele começa com `AC: `; uma edição sua (sem `AC: `) nunca é trocada. "Resultado" só sobe (Respondeu → Interessado) e nunca sobrescreve Reunião marcada, Pediu para parar ou Virou cliente.
+- Envios: a 1ª mensagem nossa na conversa vira Data 1º contato, Horário e Status "Contatado"; as seguintes, com 2+ dias de intervalo, viram Follow-up 1, 2 e 3. Você não precisa mais marcar "Enviado?".
+- A fila de hoje não é refeita se a tarefa do Claude já escreveu mensagens nela.
+- Feriados nacionais: sem fila de Arujá (os EUA continuam).
+- A conversa é ligada ao lead por telefone, @ do Instagram ou nome da empresa. Se dois leads coincidirem, nada é preenchido.
+- `rodarTeste()` mostra no registro de execução o que a rotina faria, sem gravar nada.
+
+## Passo único (Julio)
+
+1. PocketBase (api.abertodigital.com/_/), coleção `leads_sync`: um registro com `chave` = texto aleatório de 32+ caracteres (a mesma de `SYNC_KEY`). Já feito.
+2. Apps Script: cole `leads-sync.gs`, Propriedades do script: `SYNC_KEY` (já feito).
+3. Rode `rodarTeste` (autoriza e mostra o que seria feito), depois `criarDisparoDiario` uma vez para criar os dois gatilhos.
+
+`gerarChave` e `verChave` só servem se precisar criar ou ver a chave de novo.
+
+O servidor expõe `GET /api/abertocore/leads-status` (mesma chave, só leitura) para o script das 8h.

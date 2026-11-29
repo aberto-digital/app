@@ -55,4 +55,46 @@ function acha(app, q) {
   return null
 }
 
-module.exports = { grava, acha, tel, ig, nome }
+
+// Resposta automática (não conta como resposta do lead)
+const AUTO = /(mensagem autom|resposta autom|obrigad[oa] pel[oa] (seu )?contato|recebemos sua mensagem|seja bem[- ]vind|cart[aã]o de contato|esta [eé] uma confirma|no momento n[aã]o (estamos|posso|podemos)|retornaremos|hor[aá]rio de atendimento|estamos ausentes|fora do hor[aá]rio)/i
+
+// Situação de cada conversa da agência, para a planilha de leads (script diário das 8h).
+// Só leitura. "envios" = mensagens NOSSAS antes da 1ª resposta do lead (1ª DM e follow-ups).
+function statusContatos(app) {
+  let emp
+  try { emp = app.findFirstRecordByData("empresas", "nome", "abertodigital") } catch (e) { return [] }
+  const recs = app.findRecordsByFilter("contatos", "empresa = {:e}", "", 3000, 0, { e: emp.id })
+  const out = []
+  recs.forEach((rec) => {
+    let d = {}
+    try { d = JSON.parse(rec.getString("dados") || "{}") || {} } catch (e) { return }
+    const msgs = (d.msgs || []).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0))
+    if (!msgs.length) return
+    const envios = []
+    let resp = null, ultima = null
+    msgs.forEach((m) => {
+      const txt = String(m.txt || "")
+      if (m.de === "cli") {
+        if (AUTO.test(txt) || /^📇/.test(txt)) return
+        const x = { ts: m.ts || 0, txt: txt.replace(/\s+/g, " ").trim().slice(0, 200) }
+        if (!resp) resp = x
+        ultima = x
+      } else if (m.de === "eq" && !resp) envios.push(m.ts || 0)
+    })
+    out.push({
+      id: rec.getInt("local_id"),
+      nome: d.nome || "", negocio: d.negocio || "",
+      usuario: d.usuario || (d.lead && d.lead.insta) || "",
+      tel: d.tel || rec.getString("telefone") || "",
+      canal: d.canal || "",
+      etapa: d.etapa || "", status: d.status || "", tipo: d.tipo || "",
+      ignorado: !!d.ignorado, optout: !!d.optout, motivoPerda: d.motivoPerda || "",
+      resumo: (d.ia && d.ia.resumo) || "", interesse: (d.ia && d.ia.interesse) || "",
+      envios: envios.slice(0, 8), resp: resp, ultima: ultima,
+    })
+  })
+  return out
+}
+
+module.exports = { grava, acha, statusContatos, tel, ig, nome }

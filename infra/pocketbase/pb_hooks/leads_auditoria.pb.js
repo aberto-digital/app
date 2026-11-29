@@ -1,6 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 // AbertoCore: dados de auditoria dos leads (vindos da planilha Leads da abertodigital)
 //   POST /api/abertocore/leads-auditoria/sync   a planilha envia as linhas (1x por dia). Chave no cabeçalho X-Sync-Key.
+//   GET  /api/abertocore/leads-status           a planilha busca a situação das conversas (script das 8h). Mesma chave.
 //   GET  /api/abertocore/leads-auditoria        equipe da abertodigital: dados do lead de um contato (?tel=&ig=&nome=)
 // A chave fica na coleção leads_sync (painel do PocketBase), nunca neste repositório.
 
@@ -29,3 +30,12 @@ routerAdd("GET", "/api/abertocore/leads-auditoria", (e) => {
   if (!r) return e.json(200, { lead: null })
   return e.json(200, { lead: { id: r.rec.getString("lead_id"), empresa: r.rec.getString("empresa"), por: r.por, atualizado: r.rec.getString("updated"), dados: r.rec.get("dados") } })
 }, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/abertocore/leads-status", (e) => {
+  let chave = ""
+  try { chave = e.app.findRecordsByFilter("leads_sync", "chave != ''", "", 1, 0)[0].getString("chave") } catch (er) { chave = "" }
+  const enviada = e.request.header.get("X-Sync-Key") || ""
+  if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
+  const L = require(`${__hooks}/leads_auditoria.js`)
+  return e.json(200, { ok: true, contatos: L.statusContatos(e.app) })
+})

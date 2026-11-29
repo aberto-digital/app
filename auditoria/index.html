@@ -30,6 +30,8 @@
   .barra .marca b{color:var(--ceu);font-weight:800}
   .barra .sep{width:1px;height:28px;background:var(--linha2)}
   .barra .tt{font-weight:600;color:var(--sec);white-space:nowrap}
+  .acoes-fim{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+  .acoes-fim .btn.pri{margin-left:auto}
   .barra .dir{margin-left:auto;display:flex;gap:8px;align-items:center}
   .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;font-weight:600;font-size:14px;background:var(--branco);border:1px solid var(--linha2);white-space:nowrap}
   .btn:hover{background:#EEF1F6}
@@ -47,6 +49,7 @@
   .grade{display:grid;grid-template-columns:minmax(620px,1.05fr) 1fr;gap:18px;padding:20px;max-width:1760px;margin:0 auto;align-items:start}
 
   /* ===== Formulário ===== */
+  .form-col{min-width:0}
   .form{display:flex;flex-direction:column;gap:14px}
   .bloco{background:var(--branco);border:1px solid var(--linha);border-radius:14px;padding:16px 18px}
   .bloco h2{font-family:var(--display);font-weight:800;font-stretch:85%;font-size:1.1rem;margin-bottom:4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -208,7 +211,7 @@
     .abas-mob button{flex:1;padding:8px;border-radius:9px;font-weight:700;color:var(--sec);background:var(--papel)}
     .abas-mob button[aria-selected="true"]{background:var(--ink);color:#fff}
     body[data-aba="form"] .rel{display:none}
-    body[data-aba="rel"] .form{display:none}
+    body[data-aba="rel"] .form-col{display:none}
   }
   @media (max-width:980px){
     .grade{grid-template-columns:1fr;padding:12px}
@@ -217,13 +220,13 @@
     .abas-mob button{flex:1;padding:8px;border-radius:9px;font-weight:700;color:var(--sec);background:var(--papel)}
     .abas-mob button[aria-selected="true"]{background:var(--ink);color:#fff}
     body[data-aba="form"] .rel{display:none}
-    body[data-aba="rel"] .form{display:none}
+    body[data-aba="rel"] .form-col{display:none}
     .barra .tt,.barra .sep,.btn .txt,.barra .marca .nm{display:none}
     .barra .dir{gap:6px}
     #salvas{max-width:110px}
   }
   @media (max-width:520px){
-    .barra .marca,#nova{display:none}
+    .barra .marca{display:none}
     .barra{gap:6px}
     .barra .dir{min-width:0;flex:1;justify-content:flex-end}
     #salvas{min-width:0;flex:1;max-width:160px}
@@ -250,7 +253,7 @@
   @media print{
     @page{size:A4;margin:12mm}
     body{background:#fff;font-size:12.5px}
-    .barra,.abas-mob,.form,.aviso{display:none!important}
+    .barra,.abas-mob,.form-col,.aviso{display:none!important}
     .grade{display:block;padding:0;max-width:none}
     .rel{display:block!important;position:static;border:0;padding:0;border-radius:0}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -275,11 +278,6 @@
   <div class="dir">
     <select class="btn" id="f_lang" data-lang aria-label="Idioma do relatório"><option value="pt">Português (BR)</option><option value="en">Inglês (EUA)</option></select>
     <select class="btn" id="salvas" aria-label="Contato do CRM"></select>
-    <button class="btn" id="nova"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="txt">Nova</span></button>
-    <button class="btn" id="salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><span class="txt">Salvar</span></button>
-    <a class="btn" id="irBriefing" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4"/></svg><span class="txt">Briefing</span></a>
-    <a class="btn" id="irProposta" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><span class="txt">Gerar proposta</span></a>
-    <button class="btn pri" id="imprimir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span class="txt">Imprimir / PDF</span></button>
   </div>
 </header>
 <div class="abas-mob" role="tablist">
@@ -288,7 +286,8 @@
 </div>
 
 <main class="grade">
-  <section class="form" id="form" aria-label="Dados da auditoria"></section>
+  <div class="form-col"><section class="form" id="form" aria-label="Dados da auditoria"></section>
+  <div class="acoes-fim"><button class="btn" id="nova"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="txt">Nova</span></button><button class="btn" id="salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><span class="txt">Salvar</span></button><button class="btn pri" id="imprimir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span class="txt">Imprimir / PDF</span></button></div></div>
   <article class="rel" id="rel" aria-label="Relatório"></article>
 </main>
 
@@ -1051,7 +1050,6 @@
     $('#salvas').innerHTML = '<option value="">Novo contato</option>' + S.contatos.slice().sort(function(a, b){ return (a.negocio || a.nome).localeCompare(b.negocio || b.nome); }).map(function(c){
       return '<option value="' + c.id + '"' + (c.id === A.cid ? ' selected' : '') + '>' + esc(c.negocio || c.nome) + (c.auditoria ? ' (' + c.auditoria.geral + ')' : '') + '</option>';
     }).join('');
-    ['#irProposta', '#irBriefing'].forEach(function(s){ var b = $(s); if (A.cid){ b.removeAttribute('disabled'); b.href = (s === '#irProposta' ? '../proposta/' : '../briefing/') + '?c=' + A.cid; } else { b.setAttribute('disabled', ''); b.removeAttribute('href'); } });
     $('#voltarCrm').href = '../' + (A.cid ? '?c=' + A.cid : '') + '#mensagens';
   }
   function salvar(){
@@ -1084,8 +1082,6 @@
   $('#salvar').onclick = salvar;
   $('#salvas').onchange = function(e){ LEAD = null; A = e.target.value ? deContato(e.target.value) : vazio(); history.replaceState(null, '', e.target.value ? '?c=' + e.target.value : '?'); desenhaForm(); desenhaRel(); desenhaContatos(); preenche(); };
   $('#nova').onclick = function(){ LEAD = null; A = vazio(); history.replaceState(null, '', '?'); desenhaForm(); desenhaRel(); desenhaContatos(); window.scrollTo(0, 0); };
-  $('#irProposta').onclick = function(e){ if (!salvar()) e.preventDefault(); };
-  $('#irBriefing').onclick = function(e){ if (!salvar()) e.preventDefault(); };
   $('#imprimir').onclick = function(){
     var t = document.title; document.title = tx('arquivo') + (A.empresa || tx('empresa')) + ' ' + dataRel(A.data).replace(/\//g, '-');
     window.print(); setTimeout(function(){ document.title = t; }, 500);

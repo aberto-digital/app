@@ -4,6 +4,7 @@
  * A chave NÃO fica aqui: vai em Configurações do projeto > Propriedades do script (SYNC_KEY).
  * Só sobem linhas com "Data da captura (auditoria)" preenchida, e só as colunas da lista COLUNAS.
  */
+var ID_PLANILHA = '1bDMFM5MGj0C0wR6eHcmwzh9uYDrBFaL589YPEw6iBuE';
 var ABA = 'Leads';
 var URL_SYNC = 'https://api.abertodigital.com/api/abertocore/leads-auditoria/sync';
 var COLUNAS = ['Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Nota Google', 'Avaliações Google', 'Seguidores Instagram', 'Site',
@@ -19,7 +20,7 @@ var COLUNAS = ['Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Not
 function enviarAuditorias() {
   var chave = PropertiesService.getScriptProperties().getProperty('SYNC_KEY');
   if (!chave) throw new Error('Falta a propriedade SYNC_KEY.');
-  var fol = SpreadsheetApp.getActive().getSheetByName(ABA);
+  var fol = (SpreadsheetApp.getActive() || SpreadsheetApp.openById(ID_PLANILHA)).getSheetByName(ABA);
   var v = fol.getDataRange().getDisplayValues();
   var h = {}; v[0].forEach(function (n, i) { h[n] = i; });
   ['ID', 'Empresa', 'Data da captura (auditoria)'].forEach(function (n) { if (h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
@@ -41,8 +42,18 @@ function enviarAuditorias() {
   }
 }
 
-/** Rode uma vez para criar o disparo diário (6h). */
+/** Rode uma vez para criar o disparo diário (10h de Brasília, depois da captura das 9h). */
 function criarDisparoDiario() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'enviarAuditorias') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('enviarAuditorias').timeBased().everyDays(1).atHour(6).create();
+  ScriptApp.newTrigger('enviarAuditorias').timeBased().inTimezone('America/Sao_Paulo').everyDays(1).atHour(10).create();
 }
+
+/** Rode uma vez: cria a chave e guarda em Propriedades do script. Copie a chave do registro de execução para o PocketBase (coleção leads_sync, campo chave). */
+function gerarChave() {
+  var p = PropertiesService.getScriptProperties();
+  if (p.getProperty('SYNC_KEY')) { Logger.log('A chave já existe. Para ver: verChave()'); return; }
+  var k = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  p.setProperty('SYNC_KEY', k);
+  Logger.log('CHAVE: ' + k);
+}
+function verChave() { Logger.log('CHAVE: ' + PropertiesService.getScriptProperties().getProperty('SYNC_KEY')); }

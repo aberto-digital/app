@@ -6,13 +6,15 @@
  */
 var ABA = 'Leads';
 var URL_SYNC = 'https://api.abertodigital.com/api/abertocore/leads-auditoria/sync';
-var COLUNAS = ['Nota Google', 'Avaliações Google', 'Seguidores Instagram', 'Site',
-  'Dono (nome)', 'Confiança do dono', 'Fonte do dono', 'Formalização', 'CNPJ (se houver)', 'Telefone 2', 'Celular BR confere',
-  'Data da captura (auditoria)', 'Fonte da captura', 'Link das evidências', 'Perfil no Google (achado)', 'Link do Google Maps',
+var COLUNAS = ['Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Nota Google', 'Avaliações Google', 'Seguidores Instagram', 'Site',
+  'Fonte', 'Prioridade', 'Score (0-10)', 'Oportunidade', 'Serviços indicados', 'Observações', 'Data de captura',
+  'Respondeu em', 'Resultado', 'Motivo de perda', 'Última mensagem do lead', 'Ângulo',
+  'Confiança do dono', 'Fonte do dono', 'Formalização', 'CNPJ (se houver)',
+  'Data da captura (auditoria)', 'Link das evidências', 'Perfil no Google (achado)',
   'Google verificado', 'Fotos no Google', 'Responde avaliações', 'Última avaliação (data)', 'Novidades no Google (30 dias)',
   'Posição no Maps', 'Horário e telefone no Google', 'Serviço elogiado (tema)', 'Instagram profissional', 'Última postagem (data)',
-  'Postou nos últimos 30 dias', 'Bio completa', 'WhatsApp comercial', 'Catálogo no WhatsApp', 'Identidade visual igual',
-  'Tempo de resposta (min)', 'Canal do teste', 'Categoria e serviços no Google', 'Agenda ou pedido online', 'Plataforma de terceiros (qual)'];
+  'Bio completa', 'WhatsApp comercial', 'Catálogo no WhatsApp', 'Identidade visual igual',
+  'Tempo de resposta (min)', 'Categoria e serviços no Google', 'Agenda ou pedido online', 'Plataforma de terceiros (qual)'];
 
 function enviarAuditorias() {
   var chave = PropertiesService.getScriptProperties().getProperty('SYNC_KEY');

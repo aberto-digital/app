@@ -26,6 +26,24 @@
   ];
 
 
+  /* Modal em 3 blocos: informações do lead, dores e soluções (o que a auditoria lê e o que entregamos), status do lead e auditoria */
+  var BLOCOS = [
+    {t:'1 · Informações do lead', cards:[
+      {t:'Quem é', c:['Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)']},
+      {t:'Leitura do lead', c:['Oportunidade','Serviços indicados','Ângulo','Fonte','Data de captura']}
+    ]},
+    {t:'2 · Dores e soluções', cards:[
+      {t:'Como é encontrada', sol:'Perfil de Empresa no Google', c:['Perfil no Google (achado)','Google verificado','Posição no Maps','Categoria e serviços no Google','Horário e telefone no Google','Fotos no Google','Novidades no Google (30 dias)']},
+      {t:'Como é vista e confiável', sol:'Site próprio', c:['Site','Identidade visual igual','Nota Google','Avaliações Google','Responde avaliações','Última avaliação (data)','Serviço elogiado (tema)']},
+      {t:'Como atende', sol:'AbertoCore', c:['WhatsApp comercial','Catálogo no WhatsApp','Agenda ou pedido online','Plataforma de terceiros (qual)','Tempo de resposta (min)']},
+      {t:'Redes sociais', c:['Instagram profissional','Seguidores Instagram','Última postagem (data)','Bio completa']}
+    ]},
+    {t:'3 · Status do lead e auditoria', cards:[
+      {t:'Andamento do lead', c:['Respondeu em','Resultado','Motivo de perda','Última mensagem do lead','Observações']},
+      {t:'Captura da auditoria', c:['Data da captura (auditoria)','Link das evidências']}
+    ]}
+  ];
+
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function norm(s){ return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[º°]/g, '').replace(/\s+/g, ' ').trim(); }
   function vazio(v){ return v === undefined || v === null || String(v).trim() === ''; }
@@ -178,7 +196,7 @@
       '.aud-top h3{margin:0;font-size:18px}.aud-top .sub{color:var(--muted,#667);font-size:13px;margin-top:2px}' +
       '.aud-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.aud-chip{font-size:12px;border-radius:999px;padding:2px 10px;background:rgba(127,138,160,.2)}' +
       '.aud-chip.ok{background:rgba(30,142,90,.18);color:#1e8e5a}.aud-chip.no{background:rgba(192,57,43,.18);color:#c0392b}.aud-chip.am{background:rgba(255,176,32,.2)}' +
-      '.aud-cols{columns:2 300px;column-gap:12px}' +
+      '.aud-cols{columns:2 300px;column-gap:12px}.aud-bl{font-size:15px;font-weight:700;margin:6px 0 8px}.aud-sol{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:#1e8e5a;font-size:12px}' +
       '.aud-card{break-inside:avoid;border:1px solid rgba(127,138,160,.25);border-radius:12px;padding:10px 12px;margin:0 0 12px}' +
       '.aud-g{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted,#667);font-weight:600}' +
       '.aud-l{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(127,138,160,.15);font-size:13.5px}.aud-l:first-of-type{border-top:0}' +
@@ -231,15 +249,17 @@
         var cap = data(d['Data da captura (auditoria)']), idade = cap ? diasEntre(cap, new Date()) : null;
         if (idade === null) h += '<div class="aud-aviso">Sem data de captura: os dados ainda não foram levantados.</div>';
         else if (idade > 14) h += '<div class="aud-aviso">Captura de ' + dataBR(cap) + ', há ' + idade + ' dias. Reler Google e Instagram antes de enviar a auditoria.</div>';
-        h += '<div class="aud-cols">';
-        GRUPOS.forEach(function(g){
-          var cols = g.c.filter(function(col){ return NO_CARD.indexOf(col) < 0; });
-          if (!cols.length) return;
-          var ls = cols.map(function(col){ return col === 'Tempo de resposta (min)' ? '' : linha(col, d[col]); }).join('');
-          if (g.t === 'WhatsApp e atendimento') ls += '<div class="aud-l' + (tr ? '' : ' vz') + '"><span>Tempo de resposta (da conversa)</span><span><b>' + (tr ? esc(txtTempo(tr)) + (tr.canal ? ' · ' + esc(tr.canal) : '') : '–') + '</b>' + (tr ? '<span class="aud-e v">medido</span>' : '<span class="aud-e c">a confirmar</span>') + '</span></div>';
-          h += '<div class="aud-card"><div class="aud-g">' + esc(g.t) + '</div>' + ls + '</div>';
+        BLOCOS.forEach(function(bl){
+          h += '<div class="aud-bl">' + esc(bl.t) + '</div><div class="aud-cols">';
+          bl.cards.forEach(function(g){
+            var ls = g.c.map(function(col){
+              if (col !== 'Tempo de resposta (min)') return linha(col, d[col]);
+              return '<div class="aud-l' + (tr ? '' : ' vz') + '"><span>Tempo de resposta (da conversa)</span><span><b>' + (tr ? esc(txtTempo(tr)) + (tr.canal ? ' · ' + esc(tr.canal) : '') : '–') + '</b>' + (tr ? '<span class="aud-e v">medido</span>' : '<span class="aud-e c">a confirmar</span>') + '</span></div>';
+            }).join('');
+            h += '<div class="aud-card"><div class="aud-g">' + esc(g.t) + (g.sol ? '<span class="aud-sol">Solução: ' + esc(g.sol) + '</span>' : '') + '</div>' + ls + '</div>';
+          });
+          h += '</div>';
         });
-        h += '</div>';
       }
       M.innerHTML = h + fecha;
     }).catch(function(){

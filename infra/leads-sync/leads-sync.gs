@@ -22,6 +22,7 @@ var URL_STATUS = 'https://api.abertodigital.com/api/abertocore/leads-status';
 var TZ = 'America/Sao_Paulo';
 
 var LIM_NOVOS_ARUJA = 20, LIM_NOVOS_EUA = 10, LIM_POR_RAMO = 8;
+var LIM_FOLLOWUPS_ARUJA = 15, LIM_FOLLOWUPS_EUA = 5; // por dia: os mais atrasados primeiro; o resto fica para os próximos dias
 var ESTOQUE_MIN_ARUJA = 60, ESTOQUE_MIN_EUA = 30;
 var DIAS_FOLLOWUP = [3, 7, 14];   // desde o 1º contato
 var DIAS_ENTRE_FOLLOWUPS = 3;
@@ -201,6 +202,11 @@ function selecionaFila_(leads, hoje) {
     else if (ehData_(f3) && diasDesde_(f3, hoje) >= 3) r.encerrar.push(item);
   });
   r.followupsElegiveis = r.followups.length;
+  // limite diário de follow-ups: os mais atrasados primeiro (dias desde o 1º contato)
+  r.followups.forEach(function (it) { it.dd = diasDesde_(String(leads[it.i]['Data 1º contato']).trim(), hoje); });
+  r.followups.sort(function (a, b) { return (b.dd - a.dd) || (a.i - b.i); });
+  var nA = 0, nE = 0;
+  r.followups = r.followups.filter(function (it) { if (it.eua) return (++nE) <= LIM_FOLLOWUPS_EUA; return (++nA) <= LIM_FOLLOWUPS_ARUJA; });
   function ordem(a, b) {
     var A = leads[a.i], B = leads[b.i];
     return (pri_(A['Prioridade']) - pri_(B['Prioridade'])) || (numero_(B['Score (0-10)']) - numero_(A['Score (0-10)'])) || (a.i - b.i);

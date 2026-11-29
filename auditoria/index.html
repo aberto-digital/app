@@ -174,6 +174,15 @@
   }
   @media (max-width:520px){ .campos,.comp{grid-template-columns:1fr} .barra{padding:10px 12px} }
 
+  .perfil-card{margin:18px 0;padding:14px 16px;border-radius:12px;background:var(--papel);border-left:5px solid var(--ceu)}
+  .perfil-card span{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--sec)}
+  .perfil-card b{display:block;font-family:var(--display);font-size:1.25rem;margin:2px 0 4px}
+  .perfil-card p{color:var(--slate)}
+  .nota-ast{margin:10px 0;font-size:.9rem;color:var(--slate)}
+  .nota-ast span{display:block;color:var(--sec);font-size:.8rem;margin-top:2px}
+  .prox{margin:22px 0 8px;padding:14px 16px;border-radius:12px;background:var(--navy);color:#fff}
+  .prox b{display:block;margin-bottom:2px;color:var(--ambar)}
+  .perfil-card,.prox{break-inside:avoid}
   @media print{
     @page{size:A4;margin:12mm}
     body{background:#fff;font-size:12.5px}
@@ -220,6 +229,7 @@
 
 <script src="../core/dados.js?v=3"></script>
 <script src="../core/nuvem.js?v=9"></script>
+<script src="../core/auditoria-dados.js?v=1"></script>
 <script>
 (function(){
   'use strict';
@@ -275,8 +285,6 @@
         perda:'O cliente precisa perguntar tudo e desiste no meio do caminho', acao:'Montar catálogo com produtos, serviços e preços'},
       {id:'agenda', sol:'Agendamento online', q:'Dá para agendar ou pedir online?', peso:15, tipo:'op', ops:[['Sim',1],['Só pelo WhatsApp',.5],['Não',0]],
         perda:'Quem decide fora do horário comercial não consegue marcar e esquece', acao:'Agendamento online com lembrete automático'},
-      {id:'saudacao', sol:'Presença', q:'Tem mensagem de saudação e de ausência?', peso:10, tipo:'op', ops:SIM,
-        perda:'Fora do horário, o cliente fica sem resposta nenhuma', acao:'Mensagens automáticas de boas-vindas e ausência'},
       {id:'link_wa', sol:'Start', q:'O WhatsApp está fácil de achar (Google, site, Instagram)?', peso:10, tipo:'op', ops:SIM,
         perda:'O cliente não acha como falar com a empresa', acao:'Botão de WhatsApp em todos os canais'}
     ]},
@@ -342,8 +350,6 @@
         perda:'Customers have to ask about everything and give up halfway', acao:'Service list with prices on the site and Google'},
       {id:'agenda', sol:'Agendamento online', qf:'Dá para agendar ou pedir online (botão Book now)?', q:'Can customers book or order online (Book now button)?', peso:15, tipo:'op', ops:[['Sim',1,'Yes'],['Só por SMS ou DM',.5,'Only by text or DM'],['Não',0,'No']],
         perda:'People who decide after hours can\'t book and forget', acao:'Online booking with automatic reminders'},
-      {id:'saudacao', sol:'Presença', qf:'Tem resposta automática fora do horário (SMS e DM)?', q:'Is there an after-hours auto-reply for texts and DMs?', peso:10, tipo:'op', ops:SIM_EN,
-        perda:'After hours, customers get no answer at all', acao:'Automatic greeting and away messages'},
       {id:'link_wa', sol:'Start', qf:'Ligar, mandar SMS e DM estão fáceis de achar (Google, site, Instagram)?', q:'Are call, text and DM options easy to find (Google, site, Instagram)?', peso:10, tipo:'op', ops:SIM_EN,
         perda:'Customers can\'t figure out how to reach the business', acao:'Call, Text and DM buttons on every channel'}
     ]},
@@ -418,15 +424,37 @@
   function pergunta(it, form){ return ((en() && form && it.qf) ? it.qf : it.q).replace('[ramo]', A.ramo || (en() ? 'trade' : 'ramo')).replace('[cidade]', (A.cidade || (en() ? 'city' : 'cidade')).split('/')[0]); }
 
   /* ---------- estado ---------- */
-  function vazio(){ return {cid:null, lang:'pt', empresa:'', ramo:'', cidade:'Arujá/SP', resp:'', data:hojeISO(), msgs:'', conc:'', concNota:'', concAval:'', r:{}}; }
+  function vazio(){ return {cid:null, lang:'pt', empresa:'', ramo:'', cidade:'Arujá/SP', resp:'', data:hojeISO(), msgs:'', conc:'', concNota:'', concAval:'', r:{}, modo:'simples', perfil:'', tempoTxt:'', avisos:[]}; }
   var A = vazio();
   /* Carrega a auditoria salva no contato, ou prepara uma nova com os dados dele. */
   function deContato(id){
     var S = Core.carrega(), c = Core.contato(S, id); if (!c) return vazio();
     var e = Core.empresa(c);
-    if (c.auditoria){ var a = JSON.parse(JSON.stringify(c.auditoria)); a.cid = c.id; a.r = a.r || {}; return a; }
+    if (c.auditoria){ var a = JSON.parse(JSON.stringify(c.auditoria)); a.cid = c.id; a.r = a.r || {}; a.modo = a.modo || 'interna'; a.avisos = a.avisos || []; return a; }
     var n = vazio(); n.cid = c.id; n.empresa = c.negocio || ''; n.resp = c.nome || ''; n.ramo = e.ramo || ''; n.cidade = e.cidade || 'Arujá/SP';
     return n;
+  }
+
+  /* Preenche a auditoria nova com os dados que a planilha de leads trouxe (só o que está verificado). */
+  function preenche(){
+    var D = window.AudDados; if (!D || !A.cid || en()) return;
+    var cid = A.cid, S = Core.carrega(), c = Core.contato(S, cid);
+    if (!c || c.auditoria) return;
+    D.carrega(c).then(function(d){
+      if (!d || A.cid !== cid) return;
+      var x = D.respostas(d, c), n = 0;
+      areas().forEach(function(ar){ ar.itens.forEach(function(it){
+        var v = x.r[it.id]; if (v === undefined || A.r[it.id] !== undefined) return;
+        if (it.tipo === 'num') A.r[it.id] = v;
+        else { var o = it.ops.filter(function(q){ return q[0] === v; })[0]; if (!o) return; A.r[it.id] = o[1]; }
+        n++;
+      }); });
+      A.avisos = x.avisos; A.tempoTxt = D.txtTempo(x.tempo);
+      if (!A.perfil) A.perfil = D.perfil(x.r, d);
+      if (d['Data da captura (auditoria)']) A.captura = String(d['Data da captura (auditoria)']).slice(0, 10);
+      if (n) aviso(n + ' itens preenchidos com os dados da planilha de leads.');
+      desenhaForm(); desenhaRel();
+    }).catch(function(){});
   }
 
   /* ---------- cálculo ---------- */
@@ -471,9 +499,11 @@
 
   /* ---------- formulário ---------- */
   function desenhaForm(){
-    var cab = '<div class="bloco"><h2>Empresa</h2><p class="dica">Os dados aparecem no relatório. O ramo e a cidade montam a busca do teste no Maps.</p><div class="campos">' +
+    var cab = '<div class="bloco"><h2>Empresa</h2><p class="dica">Os dados aparecem no relatório. O ramo e a cidade montam a busca do teste no Maps.</p>' + (A.avisos && A.avisos.length ? '<p class="dica" style="color:var(--medio)">' + A.avisos.map(esc).join(' ') + '</p>' : '') + '<div class="campos">' +
       '<div class="campo cheio"><label for="f_lang">Idioma do relatório</label><select id="f_lang" data-lang><option value="pt"' + (en() ? '' : ' selected') + '>Português · preços em R$ (Brasil)</option><option value="en"' + (en() ? ' selected' : '') + '>Inglês · preços em US$ (EUA, sem WhatsApp)</option></select></div>' +
       campo('empresa', 'Nome da empresa', 'text', 'cheio') + campo('ramo', en() ? 'Ramo (em inglês, vai na busca)' : 'Ramo', 'text', '', en() ? 'ex.: auto repair' : 'ex.: oficina mecânica') + campo('cidade', 'Cidade', 'text', '', en() ? 'ex.: Orlando, FL' : '') +
+      '<div class="campo"><label for="f_perfil">Perfil do cliente</label><select id="f_perfil" data-k="perfil"><option value="">Sem perfil</option>' + Object.keys(window.AudDados ? AudDados.PERFIS : {}).map(function(k){ return '<option value="' + k + '"' + (A.perfil === k ? ' selected' : '') + '>' + esc(AudDados.PERFIS[k].nome) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><label for="f_modo">Versão do relatório</label><select id="f_modo" data-k="modo"><option value="simples"' + (A.modo === 'interna' ? '' : ' selected') + '>Simples (para o cliente, sem preços)</option><option value="interna"' + (A.modo === 'interna' ? ' selected' : '') + '>Completa com pacote e preços (interna)</option></select></div>' +
       campo('resp', 'Responsável', 'text') + campo('data', 'Data da auditoria', 'date') +
       campo('msgs', 'Mensagens por dia (aprox.)', 'number', '', 'opcional') + '</div></div>';
     var corpo = areas().map(function(ar){
@@ -511,6 +541,7 @@
     var t = e.target;
     if (t.hasAttribute('data-lang')) return;
     if (t.hasAttribute('data-k')){ A[t.getAttribute('data-k')] = t.value; if (t.getAttribute('data-k') === 'ramo' || t.getAttribute('data-k') === 'cidade') atualizaBusca(); }
+    if (t.getAttribute('data-k') === 'modo'){ desenhaForm(); }
     if (t.hasAttribute('data-num')) A.r[t.getAttribute('data-num')] = t.value === '' ? undefined : t.value;
     desenhaRel();
   });
@@ -549,7 +580,7 @@
         else if (it.tipo === 'num') res = numRel(raw);
         else { var o = it.ops.filter(function(x){ return x[1] === raw; })[0]; res = o ? rotulo(o) : ''; }
         var cls = v === null ? 'vx' : v >= 1 ? 'v1' : v > 0 ? 'v2' : 'v3', sym = v === null ? '–' : v >= 1 ? '✓' : v > 0 ? '!' : '✕';
-        return '<tr><td class="st ' + cls + '">' + sym + '</td><td>' + esc(pergunta(it)) + '</td><td>' + esc(res) + '</td></tr>';
+        return '<tr><td class="st ' + cls + '">' + sym + '</td><td>' + esc(pergunta(it)) + '</td><td>' + esc(res) + (it.id === 'tempo' && v !== null && A.tempoTxt ? '* (' + esc(A.tempoTxt) + ')' : '') + '</td></tr>';
       }).join('');
     }).join('') + '</tbody></table>';
     var comp = '';
@@ -568,7 +599,7 @@
       {t:'Logo and visual identity', p:1, ids:['visual'], b:'A professional look, the same on every channel'},
       {t:'Monthly Google report', p:1, ids:[], b:'How many people saw you, called and asked for directions'},
       {t:'1st month of follow-up with a meeting', p:1, ids:[], b:'We fine-tune everything with you in the first month'},
-      {t:'Quick replies, service list and after-hours auto-reply on DMs', p:1, ids:['catalogo','saudacao'], b:'Customers see services and prices without having to ask'},
+      {t:'Quick replies, service list and after-hours auto-reply on DMs', p:1, ids:['catalogo'], b:'Customers see services and prices without having to ask'},
       {t:'AbertoCore: every conversation and customer in one place', p:1, ids:[], b:'No conversation slips through the cracks', usu:['up to 2 users','unlimited users']},
       {k:'menu', t:'Auto-reply menu for DMs', p:1, ids:['atend'], b:'Answers common questions instantly'},
       {t:'AI that answers 24/7, qualifies leads and books', p:2, ids:['atend'], b:'Customers get answers any time, without you stopping work'},
@@ -585,7 +616,7 @@
       {t:'Logo e identidade visual', p:1, ids:['visual'], b:'Visual profissional e igual em todos os canais'},
       {t:'Relatório mensal do Google', p:1, ids:[], b:'Quantas pessoas viram, ligaram e pediram rota'},
       {t:'1º mês de acompanhamento com reunião', p:1, ids:[], b:'Ajustes junto com você no primeiro mês'},
-      {t:'WhatsApp Business com catálogo e respostas rápidas', p:1, ids:['wa_bus','catalogo','saudacao'], b:'Cliente vê preços e serviços sem precisar perguntar'},
+      {t:'WhatsApp Business com catálogo e respostas rápidas', p:1, ids:['wa_bus','catalogo'], b:'Cliente vê preços e serviços sem precisar perguntar'},
       {t:'AbertoCore: conversas e clientes num só lugar', p:1, ids:[], b:'Nenhuma conversa esquecida', usu:['até 2 usuários','usuários ilimitados']},
       {k:'menu', t:'Chatbot de menu com botões', p:1, ids:['atend'], b:'Responde as dúvidas comuns na hora'},
       {t:'IA que atende sozinha 24h, qualifica e agenda', p:2, ids:['atend'], b:'Atendimento a qualquer hora, sem você parar o trabalho'},
@@ -649,6 +680,24 @@
           (rec.modulos.length > 1 ? '<tbody class="tp-foot"><tr><td colspan="2" class="tp-tot"><div class="tot-l"><b>' + tx('totMod') + '</b></div></td><td class="tp-pm tot">' + totMod + '</td></tr></tbody>' : '') + '</table>';
       }
     }
+    var simples = A.modo !== 'interna';
+    var rodapeEl = '<div class="rodape"><span>' + tx('rodape') + '</span><span>' + tx('feita1') + dataRel(A.data) + tx('feita2') + '</span></div>';
+    var cabEl = '<div class="rel-cab"><div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span>aberto<b>digital</b></span></div>' +
+        '<div class="meta">' + tx('tituloRel') + '<br>' + dataRel(A.data) + (A.resp ? '<br>' + tx('para') + esc(A.resp) : '') + '</div></div>';
+    if (simples){
+      var pf = window.AudDados && AudDados.PERFIS[A.perfil], vistos = {}, tres = L.filter(function(p){ if (vistos[p.it.acao]) return false; vistos[p.it.acao] = 1; return true; }).slice(0, 3);
+      var pfHtml = pf && !en() ? '<div class="perfil-card"><span>Perfil do negócio</span><b>' + esc(pf.nome) + '</b><p>' + esc(pf.desc) + '</p></div>' : '';
+      var tresHtml = tres.length ? '<h3>' + (en() ? 'Where to start' : 'Por onde começar') + '</h3><ul class="perdas simples">' + tres.map(function(p){
+        return '<li class="' + (p.v >= .5 ? 'media' : '') + '"><i></i><div><b>' + esc(p.it.perda) + '</b></div><div class="sol"><b>' + esc(p.it.acao) + '</b></div></li>'; }).join('') + '</ul>' :
+        (c.geral === null ? '' : '<div class="ok-tudo">' + tx('nenhum') + '</div>');
+      var ast = A.r.tempo !== undefined && A.r.tempo !== null && A.r.tempo !== '' && A.tempoTxt && !en() ? '<p class="nota-ast"><b>Tempo de resposta*:</b> ' + esc(A.tempoTxt) + '. <span>* Medido na primeira mensagem que a abertodigital enviou. Pode variar conforme o horário e o dia.</span></p>' : '';
+      var prox = c.geral === null ? '' : '<div class="prox"><b>' + (en() ? 'Next step' : 'Próximo passo') + '</b><p>' + (en() ? 'Reply to us and we will walk you through these points and how to fix them, with no commitment.' : 'Responda a nossa mensagem e conversamos sobre esses pontos e a melhor forma de resolver, sem compromisso.') + '</p></div>';
+      document.documentElement.lang = en() ? 'en' : 'pt-BR';
+      document.title = en() ? 'Digital presence audit' + (A.empresa ? ' - ' + A.empresa : '') : 'Auditoria de presença digital | abertodigital';
+      $('#rel').innerHTML = cabEl + '<h1>' + esc(emp) + '</h1><div class="sub">' + esc([A.ramo, A.cidade].filter(Boolean).join(', ')) + '</div>' +
+        '<div class="topo-rel"><div class="gauge">' + gauge(c.geral) + '</div><div class="pilares">' + pil + '</div></div><p class="resumo-rel">' + esc(resumo) + '</p>' + ast + pfHtml + tresHtml + comp + prox + rodapeEl;
+      return;
+    }
     document.documentElement.lang = en() ? 'en' : 'pt-BR';
     document.title = en() ? 'Digital presence audit' + (A.empresa ? ' - ' + A.empresa : '') : 'Auditoria de presença digital | abertodigital';
     $('#rel').innerHTML = '<div class="rel-cab"><div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span>aberto<b>digital</b></span></div>' +
@@ -697,7 +746,7 @@
     return true;
   }
   $('#salvar').onclick = salvar;
-  $('#salvas').onchange = function(e){ A = e.target.value ? deContato(e.target.value) : vazio(); history.replaceState(null, '', e.target.value ? '?c=' + e.target.value : '?'); desenhaForm(); desenhaRel(); desenhaContatos(); };
+  $('#salvas').onchange = function(e){ A = e.target.value ? deContato(e.target.value) : vazio(); history.replaceState(null, '', e.target.value ? '?c=' + e.target.value : '?'); desenhaForm(); desenhaRel(); desenhaContatos(); preenche(); };
   $('#nova').onclick = function(){ A = vazio(); history.replaceState(null, '', '?'); desenhaForm(); desenhaRel(); desenhaContatos(); window.scrollTo(0, 0); };
   $('#irProposta').onclick = function(e){ if (!salvar()) e.preventDefault(); };
   $('#irBriefing').onclick = function(e){ if (!salvar()) e.preventDefault(); };
@@ -713,7 +762,7 @@
   };
 
   if (Core.param('c')) A = deContato(Core.param('c'));
-  desenhaForm(); desenhaRel(); desenhaContatos();
+  desenhaForm(); desenhaRel(); desenhaContatos(); preenche();
 })();
 </script>
 <script src="../core/pdf.js?v=3"></script>

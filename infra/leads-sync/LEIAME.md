@@ -11,4 +11,4 @@ Passo único (Julio):
 Os dados aparecem no botão "Dados" do card do lead e pré-preenchem a Auditoria. Só a equipe da abertodigital enxerga. Os dados dos leads não ficam neste repositório.
 
 
-Feito em 29/11/2026: o script roda como projeto avulso na conta da abertodigital (lê a planilha pelo ID). Funções: `gerarChave` (cria a chave em Propriedades do script e mostra no registro de execução; copiar para `leads_sync.chave` no PocketBase), `criarDisparoDiario` (12h (Brasília)) e `enviarAuditorias`.
+Feito em 29/11/2026: o script roda como projeto avulso na conta da abertodigital (lê a planilha pelo ID). Funções: `gerarChave` (cria a chave em Propriedades do script e mostra no registro de execução; copiar para `leads_sync.chave` no PocketBase), `criarDisparoDiario` (10h (Brasília)) e `enviarAuditorias`.

@@ -42,10 +42,10 @@ function enviarAuditorias() {
   }
 }
 
-/** Rode uma vez para criar o disparo diário (12h de Brasília, depois da captura das 9h). */
+/** Rode uma vez para criar o disparo diário (10h de Brasília, depois da captura das 9h). */
 function criarDisparoDiario() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'enviarAuditorias') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('enviarAuditorias').timeBased().inTimezone('America/Sao_Paulo').everyDays(1).atHour(12).create();
+  ScriptApp.newTrigger('enviarAuditorias').timeBased().inTimezone('America/Sao_Paulo').everyDays(1).atHour(10).create();
 }
 
 /** Rode uma vez: cria a chave e guarda em Propriedades do script. Copie a chave do registro de execução para o PocketBase (coleção leads_sync, campo chave). */

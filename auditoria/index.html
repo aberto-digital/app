@@ -727,8 +727,8 @@
       R.push({esq:camposEsq(['Cidade']), dir:'<div class="campos">' + campo('cidade', 'Cidade', 'text', 'cheio', en() ? 'ex.: Orlando, FL' : '') + '</div>'});
       R.push({esq:camposEsq(['Endereço', 'Bairro']), dir:''});
       R.push({esq:camposEsq(['Contato (pessoa)']), dir:'<div class="campos">' + campo('resp', 'Responsável', 'text', 'cheio') + '</div>'});
-      R.push({esq:'', dir:'<div class="campos"><div class="campo"><label for="f_perfil">Perfil do cliente</label><select id="f_perfil" data-k="perfil"><option value="">Sem perfil</option>' + Object.keys(window.AudDados ? AudDados.PERFIS : {}).map(function(p){ return '<option value="' + p + '"' + (A.perfil === p ? ' selected' : '') + '>' + esc(AudDados.PERFIS[p].nome) + '</option>'; }).join('') + '</select></div></div>'});
-      if (LEAD && LEAD.d) R.push({esq:topoLead(), dir:''});
+      var dirPerfil = '<div class="campos"><div class="campo"><label for="f_perfil">Perfil do cliente</label><select id="f_perfil" data-k="perfil"><option value="">Sem perfil</option>' + Object.keys(window.AudDados ? AudDados.PERFIS : {}).map(function(p){ return '<option value="' + p + '"' + (A.perfil === p ? ' selected' : '') + '>' + esc(AudDados.PERFIS[p].nome) + '</option>'; }).join('') + '</select></div></div>';
+      R.push({esq:LEAD && LEAD.d ? topoLead() : '', dir:dirPerfil});
       return R;
     }
     itensDaSecao(k).forEach(function(it){

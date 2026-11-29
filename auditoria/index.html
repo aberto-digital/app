@@ -140,9 +140,11 @@
   .gauge{text-align:center}
   .gauge svg{width:100%;height:auto;display:block}
   .gauge .nivel{font-weight:700;margin-top:-4px}
-  .pilares .p{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,2fr) 34px;gap:10px;align-items:center;margin-bottom:12px}
+  .pilares .p{margin-bottom:11px}
+  .pilares .pt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .pilares .pt .cns{margin-top:0;gap:4px}
+  .pilares .pb{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:10px;align-items:center}
   .pilares .pn{font-size:14px;font-weight:600}
-  .pilares .p .cns{grid-column:1/-1;margin-top:-2px}
   .pilares .pv{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
   .vs{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;white-space:nowrap;margin:12px 0 0;padding:7px 12px;border:1px solid var(--linha);border-radius:10px;font-size:12px}
   .vs .vt{font-weight:700;color:var(--sec);margin-right:auto}
@@ -915,7 +917,7 @@
     c.areas.forEach(function(a){ var el = $('#nf_' + a.id); if (el) el.textContent = a.nota === null ? a.resp + '/' + a.n : a.nota + '/100'; });
     $('#mobScore').textContent = c.geral === null ? '' : '(' + c.geral + ')';
     var resumo = c.geral === null ? tx('preencha') : emp + tx(c.geral >= 70 ? 'r70' : c.geral >= 40 ? 'r40' : 'r0');
-    var pil = c.areas.map(function(a){ var nv = nivel(a.nota); return '<div class="p"><span class="pn">' + a.nome + '</span><div class="trilho-b"><i style="width:' + (a.nota || 0) + '%;background:' + nv.c + '"></i></div><b class="pv" style="color:' + nv.c + '">' + (a.nota === null ? '–' : a.nota) + '</b>' + chipsCanais(a) + '</div>'; }).join('');
+    var pil = c.areas.map(function(a){ var nv = nivel(a.nota); return '<div class="p"><div class="pt"><span class="pn">' + a.nome + '</span>' + chipsCanais(a) + '</div><div class="pb"><div class="trilho-b"><i style="width:' + (a.nota || 0) + '%;background:' + nv.c + '"></i></div><b class="pv" style="color:' + nv.c + '">' + (a.nota === null ? '–' : a.nota) + '</b></div></div>'; }).join('');
     var perdasHtml = !L.length ? (c.geral === null ? '<p class="vazio-rel">' + tx('vazioPerdas') + '</p>' : '<div class="ok-tudo">' + tx('nenhum') + '</div>') :
       '<ul class="perdas"><li class="cab" aria-hidden="true"><span>' + tx('ponto') + '</span><span>' + tx('solucao') + '</span></li>' + L.slice(0, 6).map(function(p){ var solNome = Core.ORDEM_PACOTES.indexOf(p.it.sol) >= 0 ? tx('pacote') + nomeProd(rec.pacote || p.it.sol) + (en() ? ' plan' : '') : nomeProd(p.it.sol); return '<li class="' + (p.v >= .5 ? 'media' : '') + '"><i></i><div><b>' + esc(p.it.perda) + '</b><span>' + p.ar.nome + ' · ' + esc(canalNome(p.it.canal)) + ': ' + esc(pergunta(p.it).replace(/\?$/, '')) + '</span></div><div class="sol"><b>' + esc(p.it.acao) + '</b>' + (solNome !== p.it.acao ? '<span>' + esc(solNome) + '</span>' : '') + '</div></li>'; }).join('') + '</ul>';
     var tab = '<table><thead><tr><th></th><th>' + tx('item') + '</th><th>' + tx('resultado') + '</th></tr></thead><tbody>' + areas().map(function(ar){

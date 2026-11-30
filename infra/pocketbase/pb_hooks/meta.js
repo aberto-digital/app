@@ -108,7 +108,11 @@ function textoCartao(p, titulo) {
 // telefone de WhatsApp que o contato mandou na conversa (ex.: resposta automática de empresa)
 function telefoneNoTexto(txt) {
   const m = String(txt || "").match(/(?:\+?55\s?)?\(?(\d{2})\)?\s?(9\d{4})[-\s.]?(\d{4})/)
-  return m ? "(" + m[1] + ") " + m[2] + "-" + m[3] : ""
+  if (m) return "(" + m[1] + ") " + m[2] + "-" + m[3]
+  // número internacional escrito com + (ex.: +1 786 622-9134, +351 912 345 678)
+  const i = String(txt || "").match(/\+\s?(\d{1,3})[\s.-]?\(?(\d{2,4})\)?[\s.-]?(\d{3,4})[\s.-]?(\d{3,4})(?!\d)/)
+  if (i) { const dg = (i[1] + i[2] + i[3] + i[4]).length; if (dg >= 9 && dg <= 15) return i[0].replace(/\s+/g, " ").trim() }
+  return ""
 }
 
 // Confirmação de entrega/leitura (Messenger: watermark; Instagram: mid da mensagem vista).

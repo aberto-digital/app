@@ -370,7 +370,7 @@ function montarFila_(seco, forcar) {
   }
   function linhaFila(l, eua, hora, tipo, nota, res, ultima) {
     var u = usuario(l, eua);
-    return [hora, (eua ? 'EUA – ' : '') + tipo, l['ID'], l['Empresa'], u ? '@' + u : '', u ? '=HYPERLINK("https://ig.me/m/' + u + '","Abrir DM")' : '', '', '', false, res || '', ultima || '', nota || '', hoje];
+    return [hora, (eua ? 'EUA – ' : '') + tipo, l['ID'], l['Empresa'], u ? '@' + u : '', u ? 'https://ig.me/m/' + u : '', '', '', false, res || '', ultima || '', nota || '', hoje];
   }
   var rows = [];
   sel.assumir.forEach(function (it) {
@@ -404,6 +404,11 @@ function montarFila_(seco, forcar) {
   fila.getRange(2, 1, ultima - 1, 13).clearContent();
   if (rows.length) {
     fila.getRange(2, 1, rows.length, 13).setValues(rows);
+    // link "Abrir DM" como texto com link (a fórmula HYPERLINK dava #ERROR! por causa do idioma da planilha)
+    fila.getRange(2, 6, rows.length, 1).setRichTextValues(rows.map(function (r) {
+      var b = SpreadsheetApp.newRichTextValue();
+      return [/^https:\/\//.test(r[5]) ? b.setText('Abrir DM').setLinkUrl(r[5]).build() : b.setText('').build()];
+    }));
     fila.getRange(2, 9, rows.length, 1).insertCheckboxes();
     fila.getRange(2, 9, rows.length, 1).setValue(false);
     fila.getRange(2, 13, rows.length, 1).setNumberFormat('@').setValues(rows.map(function () { return [hoje]; }));
@@ -533,6 +538,17 @@ function criarDisparoDiario() {
   });
   ScriptApp.newTrigger('rotinaDiaria').timeBased().inTimezone(TZ).everyDays(1).atHour(8).create();
   ScriptApp.newTrigger('enviarSeConfirmado').timeBased().inTimezone(TZ).everyMinutes(30).create();
+}
+
+/** Rode uma vez para consertar a coluna F da Fila de hoje sem apagar as mensagens (G e H): refaz o link "Abrir DM" a partir do @ da coluna E. */
+function corrigirLinksFila() {
+  var fila = planilha_().getSheetByName(ABA_FILA), n = fila.getLastRow() - 1;
+  if (n < 1) return;
+  var e = fila.getRange(2, 5, n, 1).getValues();
+  fila.getRange(2, 6, n, 1).setRichTextValues(e.map(function (r) {
+    var u = String(r[0] || '').replace(/^@/, '').trim(), b = SpreadsheetApp.newRichTextValue();
+    return [u ? b.setText('Abrir DM').setLinkUrl('https://ig.me/m/' + u).build() : b.setText('').build()];
+  }));
 }
 
 /** Rode uma vez: cria a chave e guarda em Propriedades do script. Copie a chave do registro de execução para o PocketBase (coleção leads_sync, campo chave). */

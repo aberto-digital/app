@@ -2641,9 +2641,13 @@
   function poeNaCaixa(cid, texto, arq){
     if (sel !== cid){ aviso('Abra a conversa para ver a mensagem com o link.'); return Promise.resolve(); }
     if (arq){
-      var ant = $('#texto'), rasc = ant ? ant.value : '';
-      anexoPend = {cid:cid, arq:arq}; desenhaConversa();
-      if (rasc && $('#texto')) $('#texto').value = rasc;
+      // só põe o chip do anexo na caixa: redesenhar a conversa inteira fazia a caixa e o texto piscarem
+      anexoPend = {cid:cid, arq:arq};
+      var comp = $('.compor'), velho = $('#anexoPend'); if (velho) velho.remove();
+      if (comp && $('#cx')){
+        $('#cx').insertAdjacentHTML('beforebegin', '<div class="anexo-pend" id="anexoPend"><a href="' + esc(Nuvem.urlArquivo(arq)) + '" target="_blank" rel="noopener">📎 ' + esc(arq.nome) + '</a><button type="button" id="anexoTira" aria-label="Tirar o anexo">✕</button></div>');
+        $('#anexoTira').onclick = function(){ anexoPend = null; var p = $('#anexoPend'); if (p) p.remove(); var t = $('#texto'); if (t) t.focus(); };
+      }
     }
     var ta = $('#texto');
     if (!ta){ aviso('Abra a conversa para ver a mensagem com o link.'); return Promise.resolve(); }

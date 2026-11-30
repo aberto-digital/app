@@ -1066,7 +1066,7 @@
 
 <script src="core/i18n.js?v=6"></script>
 <script src="core/dados.js?v=3"></script>
-<script src="core/nuvem.js?v=19"></script>
+<script src="core/nuvem.js?v=20"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -3607,7 +3607,7 @@
       '<div class="campo"><label for="cNeg">' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '</label><input id="cNeg" autocomplete="off" value="' + esc(v.negocio) + '" placeholder="' + esc(CONFIG.exemploNegocio || 'Ex.: Padaria Pão Dourado') + '"></div>' +
       '<div class="campo"><label for="cTel">WhatsApp ou telefone</label><input id="cTel" type="tel" inputmode="tel" autocomplete="off" value="' + esc(v.tel) + '" placeholder="(11) 9 9999-9999"></div>' +
       '<div id="cDup"></div>' +
-      '<div class="duas"><div class="campo"><label for="cIg">Instagram</label><input id="cIg" autocomplete="off" value="' + esc(v.usuario ? '@' + v.usuario : '') + '" placeholder="@perfil"></div>' +
+      '<div class="duas"><div class="campo"><label for="cIg">Instagram</label><input id="cIg" autocomplete="off" value="' + esc(v.usuario ? '@' + v.usuario : (v.lead && v.lead.insta ? soInsta(v.lead.insta) : '')) + '" placeholder="@perfil"></div>' +
       '<div class="campo"><label for="cMail">E-mail</label><input id="cMail" type="email" autocomplete="off" value="' + esc(v.email || '') + '" placeholder="nome@empresa.com"></div></div>' +
       '<div class="duas"><div class="campo"><label for="cEnd">Endereço</label><input id="cEnd" autocomplete="off" value="' + esc(v.endereco || '') + '" placeholder="Rua, número, bairro"></div>' +
       '<div class="campo"><label for="cSite">Site</label><input id="cSite" autocomplete="off" inputmode="url" value="' + esc(v.site || '') + '" placeholder="www.empresa.com.br"></div></div>' +
@@ -3635,7 +3635,9 @@
       var nome = $('#cNome').value.trim(); if (!nome) return;
       if (c){
         c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim(); c.canal = $('#cCanal').value; c.origem = $('#cOrig').value;
-        c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined; c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.endereco = $('#cEnd').value.trim() || undefined; c.site = $('#cSite').value.trim() || undefined;
+        c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
+        if (c.lead) c.lead.insta = c.usuario ? '@' + c.usuario : ''; // o Instagram do lead tem uma cópia no cartão do lead: mantém as duas iguais
+        c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.endereco = $('#cEnd').value.trim() || undefined; c.site = $('#cSite').value.trim() || undefined;
         salva(); aviso('Dados de <b>' + esc(c.nome) + '</b> atualizados.'); desenha(); return;
       }
       var maxId = S.contatos.reduce(function(m, x){ return Math.max(m, x.id); }, 0);

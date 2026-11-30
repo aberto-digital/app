@@ -27,6 +27,8 @@ routerAdd("POST", "/api/site/lead", (e) => {
   if (b.mensagem) linhas.push("Mensagem: " + S.limpa(b.mensagem, 600))
   // página pública de auditoria (abertodigital.com/auditoria)
   const aud = b.origem === "auditoria"
+  // de onde veio o clique (ex.: ?utm_source=flyer no QR Code impresso); só letras, números, - e _
+  const fonte = aud ? String(b.fonte || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40) : ""
   if (aud) {
     linhas[0] = b.modo === "feita_por_nos" ? "🔎 Pediu a auditoria gratuita feita pela abertodigital" : "🔎 Fez o teste de presença digital no site"
     if (negocio) linhas.splice(1, 0, "Negócio: " + negocio + (b.ramo ? " (" + S.limpa(b.ramo, 60) + ")" : ""))
@@ -35,6 +37,7 @@ routerAdd("POST", "/api/site/lead", (e) => {
     if (b.instagram) linhas.push("Instagram: @" + S.limpa(String(b.instagram).replace(/^@/, ""), 60))
     if (b.site) linhas.push("Site: " + S.limpa(b.site, 120))
     if (b.email) linhas.push("E-mail: " + S.limpa(b.email, 120))
+    if (fonte) linhas.push("Veio por: " + fonte)
   }
   linhas.push("Autorizou contato pelo WhatsApp.")
 
@@ -49,7 +52,7 @@ routerAdd("POST", "/api/site/lead", (e) => {
     if (!d.usuario && /^[A-Za-z0-9._]{2,30}$/.test(ig)) d.usuario = ig
     if (!d.site && b.site) d.site = S.limpa(b.site, 120)
     if (!d.cidade && b.cidade) d.cidade = S.limpa(b.cidade, 80)
-    d.etiquetas = Array.from(new Set([].concat(d.etiquetas || [], ["Auditoria gratuita"])))
+    d.etiquetas = Array.from(new Set([].concat(d.etiquetas || [], ["Auditoria gratuita"], fonte ? ["Origem: " + fonte] : [])))
     if (d.etiqFora) d.etiqFora = d.etiqFora.filter((x) => x !== "Auditoria gratuita")
     d.tipo = d.tipo || "Lead"
     if (b.modo === "feita_por_nos") d.etapa = d.etapa === "Novo contato" || !d.etapa ? "Qualificado" : d.etapa

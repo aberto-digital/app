@@ -8,7 +8,7 @@ O script (`leads-sync.gs`) roda no Apps Script da conta da abertodigital (projet
 |---|---|---|
 | 8h | `rotinaDiaria` | 1) busca no AbertoCore a situação das conversas e registra na aba Leads: 1ª DM e follow-ups enviados, resposta, resumo, resultado, perdido/cliente. 2) atualiza a aba **Painel** (estoque, follow-ups, frescor da auditoria). 3) monta a **Fila do dia** sem o texto das mensagens. 4) na sexta, pausa textos de abertura fracos e escreve o resumo semanal. |
 | ~9h | tarefa do Claude | varre perfis se o Painel mandar, captura a auditoria, escreve as mensagens (colunas G e H da Fila) e propõe argumentos. |
-| 10h | `enviarAuditorias` | manda ao AbertoCore as linhas com "Data da captura (auditoria)" preenchida. |
+| 10h às 18h, a cada 30 min | `enviarSeConfirmado` | só age se a tarefa do Claude gravou, no Painel, "Captura de auditorias concluída" com a data de hoje; então chama `enviarAuditorias` (manda ao AbertoCore as linhas com "Data da captura (auditoria)" preenchida) e grava "Auditorias enviadas ao AbertoCore em". Se o Claude confirmar de novo depois, reenvia. Sem confirmação, envia mesmo assim a partir das 15h e avisa no Painel. |
 
 ## Regras importantes
 

@@ -5,7 +5,9 @@
  *                           2) atualiza a aba Painel (estoque, follow-ups, frescor da auditoria)
  *                           3) monta a Fila do dia SEM o texto das mensagens (a tarefa do Claude escreve G e H)
  *                           4) na sexta: pausa abertura com taxa menos que a metade da melhor (15+ envios)
- *   10h enviarAuditorias()  manda ao AbertoCore as linhas com "Data da captura (auditoria)" preenchida
+ *   10h–18h enviarSeConfirmado()  a cada 30 min: quando a tarefa do Claude grava a conclusão da captura no Painel,
+ *                           chama enviarAuditorias() (manda ao AbertoCore as linhas com "Data da captura (auditoria)");
+ *                           sem confirmação, envia mesmo assim a partir das 15h
  *
  * A chave NÃO fica aqui: Configurações do projeto > Propriedades do script (SYNC_KEY).
  * Qualquer função pode ser testada sem escrever nada: rodarTeste() (só registra no log o que faria).
@@ -21,6 +23,9 @@ var URL_SYNC = 'https://api.abertodigital.com/api/abertocore/leads-auditoria/syn
 var URL_STATUS = 'https://api.abertodigital.com/api/abertocore/leads-status';
 var URL_EDICOES = 'https://api.abertodigital.com/api/abertocore/leads-edicoes';
 var TZ = 'America/Sao_Paulo';
+var ROT_CAPT = 'Captura de auditorias concluída (a tarefa do Claude grava AAAA-MM-DD HH:MM)';
+var ROT_ENV = 'Auditorias enviadas ao AbertoCore em';
+var HORA_LIMITE_ENVIO = 15; // sem a confirmação do Claude, envia mesmo assim a partir das 15h
 
 var LIM_NOVOS_ARUJA = 20, LIM_NOVOS_EUA = 10, LIM_POR_RAMO = 8;
 var LIM_FOLLOWUPS_ARUJA = 15, LIM_FOLLOWUPS_EUA = 5; // por dia: os mais atrasados primeiro; o resto fica para os próximos dias
@@ -337,13 +342,17 @@ function painel_(seco) {
     ['Leads com auditoria capturada', comAud],
     ['Auditorias com mais de ' + DIAS_AUDITORIA_VELHA + ' dias (recapturar)', velhas],
     ['Na fila de hoje sem auditoria capturada', semAudNaFila],
-    ['Feriado nacional hoje?', feriadoNacional_(hoje) ? 'SIM' : 'NÃO']
+    ['Feriado nacional hoje?', feriadoNacional_(hoje) ? 'SIM' : 'NÃO'],
+    ['', ''],
+    [ROT_CAPT, ''],
+    [ROT_ENV, '']
   ];
   if (seco) { Logger.log('[teste] painel: ' + JSON.stringify(linhas)); return sel; }
   var aba = ss.getSheetByName(ABA_PAINEL) || ss.insertSheet(ABA_PAINEL);
   aba.clearContents();
   aba.getRange(1, 1, linhas.length, 2).setValues(linhas);
   aba.getRange(1, 1).setFontWeight('bold');
+  aba.getRange(linhas.length - 1, 2, 2, 1).setNumberFormat('@'); // texto puro: AAAA-MM-DD HH:MM não vira data
   aba.setColumnWidth(1, 430);
   return sel;
 }
@@ -361,7 +370,7 @@ function montarFila_(seco, forcar) {
   }
   function linhaFila(l, eua, hora, tipo, nota, res, ultima) {
     var u = usuario(l, eua);
-    return [hora, (eua ? 'EUA – ' : '') + tipo, l['ID'], l['Empresa'], u ? '@' + u : '', u ? '=HYPERLINK("https://ig.me/m/' + u + '","Abrir DM")' : '', '', '', false, res || '', ultima || '', nota || '', hoje];
+    return [hora, (eua ? 'EUA – ' : '') + tipo, l['ID'], l['Empresa'], u ? '@' + u : '', u ? 'https://ig.me/m/' + u : '', '', '', false, res || '', ultima || '', nota || '', hoje];
   }
   var rows = [];
   sel.assumir.forEach(function (it) {
@@ -395,6 +404,11 @@ function montarFila_(seco, forcar) {
   fila.getRange(2, 1, ultima - 1, 13).clearContent();
   if (rows.length) {
     fila.getRange(2, 1, rows.length, 13).setValues(rows);
+    // link "Abrir DM" como texto com link (a fórmula HYPERLINK dava #ERROR! por causa do idioma da planilha)
+    fila.getRange(2, 6, rows.length, 1).setRichTextValues(rows.map(function (r) {
+      var b = SpreadsheetApp.newRichTextValue();
+      return [/^https:\/\//.test(r[5]) ? b.setText('Abrir DM').setLinkUrl(r[5]).build() : b.setText('').build()];
+    }));
     fila.getRange(2, 9, rows.length, 1).insertCheckboxes();
     fila.getRange(2, 9, rows.length, 1).setValue(false);
     fila.getRange(2, 13, rows.length, 1).setNumberFormat('@').setValues(rows.map(function () { return [hoje]; }));
@@ -463,7 +477,35 @@ function rodarTeste() {
   resumoSemanal_(true);
 }
 
-/** Gatilho das 10h (Brasília): envia ao AbertoCore as auditorias capturadas. */
+/** Valor da linha do Painel cujo rótulo começa com `rot` (texto exibido) e a linha dela. */
+function painelCelula_(rot) {
+  var aba = planilha_().getSheetByName(ABA_PAINEL);
+  if (!aba) return { aba: null, linha: 0, valor: '' };
+  var v = aba.getDataRange().getDisplayValues(), pref = rot.slice(0, 20);
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]).indexOf(pref) === 0) return { aba: aba, linha: i + 1, valor: String(v[i][1] || '').trim() };
+  return { aba: aba, linha: 0, valor: '' };
+}
+
+/**
+ * Gatilho a cada 30 min (Brasília), das 10h às 18h: envia as auditorias só quando a tarefa do Claude
+ * gravou a conclusão da captura de hoje no Painel. Reenvia se ela confirmar de novo depois do envio.
+ * Sem confirmação, envia mesmo assim a partir das HORA_LIMITE_ENVIO (e avisa no Painel).
+ */
+function enviarSeConfirmado() {
+  var agora = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), hoje = agora.slice(0, 10), hora = Number(agora.slice(11, 13));
+  if (hora < 10 || hora > 18) return;
+  var capt = painelCelula_(ROT_CAPT), env = painelCelula_(ROT_ENV);
+  if (!capt.linha || !env.linha) return; // Painel ainda não foi montado hoje (rotina das 8h)
+  var confirmou = capt.valor.slice(0, 10) === hoje;
+  var jaEnviou = env.valor.slice(0, 10) === hoje;
+  var novaConfirmacao = confirmou && jaEnviou && capt.valor.slice(0, 16) > env.valor.slice(0, 16);
+  if (jaEnviou && !novaConfirmacao) return;
+  if (!confirmou && hora < HORA_LIMITE_ENVIO) return; // espera a tarefa do Claude terminar
+  enviarAuditorias();
+  env.aba.getRange(env.linha, 2).setValue(agora + (confirmou ? '' : ' (sem confirmação do Claude)'));
+}
+
+/** Envia ao AbertoCore as auditorias capturadas (manual, ou chamada por enviarSeConfirmado). */
 function enviarAuditorias() {
   try { aplicaEdicoes_(false); } catch (e) { Logger.log('Edições não aplicadas: ' + e.message); } // edições feitas na auditoria entram na planilha antes de enviar
   var chave = chave_();
@@ -489,13 +531,24 @@ function enviarAuditorias() {
   }
 }
 
-/** Rode uma vez para criar os dois disparos diários (8h rotina, 10h auditorias), no horário de Brasília. */
+/** Rode uma vez para criar os disparos: 8h rotina diária e, a cada 30 min, a checagem de envio (age só das 10h às 18h). */
 function criarDisparoDiario() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['enviarAuditorias', 'rotinaDiaria'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['enviarAuditorias', 'enviarSeConfirmado', 'rotinaDiaria'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('rotinaDiaria').timeBased().inTimezone(TZ).everyDays(1).atHour(8).create();
-  ScriptApp.newTrigger('enviarAuditorias').timeBased().inTimezone(TZ).everyDays(1).atHour(10).create();
+  ScriptApp.newTrigger('enviarSeConfirmado').timeBased().inTimezone(TZ).everyMinutes(30).create();
+}
+
+/** Rode uma vez para consertar a coluna F da Fila de hoje sem apagar as mensagens (G e H): refaz o link "Abrir DM" a partir do @ da coluna E. */
+function corrigirLinksFila() {
+  var fila = planilha_().getSheetByName(ABA_FILA), n = fila.getLastRow() - 1;
+  if (n < 1) return;
+  var e = fila.getRange(2, 5, n, 1).getValues();
+  fila.getRange(2, 6, n, 1).setRichTextValues(e.map(function (r) {
+    var u = String(r[0] || '').replace(/^@/, '').trim(), b = SpreadsheetApp.newRichTextValue();
+    return [u ? b.setText('Abrir DM').setLinkUrl('https://ig.me/m/' + u).build() : b.setText('').build()];
+  }));
 }
 
 /** Rode uma vez: cria a chave e guarda em Propriedades do script. Copie a chave do registro de execução para o PocketBase (coleção leads_sync, campo chave). */

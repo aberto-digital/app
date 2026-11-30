@@ -265,7 +265,7 @@
       if (cliDepois > cliAntes) { final.naoLidas = Math.max(final.naoLidas || 0, srv.naoLidas || 0); final.status = 'entrada'; }
       if (srv.wa) final.wa = srv.wa;
       if (srv.social) final.social = srv.social;
-      if (srv.usuario) final.usuario = srv.usuario;
+      if (srv.usuario && (!localMudou || !final.usuario)) final.usuario = srv.usuario; // edição feita aqui e ainda não enviada vale mais que o @ antigo do servidor
       // etiquetas que o servidor pôs (automações, site), menos as que a equipe tirou aqui
       if ((srv.etiquetas || []).length) {
         var fora = final.etiqFora || [], tem = final.etiquetas || [];

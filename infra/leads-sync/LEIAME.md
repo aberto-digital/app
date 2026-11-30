@@ -28,3 +28,9 @@ O script (`leads-sync.gs`) roda no Apps Script da conta da abertodigital (projet
 `gerarChave` e `verChave` só servem se precisar criar ou ver a chave de novo.
 
 O servidor expõe `GET /api/abertocore/leads-status` (mesma chave, só leitura) para o script das 8h.
+
+
+## Regras da fila (atualizado em 30/11/2026)
+- Nunca entra como "Novo": lead com conversa no AbertoCore (vira Contatado), com Status Contatado, Canal, Horário ou Texto preenchidos sem a data do 1º contato (aparece no Painel como "Contatados SEM Data 1º contato": informe a data na aba Leads para gerar os follow-ups).
+- Nunca entra na fila: Resultado "Não é o perfil" ou "Pediu para parar".
+- Follow-ups: os mais atrasados primeiro, até 25 de Arujá e 8 dos EUA por dia; o Painel mostra quantos estão elegíveis.

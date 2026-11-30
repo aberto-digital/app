@@ -28,7 +28,7 @@ var ROT_ENV = 'Auditorias enviadas ao AbertoCore em';
 var HORA_LIMITE_ENVIO = 15; // sem a confirmação do Claude, envia mesmo assim a partir das 15h
 
 var LIM_NOVOS_ARUJA = 20, LIM_NOVOS_EUA = 10, LIM_POR_RAMO = 8;
-var LIM_FOLLOWUPS_ARUJA = 15, LIM_FOLLOWUPS_EUA = 5; // por dia: os mais atrasados primeiro; o resto fica para os próximos dias
+var LIM_FOLLOWUPS_ARUJA = 25, LIM_FOLLOWUPS_EUA = 8; // por dia: os mais atrasados primeiro; o resto fica para os próximos dias
 var ESTOQUE_MIN_ARUJA = 60, ESTOQUE_MIN_EUA = 30;
 var DIAS_FOLLOWUP = [3, 7, 14];   // desde o 1º contato
 var DIAS_ENTRE_FOLLOWUPS = 3;
@@ -159,6 +159,8 @@ function atualizacoes_(leads, contatos, varianteFila, hoje) {
         }
       }
     }
+    // lead que já tem conversa no AbertoCore nunca volta como "Novo" (ex.: DM enviada fora da fila)
+    if (!env.length && ['Novo', 'Novo (EUA)'].indexOf(L['Status']) >= 0) poe('Status', 'Contatado');
     // 2) resposta do lead
     if (c.resp) {
       poeVazio('Respondeu em', diaBR_(c.resp.ts));
@@ -186,15 +188,17 @@ function atualizacoes_(leads, contatos, varianteFila, hoje) {
 
 /** Escolhe quem entra na fila de hoje e marca quem terminou os follow-ups sem resposta. */
 function selecionaFila_(leads, hoje) {
-  var r = { assumir: [], followups: [], novosAruja: [], novosEua: [], encerrar: [], estoqueAruja: 0, estoqueEua: 0, followupsElegiveis: 0 };
+  var r = { assumir: [], followups: [], novosAruja: [], novosEua: [], encerrar: [], estoqueAruja: 0, estoqueEua: 0, followupsElegiveis: 0, semData: 0 };
   leads.forEach(function (L, i) {
     var st = String(L['Status'] || '').trim(), eua = String(L['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0;
     var d1 = String(L['Data 1º contato'] || '').trim(), res = String(L['Resultado'] || '').trim();
     var item = { i: i, eua: eua };
     if (!String(L['ID'] || '').trim() || ['Cliente', 'Perdido', 'Não contatar'].indexOf(st) >= 0 || st.indexOf('Agrupado') === 0) return;
+    if (['Não é o perfil', 'Pediu para parar'].indexOf(res) >= 0) return; // nunca entra na fila
     if (res === 'Interessado' || res === 'Reunião marcada') { r.assumir.push(item); return; }
     var ig = ig_(L['Instagram']);
     if (!d1) {
+      if (st === 'Contatado' || String(L['Canal'] || '').trim() || String(L['Texto (variante)'] || '').trim() || String(L['Horário do envio'] || '').trim()) { r.semData++; return; } // já contatado sem a data: não é novo
       if (st === 'Novo' && !eua && ig) { r.estoqueAruja++; r.novosAruja.push(item); }
       else if (st === 'Novo (EUA)') { r.estoqueEua++; r.novosEua.push(item); }
       return;
@@ -334,7 +338,8 @@ function painel_(seco) {
     ['Varrer Arujá hoje? (abaixo de ' + ESTOQUE_MIN_ARUJA + ')', sel.estoqueAruja < ESTOQUE_MIN_ARUJA ? 'SIM' : 'NÃO'],
     ['Estoque de novos nos EUA', sel.estoqueEua],
     ['Varrer EUA hoje? (abaixo de ' + ESTOQUE_MIN_EUA + ')', sel.estoqueEua < ESTOQUE_MIN_EUA ? 'SIM' : 'NÃO'],
-    ['Follow-ups elegíveis hoje', sel.followupsElegiveis],
+    ['Follow-ups elegíveis hoje (a fila leva os ' + LIM_FOLLOWUPS_ARUJA + ' de Arujá e ' + LIM_FOLLOWUPS_EUA + ' dos EUA mais atrasados)', sel.followupsElegiveis],
+    ['Contatados SEM "Data 1º contato" (preencha para gerar os follow-ups)', sel.semData],
     ['Para você assumir (interessados)', sel.assumir.length],
     ['Contatados no total', contatados],
     ['Responderam', resp],

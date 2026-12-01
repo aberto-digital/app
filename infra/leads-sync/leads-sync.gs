@@ -33,6 +33,7 @@ var ESTOQUE_MIN_ARUJA = 60, ESTOQUE_MIN_EUA = 30;
 var DIAS_FOLLOWUP = [3, 7, 14];   // desde o 1º contato
 var DIAS_ENTRE_FOLLOWUPS = 3;
 var DIAS_AUDITORIA_VELHA = 14;
+var DIAS_APOS_ASSUMIR = 3;        // lead Interessado que você já respondeu só volta ao Assumir depois disso
 var MARCA_AC = 'AC: ';            // texto escrito pelo script em "Última mensagem do lead"
 
 var COLUNAS = ['Empresa', 'Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Nota Google', 'Avaliações Google', 'Seguidores Instagram', 'Site',
@@ -195,7 +196,11 @@ function selecionaFila_(leads, hoje) {
     var item = { i: i, eua: eua };
     if (!String(L['ID'] || '').trim() || ['Cliente', 'Perdido', 'Não contatar'].indexOf(st) >= 0 || st.indexOf('Agrupado') === 0) return;
     if (['Não é o perfil', 'Pediu para parar'].indexOf(res) >= 0) return; // nunca entra na fila
-    if (res === 'Interessado' || res === 'Reunião marcada') { r.assumir.push(item); return; }
+    if (res === 'Interessado' || res === 'Reunião marcada') {
+      var ass = String(L['Assumido em'] || '').trim();
+      if (ass && ehData_(ass) && diasDesde_(ass, hoje) < DIAS_APOS_ASSUMIR) return; // você já respondeu há pouco
+      r.assumir.push(item); return;
+    }
     var ig = ig_(L['Instagram']);
     if (!d1) {
       if (st === 'Contatado' || String(L['Canal'] || '').trim() || String(L['Texto (variante)'] || '').trim() || String(L['Horário do envio'] || '').trim()) { r.semData++; return; } // já contatado sem a data: não é novo
@@ -254,7 +259,7 @@ function lerAba_(aba) {
   }
   return { h: h, linhas: linhas, valores: v };
 }
-var COLS_TEXTO_ = ['Data 1º contato', 'Horário do envio', 'Follow-up 1 (dia 2)', 'Follow-up 2 (dia 5)', 'Follow-up 3 (dia 10)', 'Respondeu em'];
+var COLS_TEXTO_ = ['Assumido em', 'Data 1º contato', 'Horário do envio', 'Follow-up 1 (dia 2)', 'Follow-up 2 (dia 5)', 'Follow-up 3 (dia 10)', 'Respondeu em'];
 
 function gravaCelulas_(aba, h, leads, ups, seco) {
   var n = 0;
@@ -362,12 +367,43 @@ function painel_(seco) {
   return sel;
 }
 
+
+/**
+ * "Enviado?" marcado na Fila do dia = você enviou (mesmo pelo celular, sem a conversa casar no AbertoCore).
+ * Registra na aba Leads: Assumir -> "Assumido em"; Novo -> Contatado + Data 1º contato; Follow-up n -> data do follow-up.
+ */
+function registraEnviados_(L, F, seco) {
+  var aba = planilha_().getSheetByName(ABA), porId = {}, ups = [], n = 0;
+  if (L.h['Assumido em'] === undefined) { if (seco) Logger.log('[teste] falta a coluna "Assumido em" na aba Leads'); else { aba.getRange(1, aba.getLastColumn() + 1).setValue('Assumido em'); L = lerAba_(aba); } }
+  L.linhas.forEach(function (l) { porId[String(l['ID'])] = l; });
+  F.linhas.forEach(function (f) {
+    if (String(f['Enviado?']).toUpperCase() !== 'TRUE') return;
+    var l = porId[String(f['ID'])]; if (!l) return;
+    var dia = String(f['Data da fila'] || '').trim(), tipo = String(f['Tipo'] || '');
+    if (!ehData_(dia)) return;
+    function poe(col, val) { if (L.h[col] !== undefined && val && String(l[col] || '').trim() !== String(val)) { ups.push({ i: l._linha - 2, col: col, val: val }); l[col] = val; } }
+    function poeVazio(col, val) { if (!String(l[col] || '').trim()) poe(col, val); }
+    if (/Assumir/.test(tipo)) poe('Assumido em', dia);
+    else if (/Novo/.test(tipo)) {
+      poeVazio('Data 1º contato', dia); poeVazio('Canal', 'Instagram'); poeVazio('Texto (variante)', String(f['Texto'] || '').trim() === 'livre' ? '' : String(f['Texto'] || '').trim());
+      if (['Novo', 'Novo (EUA)'].indexOf(String(l['Status'])) >= 0) poe('Status', 'Contatado');
+    } else if (/Follow-up/.test(tipo)) {
+      var col = ['Follow-up 1 (dia 2)', 'Follow-up 2 (dia 5)', 'Follow-up 3 (dia 10)'][parseInt(tipo.replace(/\D/g, ''), 10) - 1];
+      if (col) poeVazio(col, dia);
+    }
+  });
+  n = gravaCelulas_(aba, L.h, L.linhas, ups, seco);
+  Logger.log('registraEnviados: ' + ups.length + ' campos a partir do "Enviado?" da Fila (' + n + ' gravados).');
+  return L;
+}
+
 /** 3) Fila do dia sem texto: Assumir, follow-ups e novos, com horários e links. */
 function montarFila_(seco, forcar) {
   var ss = planilha_(), hoje = diaBR_(Date.now()), aba = ss.getSheetByName(ABA), L = lerAba_(aba), fila = ss.getSheetByName(ABA_FILA);
   var F = lerAba_(fila);
   var jaTemTexto = F.linhas.some(function (f) { return f['Data da fila'] === hoje && String(f['Mensagem (copiar e colar)']).trim(); });
   if (jaTemTexto && !forcar) { Logger.log('montarFila: a fila de hoje já tem mensagens escritas; nada foi alterado.'); return; }
+  L = registraEnviados_(L, F, seco);
   var sel = selecionaFila_(L.linhas, hoje), feriado = feriadoNacional_(hoje), linhas = L.linhas;
   function usuario(l, eua) {
     if (eua) { var m = String(l['Contato (pessoa)'] || '').match(/@([A-Za-z0-9_.]+)/); if (m) return m[1]; }

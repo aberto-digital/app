@@ -560,6 +560,18 @@ function corrigirLinksFila() {
   }));
 }
 
+/** Diagnóstico (só leitura): conversas do AbertoCore que NÃO casaram com nenhum lead. Rode e leia o registro de execução. */
+function diagnosticoSemLead() {
+  var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
+  var contatos = JSON.parse(res.getContentText()).contatos || [];
+  var L = lerAba_(planilha_().getSheetByName(ABA)), idx = indiceLeads_(L.linhas), sem = [];
+  contatos.forEach(function (c) { if (achaLead_(idx, c) < 0) sem.push(c); });
+  Logger.log('conversas: ' + contatos.length + ' · sem lead: ' + sem.length);
+  sem.slice(0, 60).forEach(function (c) {
+    Logger.log('SEM LEAD | ' + c.nome + ' | ' + c.negocio + ' | @' + c.usuario + ' | tel ' + c.tel + ' | envios ' + (c.envios || []).length + (c.envios && c.envios[0] ? ' 1º ' + diaBR_(c.envios[0]) : ''));
+  });
+}
+
 /** Rode uma vez: cria a chave e guarda em Propriedades do script. Copie a chave do registro de execução para o PocketBase (coleção leads_sync, campo chave). */
 function gerarChave() {
   var p = PropertiesService.getScriptProperties();

@@ -501,6 +501,10 @@ function enviarSeConfirmado() {
   if (hora < 10 || hora > 18) return;
   var capt = painelCelula_(ROT_CAPT), env = painelCelula_(ROT_ENV);
   if (!capt.linha || !env.linha) return; // Painel ainda não foi montado hoje (rotina das 8h)
+  // a marca vale se estiver no Painel OU na aba "Controle das tarefas" (B3 = Tarefa 2, captura + bios)
+  var ctrl = '';
+  try { var aC = planilha_().getSheetByName('Controle das tarefas'); if (aC) ctrl = String(aC.getRange('B3').getDisplayValue() || '').trim(); } catch (e) { ctrl = ''; }
+  if (ctrl.slice(0, 10) === hoje && ctrl > capt.valor) capt.valor = ctrl;
   var confirmou = capt.valor.slice(0, 10) === hoje;
   var jaEnviou = env.valor.slice(0, 10) === hoje;
   var novaConfirmacao = confirmou && jaEnviou && capt.valor.slice(0, 16) > env.valor.slice(0, 16);

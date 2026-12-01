@@ -162,6 +162,13 @@ function atualizacoes_(leads, contatos, varianteFila, hoje) {
     }
     // lead que já tem conversa no AbertoCore nunca volta como "Novo" (ex.: DM enviada fora da fila)
     if (!env.length && ['Novo', 'Novo (EUA)'].indexOf(L['Status']) >= 0) poe('Status', 'Contatado');
+    // resumo da conversa (IA do AbertoCore + fatos): só sobrescreve o que o próprio script escreveu (prefixo AC:) ou vazio
+    var resAtual = String(L['Resumo da conversa'] || '');
+    if (L['Resumo da conversa'] !== undefined && (!resAtual.trim() || resAtual.indexOf(MARCA_AC) === 0)) {
+      var d1r = String(L['Data 1º contato'] || '').trim();
+      var rs = MARCA_AC + (c.resumo ? String(c.resumo).replace(/\s+/g, ' ').slice(0, 350) + ' · ' : '') + (d1r ? '1ª DM ' + d1r : (env.length ? '1ª DM ' + diaBR_(env[0]) : 'sem DM registrada')) + (c.resp ? ' · respondeu ' + diaBR_(c.resp.ts) : ' · sem resposta');
+      if (c.resumo || env.length || c.resp) poe('Resumo da conversa', rs);
+    }
     // 2) resposta do lead
     if (c.resp) {
       poeVazio('Respondeu em', diaBR_(c.resp.ts));
@@ -294,12 +301,22 @@ function aplicaEdicoes_(seco) {
   return n;
 }
 
+/** Cria a coluna (no fim da aba Leads) se ainda não existir. */
+function garanteColuna_(aba, nome) {
+  var cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getDisplayValues()[0];
+  if (cab.indexOf(nome) >= 0) return;
+  if (aba.getMaxColumns() <= aba.getLastColumn()) aba.insertColumnAfter(aba.getMaxColumns());
+  aba.getRange(1, aba.getLastColumn() + 1).setValue(nome);
+}
+
 /** 1) Situação das conversas do AbertoCore -> aba Leads. */
 function puxarStatus_(seco) {
   var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
   var contatos = JSON.parse(res.getContentText()).contatos || [];
-  var ss = planilha_(), aba = ss.getSheetByName(ABA), L = lerAba_(aba);
+  var ss = planilha_(), aba = ss.getSheetByName(ABA);
+  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); }
+  var L = lerAba_(aba);
   ['ID', 'Empresa', 'Status', 'Data 1º contato', 'Resultado', 'Última mensagem do lead', 'Follow-up 1 (dia 2)'].forEach(function (n) { if (L.h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
   // variante do texto usada ontem (aba Fila do dia): coluna H, só das aberturas
   var variante = {}, fila = ss.getSheetByName(ABA_FILA);
@@ -374,7 +391,7 @@ function painel_(seco) {
  */
 function registraEnviados_(L, F, seco) {
   var aba = planilha_().getSheetByName(ABA), porId = {}, ups = [], n = 0;
-  if (L.h['Assumido em'] === undefined) { if (seco) Logger.log('[teste] falta a coluna "Assumido em" na aba Leads'); else { if (aba.getMaxColumns() <= aba.getLastColumn()) aba.insertColumnAfter(aba.getMaxColumns()); aba.getRange(1, aba.getLastColumn() + 1).setValue('Assumido em'); L = lerAba_(aba); } }
+  if (L.h['Assumido em'] === undefined) { if (seco) Logger.log('[teste] falta a coluna "Assumido em" na aba Leads'); else { garanteColuna_(aba, 'Assumido em'); L = lerAba_(aba); } }
   L.linhas.forEach(function (l) { porId[String(l['ID'])] = l; });
   F.linhas.forEach(function (f) {
     if (String(f['Enviado?']).toUpperCase() !== 'TRUE') return;
@@ -577,11 +594,15 @@ function enviarAuditorias() {
 }
 
 /** Rode uma vez para criar os disparos: 8h rotina diária e, a cada 30 min, a checagem de envio (age só das 10h às 18h). */
+/** Gatilho das 19h: atualiza o resumo da conversa e os envios a partir do AbertoCore (sem montar a fila). */
+function atualizaResumos() { puxarStatus_(false); }
+
 function criarDisparoDiario() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['enviarAuditorias', 'enviarSeConfirmado', 'rotinaDiaria'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['enviarAuditorias', 'enviarSeConfirmado', 'rotinaDiaria', 'atualizaResumos'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('rotinaDiaria').timeBased().inTimezone(TZ).everyDays(1).atHour(8).create();
+  ScriptApp.newTrigger('atualizaResumos').timeBased().inTimezone(TZ).everyDays(1).atHour(19).create();
   ScriptApp.newTrigger('enviarSeConfirmado').timeBased().inTimezone(TZ).everyMinutes(30).create();
 }
 

@@ -133,9 +133,21 @@ function decide(app, empresaId, rec, canalNome) {
   const ctx = IA.contextoEmpresa(app, empresaId)
   const tom = { "Formal": "formal e educado", "Animado": "animado e caloroso" }[at.tom] || "próximo e direto"
   const curto = canalNome === "E-mail" ? "até 6 frases, em parágrafos curtos, com saudação e despedida" : "curto (até 3 frases)"
+  // Se uma pessoa da equipe escreveu à mão depois da abordagem inicial, a conversa continua dali, não do roteiro de prospecção.
+  let eqTxt = "", eqData = ""
+  for (let i = (d.msgs || []).length - 1; i > 0; i--) {
+    const m = d.msgs[i]
+    if (m.de === "eq" && !daIa.has(m.txt) && String(m.txt || "").trim()) {
+      eqTxt = limpa(m.txt, 400)
+      const iso = new Date((m.ts || 0) - 3 * 3600000).toISOString()
+      eqData = iso.slice(8, 10) + "/" + iso.slice(5, 7)
+      break
+    }
+  }
   const sistema = [
     "Você é " + (at.nome || "o atendente virtual") + ", " + (limpa(at.papel, 160) || "atendente de " + ctx.nome) + " no " + canalNome + ". Responda no idioma em que o cliente escreveu a ÚLTIMA mensagem (português do Brasil por padrão), " + curto + ", tom " + tom + ", como alguém da equipe.",
     "Use só as informações abaixo. Nunca invente preços, prazos, descontos ou promessas.",
+    eqTxt ? "ATENÇÃO, a equipe (uma pessoa) escreveu à mão nesta conversa em " + eqData + ", depois da abordagem inicial: \"" + eqTxt + "\". Isso vale mais que qualquer roteiro: continue a partir dessa mensagem e NUNCA volte à oferta inicial nem repita a abordagem. Se a equipe combinou algo (horário, videochamada, apresentação, material) e o cliente respondeu de forma vaga (\"beleza\", \"fala\", \"ok\"), responda curto retomando exatamente o que a equipe combinou, sem oferecer nada novo. Se não souber qual é o próximo passo, devolva resposta vazia e marque chamar_equipe = true." : "",
     "Idioma: responda sempre no idioma da última mensagem do cliente (inglês, espanhol, italiano etc.), mesmo que as mensagens anteriores, nossas ou as informações abaixo, estejam em português. Traduza naturalmente o que for usar. Se a pessoa mudar de idioma, mude junto.",
     d.prospeccao
       ? "Esta conversa começou com uma mensagem NOSSA de prospecção (a pessoa não nos procurou). Objetivo: aquecer o contato com calma. Responda ao que ela disse, mostre interesse genuíno pelo negócio dela, faça no máximo uma pergunta por vez e ofereça a auditoria gratuita ou uma conversa rápida de 15 minutos com a equipe de " + ctx.nome + ". Não despeje preços nem pacotes; fale de preço só se perguntarem, com os valores das informações. Não prometa resultados. Se ela disser que não tem interesse ou pedir para não receber mensagens, agradeça, peça desculpas pelo incômodo, diga que não vai mais mandar mensagens e marque parar = true. Marque chamar_equipe = true quando ela aceitar a auditoria ou a conversa, pedir proposta, preço fechado ou reunião. Se a última mensagem for uma resposta automática da empresa (saudação padrão, cardápio, horário, cartão com telefone, \"fale pelo WhatsApp\" ou \"agende pelo link da bio\", em qualquer idioma), não responda: devolva resposta vazia, porque quem decide o próximo passo é a equipe."

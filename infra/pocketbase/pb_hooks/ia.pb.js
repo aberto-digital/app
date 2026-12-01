@@ -6,7 +6,8 @@
 //   POST /api/abertocore/ia/perguntar  pergunta na conversa (pergunta e resposta ficam salvas)
 //   POST /api/abertocore/ia/resumo     gera o resumo do dia agora
 //   POST /api/abertocore/ia/analisar   atualiza o card de um contato agora
-// Rotinas: "ia-crm" a cada 10 min (cards com mensagem nova) e "ia-resumo-dia" às 21:00 UTC (18h Brasília, por e-mail).
+//   POST /api/abertocore/ia/aprender   aprende com as conversas agora e propõe argumentos e aprendizados (o dono decide em Conhecimento)
+// Rotinas: "ia-crm" a cada 10 min (cards com mensagem nova), "ia-resumo-dia" às 21:00 UTC (18h Brasília, por e-mail) e "ia-aprendizado" à 01:30 UTC (22h30 Brasília).
 
 routerAdd("GET", "/api/abertocore/ia", (e) => {
   const I = require(`${__hooks}/ia.js`)
@@ -150,4 +151,22 @@ cronAdd("ia-franquia", "17 * * * *", () => {
 cronAdd("ia-fonte", "41 * * * *", () => {
   const I = require(`${__hooks}/ia.js`)
   I.rodaFontes($app)
+})
+
+// aprendizado do atendimento: lê as conversas e propõe argumentos e aprendizados (o dono aprova em Conhecimento da IA)
+routerAdd("POST", "/api/abertocore/ia/aprender", (e) => {
+  const I = require(`${__hooks}/ia.js`)
+  const A = require(`${__hooks}/aprendizado.js`)
+  if (!I.podeConfigurar(e.auth)) throw new ForbiddenError("Só o dono da conta pode pedir o aprendizado.")
+  const empresaId = e.auth.getString("empresa")
+  const cfg = I.precisaCfg(empresaId)
+  if (I.iaPausada($app, empresaId)) throw new BadRequestError("A franquia de IA do mês acabou. Aumente o pacote ou aguarde o dia 1º.")
+  try { return e.json(200, A.aprende($app, cfg, 3 * 86400000)) }
+  catch (err) { throw new BadRequestError(String(err.message || err)) }
+}, $apis.requireAuth("users"))
+
+cronAdd("ia-aprendizado", "30 1 * * *", () => {
+  const A = require(`${__hooks}/aprendizado.js`)
+  const n = A.rodaAprendizado($app)
+  if (n) $app.logger().info("ia: aprendizado rodou", "empresas", n)
 })

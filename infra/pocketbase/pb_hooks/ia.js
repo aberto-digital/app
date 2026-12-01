@@ -122,15 +122,10 @@ function contextoEmpresa(app, empresaId) {
   // a própria agência tem um playbook comercial com fatos de mercado (iFood, Cardápio Web...)
   let playbook = ""
   if (/^abertodigital$/i.test(String(nome).trim())) { try { playbook = require(`${__hooks}/playbook_agencia.js`) } catch (e) {} }
-  // base de conhecimento ligada à planilha (abas publicadas em CSV, atualizada a cada hora)
+  // conhecimento aprovado no app (afirmações e argumentos ativos)
   try {
-    const cfg = cfgDaEmpresa(app, empresaId)
-    const f = cfg && cfg.getString("fonte")
-    const K = require(`${__hooks}/conhecimento.js`)
-    // conhecimento aprovado no app; depois de importar a planilha, ela deixa de ser lida (não duplica)
-    const kp = K.paraPrompt(app, empresaId)
+    const kp = require(`${__hooks}/conhecimento.js`).paraPrompt(app, empresaId)
     if (kp) playbook = (playbook ? playbook + "\n\n" : "") + kp
-    if (f && !K.temImportada(app, empresaId)) playbook = (playbook ? playbook + "\n\n" : "") + "BASE DA PLANILHA (vale mais que o resto se houver conflito; linhas com \"Pode usar?\" = Não são proibidas):\n" + f
   } catch (e) {}
   return { nome: nome || "a empresa", base: base, etapas: etapas, finais: finais, desc: desc, playbook: playbook }
 }
@@ -446,45 +441,9 @@ function csvLinhas(txt) {
   if (cel || row.length) { row.push(cel); out.push(row) }
   return out
 }
-function urlsFonte(txt) {
-  return String(txt || "").split(/[\s,]+/).map((u) => u.trim()).filter(Boolean)
-}
 function validaUrlFonte(u) {
   return /^https:\/\/docs\.google\.com\/spreadsheets\/d\/e\/[\w-]+\/pub\?[\w=&%.-]*output=csv/.test(u)
 }
-// Baixa as abas e monta um texto compacto (uma linha por linha da planilha).
-function lerFonte(urls) {
-  const partes = []
-  urls.forEach((u) => {
-    const res = $http.send({ url: u, method: "GET", timeout: 20 })
-    if (res.statusCode >= 300) throw new Error("Não consegui ler a planilha (HTTP " + res.statusCode + "). Confira se a aba está publicada na web.")
-    let txt = ""
-    try { txt = toString(res.body) } catch (e) { txt = String(res.raw || "") }
-    if (/^\s*<!DOCTYPE|<html/i.test(txt)) throw new Error("O link não devolveu CSV. Publique a aba como \"Valores separados por vírgula (.csv)\".")
-    const linhas = csvLinhas(txt).map((r) => r.map((c) => String(c).trim()).filter(Boolean)).filter((r) => r.length > 1)
-      // linhas sugeridas pela tarefa diária só valem depois que o Julio muda para "Ativo"
-      .filter((r) => !r.some((c) => /^(proposto|pausado|rascunho)$/i.test(c)))
-    // aba não publicada: o Google devolve a primeira aba publicada; não repete o mesmo conteúdo
-    const bloco = linhas.map((r) => r.join(" | ")).join("\n")
-    if (bloco && partes.indexOf(bloco) < 0) partes.push(bloco)
-  })
-  return partes.join("\n\n").slice(0, 58000)
-}
-function atualizaFonte(app, cfg) {
-  const urls = urlsFonte(cfg.getString("fonte_url"))
-  if (!urls.length) { cfg.set("fonte", ""); cfg.set("fonte_em", ""); return cfg }
-  cfg.set("fonte", lerFonte(urls))
-  cfg.set("fonte_em", new Date().toISOString())
-  return cfg
-}
-function rodaFontes(app) {
-  let n = 0
-  app.findRecordsByFilter("ia_config", "fonte_url != ''", "", 0, 0).forEach((cfg) => {
-    try { atualizaFonte(app, cfg); app.save(cfg); n++ } catch (e) { app.logger().warn("ia: base da planilha não atualizou", "erro", String(e)) }
-  })
-  return n
-}
-
 // ---------- custo da IA por contato ----------
 // preço público por 1 milhão de tokens (US$), aproximado; o "lite" é bem mais barato
 function precoModelo(m) {
@@ -614,9 +573,6 @@ function situacao(cfg, empresaId) {
     franquia_det: franquiaDetalhe($app, empresaId),
     pausada: !!iaPausada($app, empresaId),
     resumo: resumo && resumo.texto ? resumo : null,
-    fonte_url: cfg.getString("fonte_url"),
-    fonte_em: cfg.getString("fonte_em"),
-    fonte_linhas: cfg.getString("fonte") ? cfg.getString("fonte").split("\n").length : 0,
   }
 }
 
@@ -631,5 +587,5 @@ module.exports = {
   podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa,
   ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, ultimaDoCliente, rodaCrm,
   perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, usoDoMes, contextoEmpresa, conversa, registraUso,
-  urlsFonte, validaUrlFonte, csvLinhas, atualizaFonte, rodaFontes, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir,
+  validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir,
 }

@@ -35,11 +35,6 @@ function paraPrompt(app, empresaId) {
   return partes.join("\n\n").slice(0, 20000)
 }
 
-// true se a empresa já importou a planilha: aí a planilha deixa de ser lida (evita duplicar)
-function temImportada(app, empresaId) {
-  try { return app.findRecordsByFilter("conhecimento", "empresa = {:e} && fonte = 'planilha'", "", 1, 0, { e: empresaId }).length > 0 } catch (e) { return false }
-}
-
 function norm(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim() }
 
 // Lê as abas publicadas em CSV (Afirmações, Argumentos, Aprendizados) e grava, sem duplicar: o código (A01, G01...) identifica.
@@ -101,4 +96,4 @@ function importaPlanilha(app, empresaId, urls, quem) {
   return cont
 }
 
-module.exports = { TIPOS, STATUS, publica, lista, paraPrompt, temImportada, importaPlanilha }
+module.exports = { TIPOS, STATUS, publica, lista, paraPrompt, importaPlanilha }

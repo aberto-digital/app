@@ -315,7 +315,7 @@ function puxarStatus_(seco) {
   if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
   var contatos = JSON.parse(res.getContentText()).contatos || [];
   var ss = planilha_(), aba = ss.getSheetByName(ABA);
-  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); }
+  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); garanteColuna_(aba, 'Mensagens enviadas'); }
   var L = lerAba_(aba);
   ['ID', 'Empresa', 'Status', 'Data 1º contato', 'Resultado', 'Última mensagem do lead', 'Follow-up 1 (dia 2)'].forEach(function (n) { if (L.h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
   // variante do texto usada ontem (aba Fila do dia): coluna H, só das aberturas
@@ -391,6 +391,7 @@ function painel_(seco) {
  */
 function registraEnviados_(L, F, seco) {
   var aba = planilha_().getSheetByName(ABA), porId = {}, ups = [], n = 0;
+  if (!seco && L.h['Mensagens enviadas'] === undefined) { garanteColuna_(aba, 'Mensagens enviadas'); L = lerAba_(aba); }
   if (L.h['Assumido em'] === undefined) { if (seco) Logger.log('[teste] falta a coluna "Assumido em" na aba Leads'); else { garanteColuna_(aba, 'Assumido em'); L = lerAba_(aba); } }
   L.linhas.forEach(function (l) { porId[String(l['ID'])] = l; });
   F.linhas.forEach(function (f) {
@@ -400,6 +401,13 @@ function registraEnviados_(L, F, seco) {
     if (!ehData_(dia)) return;
     function poe(col, val) { if (L.h[col] !== undefined && val && String(l[col] || '').trim() !== String(val)) { ups.push({ i: l._linha - 2, col: col, val: val }); l[col] = val; } }
     function poeVazio(col, val) { if (!String(l[col] || '').trim()) poe(col, val); }
+    // guarda o que foi enviado (coluna G da Fila, que é apagada todo dia) em "Mensagens enviadas", mantendo os últimos ~1800 caracteres
+    var gtxt = String(f['Mensagem (copiar e colar)'] || '').replace(/\s+/g, ' ').trim();
+    if (L.h['Mensagens enviadas'] !== undefined && gtxt && gtxt !== 'NÃO ENVIAR') {
+      var atualM = String(l['Mensagens enviadas'] || ''), reg = dia.slice(8, 10) + '/' + dia.slice(5, 7) + ' ' + tipo.replace(/^EUA – /, '') + ': ' + gtxt.slice(0, 320);
+      if (atualM.indexOf(dia.slice(8, 10) + '/' + dia.slice(5, 7) + ' ' + tipo.replace(/^EUA – /, '') + ': ' + gtxt.slice(0, 40)) < 0) poe('Mensagens enviadas', (atualM ? atualM + ' | ' : '') + reg);
+      if (String(l['Mensagens enviadas'] || '').length > 1800) { var cortada = String(l['Mensagens enviadas']).slice(-1800); poe('Mensagens enviadas', cortada.slice(cortada.indexOf(' | ') >= 0 ? cortada.indexOf(' | ') + 3 : 0)); }
+    }
     if (/Assumir/.test(tipo)) poe('Assumido em', dia);
     else if (/Novo/.test(tipo)) {
       poeVazio('Data 1º contato', dia); poeVazio('Canal', 'Instagram'); poeVazio('Texto (variante)', String(f['Texto'] || '').trim() === 'livre' ? '' : String(f['Texto'] || '').trim());

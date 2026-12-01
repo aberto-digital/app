@@ -4265,6 +4265,9 @@
   }
 
   function vConhecimento(){
+    // já desenhada (a sincronização com a nuvem pede para redesenhar a tela): não pisca nem perde o que está sendo digitado
+    var ja = document.getElementById('conhecBloco');
+    if (ja && ja.getAttribute('data-ok') === '1' && atual === 'conhecimento') return;
     $('#vista').innerHTML = '<div class="ck-pag"><section class="painel"><div id="conhecBloco"><p class="nota-bot">' + (iaLogado() ? 'Carregando…' : 'Entre na sua conta (botão Entrar, no topo) para ver o conhecimento da IA.') + '</p></div></section></div>';
     var el = $('#conhecBloco'); if (!el || !iaLogado()) return;
     var itens = [], tipoSel = null, edit = null, ocupado = false;
@@ -4323,6 +4326,7 @@
         '<div id="ckImpBox" hidden><div class="campo"><label for="ckUrl">Links das abas publicadas em CSV (um por linha)</label><textarea id="ckUrl" rows="3" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv"></textarea><div class="dica">Aceita as abas Afirmações, Argumentos e Aprendizados. Não duplica: o código (A01, G01...) identifica cada linha. Depois de importar, a planilha deixa de ser lida e vale o que está aqui.</div></div><button class="btn pri" id="ckImpOk">Importar</button></div>' +
         (edit ? form(edit === 'novo' ? {tipo: tipoSel === 'aprendizado' ? 'argumento' : tipoSel, pode_usar:true} : itens.filter(function(x){ return x.id === edit; })[0]) : '') +
         (emCfg ? htmlConfigIA(S.ia, iaLogado()) : '<div class="ck-lista">' + secoes + '</div>');
+      el.setAttribute('data-ok', '1');
       liga();
       if (emCfg) ligaConfigIA(S.ia);
     }

@@ -374,7 +374,7 @@ function painel_(seco) {
  */
 function registraEnviados_(L, F, seco) {
   var aba = planilha_().getSheetByName(ABA), porId = {}, ups = [], n = 0;
-  if (L.h['Assumido em'] === undefined) { if (seco) Logger.log('[teste] falta a coluna "Assumido em" na aba Leads'); else { aba.getRange(1, aba.getLastColumn() + 1).setValue('Assumido em'); L = lerAba_(aba); } }
+  if (L.h['Assumido em'] === undefined) { if (seco) Logger.log('[teste] falta a coluna "Assumido em" na aba Leads'); else { if (aba.getMaxColumns() <= aba.getLastColumn()) aba.insertColumnAfter(aba.getMaxColumns()); aba.getRange(1, aba.getLastColumn() + 1).setValue('Assumido em'); L = lerAba_(aba); } }
   L.linhas.forEach(function (l) { porId[String(l['ID'])] = l; });
   F.linhas.forEach(function (f) {
     if (String(f['Enviado?']).toUpperCase() !== 'TRUE') return;

@@ -28,11 +28,12 @@ var ROT_ENV = 'Auditorias enviadas ao AbertoCore em';
 var HORA_LIMITE_ENVIO = 15; // sem a confirmação do Claude, envia mesmo assim a partir das 15h
 
 var LIM_NOVOS_ARUJA = 20, LIM_NOVOS_EUA = 10, LIM_POR_RAMO = 8;
-var LIM_FOLLOWUPS_ARUJA = 15, LIM_FOLLOWUPS_EUA = 5; // por dia: os mais atrasados primeiro; o resto fica para os próximos dias
+var LIM_FOLLOWUPS_ARUJA = 25, LIM_FOLLOWUPS_EUA = 8; // por dia: os mais atrasados primeiro; o resto fica para os próximos dias
 var ESTOQUE_MIN_ARUJA = 60, ESTOQUE_MIN_EUA = 30;
 var DIAS_FOLLOWUP = [3, 7, 14];   // desde o 1º contato
 var DIAS_ENTRE_FOLLOWUPS = 3;
 var DIAS_AUDITORIA_VELHA = 14;
+var DIAS_APOS_ASSUMIR = 3;        // lead Interessado que você já respondeu só volta ao Assumir depois disso
 var MARCA_AC = 'AC: ';            // texto escrito pelo script em "Última mensagem do lead"
 
 var COLUNAS = ['Empresa', 'Contato (pessoa)', 'Ramo', 'Endereço', 'Bairro', 'Cidade', 'Nota Google', 'Avaliações Google', 'Seguidores Instagram', 'Site',
@@ -159,6 +160,15 @@ function atualizacoes_(leads, contatos, varianteFila, hoje) {
         }
       }
     }
+    // lead que já tem conversa no AbertoCore nunca volta como "Novo" (ex.: DM enviada fora da fila)
+    if (!env.length && ['Novo', 'Novo (EUA)'].indexOf(L['Status']) >= 0) poe('Status', 'Contatado');
+    // resumo da conversa (IA do AbertoCore + fatos): só sobrescreve o que o próprio script escreveu (prefixo AC:) ou vazio
+    var resAtual = String(L['Resumo da conversa'] || '');
+    if (L['Resumo da conversa'] !== undefined && (!resAtual.trim() || resAtual.indexOf(MARCA_AC) === 0)) {
+      var d1r = String(L['Data 1º contato'] || '').trim();
+      var rs = MARCA_AC + (c.resumo ? String(c.resumo).replace(/\s+/g, ' ').slice(0, 350) + ' · ' : '') + (d1r ? '1ª DM ' + d1r : (env.length ? '1ª DM ' + diaBR_(env[0]) : 'sem DM registrada')) + (c.resp ? ' · respondeu ' + diaBR_(c.resp.ts) : ' · sem resposta');
+      if (c.resumo || env.length || c.resp) poe('Resumo da conversa', rs);
+    }
     // 2) resposta do lead
     if (c.resp) {
       poeVazio('Respondeu em', diaBR_(c.resp.ts));
@@ -186,15 +196,21 @@ function atualizacoes_(leads, contatos, varianteFila, hoje) {
 
 /** Escolhe quem entra na fila de hoje e marca quem terminou os follow-ups sem resposta. */
 function selecionaFila_(leads, hoje) {
-  var r = { assumir: [], followups: [], novosAruja: [], novosEua: [], encerrar: [], estoqueAruja: 0, estoqueEua: 0, followupsElegiveis: 0 };
+  var r = { assumir: [], followups: [], novosAruja: [], novosEua: [], encerrar: [], estoqueAruja: 0, estoqueEua: 0, followupsElegiveis: 0, semData: 0 };
   leads.forEach(function (L, i) {
     var st = String(L['Status'] || '').trim(), eua = String(L['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0;
     var d1 = String(L['Data 1º contato'] || '').trim(), res = String(L['Resultado'] || '').trim();
     var item = { i: i, eua: eua };
     if (!String(L['ID'] || '').trim() || ['Cliente', 'Perdido', 'Não contatar'].indexOf(st) >= 0 || st.indexOf('Agrupado') === 0) return;
-    if (res === 'Interessado' || res === 'Reunião marcada') { r.assumir.push(item); return; }
+    if (['Não é o perfil', 'Pediu para parar'].indexOf(res) >= 0) return; // nunca entra na fila
+    if (res === 'Interessado' || res === 'Reunião marcada') {
+      var ass = String(L['Assumido em'] || '').trim();
+      if (ass && ehData_(ass) && diasDesde_(ass, hoje) < DIAS_APOS_ASSUMIR) return; // você já respondeu há pouco
+      r.assumir.push(item); return;
+    }
     var ig = ig_(L['Instagram']);
     if (!d1) {
+      if (st === 'Contatado' || String(L['Canal'] || '').trim() || String(L['Texto (variante)'] || '').trim() || String(L['Horário do envio'] || '').trim()) { r.semData++; return; } // já contatado sem a data: não é novo
       if (st === 'Novo' && !eua && ig) { r.estoqueAruja++; r.novosAruja.push(item); }
       else if (st === 'Novo (EUA)') { r.estoqueEua++; r.novosEua.push(item); }
       return;
@@ -250,7 +266,7 @@ function lerAba_(aba) {
   }
   return { h: h, linhas: linhas, valores: v };
 }
-var COLS_TEXTO_ = ['Data 1º contato', 'Horário do envio', 'Follow-up 1 (dia 2)', 'Follow-up 2 (dia 5)', 'Follow-up 3 (dia 10)', 'Respondeu em'];
+var COLS_TEXTO_ = ['Assumido em', 'Data 1º contato', 'Horário do envio', 'Follow-up 1 (dia 2)', 'Follow-up 2 (dia 5)', 'Follow-up 3 (dia 10)', 'Respondeu em'];
 
 function gravaCelulas_(aba, h, leads, ups, seco) {
   var n = 0;
@@ -285,12 +301,22 @@ function aplicaEdicoes_(seco) {
   return n;
 }
 
+/** Cria a coluna (no fim da aba Leads) se ainda não existir. */
+function garanteColuna_(aba, nome) {
+  var cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getDisplayValues()[0];
+  if (cab.indexOf(nome) >= 0) return;
+  if (aba.getMaxColumns() <= aba.getLastColumn()) aba.insertColumnAfter(aba.getMaxColumns());
+  aba.getRange(1, aba.getLastColumn() + 1).setValue(nome);
+}
+
 /** 1) Situação das conversas do AbertoCore -> aba Leads. */
 function puxarStatus_(seco) {
   var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
   var contatos = JSON.parse(res.getContentText()).contatos || [];
-  var ss = planilha_(), aba = ss.getSheetByName(ABA), L = lerAba_(aba);
+  var ss = planilha_(), aba = ss.getSheetByName(ABA);
+  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); }
+  var L = lerAba_(aba);
   ['ID', 'Empresa', 'Status', 'Data 1º contato', 'Resultado', 'Última mensagem do lead', 'Follow-up 1 (dia 2)'].forEach(function (n) { if (L.h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
   // variante do texto usada ontem (aba Fila do dia): coluna H, só das aberturas
   var variante = {}, fila = ss.getSheetByName(ABA_FILA);
@@ -334,7 +360,8 @@ function painel_(seco) {
     ['Varrer Arujá hoje? (abaixo de ' + ESTOQUE_MIN_ARUJA + ')', sel.estoqueAruja < ESTOQUE_MIN_ARUJA ? 'SIM' : 'NÃO'],
     ['Estoque de novos nos EUA', sel.estoqueEua],
     ['Varrer EUA hoje? (abaixo de ' + ESTOQUE_MIN_EUA + ')', sel.estoqueEua < ESTOQUE_MIN_EUA ? 'SIM' : 'NÃO'],
-    ['Follow-ups elegíveis hoje', sel.followupsElegiveis],
+    ['Follow-ups elegíveis hoje (a fila leva os ' + LIM_FOLLOWUPS_ARUJA + ' de Arujá e ' + LIM_FOLLOWUPS_EUA + ' dos EUA mais atrasados)', sel.followupsElegiveis],
+    ['Contatados SEM "Data 1º contato" (preencha para gerar os follow-ups)', sel.semData],
     ['Para você assumir (interessados)', sel.assumir.length],
     ['Contatados no total', contatados],
     ['Responderam', resp],
@@ -357,12 +384,43 @@ function painel_(seco) {
   return sel;
 }
 
+
+/**
+ * "Enviado?" marcado na Fila do dia = você enviou (mesmo pelo celular, sem a conversa casar no AbertoCore).
+ * Registra na aba Leads: Assumir -> "Assumido em"; Novo -> Contatado + Data 1º contato; Follow-up n -> data do follow-up.
+ */
+function registraEnviados_(L, F, seco) {
+  var aba = planilha_().getSheetByName(ABA), porId = {}, ups = [], n = 0;
+  if (L.h['Assumido em'] === undefined) { if (seco) Logger.log('[teste] falta a coluna "Assumido em" na aba Leads'); else { garanteColuna_(aba, 'Assumido em'); L = lerAba_(aba); } }
+  L.linhas.forEach(function (l) { porId[String(l['ID'])] = l; });
+  F.linhas.forEach(function (f) {
+    if (String(f['Enviado?']).toUpperCase() !== 'TRUE') return;
+    var l = porId[String(f['ID'])]; if (!l) return;
+    var dia = String(f['Data da fila'] || '').trim(), tipo = String(f['Tipo'] || '');
+    if (!ehData_(dia)) return;
+    function poe(col, val) { if (L.h[col] !== undefined && val && String(l[col] || '').trim() !== String(val)) { ups.push({ i: l._linha - 2, col: col, val: val }); l[col] = val; } }
+    function poeVazio(col, val) { if (!String(l[col] || '').trim()) poe(col, val); }
+    if (/Assumir/.test(tipo)) poe('Assumido em', dia);
+    else if (/Novo/.test(tipo)) {
+      poeVazio('Data 1º contato', dia); poeVazio('Canal', 'Instagram'); poeVazio('Texto (variante)', String(f['Texto'] || '').trim() === 'livre' ? '' : String(f['Texto'] || '').trim());
+      if (['Novo', 'Novo (EUA)'].indexOf(String(l['Status'])) >= 0) poe('Status', 'Contatado');
+    } else if (/Follow-up/.test(tipo)) {
+      var col = ['Follow-up 1 (dia 2)', 'Follow-up 2 (dia 5)', 'Follow-up 3 (dia 10)'][parseInt(tipo.replace(/\D/g, ''), 10) - 1];
+      if (col) poeVazio(col, dia);
+    }
+  });
+  n = gravaCelulas_(aba, L.h, L.linhas, ups, seco);
+  Logger.log('registraEnviados: ' + ups.length + ' campos a partir do "Enviado?" da Fila (' + n + ' gravados).');
+  return L;
+}
+
 /** 3) Fila do dia sem texto: Assumir, follow-ups e novos, com horários e links. */
 function montarFila_(seco, forcar) {
   var ss = planilha_(), hoje = diaBR_(Date.now()), aba = ss.getSheetByName(ABA), L = lerAba_(aba), fila = ss.getSheetByName(ABA_FILA);
   var F = lerAba_(fila);
   var jaTemTexto = F.linhas.some(function (f) { return f['Data da fila'] === hoje && String(f['Mensagem (copiar e colar)']).trim(); });
   if (jaTemTexto && !forcar) { Logger.log('montarFila: a fila de hoje já tem mensagens escritas; nada foi alterado.'); return; }
+  L = registraEnviados_(L, F, seco);
   var sel = selecionaFila_(L.linhas, hoje), feriado = feriadoNacional_(hoje), linhas = L.linhas;
   function usuario(l, eua) {
     if (eua) { var m = String(l['Contato (pessoa)'] || '').match(/@([A-Za-z0-9_.]+)/); if (m) return m[1]; }
@@ -496,6 +554,10 @@ function enviarSeConfirmado() {
   if (hora < 10 || hora > 18) return;
   var capt = painelCelula_(ROT_CAPT), env = painelCelula_(ROT_ENV);
   if (!capt.linha || !env.linha) return; // Painel ainda não foi montado hoje (rotina das 8h)
+  // a marca vale se estiver no Painel OU na aba "Controle das tarefas" (B3 = Tarefa 2, captura + bios)
+  var ctrl = '';
+  try { var aC = planilha_().getSheetByName('Controle das tarefas'); if (aC) ctrl = String(aC.getRange('B3').getDisplayValue() || '').trim(); } catch (e) { ctrl = ''; }
+  if (ctrl.slice(0, 10) === hoje && ctrl > capt.valor) capt.valor = ctrl;
   var confirmou = capt.valor.slice(0, 10) === hoje;
   var jaEnviou = env.valor.slice(0, 10) === hoje;
   var novaConfirmacao = confirmou && jaEnviou && capt.valor.slice(0, 16) > env.valor.slice(0, 16);
@@ -532,11 +594,15 @@ function enviarAuditorias() {
 }
 
 /** Rode uma vez para criar os disparos: 8h rotina diária e, a cada 30 min, a checagem de envio (age só das 10h às 18h). */
+/** Gatilho das 19h: atualiza o resumo da conversa e os envios a partir do AbertoCore (sem montar a fila). */
+function atualizaResumos() { puxarStatus_(false); }
+
 function criarDisparoDiario() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['enviarAuditorias', 'enviarSeConfirmado', 'rotinaDiaria'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['enviarAuditorias', 'enviarSeConfirmado', 'rotinaDiaria', 'atualizaResumos'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('rotinaDiaria').timeBased().inTimezone(TZ).everyDays(1).atHour(8).create();
+  ScriptApp.newTrigger('atualizaResumos').timeBased().inTimezone(TZ).everyDays(1).atHour(19).create();
   ScriptApp.newTrigger('enviarSeConfirmado').timeBased().inTimezone(TZ).everyMinutes(30).create();
 }
 
@@ -549,6 +615,18 @@ function corrigirLinksFila() {
     var u = String(r[0] || '').replace(/^@/, '').trim(), b = SpreadsheetApp.newRichTextValue();
     return [u ? b.setText('Abrir DM').setLinkUrl('https://ig.me/m/' + u).build() : b.setText('').build()];
   }));
+}
+
+/** Diagnóstico (só leitura): conversas do AbertoCore que NÃO casaram com nenhum lead. Rode e leia o registro de execução. */
+function diagnosticoSemLead() {
+  var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
+  var contatos = JSON.parse(res.getContentText()).contatos || [];
+  var L = lerAba_(planilha_().getSheetByName(ABA)), idx = indiceLeads_(L.linhas), sem = [];
+  contatos.forEach(function (c) { if (achaLead_(idx, c) < 0) sem.push(c); });
+  Logger.log('conversas: ' + contatos.length + ' · sem lead: ' + sem.length);
+  sem.slice(0, 60).forEach(function (c) {
+    Logger.log('SEM LEAD | ' + c.nome + ' | ' + c.negocio + ' | @' + c.usuario + ' | tel ' + c.tel + ' | envios ' + (c.envios || []).length + (c.envios && c.envios[0] ? ' 1º ' + diaBR_(c.envios[0]) : ''));
+  });
 }
 
 /** Rode uma vez: cria a chave e guarda em Propriedades do script. Copie a chave do registro de execução para o PocketBase (coleção leads_sync, campo chave). */

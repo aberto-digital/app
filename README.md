@@ -140,6 +140,7 @@ Modelo: Mega Hair Marcela (nov/2026). Um AbertoCore só, com várias empresas: c
 | 3 | E-mail | Gmail API ou IMAP/SMTP do provedor do domínio |
 | 4 | IA de verdade | Modelo de linguagem com a base de conhecimento do cliente, regras de passar para humano e registro de cada resposta |
 | 4 | Relatórios reais e Google Agenda | Consultas no banco e API do Google Agenda |
+| Futura (ainda não implementar) | Avaliações do Google com resposta assistida por IA: cada cliente conecta o próprio Perfil da Empresa no Google (OAuth, escopo `business.manage`); o app recebe aviso de avaliação nova, a IA redige a resposta, o dono aprova e só então ela é publicada pela API | Google Business Profile APIs (avisos por Pub/Sub, `reviews.updateReply`) e OAuth por cliente. O pedido de acesso às APIs do Google é feito uma única vez, para o app |
 
 ## Hospedagem e deploy
 
@@ -155,6 +156,7 @@ Modelo: Mega Hair Marcela (nov/2026). Um AbertoCore só, com várias empresas: c
 
 | Data | Mudança |
 | --- | --- |
+| 30 nov 2026 | Roteiro: registrada a futura integração com o Perfil da Empresa no Google (avaliações com resposta assistida por IA), sem implementação por enquanto |
 | 29 nov 2026 | Modal Dados do lead aproveita as colunas existentes da planilha (contato, endereço, oportunidade, serviços, ângulo, andamento, observações); colunas duplicadas da auditoria removidas |
 | 29 nov 2026 | Dados de auditoria dos leads: planilha Leads sincroniza 1x por dia (Apps Script), botão Dados no card do lead e Auditoria nova (relatório simples sem preços, perfil do cliente, tempo de resposta com asterisco, sem o item saudação) |
 | 27 nov 2026 | Janela de sugestões de juntar: continua aberta depois de cada junção, fica larga no computador, mostra os dados de cada contato e permite selecionar vários pares e juntar de uma vez |

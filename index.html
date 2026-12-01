@@ -746,6 +746,12 @@
   .ck-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;background:#E8EEFD;color:#2F5BD3;margin-right:6px}
   .ck-tag.no{background:#FDE8E8;color:#B3261E}
   .ck-vazio{padding:18px 4px;opacity:.7;font-size:14px}
+  .ck-lista{max-width:860px}
+  .ck-sec{margin-bottom:22px}
+  .ck-sec-t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:0 2px 8px}
+  .ck-sec-prop{padding:12px 14px 2px;border-radius:12px;border:1px solid #F5A623;border-left-width:5px}
+  .ck-sec-prop .ck-sec-t{color:#F5A623}
+  .ck-bolha{display:inline-block;margin-left:4px;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:#F5A623;color:#3b2600}
   .at-corpo{padding:12px 22px 6px;max-width:1240px}
   #usoIA:not(:empty){padding:18px 22px 0;max-width:1240px}
   #vistaBot .assist{padding-top:12px;max-width:1240px}
@@ -4227,7 +4233,7 @@
   function vConhecimento(){
     $('#vista').innerHTML = '<div class="ck-pag"><section class="painel"><div id="conhecBloco"><p class="nota-bot">' + (iaLogado() ? 'Carregando…' : 'Entre na sua conta (botão Entrar, no topo) para ver o conhecimento da IA.') + '</p></div></section></div>';
     var el = $('#conhecBloco'); if (!el || !iaLogado()) return;
-    var itens = [], st = 'ativo', edit = null, ocupado = false;
+    var itens = [], tipoSel = null, edit = null, ocupado = false;
     var TIPO = {afirmacao:'Afirmação', argumento:'Argumento', aprendizado:'Aprendizado'};
     var COLS = [['afirmacao','Afirmações','Fatos que a IA pode dizer. As marcadas como Proibida ela nunca diz.'], ['argumento','Argumentos','O que dizer em cada situação ou objeção.'], ['aprendizado','Aprendizados','O que se aprendeu das conversas. Dão origem aos argumentos propostos.']];
     function api(m, c, b){ return Nuvem.api(m, '/api/abertocore/conhecimento' + c, b); }
@@ -4264,25 +4270,30 @@
         '<div class="ck-b"><button class="btn pri" id="ckSalva">Salvar</button><button class="btn" id="ckCancela">Cancelar</button></div></div>';
     }
     function desenha(){
-      var abas = [['ativo','Ativos'], ['proposto','Propostos'], ['pausado','Pausados']];
-      var nAr = function(x){ return doStatus('afirmacao', x).length + doStatus('argumento', x).length; };
-      var prop = nAr('proposto');
-      el.innerHTML = (prop ? '<div class="ck-aviso"><b>' + prop + '</b> ' + (prop === 1 ? 'sugestão espera' : 'sugestões esperam') + ' a sua decisão. <button class="btn" data-aba="proposto" type="button">Ver propostos</button></div>' : '') +
-        '<div class="ck-topo"><div class="ck-abas" role="tablist">' + abas.map(function(a){ return '<button class="ck-aba" role="tab" data-aba="' + a[0] + '" aria-selected="' + (st === a[0]) + '">' + a[1] + ' (' + nAr(a[0]) + ')</button>'; }).join('') + '</div>' +
+      var nProp = function(t){ return doStatus(t, 'proposto').length; };
+      var totProp = nProp('afirmacao') + nProp('argumento');
+      // primeira vez: abre no tipo que tem sugestões esperando; senão em Argumentos
+      if (!tipoSel) tipoSel = nProp('argumento') ? 'argumento' : (nProp('afirmacao') ? 'afirmacao' : 'argumento');
+      var c = COLS.filter(function(x){ return x[0] === tipoSel; })[0];
+      var SEC = tipoSel === 'aprendizado' ? [['ativo','Registrados']] : [['proposto','Propostos'], ['ativo','Ativos'], ['pausado','Pausados']];
+      var secoes = SEC.map(function(sc){
+        var v = doStatus(tipoSel, sc[0]);
+        return '<section class="ck-sec' + (sc[0] === 'proposto' && v.length ? ' ck-sec-prop' : '') + '"><div class="ck-sec-t"><span>' + sc[1] + '</span><span class="ck-n">' + v.length + '</span></div>' +
+          (v.length ? v.map(linha).join('') : '<div class="ck-vazio">' + (sc[0] === 'proposto' ? 'Nenhuma sugestão esperando você.' : 'Nada em ' + sc[1].toLowerCase() + '.') + '</div>') + '</section>';
+      }).join('');
+      el.innerHTML = (totProp ? '<div class="ck-aviso"><b>' + totProp + '</b> ' + (totProp === 1 ? 'sugestão espera' : 'sugestões esperam') + ' a sua decisão.' + (nProp(tipoSel) ? '' : ' <button class="btn" data-tipo="' + (nProp('argumento') ? 'argumento' : 'afirmacao') + '" type="button">Ver propostos</button>') + '</div>' : '') +
+        '<div class="ck-topo"><div class="ck-abas" role="tablist">' + COLS.map(function(x){ var n = doTipo(x[0]).length, pr = nProp(x[0]); return '<button class="ck-aba" role="tab" data-tipo="' + x[0] + '" aria-selected="' + (tipoSel === x[0]) + '">' + x[1] + ' (' + n + ')' + (pr ? ' <span class="ck-bolha">' + pr + ' nova' + (pr > 1 ? 's' : '') + '</span>' : '') + '</button>'; }).join('') + '</div>' +
         '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">Importar da planilha</button></div></div>' +
+        '<div class="ck-col-d" style="margin:0 2px 12px">' + c[2] + '</div>' +
         '<div id="ckImpBox" hidden><div class="campo"><label for="ckUrl">Links das abas publicadas em CSV (um por linha)</label><textarea id="ckUrl" rows="3" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv"></textarea><div class="dica">Aceita as abas Afirmações, Argumentos e Aprendizados. Não duplica: o código (A01, G01...) identifica cada linha. Depois de importar, a planilha deixa de ser lida e vale o que está aqui.</div></div><button class="btn pri" id="ckImpOk">Importar</button></div>' +
-        (edit ? form(edit === 'novo' ? null : itens.filter(function(x){ return x.id === edit; })[0]) : '') +
-        '<div class="ck-cols">' + COLS.map(function(c){
-          var v = c[0] === 'aprendizado' ? doTipo('aprendizado') : doStatus(c[0], st);
-          return '<div class="ck-col"><div class="ck-col-t"><span>' + c[1] + '</span><span class="ck-n">' + v.length + '</span></div><div class="ck-col-d">' + c[2] + '</div>' +
-            (v.length ? v.map(linha).join('') : '<div class="ck-vazio">' + (c[0] === 'aprendizado' ? 'Nenhum aprendizado registrado.' : 'Nada em ' + abas.filter(function(a){ return a[0] === st; })[0][1].toLowerCase() + '.') + '</div>') + '</div>';
-        }).join('') + '</div>';
+        (edit ? form(edit === 'novo' ? {tipo: tipoSel === 'aprendizado' ? 'argumento' : tipoSel, pode_usar:true} : itens.filter(function(x){ return x.id === edit; })[0]) : '') +
+        '<div class="ck-lista">' + secoes + '</div>';
       liga();
     }
     function recarrega(){ return api('GET', '').then(function(j){ itens = j.itens || []; desenha(); }); }
     function erro(err){ ocupado = false; aviso(esc(err.message)); }
     function liga(){
-      el.querySelectorAll('[data-aba]').forEach(function(b){ b.onclick = function(){ st = b.getAttribute('data-aba'); edit = null; desenha(); }; });
+      el.querySelectorAll('[data-tipo]').forEach(function(b){ b.onclick = function(){ tipoSel = b.getAttribute('data-tipo'); edit = null; desenha(); }; });
       el.querySelectorAll('[data-st]').forEach(function(b){ b.onclick = function(){
         if (ocupado) return; ocupado = true; var x = b.getAttribute('data-st');
         api('POST', '/status', {id:b.getAttribute('data-id'), status:x}).then(function(){ ocupado = false; aviso({ativo:'Ativo. A IA já usa nas próximas respostas.', pausado:'Pausado. A IA deixa de usar.', recusado:'Recusado.'}[x]); return recarrega(); }).catch(erro);

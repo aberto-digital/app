@@ -19,9 +19,10 @@
   'use strict';
 
   var PADRAO = {
-    recompensa: { ativo: true, sessoes: 3, brinde: 'Personalização' },
-    indicacao: { ativo: true, amigos: 3, dias: 30, descontoProxima: 50 },
-    codigo: { desconto: 10, validadeDias: 30 }
+    recompensa: { ativo: true, sessoes: 3, brinde: 'Personalização', repete: true },
+    indicacao: { ativo: true, amigos: 3, dias: 30, tipo: 'desconto', descontoProxima: 50, brinde: 'Brinde da casa' },
+    codigo: { desconto: 10, validadeDias: 30 },
+    estoque: { aviso: true, minPadrao: null, baixaAuto: true }
   };
   var MAX_MOV = 100;
 
@@ -43,11 +44,16 @@
   }
   function regras(S) {
     var f = garante(S), r = copia(PADRAO);
-    ['recompensa', 'indicacao', 'codigo'].forEach(function (k) { Object.keys(f.cfg[k] || {}).forEach(function (c) { r[k][c] = f.cfg[k][c]; }); });
+    ['recompensa', 'indicacao', 'codigo', 'estoque'].forEach(function (k) { Object.keys(f.cfg[k] || {}).forEach(function (c) { r[k][c] = f.cfg[k][c]; }); });
     r.recompensa.sessoes = Math.max(1, Math.round(num(r.recompensa.sessoes, 3)));
     r.indicacao.amigos = Math.max(1, Math.round(num(r.indicacao.amigos, 3)));
     r.indicacao.dias = Math.max(1, Math.round(num(r.indicacao.dias, 30)));
     r.indicacao.descontoProxima = Math.min(100, Math.max(0, num(r.indicacao.descontoProxima, 50)));
+    r.recompensa.repete = r.recompensa.repete !== false;
+    r.indicacao.tipo = r.indicacao.tipo === 'brinde' ? 'brinde' : 'desconto';
+    r.indicacao.brinde = String(r.indicacao.brinde || 'Brinde da casa');
+    r.estoque.aviso = r.estoque.aviso !== false; r.estoque.baixaAuto = r.estoque.baixaAuto !== false;
+    r.estoque.minPadrao = r.estoque.minPadrao == null || r.estoque.minPadrao === '' ? null : Math.max(0, num(r.estoque.minPadrao, 0));
     r.codigo.desconto = Math.min(100, Math.max(0, num(r.codigo.desconto, 10)));
     r.codigo.validadeDias = Math.max(1, Math.round(num(r.codigo.validadeDias, 30)));
     return r;
@@ -152,7 +158,7 @@
     var res = { sessao: sessao, desconto: desc ? { tipo: desc.tipo, pct: desc.pct, rotulo: desc.rotulo, valor: valorDesc } : null, brindeUsado: brindeUsado, brindesGanhos: [], premioIndicacao: null, alertas: [], baixas: [] };
 
     // recompensa por frequência: a cada N sessões, um brinde
-    if (R.recompensa.ativo && f.sessoes.length % R.recompensa.sessoes === 0) {
+    if (R.recompensa.ativo && (R.recompensa.repete ? f.sessoes.length % R.recompensa.sessoes === 0 : f.sessoes.length === R.recompensa.sessoes)) {
       var b = { id: maxId(f.brindes) + 1, nome: R.recompensa.brinde, ganhoEm: data, usadoEm: null, aposSessoes: f.sessoes.length };
       f.brindes.push(b); res.brindesGanhos.push(b);
     }
@@ -165,14 +171,16 @@
         if (ind && R.indicacao.ativo) res.premioIndicacao = premiaIndicador(S, ind, R, data);
       } else { ab.status = 'expirou'; }
     }
-    // estoque
-    (d.itens || []).forEach(function (it) {
+    // estoque: o que foi marcado à mão e o consumo cadastrado no serviço
+    var itens = (d.itens || []).slice(), srv = d.servico != null ? acha(S.produtos || [], d.servico) : null;
+    if (srv && R.estoque.baixaAuto) (srv.consumo || []).forEach(function (k) { if (!itens.some(function (i) { return i.produto === k.produto; })) itens.push({ produto: k.produto, qtd: k.qtd }); });
+    itens.forEach(function (it) {
       var p = acha(S.produtos || [], it.produto);
       if (!p || p.estoque == null) return;
       var r = baixa(p, num(it.qtd, 1), 'Sessão de ' + c.nome, data, c.id);
       res.baixas.push({ produto: p.id, nome: p.nome, qtd: r.baixou, saldo: p.estoque, faltou: r.faltou });
-      if (r.faltou) res.alertas.push('Faltou ' + r.faltou + ' un. de ' + p.nome + ' no estoque.');
-      else if (p.estmin != null && p.estoque <= p.estmin) res.alertas.push(p.nome + ' chegou ao mínimo (' + p.estoque + ' un.).');
+      if (r.faltou) res.alertas.push('Faltou ' + r.faltou + ' ' + unidade(p) + ' de ' + p.nome + ' no estoque.');
+      else if (R.estoque.aviso && minimoDe(S, p) != null && p.estoque <= minimoDe(S, p)) res.alertas.push(p.nome + ' chegou ao mínimo (' + p.estoque + ' ' + unidade(p) + ').');
     });
     return res;
   }
@@ -181,8 +189,13 @@
     var f = fidDe(ind), L = garante(S).indicacoes.filter(function (i) { return i.indicador === ind.id && i.status === 'fechou' && !i.premiado; });
     if (L.length < R.indicacao.amigos) return { faltam: R.indicacao.amigos - L.length, indicador: ind.id };
     L.slice(0, R.indicacao.amigos).forEach(function (i) { i.premiado = true; });
+    if (R.indicacao.tipo === 'brinde') {
+      var b = { id: maxId(f.brindes) + 1, nome: R.indicacao.brinde, ganhoEm: hoje, usadoEm: null, origem: 'indicacao' };
+      f.brindes.push(b);
+      return { ganhou: true, indicador: ind.id, tipo: 'brinde', brinde: b.nome };
+    }
     f.descontoProxima = { pct: R.indicacao.descontoProxima, ganhoEm: hoje, usadoEm: null };
-    return { ganhou: true, indicador: ind.id, pct: R.indicacao.descontoProxima };
+    return { ganhou: true, indicador: ind.id, tipo: 'desconto', pct: R.indicacao.descontoProxima };
   }
   function resumoCliente(S, c, hoje) {
     var R = regras(S), f = fidDe(c), g = garante(S);
@@ -219,8 +232,12 @@
     if (dif !== 0) movimenta(p, dif, 'Contagem', hoje); else if (p.estoque == null) p.estoque = contado;
     return p;
   }
+  function unidade(p) { return String(p.unidade || 'un.'); }
+  /* Mínimo do produto; se não tiver, vale o mínimo padrão da empresa. */
+  function minimoDe(S, p) { return p.estmin != null ? p.estmin : regras(S).estoque.minPadrao; }
   function baixoEstoque(S) {
-    return (S.produtos || []).filter(function (p) { return p.ativo !== false && p.estoque != null && (p.estoque === 0 || (p.estmin != null && p.estoque <= p.estmin)); });
+    if (!regras(S).estoque.aviso) return [];
+    return (S.produtos || []).filter(function (p) { var m = minimoDe(S, p); return p.ativo !== false && p.estoque != null && (p.estoque === 0 || (m != null && p.estoque <= m)); });
   }
 
   /* ---------- notas ---------- */
@@ -260,6 +277,6 @@
 
   return { PADRAO: PADRAO, garante: garante, regras: regras, fidDe: fidDe, gerarCodigo: gerarCodigo, normCodigo: normCodigo, indicar: indicar, textoConvite: textoConvite,
     validaCodigo: validaCodigo, expira: expira, descontoDisponivel: descontoDisponivel, brindesPendentes: brindesPendentes, concluirSessao: concluirSessao,
-    resumoCliente: resumoCliente, movimenta: movimenta, baixa: baixa, entrada: entrada, acerta: acerta, baixoEstoque: baixoEstoque,
+    resumoCliente: resumoCliente, movimenta: movimenta, baixa: baixa, entrada: entrada, acerta: acerta, baixoEstoque: baixoEstoque, minimoDe: minimoDe, unidade: unidade,
     totalItens: totalItens, criaNota: criaNota, pendenciasNota: pendenciasNota, validaDoc: validaDoc, cancelaRascunho: cancelaRascunho, itensDaSessao: itensDaSessao, addDias: addDias, diasEntre: diasEntre };
 });

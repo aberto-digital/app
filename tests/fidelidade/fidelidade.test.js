@@ -67,7 +67,7 @@ test('3 amigos que fecham dão 50% na próxima sessão, usado uma única vez', (
   const amigos = ['11 93333-3333', '11 94444-4444', '11 95555-5555'].map((t, i) => Fid.indicar(S, 1, { nome: 'Amigo ' + i, tel: t }, '2026-12-02', rng));
   let premio;
   amigos.forEach((a, i) => { const r = Fid.concluirSessao(S, { contato: a.contato.id, valor: 100 }, '2026-12-05'); if (i < 2) assert.equal(r.premioIndicacao.faltam, 2 - i); else premio = r.premioIndicacao; });
-  assert.deepEqual(premio, { ganhou: true, indicador: 1, pct: 50 });
+  assert.deepEqual(premio, { ganhou: true, indicador: 1, tipo: 'desconto', pct: 50 });
   const prox = Fid.concluirSessao(S, { contato: 1, valor: 300 }, '2026-12-08');
   assert.equal(prox.desconto.pct, 50); assert.equal(prox.sessao.final, 150);
   assert.equal(Fid.concluirSessao(S, { contato: 1, valor: 300 }, '2026-12-09').desconto, null);
@@ -133,4 +133,32 @@ test('notas: rascunho, total, pendências e descarte', () => {
   assert.match(Fid.criaNota(S, { itens: [] }, '2026-12-02').erro, /ao menos um item/);
   assert.equal(Fid.cancelaRascunho(S, r.nota.id).nota.status, 'cancelada');
   r.nota.status = 'emitida'; assert.match(Fid.cancelaRascunho(S, r.nota.id).erro, /provedor fiscal/);
+});
+
+test('recompensa de quem indicou pode ser um brinde em vez de desconto', () => {
+  const S = estado(); Fid.garante(S); S.fid.cfg = { indicacao: { tipo: 'brinde', brinde: 'Hidratação', amigos: 2 } };
+  const ids = ['11 93333-3333', '11 94444-4444'].map(t => Fid.indicar(S, 1, { nome: 'A', tel: t }, '2026-12-02', rng).contato.id);
+  let r; ids.forEach(id => { r = Fid.concluirSessao(S, { contato: id, valor: 10 }, '2026-12-03'); });
+  assert.deepEqual(r.premioIndicacao, { ganhou: true, indicador: 1, tipo: 'brinde', brinde: 'Hidratação' });
+  assert.equal(Fid.brindesPendentes(S.contatos[0])[0].nome, 'Hidratação');
+  assert.equal(Fid.descontoDisponivel(S, S.contatos[0], '2026-12-04'), null);
+});
+
+test('brinde por frequência pode valer só uma vez', () => {
+  const S = estado(); Fid.garante(S); S.fid.cfg = { recompensa: { sessoes: 2, repete: false } };
+  for (let i = 1; i <= 4; i++) Fid.concluirSessao(S, { contato: 1, valor: 1 }, '2026-12-0' + i);
+  assert.equal(Fid.fidDe(S.contatos[0]).brindes.length, 1);
+});
+
+test('estoque configurável: consumo por serviço, mínimo padrão, unidade e avisos desligados', () => {
+  const S = estado(); S.produtos[1].consumo = [{ produto: 1, qtd: 2 }]; S.produtos[0].unidade = 'ml'; S.produtos[0].estmin = null;
+  Fid.garante(S); S.fid.cfg = { estoque: { minPadrao: 3 } };
+  const r = Fid.concluirSessao(S, { contato: 1, valor: 60, servico: 2 }, '2026-12-02');
+  assert.equal(S.produtos[0].estoque, 3);
+  assert.match(r.alertas[0], /mínimo \(3 ml\)/);
+  assert.equal(Fid.baixoEstoque(S).length, 1);
+  S.fid.cfg.estoque.aviso = false; assert.equal(Fid.baixoEstoque(S).length, 0);
+  S.fid.cfg.estoque = { baixaAuto: false };
+  Fid.concluirSessao(S, { contato: 1, valor: 60, servico: 2 }, '2026-12-03');
+  assert.equal(S.produtos[0].estoque, 3);
 });

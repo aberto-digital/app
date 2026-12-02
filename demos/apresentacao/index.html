@@ -200,7 +200,13 @@ footer{scroll-snap-align:end}
 .wrap{width:100%}
 .jpino .jst{min-height:0;padding:96px 0 40px;display:block}
 .cap,.faixa,#pratica,.fim{padding-top:96px;padding-bottom:48px}
+@media(pointer:coarse){html{scroll-snap-type:none}.jpino,.cap,.faixa,#pratica,.fim{scroll-margin-top:68px}.abertura,.jpino,.pino,.cap,.faixa,#pratica,.fim{scroll-snap-stop:normal}}
+.prox{display:none}
+@media(pointer:coarse){.prox{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;height:calc(84px + env(safe-area-inset-bottom,0px));padding-top:18px;padding-bottom:env(safe-area-inset-bottom,0px);align-items:center;justify-content:center;gap:10px;border:0;background:linear-gradient(to top,rgba(16,26,44,.97) 35%,rgba(16,26,44,0));color:var(--papel);font:700 .95rem var(--corpo);letter-spacing:.04em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s}.prox svg{width:22px;height:22px;stroke:var(--ambar);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;animation:pula 1.6s ease-in-out infinite}.prox.fim-b{opacity:0;pointer-events:none}}
+@keyframes pula{50%{transform:translateY(4px)}}
 @media(max-width:820px){html{scroll-snap-type:y proximity}.abertura,.jpino,.cap,.faixa,#pratica,.fim{min-height:0;display:block;scroll-snap-stop:normal}.pino{display:block}}
+/* toque vence qualquer largura: sem encaixe automático */
+@media(pointer:coarse) and (max-width:820px){html{scroll-snap-type:none}}
 @media(max-width:980px){.hero-g,.cap-g{grid-template-columns:1fr}.arco-box{margin:20px auto 0;max-width:300px}.passos,.mat,.rot{grid-template-columns:1fr 1fr}.cap.inv .cap-g>:first-child{order:0}.nav nav{display:none}.trilha:before,.trilha .fio{display:none}.pn{margin-top:0}.pn .no{position:static;margin:0 0 12px}.jst{min-height:0;display:block;padding:56px 0 40px}.pn{opacity:0}.hero{padding:calc(70px + 2dvh) 0 80px}.hero-g{gap:14px}.hero .apoio{font-size:1rem;margin-top:12px}.hero .chs{display:none}.hero .cta{margin-top:16px}.arco-box{max-width:250px;margin:6px auto 0}}
 @media(max-width:620px){#topoCta .l{display:none}.nav .logo{height:26px}.nav{gap:6px}.rg{margin-right:2px}.rg button{padding:6px 9px}.nav .wrap,.wrap{padding:0 16px}.cap-g>*{min-width:0}.passos,.mat,.rot{grid-template-columns:1fr}.sec,.cap,.faixa,.fim{padding:56px 0}.tool .t{display:none}.tool{padding:6px 12px 6px 6px}.mock{min-height:0;padding:10px 0}.hero h1{font-size:2.15rem}.hero .rotulo{margin-bottom:8px}.hero .botao.grande{padding:13px 20px;font-size:.95rem}.hero .botao.fantasma{display:none}.sec{padding:56px 0}.jst{padding:56px 0 24px}.rolar{bottom:10px}.nav .botao{padding:9px 13px;font-size:.85rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv,.bl,.painel .cd{transition:none;opacity:1;transform:none}.flut,.rolar i{animation:none}.pn{opacity:1;transform:none;filter:none}}
@@ -275,6 +281,7 @@ footer{scroll-snap-align:end}
   <a class="botao grande rv" style="--d:.16s" id="fCta" href="#">Experimentar agora</a>
 </div></section>
 </main>
+<button type="button" class="prox" id="prox" aria-label="Próximo"><span id="proxT">Próximo</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 <footer><div class="wrap"><span>© abertodigital · demonstração com informações públicas do perfil</span><span>Valores e fotos de exemplo</span></div></footer>
 
 <script src="../precos.js?v=4"></script>
@@ -474,6 +481,12 @@ footer{scroll-snap-align:end}
   addEventListener('wheel',function(e){if(mob()||e.ctrlKey||Math.abs(e.deltaY)<4)return;
     if(performance.now()<lock){e.preventDefault();return}
     if(vai(e.deltaY>0?1:-1))e.preventDefault()},{passive:false});
+  // iPad e iPhone: rolagem livre e uma barra inferior que leva ao próximo slide
+  var px=$('prox');$('proxT').textContent=EN?'Next':'Próximo';px.setAttribute('aria-label',EN?'Next':'Próximo');
+  function proximo(){var i=atual(),j=Math.min(SL.length-1,i+1);SL[j].scrollIntoView({behavior:'smooth',block:SL[j].tagName==='FOOTER'?'end':'start'})}
+  px.addEventListener('click',proximo);
+  function fimB(){var f=SL[SL.length-1].getBoundingClientRect().top<innerHeight*.9||scrollY+innerHeight>=document.documentElement.scrollHeight-40;px.classList.toggle('fim-b',f)}
+  addEventListener('scroll',fimB,{passive:true});fimB();
   addEventListener('keydown',function(e){if(mob()||/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||'')))return;
     var d=(e.key==='ArrowDown'||e.key==='PageDown'||(e.key===' '&&!e.shiftKey))?1:(e.key==='ArrowUp'||e.key==='PageUp'||(e.key===' '&&e.shiftKey))?-1:0;
     if(d&&performance.now()>=lock&&vai(d))e.preventDefault()});

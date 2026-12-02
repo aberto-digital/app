@@ -475,7 +475,8 @@ function custos(app, empresaId) {
 // Padrão por plano; a agência pode mudar em perfil.iaFranquia (0 = sem limite).
 // Pacotes extras do mês (+2.000 por R$ 39, +5.000 por R$ 89) ficam em perfil.iaExtra = { "AAAA-MM": ações }.
 // Acima de 120% da franquia (com os extras) a IA de atendimento pausa até o dia 1º ou até entrar um pacote.
-const FRANQUIA_PLANO = { Start: 300, "Presença": 600, Completo: 5000, Piloto: 5000, Teste: 5000 }
+// "Presença" aparece ao cliente como Completo e "Completo" como Personalizado (02/12/2026)
+const FRANQUIA_PLANO = { Start: 600, "Presença": 2500, Completo: 5000, Piloto: 5000, Teste: 5000 }
 const PACOTES_IA = [{ acoes: 2000, preco: 39 }, { acoes: 5000, preco: 89 }]
 const TETO_IA = 1.2
 function mesBR() { return diaBR().slice(0, 7) }

@@ -52,7 +52,7 @@
   'use strict';
   var esc = Core.esc, brl = Core.brl;
   function $(s){ return document.querySelector(s); }
-  var PAGAMENTOS = ['À vista na assinatura', '50% na assinatura e 50% na entrega', '2x sem juros (assinatura e 30 dias)'];
+  var PAGAMENTOS = ['À vista na assinatura', '50% na assinatura e 50% na entrega', '2x sem juros (assinatura e 30 dias)', 'Diluída em 12 parcelas, somada à mensalidade (só plano de 12 meses)'];
   var S, c, P, cid = Core.param('c') ? +Core.param('c') : null;
 
   function num(v){ return v === '' || v == null || isNaN(v) ? null : Number(v); }
@@ -86,7 +86,7 @@
     var pacs = Core.pacotes(S), mods = Core.modulos(S);
     $('#form').innerHTML =
       '<div class="bloco"><h2>Pacote</h2><p class="dica">' + (c.auditoria ? 'Já vem com a recomendação da auditoria de ' + Core.dataBR(c.auditoria.data) + ' (nota ' + c.auditoria.geral + ').' : 'Sem auditoria salva: escolha o pacote.') + '</p>' +
-        '<div class="campo"><select id="pacote"><option value="">Só módulos avulsos</option>' + pacs.map(function(p){ return '<option' + (p.nome === P.pacote ? ' selected' : '') + '>' + esc(p.nome) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="campo"><select id="pacote"><option value="">Só módulos avulsos</option>' + pacs.map(function(p){ return '<option value="' + esc(p.nome) + '"' + (p.nome === P.pacote ? ' selected' : '') + '>' + esc(Core.nomePacote(p.nome)) + '</option>'; }).join('') + '</select></div>' +
         '<h2 style="margin-top:14px">Módulos</h2><div class="mods">' + mods.map(function(m){
           var inc = P.pacote && Core.incluso(P.pacote, m.nome);
           return '<label><input type="checkbox" data-mod="' + esc(m.nome) + '"' + (P.modulos.indexOf(m.nome) >= 0 ? ' checked' : '') + (inc ? ' disabled' : '') + '><span>' + esc(m.nome) + (rec.modulos.indexOf(m.nome) >= 0 ? '<span class="rec">auditoria</span>' : '') + (inc ? ' <span class="nao-l">(incluso)</span>' : '') + '</span><span class="pr">' + (m.setup == null ? 'sem preço' : ([m.setup ? brl(m.setup) : '', m.mensal ? brl(m.mensal) + '/mês' : ''].filter(Boolean).join(' + ') || 'R$ 0')) + '</span></label>';
@@ -138,7 +138,7 @@
     var e = c.empresa, a = c.auditoria, b = c.briefing || {}, r = e.responsaveis[+P.para] || e.responsaveis[0], emp = c.negocio || c.nome;
     var primeiro = (r.nome || c.nome || '').split(' ')[0];
     var itens = (P.pacote ? [P.pacote] : []).concat(P.modulos).map(function(n){ return Core.produto(S, n); }).filter(Boolean);
-    var resumoPac = P.pacote ? 'o pacote <b>' + esc(P.pacote) + '</b>' + (P.modulos.length ? ' com ' + P.modulos.length + (P.modulos.length > 1 ? ' módulos' : ' módulo') : '') : (P.modulos.length ? P.modulos.length + ' módulos' : falta('[escolha o pacote]'));
+    var resumoPac = P.pacote ? 'o pacote <b>' + esc(Core.nomePacote(P.pacote)) + '</b>' + (P.modulos.length ? ' com ' + P.modulos.length + (P.modulos.length > 1 ? ' módulos' : ' módulo') : '') : (P.modulos.length ? P.modulos.length + ' módulos' : falta('[escolha o pacote]'));
     var valorTxt = (P.setup == null ? falta('R$ a definir') : '<b>' + brl(P.setup) + '</b>' + (P.faltaPreco && !P.manual ? ' ' + falta('+ itens a definir') : '')) + ' de implantação' + (P.mensal ? ' + <b>' + brl(Core.mensalPlano(P.mensal, P.plano)) + '/mês</b>' + (Core.plano(P.plano).desconto ? ' no plano de ' + P.plano : '') : '');
     var h = '<div class="cab"><div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span>aberto<b>digital</b></span></div>' +
       '<div class="meta">Proposta ' + esc(P.numero) + '<br>' + Core.dataBR(P.data) + '<br>Válida até ' + Core.dataBR(P.validade) + '</div></div>';
@@ -162,7 +162,7 @@
       (modItens.length ? '<h3>' + (pacItem ? 'Módulos adicionais' : 'Módulos') + '</h3><ul>' + modItens.map(function(p){ return '<li><b>' + esc(p.nome) + ':</b> ' + esc(p.ds.charAt(0).toLowerCase() + p.ds.slice(1)) + '</li>'; }).join('') + '</ul>' : '') +
       (P.obs ? '<h3>Ajustes combinados</h3><p>' + esc(P.obs).replace(/\n/g, '<br>') + '</p>' : '');
     h += '<h2>Investimento</h2><table><thead><tr><th>Item</th><th style="text-align:right">Implantação</th><th style="text-align:right">Mensalidade</th></tr></thead><tbody>' +
-      itens.map(function(p){ return '<tr><td>' + (p.tipo === 'Pacote' ? 'Pacote ' : '') + esc(p.nome) + '</td><td class="num">' + (P.manual ? '' : p.setup == null ? falta('a definir') : brl(p.setup)) + '</td><td class="num">' + (P.manual ? '' : p.mensal ? brl(p.mensal) : '-') + '</td></tr>'; }).join('') +
+      itens.map(function(p){ return '<tr><td>' + (p.tipo === 'Pacote' ? 'Pacote ' : '') + esc(Core.nomePacote(p.nome)) + '</td><td class="num">' + (P.manual ? '' : p.setup == null ? falta('a definir') : brl(p.setup)) + '</td><td class="num">' + (P.manual ? '' : p.mensal ? brl(p.mensal) : '-') + '</td></tr>'; }).join('') +
       '<tr class="total"><td>Total</td><td class="num">' + (P.setup == null ? falta('a definir') : brl(P.setup) + (P.faltaPreco && !P.manual ? ' + ' + falta('itens a definir') : '')) + '</td><td class="num">' + (P.mensal ? brl(P.mensal) + '/mês' : '-') + '</td></tr></tbody></table>' +
       (P.mensal ? '<h3>Escolha o plano da mensalidade</h3><table><thead><tr><th>Plano</th><th>Condição</th><th style="text-align:right">Mensalidade</th></tr></thead><tbody>' +
         Core.PLANOS.map(function(pl){ var sel = pl.nome === P.plano; return '<tr' + (sel ? ' class="total"' : '') + '><td>' + pl.nome + (sel ? ' (proposto)' : '') + '</td><td>' + pl.txt + '</td><td class="num">' + brl(Core.mensalPlano(P.mensal, pl.nome)) + '/mês</td></tr>'; }).join('') + '</tbody></table>' : '') +
@@ -188,7 +188,7 @@
     if (P.mover && ['Novo contato', 'Qualificado'].indexOf(alvo.etapa) >= 0){ alvo.etapa = 'Proposta enviada'; alvo.status = alvo.status === 'finalizado' ? 'esperando' : alvo.status; }
     if (P.setup != null) alvo.valor = P.setup;
     if (!alvo.followup) alvo.followup = Core.maisDias(Core.hoje(), 3);
-    if (novo) alvo.msgs.push({de:'eq', txt:'Proposta ' + P.numero + ': ' + (P.pacote ? 'pacote ' + P.pacote : 'módulos') + (P.modulos.length ? ' + ' + P.modulos.join(', ') : '') + ', ' + (P.setup == null ? 'implantação a definir' : brl(P.setup) + ' de implantação') + (P.mensal ? ' + ' + brl(Core.mensalPlano(P.mensal, P.plano)) + '/mês (plano ' + P.plano + ')' : '') + '.', ts:Date.now()});
+    if (novo) alvo.msgs.push({de:'eq', txt:'Proposta ' + P.numero + ': ' + (P.pacote ? 'pacote ' + Core.nomePacote(P.pacote) : 'módulos') + (P.modulos.length ? ' + ' + P.modulos.join(', ') : '') + ', ' + (P.setup == null ? 'implantação a definir' : brl(P.setup) + ' de implantação') + (P.mensal ? ' + ' + brl(Core.mensalPlano(P.mensal, P.plano)) + '/mês (plano ' + P.plano + ')' : '') + '.', ts:Date.now()});
     Core.salva(atual); S = atual; c = alvo;
     if (!silencioso) Core.aviso('Proposta salva no contato ' + (c.negocio || c.nome) + '.');
     return true;

@@ -60,6 +60,11 @@ routerAdd("POST", "/api/abertocore/admin/acesso", (e) => {
   try { u = e.app.findAuthRecordByEmail("users", email) } catch (er) { u = null }
   if (u && u.getString("empresa") !== emp.id) throw new BadRequestError("Este e-mail já é usado em outra empresa.")
   if (!u) {
+    // limite de usuários do pacote (Start 1, "Presença" 5, "Completo" 10); a agência pode aumentar em perfil.usuariosMax
+    const LIMITE = { Start: 1, "Presença": 5, Completo: 10 }
+    let max = LIMITE[emp.getString("plano")] || 0
+    try { const pm = parseInt((JSON.parse(emp.getString("perfil") || "{}") || {}).usuariosMax, 10); if (pm > 0) max = pm } catch (er) {}
+    if (max > 0 && e.app.countRecords("users", $dbx.hashExp({ empresa: emp.id })) >= max) throw new BadRequestError("O pacote desta empresa permite " + max + " usuário(s). Aumente o limite ou mude o pacote.")
     u = new Record(e.app.findCollectionByNameOrId("users"))
     u.set("email", email)
     u.set("verified", true)

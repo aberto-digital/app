@@ -530,8 +530,8 @@
   /* Tabela em US$ (aprovada pelo Julio em 26/11/2026). A chave é o nome do produto no catálogo em português. */
   var PRODUTOS_USD = {
     'Start':{nome:'Start', setup:590, mensal:59, prazo:7},
-    'Presença':{nome:'Presence', setup:1290, mensal:129, prazo:15},
-    'Completo':{nome:'Complete', setup:2900, mensal:349, prazo:30},
+    'Presença':{nome:'Complete', setup:1290, mensal:129, prazo:15},
+    'Completo':{nome:'Custom', setup:2900, mensal:349, prazo:30},
     'Chatbot de menu (triagem)':{nome:'Auto-reply for texts and DMs', setup:400, mensal:149, ds:'Answers common questions instantly and separates real leads from browsers'},
     'Gestão mensal do perfil no Google':{nome:'Monthly Google profile management', setup:0, mensal:149, ds:'4 posts a month, new photos, holiday hours and review replies'},
     'Respostas às avaliações do Google':{nome:'Google review replies', setup:0, mensal:79, ds:'AI drafts the reply, we review and post it within 48h'},
@@ -577,7 +577,7 @@
   function en(){ return A.lang === 'en'; }
   function tx(k){ return TX[en() ? 'en' : 'pt'][k]; }
   function areas(){ return en() ? AREAS_EN : AREAS; }
-  function nomeProd(n){ return en() && PRODUTOS_USD[n] ? PRODUTOS_USD[n].nome : n; }
+  function nomeProd(n){ return en() && PRODUTOS_USD[n] ? PRODUTOS_USD[n].nome : Core.nomePacote(n); }
   function dataRel(s){ if (!s) return ''; var p = s.split('-'); return en() ? p[1] + '/' + p[2] + '/' + p[0] : dataBR(s); }
   function numRel(v){ return en() ? String(v) : String(v).replace('.', ','); }
   function rotulo(o){ return en() && o[2] ? o[2] : o[0]; }
@@ -1089,7 +1089,7 @@
     c.auditorias = (c.auditorias || []).filter(function(x){ return x.data !== A.data; }).concat([{data:A.data, geral:calc.geral}]);
     var pac = rec.pacote && Core.produto(S, rec.pacote);
     if (!c.valor && pac && pac.setup) c.valor = pac.setup;
-    if (primeira) c.msgs.push({de:'eq', txt:'Auditoria de presença digital: nota ' + (calc.geral == null ? '-' : calc.geral) + '/100.' + (rec.pacote ? ' Sugestão: pacote ' + rec.pacote + '.' : ''), ts:Date.now()});
+    if (primeira) c.msgs.push({de:'eq', txt:'Auditoria de presença digital: nota ' + (calc.geral == null ? '-' : calc.geral) + '/100.' + (rec.pacote ? ' Sugestão: pacote ' + Core.nomePacote(rec.pacote) + '.' : ''), ts:Date.now()});
     Core.salva(S);
     history.replaceState(null, '', '?c=' + c.id);
     desenhaContatos();

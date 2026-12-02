@@ -169,6 +169,11 @@ function atualizacoes_(leads, contatos, varianteFila, hoje) {
       var rs = MARCA_AC + (c.resumo ? String(c.resumo).replace(/\s+/g, ' ').slice(0, 350) + ' · ' : '') + (d1r ? '1ª DM ' + d1r : (env.length ? '1ª DM ' + diaBR_(env[0]) : 'sem DM registrada')) + (c.resp ? ' · respondeu ' + diaBR_(c.resp.ts) : ' · sem resposta');
       if (c.resumo || env.length || c.resp) poe('Resumo da conversa', rs);
     }
+    // últimas mensagens dos dois lados (lead, equipe, IA): o script sempre reescreve; a tarefa 3 lê para saber quem falou por último
+    if (L['Últimas mensagens'] !== undefined && c.ultimas && c.ultimas.length) {
+      var NOMES_DE = { cli: 'Lead', eq: 'Equipe', ia: 'IA', bot: 'Chatbot' };
+      poe('Últimas mensagens', c.ultimas.map(function (m) { return diaBR_(m.ts) + ' ' + (NOMES_DE[m.de] || m.de) + ': ' + m.txt; }).join('\n').slice(-1500));
+    }
     // 2) resposta do lead
     if (c.resp) {
       poeVazio('Respondeu em', diaBR_(c.resp.ts));
@@ -315,7 +320,7 @@ function puxarStatus_(seco) {
   if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
   var contatos = JSON.parse(res.getContentText()).contatos || [];
   var ss = planilha_(), aba = ss.getSheetByName(ABA);
-  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); garanteColuna_(aba, 'Mensagens enviadas'); }
+  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); garanteColuna_(aba, 'Mensagens enviadas'); garanteColuna_(aba, 'Últimas mensagens'); }
   var L = lerAba_(aba);
   ['ID', 'Empresa', 'Status', 'Data 1º contato', 'Resultado', 'Última mensagem do lead', 'Follow-up 1 (dia 2)'].forEach(function (n) { if (L.h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
   // variante do texto usada ontem (aba Fila do dia): coluna H, só das aberturas

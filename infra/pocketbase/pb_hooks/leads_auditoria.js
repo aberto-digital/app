@@ -148,6 +148,10 @@ function statusContatos(app) {
       ignorado: !!d.ignorado, optout: !!d.optout, motivoPerda: d.motivoPerda || "",
       resumo: (d.ia && d.ia.resumo) || "", interesse: (d.ia && d.ia.interesse) || "",
       envios: envios.slice(0, 8), resp: resp, ultima: ultima,
+      // as últimas 6 mensagens dos dois lados (lead, equipe, IA/chatbot), para a planilha saber quem falou por último
+      ultimas: msgs.filter((m) => m.de === "cli" || m.de === "eq" || m.de === "ia" || m.de === "bot")
+        .filter((m) => !(m.de === "cli" && (AUTO.test(String(m.txt || "")) || /^📇/.test(String(m.txt || "")))))
+        .slice(-6).map((m) => ({ ts: m.ts || 0, de: m.de, txt: String(m.txt || "").replace(/\s+/g, " ").trim().slice(0, 220) })),
     })
   })
   return out

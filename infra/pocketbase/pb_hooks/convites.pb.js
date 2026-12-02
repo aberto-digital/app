@@ -43,6 +43,22 @@ routerAdd("POST", "/api/abertocore/admin/empresa", (e) => {
   return e.json(200, { id: emp.id, nome: nome, plano: plano })
 }, $apis.requireAuth("users"))
 
+// muda o plano de uma empresa cliente (valores internos: Start, "Presença" = Completo, Completo = Personalizado, Piloto, Teste)
+routerAdd("POST", "/api/abertocore/admin/plano", (e) => {
+  function agencia(app, auth) {
+    if (!auth || auth.getString("papel") === "equipe") return false
+    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
+  }
+  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const b = e.requestInfo().body || {}
+  if (["Start", "Presença", "Completo", "Piloto", "Teste"].indexOf(b.plano) < 0) throw new BadRequestError("Plano inválido.")
+  let emp
+  try { emp = e.app.findRecordById("empresas", String(b.empresa || "")) } catch (er) { throw new NotFoundError("Empresa não encontrada.") }
+  emp.set("plano", b.plano)
+  e.app.save(emp)
+  return e.json(200, { id: emp.id, plano: b.plano })
+}, $apis.requireAuth("users"))
+
 routerAdd("POST", "/api/abertocore/admin/acesso", (e) => {
   function agencia(app, auth) {
     if (!auth || auth.getString("papel") === "equipe") return false

@@ -44,7 +44,14 @@
   /* Nome mostrado ao cliente. Os nomes internos (chaves) ficam os mesmos para não quebrar propostas, auditorias e contatos já salvos:
      'Presença' aparece como Completo e 'Completo' como Personalizado (desde 02/12/2026). */
   var NOME_PACOTE = {'Start':'Start', 'Presença':'Completo', 'Completo':'Personalizado'};
-  function nomePacote(n){ return NOME_PACOTE[n] || n; }
+  function nomePacote(n){
+    /* conta de cliente com catálogo próprio (ex.: salão) pode ter produto chamado "Completo" que não é o pacote da agência */
+    var perfil = null; try { perfil = JSON.parse(localStorage.getItem('abertocore-perfil-v1')); } catch (e) {}
+    var nomeEmp = ''; try { nomeEmp = localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) {}
+    var outra = !!nomeEmp && !/^abertodigital$/i.test(nomeEmp.trim());
+    if ((perfil && perfil.catalogo === false) || outra) return n;
+    return NOME_PACOTE[n] || n;
+  }
   var PACOTES_IA = [{acoes:2000, preco:39}, {acoes:5000, preco:89}];
   var ORDEM_PACOTES = ['Start', 'Presença', 'Completo'];
   var PACOTES_ANTIGOS = ['Enterprise'];

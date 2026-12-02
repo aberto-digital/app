@@ -1101,10 +1101,10 @@
     /* Respostas do assistente: a primeira regra que bater com a mensagem responde.
        {nome} = primeiro nome do contato, {oi} = "Nome, " ou vazio, {resp} = responsável. */
     regrasIA: [
-      {se: /pre[cç]o|valor|quanto|custa|or[cç]amento/, diz: 'Claro{, nome}! Os pacotes são: Start por R$ 650 + R$ 49/mês, Presença por R$ 1.650 + R$ 150/mês e Completo por R$ 3.500 + R$ 450/mês. Nos planos de 6 e 12 meses a mensalidade tem 15% e 30% de desconto. Se quiser, faço uma auditoria gratuita do seu negócio para indicar o melhor.'},
+      {se: /pre[cç]o|valor|quanto|custa|or[cç]amento/, diz: 'Claro{, nome}! Os pacotes são: Start por R$ 650 + R$ 49/mês, Completo por R$ 1.650 + R$ 150/mês e Personalizado (para empresas médias e grandes) por R$ 3.500 + R$ 450/mês. Nos planos de 6 e 12 meses a mensalidade tem 15% e 30% de desconto, e no de 12 meses dá para diluir a implantação nas mensalidades. Se quiser, faço uma auditoria gratuita do seu negócio para indicar o melhor.'},
       {se: /agend|marcar|hor[aá]rio|reuni|demonstra/, diz: 'Posso marcar uma conversa de 15 minutos. Tenho amanhã às 10h ou às 15h. Qual fica melhor para você?'},
-      {se: /automat|chatbot|\bia\b|rob[oô]|responder sozinho|whats/, diz: '{oi}dá sim! O assistente de IA responde preço, horário e endereço na hora, pré-agenda e só chama você quando precisa. O chatbot vem a partir do Presença, e a IA que atende sozinha vem no Completo.'},
-      {se: /crm|sistema|funil|enterprise|equipe|v[aá]rios atendentes/, diz: 'No Completo, WhatsApp, Instagram, Facebook e e-mail chegam numa caixa só, cada contato vira um card no funil, e a agenda e o follow-up ficam no mesmo lugar. Quer ver uma demonstração?'},
+      {se: /automat|chatbot|\bia\b|rob[oô]|responder sozinho|whats/, diz: '{oi}dá sim! O assistente de IA responde preço, horário e endereço na hora, pré-agenda e só chama você quando precisa. O Start já traz o chatbot de menu e o assistente de IA para a sua equipe, e a IA que atende e vende sozinha nos canais vem a partir do Completo.'},
+      {se: /crm|sistema|funil|enterprise|equipe|v[aá]rios atendentes/, diz: 'A partir do Completo, WhatsApp, Instagram e Messenger chegam numa caixa só (e o e-mail, no Personalizado), cada contato vira um card no funil, e a agenda e o follow-up ficam no mesmo lugar. Quer ver uma demonstração?'},
       {se: /google|maps|aparecer/, diz: 'Para aparecer no Google, otimizamos seu perfil com fotos, horário, serviços e respostas às avaliações. Isso já vem no Start, a partir de R$ 650.'},
       {se: /site/, diz: 'Fazemos site de 1 página, rápido no celular e com botão de WhatsApp. Ele vem a partir do pacote Start.'},
       {se: /feriado|hor[aá]rio de funcionamento/, diz: '{oi}eu mesmo atualizo o horário de feriado no seu perfil do Google. É só me dizer o dia e o horário que vão funcionar.'},
@@ -1270,7 +1270,7 @@
     var IA = {
       ativo:true, nome:'Assistente da ' + CONFIG.empresa, tom:'Próximo e direto',
       horario:'Responde 24 horas. Passa para o ' + CONFIG.responsavel + ' de segunda a sexta, das 9h às 18h.',
-      base:'Pacotes: Start R$ 650 + R$ 49/mês; Presença R$ 1.650 + R$ 150/mês; Completo R$ 3.500 + R$ 450/mês.\nPlanos: mensal sem fidelidade; 6 meses com 15% de desconto na mensalidade; 12 meses com 30%.\nAtendimento presencial em Arujá e região, e remoto.\nAuditoria gratuita: PDF de 1 página com o que falta no Google, site e WhatsApp.\nPassar para humano: preço personalizado, reclamação, pedido de contrato.',
+      base:'Pacotes: Start R$ 650 + R$ 49/mês; Completo R$ 1.650 + R$ 150/mês; Personalizado R$ 3.500 + R$ 450/mês.\nPlanos: mensal sem fidelidade; 6 meses com 15% de desconto na mensalidade; 12 meses com 30% e implantação que pode ser diluída em 12 parcelas.\nAtendimento presencial em Arujá e região, e remoto.\nAuditoria gratuita: PDF de 1 página com o que falta no Google, site e WhatsApp.\nPassar para humano: preço personalizado, reclamação, pedido de contrato.',
       humano:true, agendar:true
     };
     return {contatos:C, eventos:E, produtos:P, ia:IA, msgsCanal:{WhatsApp:312, Instagram:128, Facebook:64, 'E-mail':41}, prox:{c:C.length + 1, e:E.length + 1, p:P.length + 1}};
@@ -3006,7 +3006,7 @@
   }
   function usoClientes(N, L){
     var sec = document.createElement('section'); sec.className = 'painel'; sec.id = 'admUso';
-    sec.innerHTML = '<h2>Uso de IA no mês</h2><p class="nota-bot">Ações de IA de cada cliente neste mês. Padrão: Presença 600 e Completo 5.000; 0 = sem limite. Acima de 120% o atendimento automático pausa. Pacote extra vale só no mês: <b>+2.000 (R$ 39)</b> ou <b>+5.000 (R$ 89)</b>.</p><div id="admUsoL"><p class="nota-bot">Carregando…</p></div>';
+    sec.innerHTML = '<h2>Uso de IA no mês</h2><p class="nota-bot">Ações de IA de cada cliente neste mês. Padrão: Start 600, Completo 2.500 e Personalizado 5.000; 0 = sem limite. Acima de 120% o atendimento automático pausa. Pacote extra vale só no mês: <b>+2.000 (R$ 39)</b> ou <b>+5.000 (R$ 89)</b>.</p><div id="admUsoL"><p class="nota-bot">Carregando…</p></div>';
     var alvo = $('.ajustes'); if (!alvo || $('#admUso')) return; alvo.appendChild(sec);
     N.req('GET', '/api/abertocore/admin/ia-uso').then(function(j){
       var U = j.empresas || {};

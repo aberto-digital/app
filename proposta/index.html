@@ -52,7 +52,7 @@
   'use strict';
   var esc = Core.esc, brl = Core.brl;
   function $(s){ return document.querySelector(s); }
-  var PAGAMENTOS = ['À vista na assinatura', '50% na assinatura e 50% na entrega', '2x sem juros (assinatura e 30 dias)'];
+  var PAGAMENTOS = ['À vista na assinatura', '50% na assinatura e 50% na entrega', '2x sem juros (assinatura e 30 dias)', 'Diluída em 12 parcelas, somada à mensalidade (só plano de 12 meses)'];
   var S, c, P, cid = Core.param('c') ? +Core.param('c') : null;
 
   function num(v){ return v === '' || v == null || isNaN(v) ? null : Number(v); }

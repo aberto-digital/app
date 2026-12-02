@@ -869,13 +869,18 @@
   @media (max-width:760px){
     body{font-size:14.5px}
     .app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
-    .trilho{order:2;flex-direction:row;justify-content:space-between;padding:calc(6px + env(safe-area-inset-bottom) / 2) 8px calc(6px + env(safe-area-inset-bottom) / 2);gap:4px;align-items:center;background:var(--ink);border-top:1px solid rgba(255,255,255,.06)}
+    /* Barra inferior flutuante, estilo Instagram: pílula de vidro solta da borda, com o conteúdo passando por baixo. */
+    .app{grid-template-rows:minmax(0,1fr)}
+    .trilho{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom) / 2);width:min(calc(100% - 28px),420px);height:64px;z-index:46;flex-direction:row;justify-content:space-between;padding:6px;gap:2px;align-items:center;border-radius:34px;
+      background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid rgba(255,255,255,.7);box-shadow:0 10px 30px rgba(16,26,44,.22),inset 0 1px 0 rgba(255,255,255,.6)}
+    .vista,.lista,.cfg-menu{padding-bottom:calc(92px + env(safe-area-inset-bottom) / 2)}
     .teclado .trilho{display:none}
     .trilho .marca,.dica{display:none}
     .trilho .fim{margin-top:0}
-    .trilho button{flex:1;min-width:0;width:auto;height:46px;display:flex;flex-direction:column;justify-content:center;gap:1px;border-radius:10px}
-    .trilho button[aria-current="page"]{background:rgba(47,111,237,.22);color:#fff}
-    .trilho button[aria-current="page"] svg{color:#7FA6FF}
+    .trilho button{flex:1;min-width:0;width:auto;height:50px;display:flex;flex-direction:column;justify-content:center;gap:1px;border-radius:26px;color:#4A5568}
+    .trilho button:hover{background:rgba(16,26,44,.06);color:var(--ink)}
+    .trilho button[aria-current="page"]{background:rgba(16,26,44,.12);color:var(--ink)}
+    .trilho button[aria-current="page"] svg{color:var(--ink)}
     .trilho svg{width:23px;height:23px}
     .trilho .rot{display:none}
     .trilho .bolha{top:3px;right:calc(50% - 22px);min-width:16px;height:16px;font-size:10px}
@@ -960,7 +965,6 @@
     .inbox.mostra-conv .compor{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
     dialog:has(.arq-modal),dialog:has(.rr-modal),dialog:has(.aud-modal){width:100vw;max-width:100vw}
     .conv-quem{gap:9px}
-    .trilho{position:relative;z-index:46}
     .compor{padding:10px 12px}
     .inbox{grid-template-columns:minmax(0,1fr)}
     .inbox>*{min-width:0}
@@ -1043,7 +1047,11 @@
   html[data-tema="escuro"] dialog::backdrop{background:rgba(0,0,0,.6)}
   html[data-tema="escuro"] .marca-topo rect,html[data-tema="escuro"] .trilho .marca rect{stroke:rgba(255,255,255,.18)}
   @media (max-width:760px){
-    html[data-tema="escuro"] .trilho{background:#0A0F18;border-right:0;border-top:1px solid var(--linha)}
+    html[data-tema="escuro"] .trilho{background:rgba(24,32,48,.55);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+    html[data-tema="escuro"] .trilho button{color:#B8C1D1}
+    html[data-tema="escuro"] .trilho button:hover{background:rgba(255,255,255,.08);color:#fff}
+    html[data-tema="escuro"] .trilho button[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff}
+    html[data-tema="escuro"] .trilho button[aria-current="page"] svg{color:#fff}
   }
 </style>
 </head>

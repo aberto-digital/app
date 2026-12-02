@@ -40,6 +40,7 @@
   /* ============================== RECOMPENSAS E INDICAÇÕES ============================== */
   var ST_IND = { enviado: ['Aguardando 1ª sessão', 'av'], fechou: ['Fechou', 'ok'], expirou: ['Venceu', 'er'] };
 
+  function valeSel(id, v) { return '<select id="' + id + '"><option value="ambos"' + (v === 'ambos' ? ' selected' : '') + '>serviços e produtos</option><option value="servico"' + (v === 'servico' ? ' selected' : '') + '>só serviços</option><option value="produto"' + (v === 'produto' ? ' selected' : '') + '>só produtos</option></select>'; }
   V.fidelidade = function () {
     var s = S(), R = Fid.regras(s), f = Fid.garante(s); Fid.expira(s, hoje());
     var inds = f.indicacoes.slice().reverse();
@@ -49,11 +50,13 @@
         '<div class="fd-regra"><h3>Cliente que volta <label class="lin"><input type="checkbox" id="rOn"' + (R.recompensa.ativo ? ' checked' : '') + '> ligada</label></h3>' +
           '<label class="lin">A cada <input type="number" id="rN" min="1" value="' + R.recompensa.sessoes + '"> sessões</label>' +
           '<label class="lin">o cliente ganha <input type="text" id="rB" value="' + esc(R.recompensa.brinde) + '" maxlength="60"></label>' +
+          '<label class="lin">Conta compra de ' + valeSel('rV', R.recompensa.vale) + '</label>' +
           '<label class="lin"><input type="checkbox" id="rR"' + (R.recompensa.repete ? ' checked' : '') + '> repete a cada ciclo (desmarque para dar só uma vez)</label></div>' +
         '<div class="fd-regra"><h3>Quem indica <label class="lin"><input type="checkbox" id="iOn"' + (R.indicacao.ativo ? ' checked' : '') + '> ligada</label></h3>' +
           '<label class="lin">Indicando <input type="number" id="iA" min="1" value="' + R.indicacao.amigos + '"> amigos que fecham uma sessão</label>' +
           '<label class="lin">em até <input type="number" id="iD" min="1" value="' + R.indicacao.dias + '"> dias da indicação,</label>' +
           '<label class="lin">quem indicou ganha <select id="iT"><option value="desconto"' + (R.indicacao.tipo === 'desconto' ? ' selected' : '') + '>desconto na próxima sessão</option><option value="brinde"' + (R.indicacao.tipo === 'brinde' ? ' selected' : '') + '>um brinde</option></select></label>' +
+          '<label class="lin">A 1ª compra do amigo conta se for de ' + valeSel('iV', R.indicacao.vale) + '</label>' +
           '<label class="lin" id="iPL">Desconto de <input type="number" id="iP" min="0" max="100" value="' + R.indicacao.descontoProxima + '">%</label>' +
           '<label class="lin" id="iBL">Brinde: <input type="text" id="iB" maxlength="60" value="' + esc(R.indicacao.brinde) + '"></label></div>' +
         '<div class="fd-regra"><h3>Quem é indicado</h3>' +
@@ -72,8 +75,8 @@
           return '<tr><td data-l="Cliente"><button class="btn peq" data-abre="' + c.id + '">' + esc(c.nome) + '</button></td><td data-l="Sessões">' + r.sessoes + '</td><td data-l="A receber">' + L.join(' · ') + '</td></tr>';
         }).join('') + '</tbody></table>' : '<div class="fd-vazio">Ninguém com brinde ou desconto pendente. As sessões concluídas no contato do cliente contam aqui.</div>') + '</section></div>';
     $('#rSalva').onclick = function () {
-      var c = { recompensa: { ativo: $('#rOn').checked, sessoes: num($('#rN').value) || 3, brinde: $('#rB').value.trim() || 'Personalização', repete: $('#rR').checked },
-        indicacao: { ativo: $('#iOn').checked, amigos: num($('#iA').value) || 3, dias: num($('#iD').value) || 30, tipo: $('#iT').value, brinde: $('#iB').value.trim() || 'Brinde da casa', descontoProxima: num($('#iP').value) == null ? 50 : num($('#iP').value) },
+      var c = { recompensa: { ativo: $('#rOn').checked, sessoes: num($('#rN').value) || 3, brinde: $('#rB').value.trim() || 'Personalização', repete: $('#rR').checked, vale: $('#rV').value },
+        indicacao: { ativo: $('#iOn').checked, amigos: num($('#iA').value) || 3, dias: num($('#iD').value) || 30, vale: $('#iV').value, tipo: $('#iT').value, brinde: $('#iB').value.trim() || 'Brinde da casa', descontoProxima: num($('#iP').value) == null ? 50 : num($('#iP').value) },
         codigo: { desconto: num($('#cP').value) == null ? 10 : num($('#cP').value), validadeDias: num($('#cD').value) || 30 } };
       c.estoque = f.cfg.estoque; f.cfg = c; salvaEDesenha('Regras salvas.');
     };
@@ -120,6 +123,10 @@
     if (r.descontoProxima) L.push('<div class="lin"><span class="fd-st ok">' + r.descontoProxima.pct + '% na próxima sessão</span> por indicações</div>');
     if (r.indicadoPor) L.push('<div class="lin">Indicado por <b>' + esc(r.indicadoPor.nome) + '</b>' + (r.desconto && r.desconto.tipo === 'codigo' ? ' · ' + esc(r.desconto.rotulo) + ': ' + r.desconto.pct + '% na 1ª sessão' : '') + '</div>');
     if (R.indicacao.ativo && r.indicacoes.length) L.push('<div class="lin">Indicou ' + r.indicacoes.length + ' amigo(s) · ' + r.fechadasSemPremio + ' fecharam · faltam ' + r.faltamAmigos + ' para ganhar ' + (R.indicacao.tipo === 'brinde' ? esc(R.indicacao.brinde) : R.indicacao.descontoProxima + '% na próxima sessão') + '</div>');
+    var novoCod = !Fid.fidDe(c).codigo, cod = (c.tipo === 'Cliente' || r.sessoes) ? Fid.codigoPessoal(s, c) : '';
+    if (novoCod && cod) ctx().salva();
+    if (cod) L.push('<div class="lin">Código pessoal: <b>' + esc(cod) + '</b> <button class="btn peq" type="button" id="fdCopia">Copiar</button> <a class="btn peq" id="fdEnvia" target="_blank" rel="noopener" href="' + esc(c.tel ? linkWa(c.tel, 'Oi, ' + String(c.nome).split(' ')[0] + '! Seu código para indicar amigos' + (ctx().empresa() ? ' na ' + ctx().empresa() : '') + ' é ' + cod + '. Quem usar ganha ' + R.codigo.desconto + '% na primeira compra.') : '#') + '">Enviar ao cliente</a></div>');
+    if (!c.indicadoPor && !r.sessoes) L.push('<div class="lin"><input id="fdCod" placeholder="Veio com um código?" style="flex:1;min-width:120px"><button class="btn peq" type="button" id="fdVincula">Vincular</button></div>');
     return '<div class="fd-bl" id="fdBloco"><h4>Recompensas e indicações</h4>' + L.join('') +
       '<div class="lin"><button class="btn peq pri" type="button" id="fdConcluir">' + ctx().ic('ok') + 'Concluir sessão</button><button class="btn peq" type="button" id="fdIndicar">Indicar amigo</button></div></div>';
   }
@@ -127,6 +134,12 @@
     var a = $('#fdConcluir'), b = $('#fdIndicar');
     if (a) a.onclick = function () { modalSessao(c.id); };
     if (b) b.onclick = function () { modalIndicacao(c.id); };
+    var cp = $('#fdCopia'); if (cp) cp.onclick = function () { var t = Fid.fidDe(c).codigo; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { ctx().aviso('Código ' + esc(t) + ' copiado.'); }, function () { ctx().aviso('Código: ' + esc(t)); }); };
+    var vb = $('#fdVincula'); if (vb) vb.onclick = function () {
+      var r = Fid.vincularCodigo(S(), c.id, $('#fdCod').value, hoje());
+      if (r.erro) { ctx().aviso(esc(r.erro)); return; }
+      ctx().salva(); ctx().aviso('Indicado por <b>' + esc(r.indicador.nome) + '</b>. Ganha ' + r.indicacao.pct + '% na 1ª compra, até ' + dataBR(r.indicacao.validoAte) + '.'); ctx().desenha();
+    };
   }
 
   /* ============================== concluir sessão ============================== */
@@ -139,7 +152,8 @@
     M.innerHTML = '<form method="dialog" id="fSes"><h3>Concluir sessão de ' + esc(c.nome) + '</h3>' +
       (evs.length ? '<div class="campo"><label for="sEv">Compromisso da agenda</label><select id="sEv"><option value="">Sem compromisso (sessão avulsa)</option>' + evs.map(function (e) { return '<option value="' + e.id + '">' + esc(e.titulo) + ' · ' + dataBR(e.data) + ' ' + esc(e.hora || '') + '</option>'; }).join('') + '</select></div>' : '') +
       (servicos.length ? '<div class="campo"><label for="sS">Serviço feito <span class="nota-bot">(baixa o estoque que ele consome)</span></label><select id="sS"><option value="">Nenhum em especial</option>' + servicos.map(function (p) { return '<option value="' + p.id + '">' + esc(p.nome) + '</option>'; }).join('') + '</select></div>' : '') +
-      '<div class="duas"><div class="campo"><label for="sV">Valor da sessão (R$)</label><input id="sV" type="number" min="0" step="0.01" required></div>' +
+      '<div class="campo"><label for="sN">O que o cliente fez</label><select id="sN"><option value="servico">Serviço</option><option value="produto">Compra de produto</option></select></div>' +
+      '<div class="duas"><div class="campo"><label for="sV">Valor (R$)</label><input id="sV" type="number" min="0" step="0.01" required></div>' +
       '<div class="campo"><label for="sD">Data</label><input id="sD" type="date" value="' + hoje() + '"></div></div>' +
       '<p class="nota-bot" id="sPrev"></p>' +
       (brindes.length ? '<div class="campo"><label for="sB">Usar brinde nesta sessão</label><select id="sB"><option value="">Não usar</option>' + brindes.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('') + '</select></div>' : '') +
@@ -147,17 +161,18 @@
       '<label style="display:flex;gap:8px;font-size:13.5px;margin-bottom:12px"><input type="checkbox" id="sNota"> Já criar a nota deste atendimento</label>' +
       '<div class="bts"><button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Concluir</button></div></form>';
     function prev() {
-      var v = num($('#sV').value) || 0, d = Fid.descontoDisponivel(s, c, $('#sD').value || hoje()), p = $('#sPrev');
-      p.textContent = d ? d.rotulo + ': ' + d.pct + '% de desconto. O cliente paga ' + brl(v - v * d.pct / 100) + '.' : (f.sessoes.length + 1) % Fid.regras(s).recompensa.sessoes === 0 && Fid.regras(s).recompensa.ativo ? 'Esta é a ' + (f.sessoes.length + 1) + 'ª sessão: o cliente ganha ' + Fid.regras(s).recompensa.brinde + '.' : '';
+      var v = num($('#sV').value) || 0, nat = $('#sN').value, d = Fid.descontoDisponivel(s, c, $('#sD').value || hoje(), nat), p = $('#sPrev'), R = Fid.regras(s), nc = f.sessoes.filter(function (x) { return x.conta !== false; }).length + 1;
+      p.textContent = d ? d.rotulo + ': ' + d.pct + '% de desconto. O cliente paga ' + brl(v - v * d.pct / 100) + '.' : (R.recompensa.vale === 'ambos' || R.recompensa.vale === nat) && R.recompensa.ativo && (R.recompensa.repete ? nc % R.recompensa.sessoes === 0 : nc === R.recompensa.sessoes) ? 'Esta é a ' + nc + 'ª compra que conta: o cliente ganha ' + R.recompensa.brinde + '.' : '';
     }
     var sS = $('#sS'); if (sS) sS.onchange = function () { var p = s.produtos.filter(function (x) { return x.id === +sS.value; })[0]; if (p && p.setup != null && !$('#sV').value) $('#sV').value = p.setup; prev(); };
+    $('#sN').onchange = prev;
     $('#sV').oninput = prev; $('#sD').onchange = prev;
     var sEv = $('#sEv'); if (sEv) sEv.onchange = function () { var e = s.eventos.filter(function (x) { return x.id === +sEv.value; })[0]; if (e) $('#sD').value = e.data; prev(); };
     prev();
     $('#fSes').onsubmit = function (ev) {
       if (ev.submitter && ev.submitter.value === 'cancelar') return;
       var itens = Array.prototype.map.call(M.querySelectorAll('[data-p]'), function (i) { return { produto: +i.getAttribute('data-p'), qtd: num(i.value) || 0 }; }).filter(function (i) { return i.qtd > 0; });
-      var r = Fid.concluirSessao(s, { contato: cid, valor: num($('#sV').value) || 0, data: $('#sD').value || hoje(), evento: sEv && sEv.value ? +sEv.value : null, servico: sS && sS.value ? +sS.value : null, usarBrinde: $('#sB') && $('#sB').value ? +$('#sB').value : null, itens: itens }, hoje());
+      var r = Fid.concluirSessao(s, { contato: cid, valor: num($('#sV').value) || 0, data: $('#sD').value || hoje(), evento: sEv && sEv.value ? +sEv.value : null, natureza: $('#sN').value, servico: sS && sS.value ? +sS.value : null, usarBrinde: $('#sB') && $('#sB').value ? +$('#sB').value : null, itens: itens }, hoje());
       if (r.erro) { ev.preventDefault(); ctx().aviso(esc(r.erro)); return; }
       var evento = sEv && sEv.value ? s.eventos.filter(function (x) { return x.id === +sEv.value; })[0] : null; if (evento) evento.concluido = true;
       var partes = ['Sessão concluída.'];

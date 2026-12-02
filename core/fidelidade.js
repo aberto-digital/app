@@ -19,8 +19,8 @@
   'use strict';
 
   var PADRAO = {
-    recompensa: { ativo: true, sessoes: 3, brinde: 'Personalização', repete: true },
-    indicacao: { ativo: true, amigos: 3, dias: 30, tipo: 'desconto', descontoProxima: 50, brinde: 'Brinde da casa' },
+    recompensa: { ativo: true, sessoes: 3, brinde: 'Personalização', repete: true, vale: 'ambos' },
+    indicacao: { ativo: true, amigos: 3, dias: 30, vale: 'ambos', tipo: 'desconto', descontoProxima: 50, brinde: 'Brinde da casa' },
     codigo: { desconto: 10, validadeDias: 30 },
     estoque: { aviso: true, minPadrao: null, baixaAuto: true }
   };
@@ -50,6 +50,7 @@
     r.indicacao.dias = Math.max(1, Math.round(num(r.indicacao.dias, 30)));
     r.indicacao.descontoProxima = Math.min(100, Math.max(0, num(r.indicacao.descontoProxima, 50)));
     r.recompensa.repete = r.recompensa.repete !== false;
+    ['recompensa', 'indicacao'].forEach(function (k) { if (['servico', 'produto'].indexOf(r[k].vale) < 0) r[k].vale = 'ambos'; });
     r.indicacao.tipo = r.indicacao.tipo === 'brinde' ? 'brinde' : 'desconto';
     r.indicacao.brinde = String(r.indicacao.brinde || 'Brinde da casa');
     r.estoque.aviso = r.estoque.aviso !== false; r.estoque.baixaAuto = r.estoque.baixaAuto !== false;
@@ -64,6 +65,8 @@
     c.fid.brindes = c.fid.brindes || [];
     return c.fid;
   }
+  function vale(regra, natureza) { return regra === 'ambos' || regra === natureza; }
+  function contadas(f, campo) { return f.sessoes.filter(function (x) { return x[campo] !== false; }).length; }
   function acha(L, id) { for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
 
   /* ---------- código promocional ---------- */
@@ -76,6 +79,37 @@
       for (var i = 0; i < 5; i++) cod += LETRAS.charAt(Math.floor(rng() * LETRAS.length));
     } while (usados.indexOf(cod) >= 0);
     return cod;
+  }
+  function chave(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  /* Código pessoal do cliente, criado uma vez a partir do perfil (primeiro nome + 3 caracteres). */
+  function codigoPessoal(S, c, rng) {
+    rng = rng || Math.random;
+    var f = fidDe(c); if (f.codigo) return f.codigo;
+    var usados = {}; S.contatos.forEach(function (x) { if (x.fid && x.fid.codigo) usados[chave(x.fid.codigo)] = 1; });
+    garante(S).indicacoes.forEach(function (i) { usados[chave(i.codigo)] = 1; });
+    var nome = semAcento(String(c.nome || '').trim().split(/\s+/)[0]).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'CLI', cod;
+    do { cod = nome + '-'; for (var i = 0; i < 3; i++) cod += LETRAS.charAt(Math.floor(rng() * LETRAS.length)); } while (usados[chave(cod)]);
+    f.codigo = cod; return cod;
+  }
+  function dono(S, codigo) {
+    var k = chave(codigo); if (!k) return null;
+    return S.contatos.filter(function (x) { return x.fid && x.fid.codigo && chave(x.fid.codigo) === k; })[0] || null;
+  }
+  /* Amigo que chegou com o código pessoal de um cliente: registra quem indicou e quem foi indicado. */
+  function vincularCodigo(S, indicadoId, codigo, hoje) {
+    var f = garante(S), R = regras(S), novo = acha(S.contatos, indicadoId);
+    if (!novo) return { erro: 'Contato não encontrado.' };
+    if (!chave(codigo)) return { erro: 'Digite o código.' };
+    var ja = f.indicacoes.filter(function (i) { return i.indicado === indicadoId; })[0];
+    if (ja) return { erro: 'Esse contato já tem uma indicação registrada (' + ja.codigo + ').' };
+    if (contadas(fidDe(novo), 'contaInd')) return { erro: 'Esse cliente já comprou antes, então não conta como indicação nova.' };
+    var ind = dono(S, codigo);
+    if (!ind) return { erro: 'Código não encontrado.' };
+    if (ind.id === novo.id) return { erro: 'Um cliente não pode usar o próprio código.' };
+    var reg = { id: maxId(f.indicacoes) + 1, indicador: ind.id, indicado: novo.id, codigo: ind.fid.codigo, pct: R.codigo.desconto, criadoEm: hoje, validoAte: addDias(hoje, R.codigo.validadeDias), status: 'enviado', premiado: false, via: 'codigo' };
+    f.indicacoes.push(reg); novo.indicadoPor = ind.id;
+    return { indicacao: reg, indicador: ind };
   }
   function normCodigo(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^AB/, 'AB-'); }
 
@@ -113,7 +147,9 @@
     return n;
   }
   function validaCodigo(S, codigo, hoje) {
-    var cod = normCodigo(codigo), i = garante(S).indicacoes.filter(function (x) { return x.codigo === cod; })[0];
+    var cod = chave(codigo), dn = dono(S, codigo);
+    if (dn) return { ok: true, pessoal: true, indicador: dn, pct: regras(S).codigo.desconto };
+    var i = garante(S).indicacoes.filter(function (x) { return chave(x.codigo) === cod && x.via !== 'codigo'; })[0];
     if (!i) return { erro: 'Código não encontrado.' };
     if (i.status === 'fechou') return { erro: 'Esse código já foi usado.' };
     if (i.validoAte < hoje) return { erro: 'Esse código venceu em ' + i.validoAte.split('-').reverse().join('/') + '.' };
@@ -123,10 +159,11 @@
   /* ---------- sessão concluída ---------- */
   /* Desconto aplicável a uma sessão do cliente: o maior entre o código do indicado e o desconto
      ganho por indicações. Não acumulam; o que não for usado continua valendo. */
-  function descontoDisponivel(S, c, hoje) {
+  function descontoDisponivel(S, c, hoje, natureza) {
     var R = regras(S), f = fidDe(c), cand = [];
+    if (natureza && !vale(R.indicacao.vale, natureza)) return null;
     var ab = indicacaoAberta(S, c, hoje);
-    if (ab && ab.validoAte >= hoje && !f.sessoes.length) cand.push({ tipo: 'codigo', pct: ab.pct, rotulo: 'Código ' + ab.codigo, ref: ab });
+    if (ab && ab.validoAte >= hoje && !contadas(f, 'contaInd')) cand.push({ tipo: 'codigo', pct: ab.pct, rotulo: 'Código ' + ab.codigo, ref: ab });
     if (f.descontoProxima && !f.descontoProxima.usadoEm) cand.push({ tipo: 'indicacoes', pct: f.descontoProxima.pct, rotulo: 'Indicações (' + f.descontoProxima.pct + '% na sessão)', ref: f.descontoProxima });
     cand.sort(function (a, b) { return b.pct - a.pct; });
     return cand[0] || null;
@@ -141,7 +178,9 @@
     var R = regras(S), f = fidDe(c), data = d.data || hoje;
     if (d.evento != null && f.sessoes.some(function (s) { return s.evento === d.evento; })) return { erro: 'Essa sessão já foi concluída.' };
     var bruto = Math.max(0, arred(num(d.valor, 0))), desc = null, valorDesc = 0;
-    var disp = descontoDisponivel(S, c, data);
+    var natureza = d.natureza === 'produto' ? 'produto' : 'servico';
+    var conta = vale(R.recompensa.vale, natureza), contaInd = vale(R.indicacao.vale, natureza);
+    var disp = descontoDisponivel(S, c, data, natureza);
     if (disp && d.semDesconto !== true) {
       desc = { tipo: disp.tipo, pct: disp.pct, rotulo: disp.rotulo };
       valorDesc = arred(bruto * disp.pct / 100);
@@ -153,18 +192,19 @@
       if (!brindeUsado || brindeUsado.usadoEm) return { erro: 'Esse brinde não está disponível.' };
       brindeUsado.usadoEm = data;
     }
-    var sessao = { n: f.sessoes.length + 1, data: data, evento: d.evento == null ? null : d.evento, valor: bruto, desconto: valorDesc, final: arred(bruto - valorDesc), descTipo: desc ? desc.tipo : null, brinde: brindeUsado ? brindeUsado.nome : null };
+    var sessao = { n: f.sessoes.length + 1, data: data, evento: d.evento == null ? null : d.evento, valor: bruto, desconto: valorDesc, final: arred(bruto - valorDesc), natureza: natureza, conta: conta, contaInd: contaInd, descTipo: desc ? desc.tipo : null, brinde: brindeUsado ? brindeUsado.nome : null };
     f.sessoes.push(sessao);
     var res = { sessao: sessao, desconto: desc ? { tipo: desc.tipo, pct: desc.pct, rotulo: desc.rotulo, valor: valorDesc } : null, brindeUsado: brindeUsado, brindesGanhos: [], premioIndicacao: null, alertas: [], baixas: [] };
 
     // recompensa por frequência: a cada N sessões, um brinde
-    if (R.recompensa.ativo && (R.recompensa.repete ? f.sessoes.length % R.recompensa.sessoes === 0 : f.sessoes.length === R.recompensa.sessoes)) {
-      var b = { id: maxId(f.brindes) + 1, nome: R.recompensa.brinde, ganhoEm: data, usadoEm: null, aposSessoes: f.sessoes.length };
+    var nc = contadas(f, 'conta');
+    if (conta && R.recompensa.ativo && (R.recompensa.repete ? nc % R.recompensa.sessoes === 0 : nc === R.recompensa.sessoes)) {
+      var b = { id: maxId(f.brindes) + 1, nome: R.recompensa.brinde, ganhoEm: data, usadoEm: null, aposSessoes: nc };
       f.brindes.push(b); res.brindesGanhos.push(b);
     }
     // indicação que fechou: a 1ª sessão do indicado, dentro da validade do código
     var ab = indicacaoAberta(S, c, data);
-    if (ab && f.sessoes.length === 1) {
+    if (ab && contaInd && contadas(f, 'contaInd') === 1) {
       if (ab.validoAte >= data) {
         ab.status = 'fechou'; ab.fechouEm = data;
         var ind = acha(S.contatos, ab.indicador);
@@ -199,7 +239,7 @@
   }
   function resumoCliente(S, c, hoje) {
     var R = regras(S), f = fidDe(c), g = garante(S);
-    var feitas = f.sessoes.length, falta = R.recompensa.sessoes - (feitas % R.recompensa.sessoes);
+    var feitas = contadas(f, 'conta'), falta = R.recompensa.sessoes - (feitas % R.recompensa.sessoes);
     var ind = g.indicacoes.filter(function (i) { return i.indicador === c.id; });
     var fechadas = ind.filter(function (i) { return i.status === 'fechou' && !i.premiado; }).length;
     return {
@@ -235,6 +275,37 @@
   function unidade(p) { return String(p.unidade || 'un.'); }
   /* Mínimo do produto; se não tiver, vale o mínimo padrão da empresa. */
   function minimoDe(S, p) { return p.estmin != null ? p.estmin : regras(S).estoque.minPadrao; }
+  /* Item só de consumo (luva, tinta, agulha...): entra na lista de Produtos como tipo Insumo, não aparece nas páginas online. */
+  function novoItem(S, d, hoje) {
+    var nome = String(d.nome || '').trim();
+    if (!nome) return { erro: 'Informe o nome do item.' };
+    if ((S.produtos || []).some(function (p) { return String(p.nome).toLowerCase() === nome.toLowerCase(); })) return { erro: 'Já existe um item com esse nome. Use o que já está cadastrado.' };
+    S.prox = S.prox || {}; var id = S.prox.p || (maxId(S.produtos) + 1); S.prox.p = id + 1;
+    var p = { id: id, nome: nome, tipo: 'Insumo', setup: null, mensal: null, ds: '', ativo: true, estoque: Math.max(0, num(d.saldo, 0)), unidade: String(d.unidade || '').trim() || undefined,
+      estmin: d.minimo == null || d.minimo === '' ? undefined : Math.max(0, num(d.minimo, 0)), estideal: d.ideal == null || d.ideal === '' ? undefined : Math.max(0, num(d.ideal, 0)), estmov: [] };
+    S.produtos.push(p);
+    if (p.estoque > 0) p.estmov.unshift({ data: hoje, delta: p.estoque, saldo: p.estoque, motivo: 'Saldo inicial', ref: null });
+    return { produto: p };
+  }
+  /* Quanto sai por dia, pela média das baixas dos últimos dias. */
+  function consumoDiario(p, hoje, dias) {
+    dias = dias || 30; var de = addDias(hoje, -dias), t = 0;
+    (p.estmov || []).forEach(function (m) { if (m.delta < 0 && m.data > de && m.data <= hoje && m.motivo !== 'Contagem') t += -m.delta; });
+    return t / dias;
+  }
+  function diasRestantes(p, hoje) { var c = consumoDiario(p, hoje); return c > 0 ? Math.floor(num(p.estoque, 0) / c) : null; }
+  /* Lista de recompra: o que está no mínimo ou acabando (até 7 dias). Sugestão: repor até o nível ideal; sem ideal, cobre 30 dias de consumo. */
+  function listaRecompra(S, hoje) {
+    var out = [];
+    (S.produtos || []).forEach(function (p) {
+      if (p.ativo === false || p.estoque == null) return;
+      var m = minimoDe(S, p), dias = diasRestantes(p, hoje), baixo = p.estoque === 0 || (m != null && p.estoque <= m), acabando = dias != null && dias <= 7;
+      if (!baixo && !acabando) return;
+      var comprar = p.estideal != null ? p.estideal - p.estoque : dias != null ? Math.ceil(consumoDiario(p, hoje) * 30 - p.estoque) : null;
+      out.push({ produto: p, saldo: p.estoque, dias: dias, comprar: comprar != null && comprar > 0 ? Math.ceil(comprar) : null });
+    });
+    return out;
+  }
   function baixoEstoque(S) {
     if (!regras(S).estoque.aviso) return [];
     return (S.produtos || []).filter(function (p) { var m = minimoDe(S, p); return p.ativo !== false && p.estoque != null && (p.estoque === 0 || (m != null && p.estoque <= m)); });
@@ -275,8 +346,8 @@
     return (itens || []).map(function (i) { var p = acha(S.produtos || [], i.produto); return p ? { desc: p.nome, qtd: num(i.qtd, 1), unit: num(p.setup, 0), produto: p.id } : null; }).filter(Boolean);
   }
 
-  return { PADRAO: PADRAO, garante: garante, regras: regras, fidDe: fidDe, gerarCodigo: gerarCodigo, normCodigo: normCodigo, indicar: indicar, textoConvite: textoConvite,
+  return { PADRAO: PADRAO, garante: garante, regras: regras, fidDe: fidDe, gerarCodigo: gerarCodigo, normCodigo: normCodigo, codigoPessoal: codigoPessoal, vincularCodigo: vincularCodigo, dono: dono, indicar: indicar, textoConvite: textoConvite,
     validaCodigo: validaCodigo, expira: expira, descontoDisponivel: descontoDisponivel, brindesPendentes: brindesPendentes, concluirSessao: concluirSessao,
-    resumoCliente: resumoCliente, movimenta: movimenta, baixa: baixa, entrada: entrada, acerta: acerta, baixoEstoque: baixoEstoque, minimoDe: minimoDe, unidade: unidade,
+    resumoCliente: resumoCliente, movimenta: movimenta, baixa: baixa, entrada: entrada, acerta: acerta, baixoEstoque: baixoEstoque, minimoDe: minimoDe, unidade: unidade, novoItem: novoItem, consumoDiario: consumoDiario, diasRestantes: diasRestantes, listaRecompra: listaRecompra,
     totalItens: totalItens, criaNota: criaNota, pendenciasNota: pendenciasNota, validaDoc: validaDoc, cancelaRascunho: cancelaRascunho, itensDaSessao: itensDaSessao, addDias: addDias, diasEntre: diasEntre };
 });

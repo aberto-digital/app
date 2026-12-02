@@ -162,3 +162,64 @@ test('estoque configurável: consumo por serviço, mínimo padrão, unidade e av
   Fid.concluirSessao(S, { contato: 1, valor: 60, servico: 2 }, '2026-12-03');
   assert.equal(S.produtos[0].estoque, 3);
 });
+
+test('código pessoal sai do perfil do cliente, é único e vincula o amigo a quem indicou', () => {
+  const S = estado(); S.contatos[1].nome = 'Ana Paula';
+  const a = Fid.codigoPessoal(S, S.contatos[0], rng), b = Fid.codigoPessoal(S, S.contatos[1], rng);
+  assert.match(a, /^ANA-[A-Z2-9]{3}$/); assert.notEqual(a, b);
+  assert.equal(Fid.codigoPessoal(S, S.contatos[0], rng), a);
+  S.contatos.push({ id: 3, nome: 'Carla', tel: '11 93333-3333', msgs: [], tipo: 'Lead' });
+  assert.equal(Fid.validaCodigo(S, a.toLowerCase().replace('-', ' '), '2026-12-02').pessoal, true);
+  const v = Fid.vincularCodigo(S, 3, a.toLowerCase(), '2026-12-02');
+  assert.equal(v.indicacao.indicador, 1); assert.equal(S.contatos[2].indicadoPor, 1);
+  assert.match(Fid.vincularCodigo(S, 3, b, '2026-12-02').erro, /já tem uma indicação/);
+  const r = Fid.concluirSessao(S, { contato: 3, valor: 100 }, '2026-12-05');
+  assert.equal(r.desconto.pct, 10); assert.equal(v.indicacao.status, 'fechou');
+  assert.match(Fid.vincularCodigo(S, 1, a, '2026-12-05').erro, /já tem|já comprou|próprio/);
+});
+
+test('código pessoal não vale para quem já comprou nem para o próprio dono', () => {
+  const S = estado(); const a = Fid.codigoPessoal(S, S.contatos[0], rng);
+  Fid.concluirSessao(S, { contato: 2, valor: 10 }, '2026-12-01');
+  assert.match(Fid.vincularCodigo(S, 2, a, '2026-12-02').erro, /já comprou/);
+  S.contatos.push({ id: 3, nome: 'X', tel: '11 93333-3333', msgs: [] });
+  assert.match(Fid.vincularCodigo(S, 1, a, '2026-12-02').erro, /próprio/);
+  assert.match(Fid.vincularCodigo(S, 3, 'ZZZ-999', '2026-12-02').erro, /não encontrado/);
+});
+
+test('recompensas valem só para serviços ou só para produtos, conforme a empresa', () => {
+  const S = estado(); Fid.garante(S); S.fid.cfg = { recompensa: { sessoes: 2, vale: 'produto' } };
+  Fid.concluirSessao(S, { contato: 1, valor: 10, natureza: 'servico' }, '2026-12-01');
+  Fid.concluirSessao(S, { contato: 1, valor: 10, natureza: 'produto' }, '2026-12-02');
+  assert.equal(Fid.brindesPendentes(S.contatos[0]).length, 0);
+  const r = Fid.concluirSessao(S, { contato: 1, valor: 10, natureza: 'produto' }, '2026-12-03');
+  assert.equal(r.brindesGanhos.length, 1);
+});
+
+test('indicação que só conta serviço: compra de produto não fecha a indicação nem dá desconto', () => {
+  const S = estado(); Fid.garante(S); S.fid.cfg = { indicacao: { vale: 'servico' } };
+  const r = Fid.indicar(S, 1, { nome: 'Carla', tel: '11 93333-3333' }, '2026-12-02', rng);
+  const p = Fid.concluirSessao(S, { contato: r.contato.id, valor: 100, natureza: 'produto' }, '2026-12-03');
+  assert.equal(p.desconto, null); assert.equal(r.indicacao.status, 'enviado');
+  const sv = Fid.concluirSessao(S, { contato: r.contato.id, valor: 100, natureza: 'servico' }, '2026-12-04');
+  assert.equal(sv.desconto.pct, 10); assert.equal(r.indicacao.status, 'fechou');
+});
+
+test('insumo (luva): cadastro, consumo por serviço, duração e lista de recompra', () => {
+  const S = estado(); S.prox.p = 3;
+  const r = Fid.novoItem(S, { nome: 'Luva nitrílica', unidade: 'par', saldo: 20, minimo: 6, ideal: 40 }, '2026-12-01');
+  assert.equal(r.produto.tipo, 'Insumo'); assert.equal(r.produto.id, 3); assert.equal(r.produto.estmov.length, 1);
+  assert.match(Fid.novoItem(S, { nome: 'luva NITRÍLICA' }, '2026-12-01').erro, /Já existe/);
+  S.produtos[1].consumo = [{ produto: 3, qtd: 2 }]; // serviço Corte gasta 2 pares
+  for (let d = 2; d <= 8; d++) Fid.concluirSessao(S, { contato: 1, valor: 60, servico: 2 }, '2026-12-0' + d);
+  assert.equal(r.produto.estoque, 6);
+  assert.deepEqual(Fid.listaRecompra(S, '2026-12-08').filter(x => x.produto.id === 3).map(x => [x.saldo, x.comprar]), [[6, 34]]);
+  assert.equal(Fid.diasRestantes(r.produto, '2026-12-08'), Math.floor(6 / (14 / 30)));
+});
+
+test('recompra: sem nível ideal, sugere cobrir 30 dias do ritmo de consumo', () => {
+  const S = estado(); const r = Fid.novoItem(S, { nome: 'Tinta', saldo: 10 }, '2026-12-01');
+  Fid.baixa(r.produto, 9, 'Uso', '2026-12-10', null);
+  const l = Fid.listaRecompra(S, '2026-12-10')[0];
+  assert.equal(l.produto.nome, 'Tinta'); assert.equal(l.comprar, Math.ceil(9 / 30 * 30 - 1));
+});

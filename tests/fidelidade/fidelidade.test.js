@@ -204,3 +204,22 @@ test('indicação que só conta serviço: compra de produto não fecha a indica�
   const sv = Fid.concluirSessao(S, { contato: r.contato.id, valor: 100, natureza: 'servico' }, '2026-12-04');
   assert.equal(sv.desconto.pct, 10); assert.equal(r.indicacao.status, 'fechou');
 });
+
+test('insumo (luva): cadastro, consumo por serviço, duração e lista de recompra', () => {
+  const S = estado(); S.prox.p = 3;
+  const r = Fid.novoItem(S, { nome: 'Luva nitrílica', unidade: 'par', saldo: 20, minimo: 6, ideal: 40 }, '2026-12-01');
+  assert.equal(r.produto.tipo, 'Insumo'); assert.equal(r.produto.id, 3); assert.equal(r.produto.estmov.length, 1);
+  assert.match(Fid.novoItem(S, { nome: 'luva NITRÍLICA' }, '2026-12-01').erro, /Já existe/);
+  S.produtos[1].consumo = [{ produto: 3, qtd: 2 }]; // serviço Corte gasta 2 pares
+  for (let d = 2; d <= 8; d++) Fid.concluirSessao(S, { contato: 1, valor: 60, servico: 2 }, '2026-12-0' + d);
+  assert.equal(r.produto.estoque, 6);
+  assert.deepEqual(Fid.listaRecompra(S, '2026-12-08').filter(x => x.produto.id === 3).map(x => [x.saldo, x.comprar]), [[6, 34]]);
+  assert.equal(Fid.diasRestantes(r.produto, '2026-12-08'), Math.floor(6 / (14 / 30)));
+});
+
+test('recompra: sem nível ideal, sugere cobrir 30 dias do ritmo de consumo', () => {
+  const S = estado(); const r = Fid.novoItem(S, { nome: 'Tinta', saldo: 10 }, '2026-12-01');
+  Fid.baixa(r.produto, 9, 'Uso', '2026-12-10', null);
+  const l = Fid.listaRecompra(S, '2026-12-10')[0];
+  assert.equal(l.produto.nome, 'Tinta'); assert.equal(l.comprar, Math.ceil(9 / 30 * 30 - 1));
+});

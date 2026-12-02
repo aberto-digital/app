@@ -157,7 +157,7 @@
       '<div class="campo"><label for="sD">Data</label><input id="sD" type="date" value="' + hoje() + '"></div></div>' +
       '<p class="nota-bot" id="sPrev"></p>' +
       (brindes.length ? '<div class="campo"><label for="sB">Usar brinde nesta sessão</label><select id="sB"><option value="">Não usar</option>' + brindes.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('') + '</select></div>' : '') +
-      (controlados.length ? '<div class="campo"><label>Produtos usados (baixa no estoque)</label><div id="sItens">' + controlados.map(function (p) { return '<div class="fd-it" style="grid-template-columns:1fr 72px"><span>' + esc(p.nome) + ' <small class="nota-bot">(saldo ' + p.estoque + ')</small></span><input type="number" min="0" step="1" data-p="' + p.id + '" placeholder="0"></div>'; }).join('') + '</div></div>' : '') +
+      (controlados.length ? '<div class="campo"><label>Produtos e insumos usados (baixa no estoque)</label><div id="sItens">' + controlados.map(function (p) { return '<div class="fd-it" style="grid-template-columns:1fr 72px"><span>' + esc(p.nome) + ' <small class="nota-bot">(saldo ' + p.estoque + ')</small></span><input type="number" min="0" step="1" data-p="' + p.id + '" placeholder="0"></div>'; }).join('') + '</div></div>' : '') +
       '<label style="display:flex;gap:8px;font-size:13.5px;margin-bottom:12px"><input type="checkbox" id="sNota"> Já criar a nota deste atendimento</label>' +
       '<div class="bts"><button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Concluir</button></div></form>';
     function prev() {
@@ -191,15 +191,18 @@
 
   /* ============================== ESTOQUE ============================== */
   V.estoque = function () {
-    var s = S(), ctl = s.produtos.filter(function (p) { return p.estoque != null; }), sem = s.produtos.filter(function (p) { return p.estoque == null && p.tipo === 'Produto' && p.ativo !== false; }), baixo = Fid.baixoEstoque(s), RE = Fid.regras(s).estoque, servs = s.produtos.filter(function (p) { return p.estoque == null && p.ativo !== false && p.tipo === 'Serviço'; });
+    var s = S(), ctl = s.produtos.filter(function (p) { return p.estoque != null; }), sem = s.produtos.filter(function (p) { return p.estoque == null && (p.tipo === 'Produto' || p.tipo === 'Insumo') && p.ativo !== false; }), baixo = Fid.baixoEstoque(s), rec = Fid.listaRecompra(s, hoje()), RE = Fid.regras(s).estoque, servs = s.produtos.filter(function (p) { return p.estoque == null && p.ativo !== false && p.tipo === 'Serviço'; });
     $('#vista').innerHTML = '<div class="fd">' +
       (baixo.length ? '<section class="painel" style="border-color:#F5D58B;background:#FFFAEE"><h2>Atenção ao estoque</h2><div class="fd-vazio" style="color:#8A5A00">' + baixo.map(function (p) { return '<b>' + esc(p.nome) + '</b>: ' + (p.estoque === 0 ? 'acabou' : 'restam ' + p.estoque + ' ' + esc(Fid.unidade(p)) + ' (mínimo ' + Fid.minimoDe(s, p) + ')'); }).join(' · ') + '</div></section>' : '') +
-      '<section class="painel"><h2>Produtos com estoque <span class="nota-bot" style="font-weight:400">' + ctl.length + ' em controle</span></h2>' +
-        (ctl.length ? '<table class="fd-tb"><thead><tr><th>Produto</th><th class="num">Saldo</th><th class="num">Mínimo</th><th>Situação</th><th></th></tr></thead><tbody>' + ctl.map(function (p) {
+      '<section class="painel"><h2>Estoque <span class="nota-bot" style="font-weight:400">' + ctl.length + ' em controle</span><button class="btn pri peq" id="eNovo">' + ctx().ic('mais') + 'Novo item de consumo</button></h2>' +
+        '<p class="nota-bot">Usa a mesma lista de Produtos. Serviços não têm estoque (são ilimitados): ligue o serviço ao que ele gasta em "Consumo por serviço". Itens só de consumo (luva, tinta, agulha) entram em "Novo item de consumo".</p>' +
+        (ctl.length ? '<table class="fd-tb"><thead><tr><th>Produto</th><th class="num">Saldo</th><th class="num">Mínimo</th><th>Dura</th><th>Situação</th><th></th></tr></thead><tbody>' + ctl.map(function (p) {
           var mn = Fid.minimoDe(s, p), st = p.estoque === 0 ? ['Acabou', 'er'] : (mn != null && p.estoque <= mn) ? ['Baixo', 'av'] : ['Ok', 'ok'];
-          return '<tr><td data-l="Produto"><b>' + esc(p.nome) + '</b></td><td class="num" data-l="Saldo">' + p.estoque + ' ' + esc(Fid.unidade(p)) + '</td><td class="num" data-l="Mínimo">' + (Fid.minimoDe(s, p) == null ? '-' : Fid.minimoDe(s, p)) + '</td><td data-l="Situação"><span class="fd-st ' + st[1] + '">' + st[0] + '</span></td>' +
+          return '<tr><td data-l="Produto"><b>' + esc(p.nome) + '</b></td><td class="num" data-l="Saldo">' + p.estoque + ' ' + esc(Fid.unidade(p)) + '</td><td class="num" data-l="Mínimo">' + (Fid.minimoDe(s, p) == null ? '-' : Fid.minimoDe(s, p)) + '</td><td data-l="Dura">' + (Fid.diasRestantes(p, hoje()) == null ? '-' : '~' + Fid.diasRestantes(p, hoje()) + ' dias') + '</td><td data-l="Situação"><span class="fd-st ' + st[1] + '">' + st[0] + '</span></td>' +
             '<td><button class="btn peq" data-en="' + p.id + '">Entrada</button> <button class="btn peq" data-ac="' + p.id + '">Contagem</button> <button class="btn peq" data-hi="' + p.id + '">Histórico</button></td></tr>';
         }).join('') + '</tbody></table>' : '<div class="fd-vazio">Nenhum produto com estoque ainda. Escolha um abaixo para começar a controlar.</div>') + '</section>' +
+      (rec.length ? '<section class="painel"><h2>Lista de recompra <button class="btn peq" id="eCopia">Copiar lista</button></h2><table class="fd-tb"><thead><tr><th>Item</th><th class="num">Saldo</th><th>Dura</th><th class="num">Comprar</th></tr></thead><tbody>' + rec.map(function (x) {
+        return '<tr><td data-l="Item"><b>' + esc(x.produto.nome) + '</b></td><td class="num" data-l="Saldo">' + x.saldo + ' ' + esc(Fid.unidade(x.produto)) + '</td><td data-l="Dura">' + (x.dias == null ? '-' : '~' + x.dias + ' dias') + '</td><td class="num" data-l="Comprar">' + (x.comprar == null ? 'defina "repor até"' : x.comprar + ' ' + esc(Fid.unidade(x.produto))) + '</td></tr>'; }).join('') + '</tbody></table><p class="nota-bot" style="margin-top:8px">Sugestão: repor até o nível definido em Histórico > "Repor até"; sem nível, cobre 30 dias no ritmo de consumo.</p></section>' : '') +
       '<section class="painel"><h2>Regras do estoque</h2><div class="fd-regras"><div class="fd-regra">' +
         '<label class="lin"><input type="checkbox" id="eAv"' + (RE.aviso ? ' checked' : '') + '> Avisar quando o estoque ficar baixo</label>' +
         '<label class="lin">Mínimo padrão <input type="number" id="eMin" min="0" value="' + (RE.minPadrao == null ? '' : RE.minPadrao) + '" placeholder="Nenhum"> <small class="nota-bot">(vale para produtos sem mínimo próprio)</small></label>' +
@@ -209,6 +212,8 @@
         return '<tr><td data-l="Serviço"><b>' + esc(p.nome) + '</b></td><td data-l="Consome">' + ((p.consumo || []).map(function (k) { var q = s.produtos.filter(function (x) { return x.id === k.produto; })[0]; return q ? k.qtd + ' ' + esc(Fid.unidade(q)) + ' de ' + esc(q.nome) : ''; }).filter(Boolean).join(', ') || '-') + '</td><td><button class="btn peq" data-co="' + p.id + '">Editar consumo</button></td></tr>'; }).join('') + '</tbody></table></section>' : '') +
       (sem.length ? '<section class="painel"><h2>Passar a controlar</h2><p class="nota-bot">Produtos (tipo Produto) sem estoque. Ao controlar, o saldo cai quando você conclui a sessão com o produto e some da página online quando zerar.</p><div class="lin" style="display:flex;gap:8px;flex-wrap:wrap">' +
         sem.map(function (p) { return '<button class="btn peq" data-ct="' + p.id + '">' + esc(p.nome) + '</button>'; }).join('') + '</div></section>' : '') + '</div>';
+    $('#eNovo').onclick = function () { modalItem(); };
+    var ec = $('#eCopia'); if (ec) ec.onclick = function () { var t = 'Lista de compras:\n' + rec.map(function (x) { return '- ' + x.produto.nome + (x.comprar != null ? ': ' + x.comprar + ' ' + Fid.unidade(x.produto) : ''); }).join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { ctx().aviso('Lista copiada.'); }, function () { ctx().aviso('Não consegui copiar. Selecione e copie manualmente.'); }); };
     $('#eSalva').onclick = function () { var c = Fid.garante(s).cfg; c.estoque = { aviso: $('#eAv').checked, minPadrao: num($('#eMin').value), baixaAuto: $('#eBx').checked }; salvaEDesenha('Regras do estoque salvas.'); };
     $('#vista').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -235,6 +240,22 @@
     };
     M.returnValue = ''; M.showModal();
   }
+  function modalItem() {
+    var M = modal();
+    M.innerHTML = '<form method="dialog"><h3>Novo item de consumo</h3><p class="nota-bot">Para o que você usa e não vende, como luvas, tinta ou agulhas. Aparece em Produtos como "Insumo" e nunca nas páginas online.</p>' +
+      '<div class="campo"><label for="iNm">Nome</label><input id="iNm" required placeholder="Luva nitrílica"></div>' +
+      '<div class="duas"><div class="campo"><label for="iUn">Unidade</label><input id="iUn" maxlength="12" placeholder="par, un., ml"></div><div class="campo"><label for="iSd">Saldo agora</label><input id="iSd" type="number" min="0" step="any" value="0"></div></div>' +
+      '<div class="duas"><div class="campo"><label for="iMn">Avisar em</label><input id="iMn" type="number" min="0" step="any" placeholder="Mínimo"></div><div class="campo"><label for="iId">Repor até</label><input id="iId" type="number" min="0" step="any" placeholder="Nível ideal"></div></div>' +
+      '<p class="nota-bot" id="iEr" style="color:#B42318" hidden></p><div class="bts"><button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Criar item</button></div></form>';
+    M.onclose = null;
+    $('form', M).onsubmit = function (ev) {
+      if (ev.submitter && ev.submitter.value === 'cancelar') return;
+      var r = Fid.novoItem(S(), { nome: $('#iNm').value, unidade: $('#iUn').value, saldo: num($('#iSd').value), minimo: num($('#iMn').value), ideal: num($('#iId').value) }, hoje());
+      if (r.erro) { ev.preventDefault(); var e = $('#iEr'); e.textContent = r.erro; e.hidden = false; return; }
+      ctx().salva(); M.close(); ctx().aviso('Item criado. Agora ligue-o a um serviço em "Consumo por serviço".'); ctx().desenha();
+    };
+    M.returnValue = ''; M.showModal();
+  }
   function modalConsumo(id) {
     var s = S(), p = s.produtos.filter(function (x) { return x.id === id; })[0], M = modal(), ctl = s.produtos.filter(function (x) { return x.estoque != null; });
     M.innerHTML = '<form method="dialog"><h3>Consumo de ' + esc(p.nome) + '</h3><p class="nota-bot">Quanto de cada produto uma sessão deste serviço gasta. Deixe vazio o que não é usado.</p>' + ctl.map(function (q) {
@@ -252,8 +273,9 @@
       return '<tr><td data-l="Data">' + dataBR(m.data) + '</td><td class="num" data-l="Movimento">' + (m.delta > 0 ? '+' : '') + m.delta + '</td><td class="num" data-l="Saldo">' + m.saldo + '</td><td data-l="Motivo">' + esc(m.motivo) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="fd-vazio">Sem movimentos ainda.</div>') +
       '<div class="duas" style="margin-top:12px"><div class="campo"><label for="hM">Mínimo para avisar</label><input id="hM" type="number" min="0" step="1" value="' + (p.estmin == null ? '' : p.estmin) + '" placeholder="Padrão da empresa"></div>' +
       '<div class="campo"><label for="hU">Unidade</label><input id="hU" maxlength="12" value="' + esc(Fid.unidade(p)) + '" placeholder="un., ml, g"></div></div>' +
+      '<div class="campo"><label for="hI">Repor até <span class="nota-bot">(nível ideal para a lista de recompra)</span></label><input id="hI" type="number" min="0" step="any" value="' + (p.estideal == null ? '' : p.estideal) + '"></div>' +
       '<div class="bts"><button class="btn" value="cancelar" formnovalidate>Fechar</button><button class="btn pri" value="ok">Salvar ajustes</button></div></form>';
-    M.onclose = function () { if (M.returnValue === 'ok') { var v = num($('#hM').value); p.estmin = v == null ? undefined : Math.max(0, v); p.unidade = $('#hU').value.trim() || undefined; M.onclose = null; salvaEDesenha('Ajustes salvos.'); } else M.onclose = null; };
+    M.onclose = function () { if (M.returnValue === 'ok') { var v = num($('#hM').value); p.estmin = v == null ? undefined : Math.max(0, v); p.unidade = $('#hU').value.trim() || undefined; var ideal = num($('#hI').value); p.estideal = ideal == null ? undefined : Math.max(0, ideal); M.onclose = null; salvaEDesenha('Ajustes salvos.'); } else M.onclose = null; };
     M.returnValue = ''; M.showModal();
   }
 

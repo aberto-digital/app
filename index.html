@@ -1083,8 +1083,8 @@
 <script src="core/i18n.js?v=6"></script>
 <script src="core/dados.js?v=3"></script>
 <script src="core/nuvem.js?v=21"></script>
-<script src="core/fidelidade.js?v=3"></script>
-<script src="core/fidelidade-ui.js?v=3"></script>
+<script src="core/fidelidade.js?v=4"></script>
+<script src="core/fidelidade-ui.js?v=4"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -4198,7 +4198,7 @@
     var M = $('#modal'), foto = p.foto || '';
     M.innerHTML = '<form method="dialog"><h3>' + (id ? 'Editar produto' : 'Novo produto') + '</h3>' +
       '<div class="campo"><label for="pN">Nome</label><input id="pN" required value="' + esc(p.nome) + '"></div>' +
-      '<div class="campo"><label for="pT">Tipo</label><select id="pT">' + ['Pacote','Módulo','Serviço','Produto'].map(function(t){ return '<option' + (t === p.tipo ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><label for="pT">Tipo</label><select id="pT">' + ['Pacote','Módulo','Serviço','Produto','Insumo'].map(function(t){ return '<option' + (t === p.tipo ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
       (BELEZA ? '<div class="campo"><label for="pS">Preço (R$)</label><input id="pS" type="number" min="0" placeholder="Sob avaliação" value="' + (p.setup == null ? '' : p.setup) + '"><input id="pM" type="hidden" value=""></div>' :
       '<div class="duas"><div class="campo"><label for="pS">Implantação (R$)</label><input id="pS" type="number" min="0" placeholder="Sob consulta" value="' + (p.setup == null ? '' : p.setup) + '"></div>' +
       '<div class="campo"><label for="pM">Mensalidade (R$)</label><input id="pM" type="number" min="0" placeholder="Sob consulta" value="' + (p.mensal == null ? '' : p.mensal) + '"></div></div>') +

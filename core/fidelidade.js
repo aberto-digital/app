@@ -275,6 +275,37 @@
   function unidade(p) { return String(p.unidade || 'un.'); }
   /* Mínimo do produto; se não tiver, vale o mínimo padrão da empresa. */
   function minimoDe(S, p) { return p.estmin != null ? p.estmin : regras(S).estoque.minPadrao; }
+  /* Item só de consumo (luva, tinta, agulha...): entra na lista de Produtos como tipo Insumo, não aparece nas páginas online. */
+  function novoItem(S, d, hoje) {
+    var nome = String(d.nome || '').trim();
+    if (!nome) return { erro: 'Informe o nome do item.' };
+    if ((S.produtos || []).some(function (p) { return String(p.nome).toLowerCase() === nome.toLowerCase(); })) return { erro: 'Já existe um item com esse nome. Use o que já está cadastrado.' };
+    S.prox = S.prox || {}; var id = S.prox.p || (maxId(S.produtos) + 1); S.prox.p = id + 1;
+    var p = { id: id, nome: nome, tipo: 'Insumo', setup: null, mensal: null, ds: '', ativo: true, estoque: Math.max(0, num(d.saldo, 0)), unidade: String(d.unidade || '').trim() || undefined,
+      estmin: d.minimo == null || d.minimo === '' ? undefined : Math.max(0, num(d.minimo, 0)), estideal: d.ideal == null || d.ideal === '' ? undefined : Math.max(0, num(d.ideal, 0)), estmov: [] };
+    S.produtos.push(p);
+    if (p.estoque > 0) p.estmov.unshift({ data: hoje, delta: p.estoque, saldo: p.estoque, motivo: 'Saldo inicial', ref: null });
+    return { produto: p };
+  }
+  /* Quanto sai por dia, pela média das baixas dos últimos dias. */
+  function consumoDiario(p, hoje, dias) {
+    dias = dias || 30; var de = addDias(hoje, -dias), t = 0;
+    (p.estmov || []).forEach(function (m) { if (m.delta < 0 && m.data > de && m.data <= hoje && m.motivo !== 'Contagem') t += -m.delta; });
+    return t / dias;
+  }
+  function diasRestantes(p, hoje) { var c = consumoDiario(p, hoje); return c > 0 ? Math.floor(num(p.estoque, 0) / c) : null; }
+  /* Lista de recompra: o que está no mínimo ou acabando (até 7 dias). Sugestão: repor até o nível ideal; sem ideal, cobre 30 dias de consumo. */
+  function listaRecompra(S, hoje) {
+    var out = [];
+    (S.produtos || []).forEach(function (p) {
+      if (p.ativo === false || p.estoque == null) return;
+      var m = minimoDe(S, p), dias = diasRestantes(p, hoje), baixo = p.estoque === 0 || (m != null && p.estoque <= m), acabando = dias != null && dias <= 7;
+      if (!baixo && !acabando) return;
+      var comprar = p.estideal != null ? p.estideal - p.estoque : dias != null ? Math.ceil(consumoDiario(p, hoje) * 30 - p.estoque) : null;
+      out.push({ produto: p, saldo: p.estoque, dias: dias, comprar: comprar != null && comprar > 0 ? Math.ceil(comprar) : null });
+    });
+    return out;
+  }
   function baixoEstoque(S) {
     if (!regras(S).estoque.aviso) return [];
     return (S.produtos || []).filter(function (p) { var m = minimoDe(S, p); return p.ativo !== false && p.estoque != null && (p.estoque === 0 || (m != null && p.estoque <= m)); });
@@ -317,6 +348,6 @@
 
   return { PADRAO: PADRAO, garante: garante, regras: regras, fidDe: fidDe, gerarCodigo: gerarCodigo, normCodigo: normCodigo, codigoPessoal: codigoPessoal, vincularCodigo: vincularCodigo, dono: dono, indicar: indicar, textoConvite: textoConvite,
     validaCodigo: validaCodigo, expira: expira, descontoDisponivel: descontoDisponivel, brindesPendentes: brindesPendentes, concluirSessao: concluirSessao,
-    resumoCliente: resumoCliente, movimenta: movimenta, baixa: baixa, entrada: entrada, acerta: acerta, baixoEstoque: baixoEstoque, minimoDe: minimoDe, unidade: unidade,
+    resumoCliente: resumoCliente, movimenta: movimenta, baixa: baixa, entrada: entrada, acerta: acerta, baixoEstoque: baixoEstoque, minimoDe: minimoDe, unidade: unidade, novoItem: novoItem, consumoDiario: consumoDiario, diasRestantes: diasRestantes, listaRecompra: listaRecompra,
     totalItens: totalItens, criaNota: criaNota, pendenciasNota: pendenciasNota, validaDoc: validaDoc, cancelaRascunho: cancelaRascunho, itensDaSessao: itensDaSessao, addDias: addDias, diasEntre: diasEntre };
 });

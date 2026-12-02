@@ -32,7 +32,7 @@ Página separada em https://app.abertodigital.com/auditoria/ (também em Configu
 - Gera uma nota de 0 a 100, um gráfico de medidor e barras por área.
 - Lista o que a empresa está perdendo, ordenado por impacto.
 - Pode comparar com o concorrente principal.
-- Sugere um pacote: Start, Presença, Completo ou Enterprise.
+- Sugere um pacote: Start, Completo (internamente "Presença") ou Personalizado (internamente "Completo"). Os nomes internos ficam iguais para não quebrar dados salvos.
 - "Imprimir / PDF" gera o relatório em A4, com o nome do arquivo "Auditoria Empresa data".
 - As auditorias ficam salvas no navegador (botão Salvar e a lista "Salvas").
 - Os critérios, pesos e textos ficam no bloco `AREAS` do `auditoria/index.html`. As regras do pacote sugerido ficam na função `pacote()`.

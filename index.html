@@ -1082,7 +1082,9 @@
 
 <script src="core/i18n.js?v=6"></script>
 <script src="core/dados.js?v=3"></script>
-<script src="core/nuvem.js?v=20"></script>
+<script src="core/nuvem.js?v=21"></script>
+<script src="core/fidelidade.js?v=2"></script>
+<script src="core/fidelidade-ui.js?v=2"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -1423,6 +1425,9 @@
     {id:'dashboard', curto:'Painel', nome:'Dashboard', ic:'dash', sub:'Relatórios atualizados em tempo real'},
     {id:'ajustes', grupo:'config', cat:'Conta', curto:'Conta', nome:'Conta e aparência', ic:'config', sub:'Sua conta, tema e notificações'},
     {id:'produtos', grupo:'config', cat:'Negócio', curto:'Produtos', nome:'Produtos e serviços', ic:'prod', sub:'O que você vende e por quanto'},
+    {id:'fidelidade', grupo:'config', cat:'Negócio', curto:'Recompensas', nome:'Recompensas e indicações', ic:'dash', sub:'Brindes para quem volta, código de desconto e indicações'},
+    {id:'estoque', grupo:'config', cat:'Negócio', curto:'Estoque', nome:'Estoque', ic:'prod', sub:'Saldo dos produtos, entradas e aviso de estoque baixo'},
+    {id:'notas', grupo:'config', cat:'Negócio', curto:'Notas', nome:'Notas fiscais', ic:'arquivo', sub:'Rascunho, espelho e emissão das notas'},
     {id:'agendamento', grupo:'config', cat:'Negócio', curto:'Agendamento', nome:'Agendamento online', ic:'agenda', sub:'Página para o cliente marcar horário, com lembretes'},
     {id:'assistente', grupo:'config', cat:'Atendimento', curto:'Atendimento', nome:'Atendimento automático', ic:'ia', sub:'Assistente de IA (clientes e equipe) e chatbot de menu'},
     {id:'conhecimento', grupo:'config', cat:'Atendimento', curto:'Conhecimento', nome:'Conhecimento da IA', ic:'ia', sub:'O que a IA de atendimento sabe e usa nas respostas'},
@@ -1481,11 +1486,14 @@
     var app = $('#app'), emCfg = atual === 'config' || v.grupo === 'config';
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
-    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos})[atual]();
+    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos})[atual]() : window.FidUI.vistas[atual]();
     desenhaMenuCfg();
   }
 
   /* ---------- avisos ---------- */
+  /* Ponte para core/fidelidade-ui.js (recompensas, estoque e notas). */
+  window.AC = {S:function(){ return S; }, salva:function(){ salva(); }, aviso:aviso, desenha:desenha, esc:esc, ic:ic, hoje:function(){ return HOJE; }, addDias:addDias, contato:contato, vai:vai,
+    abreContato:function(id){ vai('mensagens'); abre(id); }, empresa:function(){ try { return localStorage.getItem('abertocore-empresa-nome') || CONFIG.empresa; } catch (e){ return CONFIG.empresa; } }};
   function aviso(html){
     var d = document.createElement('div'); d.innerHTML = html; $('#aviso').appendChild(d);
     setTimeout(function(){ d.remove(); }, 4200);
@@ -3238,7 +3246,7 @@
         (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Prospecção">Voltar à Prospecção</button>' : '') +
         '<button class="btn peq" type="button" id="dJunta" title="Une este contato a outro que seja a mesma pessoa">Juntar</button>' +
       '</div>' +
-      blocoLigacao(c) +
+      blocoLigacao(c) + window.FidUI.bloco(c) +
       '<div class="campo"><span class="rot">Classificação</span><div class="seg" id="segTipo">' +
         '<button class="lead" data-t="Lead" aria-pressed="' + (c.tipo === 'Lead') + '">Lead</button>' +
         '<button class="cliente" data-t="Cliente" aria-pressed="' + (c.tipo === 'Cliente') + '">Cliente</button></div></div>' +
@@ -3265,6 +3273,7 @@
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ modalContato(c.id); };
     $('#dJunta').onclick = function(){ modalJuntar(c.id); };
+    window.FidUI.liga(c);
     $('#dExclui').onclick = function(){
       if (!confirm('Excluir a conversa com ' + c.nome + '?\n\nApaga o contato, as mensagens e os compromissos dele no AbertoCore. As mensagens continuam no WhatsApp/Instagram/e-mail do cliente. Não dá para desfazer.')) return;
       var nome = c.nome;

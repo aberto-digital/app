@@ -18,7 +18,7 @@ function nome(s) {
 }
 
 // Colunas da aba Leads que o editor da auditoria pode alterar (mesma lista do script da planilha).
-const CAMPOS = ["Empresa", "Contato (pessoa)", "Ramo", "Endereço", "Bairro", "Cidade", "Nota Google", "Avaliações Google", "Seguidores Instagram", "Site",
+const CAMPOS = ["Empresa", "Contato (pessoa)", "Ramo", "Serviço/produto", "Endereço", "Bairro", "Cidade", "UF", "País", "Nota Google", "Avaliações Google", "Seguidores Instagram", "Site",
   "Perfil no Google (achado)", "Google verificado", "Fotos no Google", "Responde avaliações", "Última avaliação (data)", "Novidades no Google (30 dias)",
   "Posição no Maps", "Horário e telefone no Google", "Serviço elogiado (tema)", "Instagram profissional", "Última postagem (data)",
   "Bio completa", "WhatsApp comercial", "Catálogo no WhatsApp", "Identidade visual igual", "Categoria e serviços no Google",

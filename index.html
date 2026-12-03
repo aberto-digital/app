@@ -1637,19 +1637,19 @@
 
   /* ========== APARÊNCIA E CONTA ========== */
   /* ---------- Leads: importar lista (CSV ou Excel no formato padrão da planilha "Leads") ---------- */
-  var COLS_LEAD = ['Empresa','Contato (pessoa)','Ramo','WhatsApp','Telefone','E-mail','Instagram','Site','Endereço','Bairro','Cidade','UF','Nota Google','Avaliações Google','Seguidores Instagram','Fonte','Prioridade','Score (0-10)','Oportunidade','Serviços indicados','Status','Próximo passo','Observações','Data de captura'];
+  var COLS_LEAD = ['Empresa','Contato (pessoa)','Ramo','Serviço/produto','WhatsApp','Telefone','E-mail','Instagram','Site','Endereço','Bairro','Cidade','UF','País','Nota Google','Avaliações Google','Seguidores Instagram','Fonte','Score (0-10)','Oportunidade','Serviços indicados','Status','Próximo passo','Observações','Cadastrado em'];
   var MAPA_LEAD = { empresa:'empresa', negocio:'empresa', nome:'empresa', razaosocial:'empresa', nomedaempresa:'empresa',
     contatopessoa:'contato', contato:'contato', responsavel:'contato', dono:'contato',
-    ramo:'ramo', segmento:'ramo', categoria:'ramo',
+    ramo:'ramo', segmento:'ramo', categoria:'ramo', servicoproduto:'servicoProduto', servico:'servicoProduto', produto:'servicoProduto',
     whatsapp:'whatsapp', whatsapplink:'whatsapp', celular:'whatsapp',
     telefone:'telefone', fone:'telefone', email:'email',
     instagram:'insta', insta:'insta', site:'site', siteatual:'site', link:'site',
-    endereco:'endereco', bairro:'bairro', cidade:'cidade', uf:'uf', estado:'uf',
+    endereco:'endereco', bairro:'bairro', cidade:'cidade', uf:'uf', estado:'uf', pais:'pais',
     notagoogle:'notaGoogle', avaliacoesgoogle:'avalGoogle', navaliacoes:'avalGoogle', avaliacoes:'avalGoogle',
     seguidoresinstagram:'seguidores', seguidores:'seguidores', fonte:'fonte', origem:'fonte',
     prioridade:'prioridade', score010:'score', score:'score', scoreoportunidade010:'score',
     oportunidade:'oportunidade', motivodoscore:'oportunidade', servicosindicados:'servicos', servicos:'servicos',
-    status:'status', proximopasso:'proximo', observacoes:'obs', obs:'obs', datadecaptura:'capturado', data:'capturado' };
+    status:'status', proximopasso:'proximo', observacoes:'obs', obs:'obs', datadecaptura:'capturado', cadastradoem:'capturado', data:'capturado', ultimocontato:'ultimoContato' };
   function chaveCol(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
   function lerCSV(txt){
     txt = txt.replace(/^﻿/, '');
@@ -1714,12 +1714,13 @@
     if (/cliente/.test(st)){ etapa = CONFIG.etapaGanho || etapa; tipo = 'Cliente'; status = 'finalizado'; }
     else if (/perdido|naocontatar/.test(st)){ etapa = CONFIG.etapaPerda || etapa; status = 'finalizado'; }
     else if (/proposta/.test(st) && ETAPAS.indexOf('Proposta enviada') >= 0) etapa = 'Proposta enviada';
-    else if (/respondeu|auditoria/.test(st) && ETAPAS.length > 1) etapa = ETAPAS[1];
+    else if (/respondeu|auditoria|interessado|reuniao/.test(st) && ETAPAS.length > 1) etapa = ETAPAS[1];
     var tel = o.whatsapp ? o.whatsapp : (o.telefone || '').split(/[,;\/]/)[0].trim();
     var canal = o.whatsapp || (!o.insta && o.telefone) ? 'WhatsApp' : (o.insta ? 'Instagram' : (o.email ? 'E-mail' : 'WhatsApp'));
     var nota = [o.oportunidade ? 'Oportunidade: ' + o.oportunidade : '', o.proximo ? 'Próximo passo: ' + o.proximo : '', o.obs || ''].filter(Boolean).join('\n');
-    var lead = {}; ['empresa','contato','ramo','whatsapp','telefone','email','insta','site','endereco','bairro','cidade','uf','notaGoogle','avalGoogle','seguidores','fonte','prioridade','score','servicos','status','capturado'].forEach(function(k){ if (o[k]) lead[k] = o[k]; });
+    var lead = {}; ['empresa','contato','ramo','servicoProduto','whatsapp','telefone','email','insta','site','endereco','bairro','cidade','uf','pais','ultimoContato','notaGoogle','avalGoogle','seguidores','fonte','prioridade','score','servicos','status','capturado'].forEach(function(k){ if (o[k]) lead[k] = o[k]; });
     if (lead.prioridade) lead.prioridade = lead.prioridade.toUpperCase().slice(0, 1);
+    else if (lead.score && !isNaN(parseFloat(String(lead.score).replace(',', '.')))){ var sc = parseFloat(String(lead.score).replace(',', '.')); lead.prioridade = sc >= 8 ? 'A' : sc >= 5 ? 'B' : 'C'; } /* a planilha usa só o Score; A/B/C é derivado dele */
     if (lead.insta) lead.insta = soInsta(lead.insta);
     lead.importado = HOJE; lead.arquivo = arquivo;
     return {id:id, nome:o.contato || o.empresa, negocio:o.empresa, canal:canal, tipo:tipo, etapa:etapa, valor:0, followup:null, status:status,
@@ -1727,7 +1728,7 @@
       msgs:[{de:'sis', txt:'Lead importado da lista "' + arquivo + '" em ' + dataCurta(HOJE) + (o.fonte ? ' (fonte: ' + o.fonte + ')' : '') + '.', ts:agoraMs()}]};
   }
   function baixaModeloLeads(){
-    var ex = ['Yara Hair','Yara','Salão, especialista em cachos','(11) 99999-0000','','','@yarahairtop','Sem site','Serra do Jaire, 364','','Arujá','SP','','','14,8 mil','Instagram @arujadadepre','A','8','Agenda por grupo de WhatsApp, sem site','AbertoCore, Site, Google','Novo','Mandar mensagem na quarta','','2026-11-20'];
+    var ex = ['Yara Hair','Yara','Beleza e estética','Salão de cachos','(11) 99999-0000','','','@yarahairtop','Sem site','Serra do Jaire, 364','','Arujá','SP','Brasil','','','14,8 mil','Instagram @arujadadepre','8','Agenda por grupo de WhatsApp, sem site','AbertoCore, Site, Google','Novo','Mandar mensagem na quarta','','2026-11-20'];
     var q = function(v){ v = String(v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var csv = '﻿' + [COLS_LEAD, ex].map(function(l){ return l.map(q).join(','); }).join('\r\n') + '\r\n';
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); a.download = 'modelo-leads-abertocore.csv';

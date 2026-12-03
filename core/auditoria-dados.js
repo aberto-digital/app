@@ -16,13 +16,13 @@
 
   /* Grupos mostrados no modal */
   var GRUPOS = [
-    {t:'Quem é', ic:'lead', c:['Contato (pessoa)','Ramo','Endereço','Bairro','Cidade','Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)','Plataforma de terceiros (qual)']},
-    {t:'Leitura do lead', ic:'lead', c:['Oportunidade','Serviços indicados','Ângulo','Prioridade','Score (0-10)','Fonte','Data de captura']},
+    {t:'Quem é', ic:'lead', c:['Contato (pessoa)','Ramo','Serviço/produto','Endereço','Bairro','Cidade','UF','País','Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)','Plataforma de terceiros (qual)']},
+    {t:'Leitura do lead', ic:'lead', c:['Oportunidade','Serviços indicados','Ângulo','Score (0-10)','Fonte','Cadastrado em']},
     {t:'Captura da auditoria', ic:'status', c:['Data da captura (auditoria)','Perfil no Google (achado)','Link das evidências']},
     {t:'Google', c:['Google verificado','Nota Google','Avaliações Google','Fotos no Google','Responde avaliações','Última avaliação (data)','Novidades no Google (30 dias)','Posição no Maps','Horário e telefone no Google','Categoria e serviços no Google','Serviço elogiado (tema)','Site']},
     {t:'Instagram', c:['Instagram profissional','Seguidores Instagram','Última postagem (data)','Bio completa']},
     {t:'WhatsApp e atendimento', c:['WhatsApp comercial','Catálogo no WhatsApp','Agenda ou pedido online','Identidade visual igual','Tempo de resposta (min)']},
-    {t:'Andamento', c:['Respondeu em','Resultado','Motivo de perda','Última mensagem do lead','Observações']}
+    {t:'Andamento', c:['Status','Último contato','Respondeu em','Motivo de perda','Última mensagem do lead','Observações']}
   ];
 
 
@@ -41,7 +41,7 @@
   var BLOCOS = [
     {t:'1 · Informações do lead', cards:[
       {t:'Quem é', ic:'lead', c:['Confiança do dono','Fonte do dono','Formalização','CNPJ (se houver)']},
-      {t:'Leitura do lead', ic:'lead', c:['Oportunidade','Serviços indicados','Ângulo','Fonte','Data de captura']}
+      {t:'Leitura do lead', ic:'lead', c:['Oportunidade','Serviços indicados','Ângulo','Fonte','Cadastrado em']}
     ]},
     {t:'2 · Dores e soluções', cards:[
       {t:'Como é encontrada', ic:'google', sol:'Perfil de Empresa no Google', c:['Perfil no Google (achado)','Google verificado','Posição no Maps','Categoria e serviços no Google','Horário e telefone no Google','Fotos no Google','Novidades no Google (30 dias)']},
@@ -50,7 +50,7 @@
       {t:'Redes sociais', ic:'instagram', c:['Instagram profissional','Seguidores Instagram','Última postagem (data)','Bio completa']}
     ]},
     {t:'3 · Status do lead e auditoria', cards:[
-      {t:'Andamento do lead', ic:'status', c:['Respondeu em','Resultado','Motivo de perda','Última mensagem do lead','Observações']},
+      {t:'Andamento do lead', ic:'status', c:['Status','Último contato','Respondeu em','Motivo de perda','Última mensagem do lead','Observações']},
       {t:'Captura da auditoria', ic:'status', c:['Data da captura (auditoria)','Link das evidências']}
     ]}
   ];
@@ -225,20 +225,19 @@
     return '<div class="aud-l' + (e === 'confirmar' ? ' vz' : '') + '"><span>' + esc(rot) + '</span><span><b>' + val + '</b>' + tag + '</span></div>';
   }
 
-  var NO_CARD = ['Contato (pessoa)','Ramo','Endereço','Bairro','Cidade','Prioridade','Score (0-10)'];
+  var NO_CARD = ['Contato (pessoa)','Ramo','Serviço/produto','Endereço','Bairro','Cidade','UF','País','Score (0-10)'];
   function chip(t, k){ return '<span class="aud-chip' + (k ? ' ' + k : '') + '">' + esc(t) + '</span>'; }
 
   /* Cabeçalho: card do contato com os dados de "quem é" e os principais sinais */
   function topo(c, lead, d){
     var nome = c.negocio || c.nome || '?', pess = d['Contato (pessoa)'] || c.nome || '';
-    var end = [d['Endereço'], d['Bairro'], d['Cidade']].filter(function(x){ return !vazio(x); }).join(' · ');
+    var end = [d['Endereço'], d['Bairro'], d['Cidade'], d['UF']].filter(function(x){ return !vazio(x); }).join(' · ');
     var ch = '';
-    if (!vazio(d['Prioridade'])) ch += chip('Prioridade ' + d['Prioridade']);
     if (!vazio(d['Score (0-10)'])) ch += chip('Score ' + d['Score (0-10)'] + '/10');
     var pg = norm(d['Perfil no Google (achado)']);
     if (pg === 'confirmado') ch += chip('Google confirmado', 'ok'); else if (pg === 'provavel') ch += chip('Google provável', 'am'); else if (pg === 'nao achei') ch += chip('Sem Google', 'no');
     if (!vazio(d['Nota Google']) && !naoAchei(d['Nota Google'])) ch += chip('★ ' + d['Nota Google'] + (vazio(d['Avaliações Google']) ? '' : ' (' + d['Avaliações Google'] + ')'));
-    if (!vazio(d['Ramo'])) ch += chip(d['Ramo']);
+    if (!vazio(d['Ramo'])) ch += chip(d['Ramo'] + (vazio(d['Serviço/produto']) ? '' : ' · ' + d['Serviço/produto']));
     var pf = '';
     if (lead){
       var pk = perfil(respostas(d, c).r || {}, d), P = PERFIS[pk];

@@ -247,6 +247,8 @@ function selecionaFila_(leads, hoje) {
     if ((porRamo[ramo] || 0) >= LIM_POR_RAMO) return;
     porRamo[ramo] = (porRamo[ramo] || 0) + 1; escolhidos.push(it);
   });
+  // meta diária: se o teto por ramo deixou a fila abaixo de LIM_NOVOS_ARUJA, completa com o que sobrou (o teto por ramo é só preferência)
+  r.novosAruja.forEach(function (it) { if (escolhidos.length < LIM_NOVOS_ARUJA && escolhidos.indexOf(it) < 0) escolhidos.push(it); });
   r.novosAruja = escolhidos;
   r.novosEua = r.novosEua.slice(0, LIM_NOVOS_EUA);
   return r;
@@ -362,9 +364,9 @@ function painel_(seco) {
     ['Painel do dia', 'Atualizado em ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')],
     ['', ''],
     ['Estoque de novos em Arujá (Instagram, nunca contatados)', sel.estoqueAruja],
-    ['Varrer Arujá hoje? (abaixo de ' + ESTOQUE_MIN_ARUJA + ')', sel.estoqueAruja < ESTOQUE_MIN_ARUJA ? 'SIM' : 'NÃO'],
+    ['Varrer Arujá hoje? (abaixo de ' + ESTOQUE_MIN_ARUJA + ' no estoque ou sem fechar a meta de ' + LIM_NOVOS_ARUJA + ' novos na fila; hoje na fila: ' + sel.novosAruja.length + ', faltam ' + Math.max(0, LIM_NOVOS_ARUJA - sel.novosAruja.length) + ')', (sel.estoqueAruja < ESTOQUE_MIN_ARUJA || sel.novosAruja.length < LIM_NOVOS_ARUJA) ? 'SIM' : 'NÃO'],
     ['Estoque de novos nos EUA', sel.estoqueEua],
-    ['Varrer EUA hoje? (abaixo de ' + ESTOQUE_MIN_EUA + ')', sel.estoqueEua < ESTOQUE_MIN_EUA ? 'SIM' : 'NÃO'],
+    ['Varrer EUA hoje? (abaixo de ' + ESTOQUE_MIN_EUA + ' no estoque ou sem fechar a meta de ' + LIM_NOVOS_EUA + ' novos na fila; hoje na fila: ' + sel.novosEua.length + ', faltam ' + Math.max(0, LIM_NOVOS_EUA - sel.novosEua.length) + ')', (sel.estoqueEua < ESTOQUE_MIN_EUA || sel.novosEua.length < LIM_NOVOS_EUA) ? 'SIM' : 'NÃO'],
     ['Follow-ups elegíveis hoje (a fila leva os ' + LIM_FOLLOWUPS_ARUJA + ' de Arujá e ' + LIM_FOLLOWUPS_EUA + ' dos EUA mais atrasados)', sel.followupsElegiveis],
     ['Contatados SEM "Data 1º contato" (preencha para gerar os follow-ups)', sel.semData],
     ['Para você assumir (interessados)', sel.assumir.length],

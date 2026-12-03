@@ -43,6 +43,22 @@ routerAdd("POST", "/api/abertocore/admin/empresa", (e) => {
   return e.json(200, { id: emp.id, nome: nome, plano: plano })
 }, $apis.requireAuth("users"))
 
+// muda o plano de uma empresa cliente (valores internos: Start, "Presença" = Completo, Completo = Personalizado, Piloto, Teste)
+routerAdd("POST", "/api/abertocore/admin/plano", (e) => {
+  function agencia(app, auth) {
+    if (!auth || auth.getString("papel") === "equipe") return false
+    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
+  }
+  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const b = e.requestInfo().body || {}
+  if (["Start", "Presença", "Completo", "Piloto", "Teste"].indexOf(b.plano) < 0) throw new BadRequestError("Plano inválido.")
+  let emp
+  try { emp = e.app.findRecordById("empresas", String(b.empresa || "")) } catch (er) { throw new NotFoundError("Empresa não encontrada.") }
+  emp.set("plano", b.plano)
+  e.app.save(emp)
+  return e.json(200, { id: emp.id, plano: b.plano })
+}, $apis.requireAuth("users"))
+
 routerAdd("POST", "/api/abertocore/admin/acesso", (e) => {
   function agencia(app, auth) {
     if (!auth || auth.getString("papel") === "equipe") return false
@@ -60,6 +76,11 @@ routerAdd("POST", "/api/abertocore/admin/acesso", (e) => {
   try { u = e.app.findAuthRecordByEmail("users", email) } catch (er) { u = null }
   if (u && u.getString("empresa") !== emp.id) throw new BadRequestError("Este e-mail já é usado em outra empresa.")
   if (!u) {
+    // limite de usuários do pacote (Start 1, "Presença" 5, "Completo" 10); a agência pode aumentar em perfil.usuariosMax
+    const LIMITE = { Start: 1, "Presença": 5, Completo: 10 }
+    let max = LIMITE[emp.getString("plano")] || 0
+    try { const pm = parseInt((JSON.parse(emp.getString("perfil") || "{}") || {}).usuariosMax, 10); if (pm > 0) max = pm } catch (er) {}
+    if (max > 0 && e.app.countRecords("users", $dbx.hashExp({ empresa: emp.id })) >= max) throw new BadRequestError("O pacote desta empresa permite " + max + " usuário(s). Aumente o limite ou mude o pacote.")
     u = new Record(e.app.findCollectionByNameOrId("users"))
     u.set("email", email)
     u.set("verified", true)

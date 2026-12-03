@@ -336,14 +336,17 @@ function perguntar(app, cfg, pergunta, historico) {
   const hoje = diaBR()
   const contatos = contatosDaEmpresa(app, empresaId, 300)
   const agenda = agendaDaEmpresa(app, empresaId, hoje, diaBR(Date.now() + 30 * 86400000))
+  let fidTxt = ""
+  try { fidTxt = require(`${__hooks}/fidelidade.js`).paraPrompt(app, empresaId, contatos) } catch (e) {}
   const sistema = "Você é o assistente interno do AbertoCore, o sistema de atendimento de " + ctx.nome + ". " +
     "Responde perguntas do dono e da equipe sobre os contatos, o funil, a agenda e os números do negócio, usando só os dados abaixo. " +
     "Hoje é " + hoje + " (Brasília). Responda em português do Brasil, curto e direto, em texto simples (listas com hífen quando ajudar). " +
-    "Cite os contatos pelo nome. Se os dados não respondem, diga isso. Não invente." +
+    "Cite os contatos pelo nome. Se os dados não respondem, diga isso. Não invente. Perguntas sobre indicações, códigos e recompensas: responda com a seção Recompensas e indicações." +
     (ctx.playbook ? " Você também ajuda a equipe a preparar argumentos de venda e conversas técnicas usando o playbook abaixo (fatos com data; diga que podem mudar).\n\n" + ctx.playbook : "")
   const texto = "Etapas do funil: " + ctx.etapas.join(" > ") + "\n\nContatos (" + contatos.length + "):\n" +
     (contatos.map(linhaContato).join("\n") || "(nenhum)") +
     "\n\nAgenda dos próximos 30 dias:\n" + (agenda.map((ev) => dataCurta(ev.data) + " " + (ev.hora || "") + " " + (ev.titulo || "") + (ev.tipo ? " (" + ev.tipo + ")" : "")).join("\n") || "(vazia)") +
+    (fidTxt ? "\n\nRecompensas e indicações (quem indicou quem, códigos e o que cada cliente tem a receber):\n" + fidTxt : "") +
     (historico && historico.length ? "\n\nConversa recente com a equipe (para entender a pergunta):\n" + historico.map((m) => (m.de === "eu" ? "Equipe" : "Assistente") + ": " + String(m.txt).slice(0, 600)).join("\n") : "") +
     "\n\nPergunta: " + String(pergunta).slice(0, 1000)
   return chama(app, cfg, "pergunta", sistema, texto, false, 1200)
@@ -475,7 +478,8 @@ function custos(app, empresaId) {
 // Padrão por plano; a agência pode mudar em perfil.iaFranquia (0 = sem limite).
 // Pacotes extras do mês (+2.000 por R$ 39, +5.000 por R$ 89) ficam em perfil.iaExtra = { "AAAA-MM": ações }.
 // Acima de 120% da franquia (com os extras) a IA de atendimento pausa até o dia 1º ou até entrar um pacote.
-const FRANQUIA_PLANO = { Start: 300, "Presença": 600, Completo: 5000, Piloto: 5000, Teste: 5000 }
+// "Presença" aparece ao cliente como Completo e "Completo" como Personalizado (02/12/2026)
+const FRANQUIA_PLANO = { Start: 600, "Presença": 2500, Completo: 5000, Piloto: 5000, Teste: 5000 }
 const PACOTES_IA = [{ acoes: 2000, preco: 39 }, { acoes: 5000, preco: 89 }]
 const TETO_IA = 1.2
 function mesBR() { return diaBR().slice(0, 7) }

@@ -350,7 +350,7 @@
         perda:'Avaliação sem resposta, principalmente a ruim, afasta quem está decidindo', acao:'Todas as avaliações respondidas, com cuidado no tom e apoio da IA'},
       {id:'recente', sol:'Pós-venda que pede avaliação', q:'Recebeu avaliação nos últimos 3 meses?', peso:10, tipo:'op', ops:[['Sim',1],['Não',0]],
         perda:'Última avaliação antiga: o cliente duvida se o serviço continua bom', acao:'Avaliações novas chegando todo mês, de forma automática'},
-      {id:'visual', sol:'Presença', q:'Logo e cores são profissionais e iguais em todo lugar?', peso:15, tipo:'op', ops:SIM,
+      {id:'visual', sol:'Start', q:'Logo e cores são profissionais e iguais em todo lugar?', peso:15, tipo:'op', ops:SIM,
         perda:'Visual diferente em cada canal passa imagem de negócio improvisado', acao:'Identidade visual única, aplicada no Google, no site, no Instagram e no WhatsApp'}
     ]},
     {id:'atend', nome:'Atendimento', peso:25, itens:[
@@ -415,7 +415,7 @@
         perda:'Unanswered reviews, especially bad ones, push customers away', acao:'Reply to every review, with AI help'},
       {id:'recente', sol:'Pós-venda que pede avaliação', qf:'Recebeu avaliação nos últimos 3 meses?', q:'Got a review in the last 3 months?', peso:10, tipo:'op', ops:[['Sim',1,'Yes'],['Não',0,'No']],
         perda:'Old reviews make customers wonder if the service is still good', acao:'Ask for a review after every visit'},
-      {id:'visual', sol:'Presença', qf:'Logo e cores são profissionais e iguais em todo lugar?', q:'Are the logo and colors professional and consistent everywhere?', peso:15, tipo:'op', ops:SIM_EN,
+      {id:'visual', sol:'Start', qf:'Logo e cores são profissionais e iguais em todo lugar?', q:'Are the logo and colors professional and consistent everywhere?', peso:15, tipo:'op', ops:SIM_EN,
         perda:'An amateur or inconsistent look lowers trust', acao:'Create a visual identity and apply it to every channel'}
     ]},
     {id:'atend', nome:'Customer response', nf:'Atendimento', peso:25, itens:[
@@ -480,7 +480,7 @@
         'Without proof on the site, visitors hesitate to get in touch', 'Site with testimonials, real photos and business details'),
       it('fb_aval', 'Pós-venda que pede avaliação', 'Tem avaliações ou recomendações no Facebook?', 'Does it have reviews or recommendations on Facebook?', S,
         'Without Facebook reviews, people who check there find no proof of quality', 'Collect Facebook and Google reviews with the post-visit request'),
-      it('pos_lembrete', 'Agendamento online', 'Envia confirmação e lembrete automático do horário?', 'Does it send automatic booking confirmations and reminders?', S,
+      it('pos_lembrete', 'Presença', 'Envia confirmação e lembrete automático do horário?', 'Does it send automatic booking confirmations and reminders?', S,
         'Customers forget and skip, and the time slot goes empty', 'Automatic confirmation and reminder by text'),
       it('pos_aval', 'Pós-venda que pede avaliação', 'Pede avaliação depois do atendimento?', 'Does it ask for a review after the visit?', S,
         'Happy customers leave without writing a review', 'Automatic message asking for a review with a direct link'),
@@ -497,7 +497,7 @@
         'Site sem prova de qualidade: o visitante hesita em chamar', 'Depoimentos, fotos reais e dados da empresa no site'),
       it('fb_aval', 'Pós-venda que pede avaliação', 'Tem avaliações ou recomendações no Facebook?', 'Tem avaliações ou recomendações no Facebook?', S,
         'Sem avaliações no Facebook, quem confere ali não vê prova de qualidade', 'Avaliações do Facebook e do Google juntas, com pedido pós-venda'),
-      it('pos_lembrete', 'Agendamento online', 'Envia confirmação e lembrete automático do horário?', 'Envia confirmação e lembrete automático do horário?', S,
+      it('pos_lembrete', 'Presença', 'Envia confirmação e lembrete automático do horário?', 'Envia confirmação e lembrete automático do horário?', S,
         'O cliente esquece e falta, e o horário fica vazio', 'Confirmação e lembrete automáticos pelo WhatsApp'),
       it('pos_aval', 'Pós-venda que pede avaliação', 'Pede avaliação depois do atendimento?', 'Pede avaliação depois do atendimento?', S,
         'Cliente satisfeito vai embora sem deixar avaliação', 'Mensagem automática pedindo avaliação, com link direto'),
@@ -530,8 +530,8 @@
   /* Tabela em US$ (aprovada pelo Julio em 26/11/2026). A chave é o nome do produto no catálogo em português. */
   var PRODUTOS_USD = {
     'Start':{nome:'Start', setup:590, mensal:59, prazo:7},
-    'Presença':{nome:'Presence', setup:1290, mensal:129, prazo:15},
-    'Completo':{nome:'Complete', setup:2900, mensal:349, prazo:30},
+    'Presença':{nome:'Complete', setup:1290, mensal:129, prazo:15},
+    'Completo':{nome:'Custom', setup:2900, mensal:349, prazo:30},
     'Chatbot de menu (triagem)':{nome:'Auto-reply for texts and DMs', setup:400, mensal:149, ds:'Answers common questions instantly and separates real leads from browsers'},
     'Gestão mensal do perfil no Google':{nome:'Monthly Google profile management', setup:0, mensal:149, ds:'4 posts a month, new photos, holiday hours and review replies'},
     'Respostas às avaliações do Google':{nome:'Google review replies', setup:0, mensal:79, ds:'AI drafts the reply, we review and post it within 48h'},
@@ -577,7 +577,7 @@
   function en(){ return A.lang === 'en'; }
   function tx(k){ return TX[en() ? 'en' : 'pt'][k]; }
   function areas(){ return en() ? AREAS_EN : AREAS; }
-  function nomeProd(n){ return en() && PRODUTOS_USD[n] ? PRODUTOS_USD[n].nome : n; }
+  function nomeProd(n){ return en() && PRODUTOS_USD[n] ? PRODUTOS_USD[n].nome : Core.nomePacote(n); }
   function dataRel(s){ if (!s) return ''; var p = s.split('-'); return en() ? p[1] + '/' + p[2] + '/' + p[0] : dataBR(s); }
   function numRel(v){ return en() ? String(v) : String(v).replace('.', ','); }
   function rotulo(o){ return en() && o[2] ? o[2] : o[0]; }
@@ -668,7 +668,7 @@
       if (i >= 0) nivel = Math.max(nivel, i);
       else if (mods.indexOf(p.it.sol) < 0) mods.push(p.it.sol);
     });
-    if ((parseInt(A.msgs, 10) || 0) >= 30) nivel = 2;
+    if ((parseInt(A.msgs, 10) || 0) >= 30) nivel = Math.max(nivel, 1);
     var pac = nivel >= 0 ? ordem[nivel] : '';
     mods = mods.filter(function(m){ return !pac || !Core.incluso(pac, m); });
     return {pacote:pac, modulos:mods, produtos:S.produtos};
@@ -944,42 +944,54 @@
         '<span class="vi"><span class="vn">' + esc(A.conc) + '</span><b>' + (A.concNota ? numRel(A.concNota) : '–') + ' ★</b><span class="vr">' + esc(A.concAval || '0') + (en() ? ' reviews' : ' aval.') + '</span></span></div>';
     }
     /* Itens de cada pacote, iguais à tabela do site (abertodigital.com/#pacotes).
-       p = a partir de qual pacote entra (0 Start, 1 Presença, 2 Completo); ids = itens da auditoria que ele resolve.
+       p = a partir de qual pacote entra (0 Start, 1 Completo, 2 Personalizado; chaves internas: Start, Presença, Completo); ids = itens da auditoria que ele resolve.
        Em inglês (EUA) o WhatsApp vira número com SMS, botões de ligar, mandar SMS e agendar, e DM. */
     var ITENS_PAC = en() ? [
       {t:'Optimized and verified Google Business Profile', p:0, ids:['enc','g_perfil','g_busca','g_fotos','g_categoria','g_horario'], b:'Show up when people search for your service in town'},
       {t:'1-page website with Call, Text and Book buttons', p:0, ids:['site','site_mob','link_wa'], b:'Your own address that takes customers straight to you'},
-      {t:'Domain (1st year), hosting and 1 update per month', p:0, ids:[], b:'Site online and up to date at no extra cost'},
-      {t:'Logo and visual identity', p:1, ids:['visual'], b:'A professional look, the same on every channel'},
+      {t:'Domain (1st year), hosting and 1 update a month or 1 consulting session up to 1 hour', p:0, ids:[], b:'Site online and up to date at no extra cost'},
+      {t:'Logo and visual identity', p:0, ids:['visual'], b:'A professional look, the same on every channel'},
+      {t:'Online booking, quotes and orders (online shop)', p:0, ids:['agenda'], b:'Customers book or order on their own'},
+      {k:'menu', t:'Auto-reply menu for DMs', p:0, ids:['atend'], b:'Answers common questions instantly'},
+      {t:'AbertoCore with internal AI assistant and daily summary', p:0, ids:[], b:'No conversation slips through the cracks', usu:['1 user, 600 AI actions a month','up to 5 users, 2,500 AI actions a month','up to 10 users, 5,000 AI actions a month']},
+      {t:'Dashboard', p:0, ids:[], b:'Business numbers in one place'},
       {t:'Monthly Google report', p:1, ids:[], b:'How many people saw you, called and asked for directions'},
       {t:'1st month of follow-up with a meeting', p:1, ids:[], b:'We fine-tune everything with you in the first month'},
       {t:'Quick replies, service list and after-hours auto-reply on DMs', p:1, ids:['catalogo'], b:'Customers see services and prices without having to ask'},
-      {t:'AbertoCore: every conversation and customer in one place', p:1, ids:[], b:'No conversation slips through the cracks', usu:['up to 2 users','unlimited users']},
-      {k:'menu', t:'Auto-reply menu for DMs', p:1, ids:['atend'], b:'Answers common questions instantly'},
-      {t:'AI that answers 24/7, qualifies leads and books', p:2, ids:['atend'], b:'Customers get answers any time, without you stopping work'},
-      {t:'Instagram, Facebook and email in one inbox', p:2, ids:[], b:'Every message in one place'},
-      {t:'Pipeline and follow-up reminders', p:1, ids:[], b:'Reminds you to reach back out to customers'},
-      {t:'Internal AI assistant and daily summary', p:1, ids:[], b:'A summary of what needs your attention today', usu:['600 AI actions a month','5,000 AI actions a month']},
-      {t:'Online booking', p:2, ids:['agenda'], b:'Customers book on their own, with automatic reminders'},
-      {t:'Email on your own domain', p:2, ids:[], b:'Professional email with the business name'},
-      {t:'Results dashboard and custom tweaks', p:2, ids:[], b:'Business numbers and continuous improvements'}
+      {t:'AI that answers and sells 24/7 on every channel: DMs, Messenger, your site and text (SMS)', p:1, ids:['atend'], b:'Customers get answers any time, without you stopping work'},
+      {t:'Every channel in one inbox, with AI that learns your business', p:1, ids:[], b:'Every message in one place'},
+      {t:'ManyChat (automated marketing)', p:1, ids:[], b:'Promotions and follow-ups that run on their own'},
+      {t:'Up to 5 custom Kanban funnels and automatic reminders', p:1, ids:['pos_lembrete'], b:'Reminds you to reach back out to customers'},
+      {t:'Testimonials, rewards and referrals', p:1, ids:[], b:'Happy customers bring new ones'},
+      {t:'Full dashboard', p:1, ids:[], b:'Numbers by channel, funnel and results'},
+      {t:'5,000 AI actions a month and social channels in the same inbox', p:2, ids:[], b:'Room for high-volume service'},
+      {t:'Email in the same inbox (optional)', p:2, ids:[], b:'Every channel in one place'},
+      {t:'Invoice issuing', p:2, ids:[], b:'Sales and invoices in one flow'},
+      {t:'Orders and inventory integration', p:2, ids:[], b:'Orders update your stock'},
+      {t:'CRM customization and tailor-made adjustments', p:2, ids:[], b:'The system built around your operation'}
     ] : [
       {t:'Perfil no Google otimizado e verificado', p:0, ids:['enc','g_busca','g_fotos','g_categoria','g_horario'], b:'Aparecer quando procuram o seu serviço na cidade'},
       {t:'Site de 1 página com botão de WhatsApp', p:0, ids:['site','site_mob','link_wa'], b:'Um endereço próprio que leva o cliente direto para a conversa'},
-      {t:'Domínio no 1º ano, hospedagem e 1 alteração por mês', p:0, ids:[], b:'Site no ar e atualizado, sem custo extra'},
-      {t:'Logo e identidade visual', p:1, ids:['visual'], b:'Visual profissional e igual em todos os canais'},
+      {t:'Domínio no 1º ano, hospedagem e 1 alteração por mês ou 1 consultoria de até 1 hora', p:0, ids:[], b:'Site no ar e atualizado, sem custo extra'},
+      {t:'Logo e identidade visual', p:0, ids:['visual'], b:'Visual profissional e igual em todos os canais'},
+      {t:'Agendamento, orçamento e pedidos online (lojinha virtual)', p:0, ids:['agenda'], b:'Cliente marca ou pede sozinho'},
+      {k:'menu', t:'Chatbot de menu com botões', p:0, ids:['atend'], b:'Responde as dúvidas comuns na hora'},
+      {t:'AbertoCore com assistente de IA interno e resumo do dia', p:0, ids:[], b:'Nenhuma conversa esquecida', usu:['1 usuário e 600 ações de IA por mês','até 5 usuários e 2.500 ações de IA por mês','até 10 usuários e 5.000 ações de IA por mês']},
+      {t:'Dashboard', p:0, ids:[], b:'Números do negócio num só lugar'},
       {t:'Relatório mensal do Google', p:1, ids:[], b:'Quantas pessoas viram, ligaram e pediram rota'},
       {t:'1º mês de acompanhamento com reunião', p:1, ids:[], b:'Ajustes junto com você no primeiro mês'},
       {t:'WhatsApp Business com catálogo e respostas rápidas', p:1, ids:['wa_bus','catalogo'], b:'Cliente vê preços e serviços sem precisar perguntar'},
-      {t:'AbertoCore: conversas e clientes num só lugar', p:1, ids:[], b:'Nenhuma conversa esquecida', usu:['até 2 usuários','usuários ilimitados']},
-      {k:'menu', t:'Chatbot de menu com botões', p:1, ids:['atend'], b:'Responde as dúvidas comuns na hora'},
-      {t:'IA que atende sozinha 24h, qualifica e agenda', p:2, ids:['atend'], b:'Atendimento a qualquer hora, sem você parar o trabalho'},
-      {t:'Instagram, Facebook e e-mail na mesma caixa', p:2, ids:[], b:'Todas as mensagens num só lugar'},
-      {t:'Funil e agenda com lembrete de retorno', p:1, ids:[], b:'Lembra você de chamar o cliente de volta'},
-      {t:'Assistente de IA interno e resumo do dia', p:1, ids:[], b:'Resumo do que precisa de atenção no dia', usu:['600 ações de IA por mês','5.000 ações de IA por mês']},
-      {t:'Agendamento online', p:2, ids:['agenda'], b:'Cliente marca sozinho, com lembrete automático'},
-      {t:'E-mail com o seu domínio', p:2, ids:[], b:'E-mail profissional com o nome da empresa'},
-      {t:'Painel de resultados e ajustes sob medida', p:2, ids:[], b:'Números do negócio e melhorias contínuas'}
+      {t:'IA que atende e vende 24h no WhatsApp, Instagram, Messenger e site', p:1, ids:['atend'], b:'Atendimento a qualquer hora, sem você parar o trabalho'},
+      {t:'Todos os canais na mesma caixa, com IA que aprende com o seu negócio', p:1, ids:[], b:'Todas as mensagens num só lugar'},
+      {t:'ManyChat (marketing automatizado)', p:1, ids:[], b:'Promoções e retornos que rodam sozinhos'},
+      {t:'Até 5 funis Kanban personalizados e lembretes automáticos', p:1, ids:['pos_lembrete'], b:'Lembra você de chamar o cliente de volta'},
+      {t:'Depoimentos, recompensas e indicações', p:1, ids:[], b:'Cliente satisfeito traz cliente novo'},
+      {t:'Dashboard completo', p:1, ids:[], b:'Números por canal, funil e resultado'},
+      {t:'5.000 ações de IA por mês e a parte social na mesma caixa', p:2, ids:[], b:'Folga para atendimento de alto volume'},
+      {t:'E-mail na mesma caixa (opcional)', p:2, ids:[], b:'Todos os canais num só lugar'},
+      {t:'Emissão de notas', p:2, ids:[], b:'Venda e nota no mesmo fluxo'},
+      {t:'Integração com pedidos e estoque', p:2, ids:[], b:'O pedido baixa o estoque'},
+      {t:'Personalização do CRM e ajustes sob medida', p:2, ids:[], b:'O sistema feito em volta da sua operação'}
     ];
     /* Produto com preço: em inglês vem da tabela em US$, em português do catálogo do CRM. */
     function prod(nome){
@@ -1005,11 +1017,11 @@
     if (c.geral !== null && L.length){
       var nv = Core.ORDEM_PACOTES.indexOf(rec.pacote), pk = prod(rec.pacote), nomePac = esc(nomeProd(rec.pacote));
       if (rec.pacote && pk){
-        var itens = ITENS_PAC.filter(function(i){ return i.p <= nv && !(nv === 2 && i.k === 'menu'); });
+        var itens = ITENS_PAC.filter(function(i){ return i.p <= nv && !(nv >= 1 && i.k === 'menu'); });
         var corpoPac = itens.map(function(i){
           var achou = i.ids.filter(function(id){ return acoesDe[id] && !usados[id]; });
           achou.forEach(function(id){ usados[id] = 1; });
-          var nome = esc(i.t) + (i.usu ? ' <span class="tag">' + i.usu[nv >= 2 ? 1 : 0] + '</span>' : '');
+          var nome = esc(i.t) + (i.usu ? ' <span class="tag">' + i.usu[Math.max(0, Math.min(2, nv))] + '</span>' : '');
           var res = achou.length ? '<span class="aud">' + achou.map(function(id){ return esc(acoesDe[id].acao); }).join('; ') + '</span>' : '<span class="ben">' + esc(i.b) + '</span>';
           return '<tr><td class="tp-it">' + nome + '</td><td>' + res + '</td></tr>';
         }).join('');
@@ -1089,7 +1101,7 @@
     c.auditorias = (c.auditorias || []).filter(function(x){ return x.data !== A.data; }).concat([{data:A.data, geral:calc.geral}]);
     var pac = rec.pacote && Core.produto(S, rec.pacote);
     if (!c.valor && pac && pac.setup) c.valor = pac.setup;
-    if (primeira) c.msgs.push({de:'eq', txt:'Auditoria de presença digital: nota ' + (calc.geral == null ? '-' : calc.geral) + '/100.' + (rec.pacote ? ' Sugestão: pacote ' + rec.pacote + '.' : ''), ts:Date.now()});
+    if (primeira) c.msgs.push({de:'eq', txt:'Auditoria de presença digital: nota ' + (calc.geral == null ? '-' : calc.geral) + '/100.' + (rec.pacote ? ' Sugestão: pacote ' + Core.nomePacote(rec.pacote) + '.' : ''), ts:Date.now()});
     Core.salva(S);
     history.replaceState(null, '', '?c=' + c.id);
     desenhaContatos();
@@ -1134,6 +1146,23 @@
     window.scrollTo(0, 0);
   };
 
+  /* 02/12/2026: pacotes reorganizados. Refaz a recomendação das auditorias já salvas (uma vez por contato) com as respostas que elas guardam. */
+  function refazAntigas(){
+    var S = Core.carrega(), salvaA = A, mudou = 0;
+    S.contatos.forEach(function(c){
+      if (!c.auditoria || c.auditoria.recV === 2) return;
+      try {
+        A = deContato(c.id);
+        var L = perdas(), rec = recomenda(L);
+        c.auditoria.perdas = L.map(function(p){ return {perda:p.it.perda, area:p.ar.nome, acao:p.it.acao, sol:p.it.sol, grave:p.v < .5}; });
+        c.auditoria.recomendacao = {pacote:rec.pacote, modulos:rec.modulos};
+        c.auditoria.recV = 2; mudou++;
+      } catch (e) {}
+    });
+    A = salvaA;
+    if (mudou) Core.salva(S);
+  }
+  refazAntigas();
   if (Core.param('c')) A = deContato(Core.param('c'));
   desenhaForm(); desenhaRel(); desenhaContatos(); preenche();
 })();

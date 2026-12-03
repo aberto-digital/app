@@ -621,6 +621,7 @@
   .prox-m.atrasada{background:rgba(214,69,69,.14);color:#B42318}
   .adm-emp{padding:10px 0;border-bottom:1px solid var(--linha);font-size:14px}
   .adm-emp small{display:block;color:var(--sec)}
+  .adm-pl{margin-left:8px;font:inherit;font-size:13px;padding:2px 6px;border:1px solid var(--linha);border-radius:8px;background:var(--card,#fff);color:inherit}
   .link-conv{word-break:break-all;font-size:12.5px;background:rgba(47,111,237,.08);padding:9px 11px;border-radius:9px;margin:8px 0}
   .fu{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--linha)}
   .fu:last-child{border-bottom:0}
@@ -869,13 +870,18 @@
   @media (max-width:760px){
     body{font-size:14.5px}
     .app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
-    .trilho{order:2;flex-direction:row;justify-content:space-between;padding:calc(6px + env(safe-area-inset-bottom) / 2) 8px calc(6px + env(safe-area-inset-bottom) / 2);gap:4px;align-items:center;background:var(--ink);border-top:1px solid rgba(255,255,255,.06)}
+    /* Barra inferior flutuante, estilo Instagram: pílula de vidro solta da borda, com o conteúdo passando por baixo. */
+    .app{grid-template-rows:minmax(0,1fr)}
+    .trilho{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom) / 2);width:min(calc(100% - 28px),420px);height:64px;z-index:46;flex-direction:row;justify-content:space-between;padding:6px;gap:2px;align-items:center;border-radius:34px;
+      background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid rgba(255,255,255,.7);box-shadow:0 10px 30px rgba(16,26,44,.22),inset 0 1px 0 rgba(255,255,255,.6)}
+    .vista:not(:has(>.inbox)),.lista,.cfg-menu{padding-bottom:calc(92px + env(safe-area-inset-bottom) / 2)}
     .teclado .trilho{display:none}
     .trilho .marca,.dica{display:none}
     .trilho .fim{margin-top:0}
-    .trilho button{flex:1;min-width:0;width:auto;height:46px;display:flex;flex-direction:column;justify-content:center;gap:1px;border-radius:10px}
-    .trilho button[aria-current="page"]{background:rgba(47,111,237,.22);color:#fff}
-    .trilho button[aria-current="page"] svg{color:#7FA6FF}
+    .trilho button{flex:1;min-width:0;width:auto;height:50px;display:flex;flex-direction:column;justify-content:center;gap:1px;border-radius:26px;color:#4A5568}
+    .trilho button:hover{background:rgba(16,26,44,.06);color:var(--ink)}
+    .trilho button[aria-current="page"]{background:rgba(16,26,44,.12);color:var(--ink)}
+    .trilho button[aria-current="page"] svg{color:var(--ink)}
     .trilho svg{width:23px;height:23px}
     .trilho .rot{display:none}
     .trilho .bolha{top:3px;right:calc(50% - 22px);min-width:16px;height:16px;font-size:10px}
@@ -960,7 +966,6 @@
     .inbox.mostra-conv .compor{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
     dialog:has(.arq-modal),dialog:has(.rr-modal),dialog:has(.aud-modal){width:100vw;max-width:100vw}
     .conv-quem{gap:9px}
-    .trilho{position:relative;z-index:46}
     .compor{padding:10px 12px}
     .inbox{grid-template-columns:minmax(0,1fr)}
     .inbox>*{min-width:0}
@@ -1043,7 +1048,11 @@
   html[data-tema="escuro"] dialog::backdrop{background:rgba(0,0,0,.6)}
   html[data-tema="escuro"] .marca-topo rect,html[data-tema="escuro"] .trilho .marca rect{stroke:rgba(255,255,255,.18)}
   @media (max-width:760px){
-    html[data-tema="escuro"] .trilho{background:#0A0F18;border-right:0;border-top:1px solid var(--linha)}
+    html[data-tema="escuro"] .trilho{background:rgba(24,32,48,.55);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+    html[data-tema="escuro"] .trilho button{color:#B8C1D1}
+    html[data-tema="escuro"] .trilho button:hover{background:rgba(255,255,255,.08);color:#fff}
+    html[data-tema="escuro"] .trilho button[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff}
+    html[data-tema="escuro"] .trilho button[aria-current="page"] svg{color:#fff}
   }
 </style>
 </head>
@@ -1074,7 +1083,9 @@
 
 <script src="core/i18n.js?v=6"></script>
 <script src="core/dados.js?v=3"></script>
-<script src="core/nuvem.js?v=20"></script>
+<script src="core/nuvem.js?v=21"></script>
+<script src="core/fidelidade.js?v=4"></script>
+<script src="core/fidelidade-ui.js?v=4"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -1101,10 +1112,10 @@
     /* Respostas do assistente: a primeira regra que bater com a mensagem responde.
        {nome} = primeiro nome do contato, {oi} = "Nome, " ou vazio, {resp} = responsável. */
     regrasIA: [
-      {se: /pre[cç]o|valor|quanto|custa|or[cç]amento/, diz: 'Claro{, nome}! Os pacotes são: Start por R$ 650 + R$ 49/mês, Presença por R$ 1.650 + R$ 150/mês e Completo por R$ 3.500 + R$ 450/mês. Nos planos de 6 e 12 meses a mensalidade tem 15% e 30% de desconto. Se quiser, faço uma auditoria gratuita do seu negócio para indicar o melhor.'},
+      {se: /pre[cç]o|valor|quanto|custa|or[cç]amento/, diz: 'Claro{, nome}! Os pacotes são: Start por R$ 650 + R$ 49/mês, Completo por R$ 1.650 + R$ 150/mês e Personalizado (para empresas médias e grandes) por R$ 3.500 + R$ 450/mês. Nos planos de 6 e 12 meses a mensalidade tem 15% e 30% de desconto, e no de 12 meses dá para diluir a implantação nas mensalidades. Se quiser, faço uma auditoria gratuita do seu negócio para indicar o melhor.'},
       {se: /agend|marcar|hor[aá]rio|reuni|demonstra/, diz: 'Posso marcar uma conversa de 15 minutos. Tenho amanhã às 10h ou às 15h. Qual fica melhor para você?'},
-      {se: /automat|chatbot|\bia\b|rob[oô]|responder sozinho|whats/, diz: '{oi}dá sim! O assistente de IA responde preço, horário e endereço na hora, pré-agenda e só chama você quando precisa. O chatbot vem a partir do Presença, e a IA que atende sozinha vem no Completo.'},
-      {se: /crm|sistema|funil|enterprise|equipe|v[aá]rios atendentes/, diz: 'No Completo, WhatsApp, Instagram, Facebook e e-mail chegam numa caixa só, cada contato vira um card no funil, e a agenda e o follow-up ficam no mesmo lugar. Quer ver uma demonstração?'},
+      {se: /automat|chatbot|\bia\b|rob[oô]|responder sozinho|whats/, diz: '{oi}dá sim! O assistente de IA responde preço, horário e endereço na hora, pré-agenda e só chama você quando precisa. O Start já traz o chatbot de menu e o assistente de IA para a sua equipe, e a IA que atende e vende sozinha nos canais vem a partir do Completo.'},
+      {se: /crm|sistema|funil|enterprise|equipe|v[aá]rios atendentes/, diz: 'A partir do Completo, WhatsApp, Instagram e Messenger chegam numa caixa só (e o e-mail, no Personalizado), cada contato vira um card no funil, e a agenda e o follow-up ficam no mesmo lugar. Quer ver uma demonstração?'},
       {se: /google|maps|aparecer/, diz: 'Para aparecer no Google, otimizamos seu perfil com fotos, horário, serviços e respostas às avaliações. Isso já vem no Start, a partir de R$ 650.'},
       {se: /site/, diz: 'Fazemos site de 1 página, rápido no celular e com botão de WhatsApp. Ele vem a partir do pacote Start.'},
       {se: /feriado|hor[aá]rio de funcionamento/, diz: '{oi}eu mesmo atualizo o horário de feriado no seu perfil do Google. É só me dizer o dia e o horário que vão funcionar.'},
@@ -1270,7 +1281,7 @@
     var IA = {
       ativo:true, nome:'Assistente da ' + CONFIG.empresa, tom:'Próximo e direto',
       horario:'Responde 24 horas. Passa para o ' + CONFIG.responsavel + ' de segunda a sexta, das 9h às 18h.',
-      base:'Pacotes: Start R$ 650 + R$ 49/mês; Presença R$ 1.650 + R$ 150/mês; Completo R$ 3.500 + R$ 450/mês.\nPlanos: mensal sem fidelidade; 6 meses com 15% de desconto na mensalidade; 12 meses com 30%.\nAtendimento presencial em Arujá e região, e remoto.\nAuditoria gratuita: PDF de 1 página com o que falta no Google, site e WhatsApp.\nPassar para humano: preço personalizado, reclamação, pedido de contrato.',
+      base:'Pacotes: Start R$ 650 + R$ 49/mês; Completo R$ 1.650 + R$ 150/mês; Personalizado R$ 3.500 + R$ 450/mês.\nPlanos: mensal sem fidelidade; 6 meses com 15% de desconto na mensalidade; 12 meses com 30% e implantação que pode ser diluída em 12 parcelas.\nAtendimento presencial em Arujá e região, e remoto.\nAuditoria gratuita: PDF de 1 página com o que falta no Google, site e WhatsApp.\nPassar para humano: preço personalizado, reclamação, pedido de contrato.',
       humano:true, agendar:true
     };
     return {contatos:C, eventos:E, produtos:P, ia:IA, msgsCanal:{WhatsApp:312, Instagram:128, Facebook:64, 'E-mail':41}, prox:{c:C.length + 1, e:E.length + 1, p:P.length + 1}};
@@ -1415,6 +1426,9 @@
     {id:'dashboard', curto:'Painel', nome:'Dashboard', ic:'dash', sub:'Relatórios atualizados em tempo real'},
     {id:'ajustes', grupo:'config', cat:'Conta', curto:'Conta', nome:'Conta e aparência', ic:'config', sub:'Sua conta, tema e notificações'},
     {id:'produtos', grupo:'config', cat:'Negócio', curto:'Produtos', nome:'Produtos e serviços', ic:'prod', sub:'O que você vende e por quanto'},
+    {id:'fidelidade', grupo:'config', cat:'Negócio', curto:'Recompensas', nome:'Recompensas e indicações', ic:'dash', sub:'Brindes para quem volta, código de desconto e indicações'},
+    {id:'estoque', grupo:'config', cat:'Negócio', curto:'Estoque', nome:'Estoque', ic:'prod', sub:'Saldo dos produtos, entradas e aviso de estoque baixo'},
+    {id:'notas', grupo:'config', cat:'Negócio', curto:'Notas', nome:'Notas fiscais', ic:'arquivo', sub:'Rascunho, espelho e emissão das notas'},
     {id:'agendamento', grupo:'config', cat:'Negócio', curto:'Agendamento', nome:'Agendamento online', ic:'agenda', sub:'Página para o cliente marcar horário, com lembretes'},
     {id:'assistente', grupo:'config', cat:'Atendimento', curto:'Atendimento', nome:'Atendimento automático', ic:'ia', sub:'Assistente de IA (clientes e equipe) e chatbot de menu'},
     {id:'conhecimento', grupo:'config', cat:'Atendimento', curto:'Conhecimento', nome:'Conhecimento da IA', ic:'ia', sub:'O que a IA de atendimento sabe e usa nas respostas'},
@@ -1473,11 +1487,14 @@
     var app = $('#app'), emCfg = atual === 'config' || v.grupo === 'config';
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
-    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos})[atual]();
+    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos})[atual]() : window.FidUI.vistas[atual]();
     desenhaMenuCfg();
   }
 
   /* ---------- avisos ---------- */
+  /* Ponte para core/fidelidade-ui.js (recompensas, estoque e notas). */
+  window.AC = {S:function(){ return S; }, salva:function(){ salva(); }, aviso:aviso, desenha:desenha, esc:esc, ic:ic, hoje:function(){ return HOJE; }, addDias:addDias, contato:contato, vai:vai,
+    abreContato:function(id){ vai('mensagens'); abre(id); }, empresa:function(){ try { return localStorage.getItem('abertocore-empresa-nome') || CONFIG.empresa; } catch (e){ return CONFIG.empresa; } }};
   function aviso(html){
     var d = document.createElement('div'); d.innerHTML = html; $('#aviso').appendChild(d);
     setTimeout(function(){ d.remove(); }, 4200);
@@ -1870,10 +1887,11 @@
     N.req('GET', '/api/abertocore/admin/empresas').then(function(j){
       var box = document.createElement('section'); box.className = 'painel'; box.id = 'admCli';
       var L = j.empresas || [];
+      var PLANOS_ADM = [['Start','Start'], ['Presença','Completo'], ['Completo','Personalizado'], ['Piloto','Piloto'], ['Teste','Teste']]; // valor interno, nome mostrado
       box.innerHTML = '<h2>Clientes no AbertoCore</h2><p class="nota-bot">Crie o acesso e mande o link para a pessoa. Ela mesma cria a senha (o link vale 7 dias e funciona uma vez).</p>' +
-        L.map(function(e){ return '<div class="adm-emp"><b>' + esc(e.nome) + '</b> ' + (e.plano ? '<span class="chip">' + esc(e.plano) + '</span>' : '') + '<small>' + (e.usuarios.length ? e.usuarios.map(function(x){ return esc(x.email) + ' (' + esc(x.papel || 'dono') + ')'; }).join(', ') : 'Ninguém com acesso ainda') + '</small></div>'; }).join('') +
+        L.map(function(e){ return '<div class="adm-emp"><b>' + esc(e.nome) + '</b> ' + '<select class="adm-pl" data-pl="' + e.id + '" aria-label="Plano de ' + esc(e.nome) + '">' + PLANOS_ADM.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === e.plano ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + (PLANOS_ADM.some(function(o){ return o[0] === e.plano; }) ? '' : '<option selected value="' + esc(e.plano || '') + '">' + esc(e.plano || 'Sem plano') + '</option>') + '</select>' + '<small>' + (e.usuarios.length ? e.usuarios.map(function(x){ return esc(x.email) + ' (' + esc(x.papel || 'dono') + ')'; }).join(', ') : 'Ninguém com acesso ainda') + '</small></div>'; }).join('') +
         '<form id="admF" style="margin-top:14px"><div class="duas"><div class="campo"><label for="admE">Empresa</label><select id="admE">' + L.map(function(e){ return '<option value="' + e.id + '">' + esc(e.nome) + '</option>'; }).join('') + '<option value="__nova">+ Nova empresa…</option></select></div>' +
-        '<div class="campo" id="admNovaC" hidden><label for="admN">Nome da empresa nova</label><input id="admN" autocomplete="off" maxlength="80" placeholder="Ex.: Auto Center Lima"></div>' +
+        '<div class="campo" id="admNovaC" hidden><label for="admN">Nome da empresa nova</label><input id="admN" autocomplete="off" maxlength="80" placeholder="Ex.: Auto Center Lima"><label for="admPl" style="margin-top:8px">Plano</label><select id="admPl">' + PLANOS_ADM.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === 'Presença' ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
         '<div class="campo"><label for="admP">Acesso</label><select id="admP"><option value="dono">Dono</option><option value="equipe">Equipe</option></select></div></div>' +
         '<div class="campo"><label for="admM">E-mail da pessoa</label><input id="admM" type="email" required autocomplete="off" placeholder="nome@exemplo.com"></div>' +
         '<button class="btn pri" type="submit">Criar acesso e gerar link</button></form><div id="admR"></div>' +
@@ -1908,12 +1926,13 @@
         }).catch(function(err){ bx.innerHTML = '<p class="nota-bot">' + esc(err.message) + '</p>'; });
       }
       $('#amE').onchange = cargaMarca; cargaMarca();
+      box.onchange = function(ev){ var s = ev.target.closest && ev.target.closest('.adm-pl'); if (!s) return; N.req('POST', '/api/abertocore/admin/plano', {empresa:s.getAttribute('data-pl'), plano:s.value}).then(function(){ aviso('Plano atualizado. A franquia de IA e o limite de usuários já seguem o novo plano.'); }).catch(function(err){ aviso(esc(err.message)); }); };
       $('#admE').onchange = function(){ $('#admNovaC').hidden = this.value !== '__nova'; if (this.value === '__nova') $('#admN').focus(); };
       $('#admF').onsubmit = function(ev){
         ev.preventDefault();
         var bt = ev.target.querySelector('button'); bt.disabled = true;
         var nova = $('#admE').value === '__nova';
-        (nova ? N.req('POST', '/api/abertocore/admin/empresa', {nome:$('#admN').value.trim()}) : Promise.resolve({id:$('#admE').value})).then(function(emp){
+        (nova ? N.req('POST', '/api/abertocore/admin/empresa', {nome:$('#admN').value.trim(), plano:$('#admPl').value}) : Promise.resolve({id:$('#admE').value})).then(function(emp){
           if (nova){ var o = document.createElement('option'); o.value = emp.id; o.textContent = emp.nome; $('#admE').insertBefore(o, $('#admE').lastElementChild); $('#admE').value = emp.id; $('#admNovaC').hidden = true; }
           return N.req('POST', '/api/abertocore/admin/acesso', {empresa:emp.id, email:$('#admM').value.trim(), papel:$('#admP').value});
         }).then(function(r){
@@ -3006,7 +3025,7 @@
   }
   function usoClientes(N, L){
     var sec = document.createElement('section'); sec.className = 'painel'; sec.id = 'admUso';
-    sec.innerHTML = '<h2>Uso de IA no mês</h2><p class="nota-bot">Ações de IA de cada cliente neste mês. Padrão: Presença 600 e Completo 5.000; 0 = sem limite. Acima de 120% o atendimento automático pausa. Pacote extra vale só no mês: <b>+2.000 (R$ 39)</b> ou <b>+5.000 (R$ 89)</b>.</p><div id="admUsoL"><p class="nota-bot">Carregando…</p></div>';
+    sec.innerHTML = '<h2>Uso de IA no mês</h2><p class="nota-bot">Ações de IA de cada cliente neste mês. Padrão: Start 600, Completo 2.500 e Personalizado 5.000; 0 = sem limite. Acima de 120% o atendimento automático pausa. Pacote extra vale só no mês: <b>+2.000 (R$ 39)</b> ou <b>+5.000 (R$ 89)</b>.</p><div id="admUsoL"><p class="nota-bot">Carregando…</p></div>';
     var alvo = $('.ajustes'); if (!alvo || $('#admUso')) return; alvo.appendChild(sec);
     N.req('GET', '/api/abertocore/admin/ia-uso').then(function(j){
       var U = j.empresas || {};
@@ -3230,7 +3249,7 @@
         (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Prospecção">Voltar à Prospecção</button>' : '') +
         '<button class="btn peq" type="button" id="dJunta" title="Une este contato a outro que seja a mesma pessoa">Juntar</button>' +
       '</div>' +
-      blocoLigacao(c) +
+      blocoLigacao(c) + window.FidUI.bloco(c) +
       '<div class="campo"><span class="rot">Classificação</span><div class="seg" id="segTipo">' +
         '<button class="lead" data-t="Lead" aria-pressed="' + (c.tipo === 'Lead') + '">Lead</button>' +
         '<button class="cliente" data-t="Cliente" aria-pressed="' + (c.tipo === 'Cliente') + '">Cliente</button></div></div>' +
@@ -3257,6 +3276,7 @@
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ modalContato(c.id); };
     $('#dJunta').onclick = function(){ modalJuntar(c.id); };
+    window.FidUI.liga(c);
     $('#dExclui').onclick = function(){
       if (!confirm('Excluir a conversa com ' + c.nome + '?\n\nApaga o contato, as mensagens e os compromissos dele no AbertoCore. As mensagens continuam no WhatsApp/Instagram/e-mail do cliente. Não dá para desfazer.')) return;
       var nome = c.nome;
@@ -4138,7 +4158,7 @@
     $('#vista').innerHTML = '<div class="prod"><div class="tb-cab"><h2>' + S.produtos.length + ' produtos e serviços</h2><button class="btn pri" id="novoP">' + ic('mais') + 'Novo produto</button></div>' +
       '<table class="tb-prod' + (BELEZA ? ' so-preco' : '') + '"><thead><tr><th>Nome</th><th>Tipo</th><th>' + (BELEZA ? 'Preço' : 'Implantação') + '</th><th>Mensalidade</th><th>Ativo</th><th><span class="sr">Excluir</span></th></tr></thead><tbody>' +
       S.produtos.map(function(p){
-        return '<tr' + (p.destaque ? ' class="destaque"' : '') + '><td><div class="prod-n">' + (p.foto ? '<img class="prod-mini" src="' + esc(p.foto) + '" alt="">' : '') + '<div><button data-ed="' + p.id + '" style="font-weight:700;text-align:left">' + esc(p.nome) + '</button><div class="ds">' + esc(p.ds) + '</div>' +
+        return '<tr' + (p.destaque ? ' class="destaque"' : '') + '><td><div class="prod-n">' + (p.foto ? '<img class="prod-mini" src="' + esc(p.foto) + '" alt="">' : '') + '<div><button data-ed="' + p.id + '" style="font-weight:700;text-align:left">' + esc(p.tipo === 'Pacote' ? Core.nomePacote(p.nome) : p.nome) + '</button><div class="ds">' + esc(p.ds) + '</div>' +
           ((p.orcavel || p.agendavel || p.estoque != null) ? '<div class="prod-sel">' + (p.orcavel ? '<span>Online: orçamento</span>' : '') + (p.agendavel ? '<span>Online: agenda</span>' : '') + (p.estoque != null ? '<span' + (p.estoque === 0 ? ' class="zero"' : '') + '>Estoque ' + p.estoque + '</span>' : '') + '</div>' : '') + '</div></div></td><td>' + p.tipo + '</td>' +
           '<td class="num" data-l="' + (BELEZA ? 'Preço' : 'Implantação') + '">' + (p.setup == null ? (BELEZA ? 'Sob avaliação' : 'Sob consulta') : p.setup === 0 ? 'Grátis' : brl(p.setup)) + '</td><td class="num" data-l="Mensalidade">' + (p.mensal === 0 ? '-' : brl(p.mensal)) + '</td>' +
           '<td><button class="chave" role="switch" aria-checked="' + p.ativo + '" data-at="' + p.id + '" aria-label="Ativar ' + esc(p.nome) + '"></button></td>' +
@@ -4180,8 +4200,8 @@
     var p = id ? S.produtos.filter(function(x){ return x.id === id; })[0] : {nome:'', tipo:BELEZA ? 'Serviço' : 'Pacote', setup:null, mensal:null, ds:'', ativo:true};
     var M = $('#modal'), foto = p.foto || '';
     M.innerHTML = '<form method="dialog"><h3>' + (id ? 'Editar produto' : 'Novo produto') + '</h3>' +
-      '<div class="campo"><label for="pN">Nome</label><input id="pN" required value="' + esc(p.nome) + '"></div>' +
-      '<div class="campo"><label for="pT">Tipo</label><select id="pT">' + ['Pacote','Módulo','Serviço','Produto'].map(function(t){ return '<option' + (t === p.tipo ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><label for="pN">Nome</label><input id="pN" required value="' + esc(p.nome) + '">' + (p.tipo === 'Pacote' && Core.nomePacote(p.nome) !== p.nome ? '<span class="nota-bot">Nome interno do pacote. Para o cliente aparece como <b>' + esc(Core.nomePacote(p.nome)) + '</b>. Não mude, para não quebrar propostas e contratos já salvos.</span>' : '') + '</div>' +
+      '<div class="campo"><label for="pT">Tipo</label><select id="pT">' + ['Pacote','Módulo','Serviço','Produto','Insumo'].map(function(t){ return '<option' + (t === p.tipo ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
       (BELEZA ? '<div class="campo"><label for="pS">Preço (R$)</label><input id="pS" type="number" min="0" placeholder="Sob avaliação" value="' + (p.setup == null ? '' : p.setup) + '"><input id="pM" type="hidden" value=""></div>' :
       '<div class="duas"><div class="campo"><label for="pS">Implantação (R$)</label><input id="pS" type="number" min="0" placeholder="Sob consulta" value="' + (p.setup == null ? '' : p.setup) + '"></div>' +
       '<div class="campo"><label for="pM">Mensalidade (R$)</label><input id="pM" type="number" min="0" placeholder="Sob consulta" value="' + (p.mensal == null ? '' : p.mensal) + '"></div></div>') +

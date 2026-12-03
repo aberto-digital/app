@@ -128,7 +128,12 @@ header{position:sticky;top:0;z-index:40;background:rgba(16,26,44,.92);backdrop-f
 .cap-g{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
 .cap.inv .cap-g>:first-child{order:2}
 .cap h2{margin-bottom:26px}
-.dx{display:grid;gap:12px}
+.chl{list-style:none;display:grid;gap:10px}
+.chl li{display:grid;grid-template-columns:38px 1fr;gap:14px;align-items:start;padding:12px 14px;border-radius:16px;border:1px solid var(--linha);background:#fff}
+.cap.escuro .chl li{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+.chl .lg{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+.chl .lg svg{width:20px;height:20px}
+.chl b{display:block;font-size:1rem}.chl .pq{font:700 .62rem var(--display);letter-spacing:.08em;text-transform:uppercase;margin-left:8px;padding:2px 8px;border-radius:99px;vertical-align:2px;background:rgba(47,111,237,.14);color:var(--ceu)}.chl .pq.S{background:rgba(255,176,32,.2);color:#9a6400}.cap.escuro .pq{color:#8DB2FF}.cap.escuro .pq.S{color:#FFC95C}.chl span{font-size:.94rem;color:var(--sec)}.cap.escuro .chl span{color:var(--muted)}
 .bx{border-radius:18px;padding:18px 20px;border:1px solid var(--linha);background:#fff}
 .cap.escuro .bx{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
 .bx.s{border-color:var(--ceu);background:linear-gradient(180deg,rgba(47,111,237,.1),#fff)}
@@ -172,7 +177,7 @@ header{position:sticky;top:0;z-index:40;background:rgba(16,26,44,.92);backdrop-f
 .painel .cd{background:#1C2636;border:1px solid #243044;border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:.78rem;opacity:0;transform:translateY(10px);transition:.5s;transition-delay:var(--d,0s)}
 .on .painel .cd{opacity:1;transform:none}
 .painel .cd.n{border-color:var(--ceu);box-shadow:0 0 0 2px rgba(47,111,237,.3)}.painel .cd small{display:block;color:#A2ACBE}
-.painel .tag{display:inline-block;font-size:.66rem;font-weight:700;background:rgba(255,176,32,.18);color:#FFC95C;border-radius:99px;padding:1px 8px;margin-top:4px}
+.painel .fn{display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px;font-size:.78rem;color:#E7EBF2}.painel .fn i{font-style:normal;font-size:.68rem;color:#8DB2FF;border:1px dashed #3A4B6B;border-radius:99px;padding:2px 9px}.painel .cols.cp{margin-bottom:2px}.painel .cols.cp .cl{min-height:96px}.painel .cols.cp h5{font-size:.62rem;letter-spacing:.04em}.painel .tag{display:inline-block;font-size:.66rem;font-weight:700;background:rgba(255,176,32,.18);color:#FFC95C;border-radius:99px;padding:1px 8px;margin-top:4px}
 /* tudo num canal */
 .faixa{background:var(--navy);color:var(--papel);padding:84px 0;position:relative;overflow:hidden}
 .faixa h2{max-width:900px}.faixa .sub{color:var(--muted);max-width:640px;margin-top:16px;font-size:1.1rem}
@@ -200,7 +205,13 @@ footer{scroll-snap-align:end}
 .wrap{width:100%}
 .jpino .jst{min-height:0;padding:96px 0 40px;display:block}
 .cap,.faixa,#pratica,.fim{padding-top:96px;padding-bottom:48px}
+@media(pointer:coarse){html{scroll-snap-type:none}.jpino,.cap,.faixa,#pratica,.fim{scroll-margin-top:68px}.abertura,.jpino,.pino,.cap,.faixa,#pratica,.fim{scroll-snap-stop:normal}}
+.prox{display:none}
+@media(pointer:coarse){.prox{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;height:calc(84px + env(safe-area-inset-bottom,0px));padding-top:18px;padding-bottom:env(safe-area-inset-bottom,0px);align-items:center;justify-content:center;gap:10px;border:0;background:linear-gradient(to top,rgba(16,26,44,.97) 35%,rgba(16,26,44,0));color:var(--papel);font:700 .95rem var(--corpo);letter-spacing:.04em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s}.prox svg{width:22px;height:22px;stroke:var(--ambar);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;animation:pula 1.6s ease-in-out infinite}.prox.fim-b{opacity:0;pointer-events:none}}
+@keyframes pula{50%{transform:translateY(4px)}}
 @media(max-width:820px){html{scroll-snap-type:y proximity}.abertura,.jpino,.cap,.faixa,#pratica,.fim{min-height:0;display:block;scroll-snap-stop:normal}.pino{display:block}}
+/* toque vence qualquer largura: sem encaixe automático */
+@media(pointer:coarse) and (max-width:820px){html{scroll-snap-type:none}}
 @media(max-width:980px){.hero-g,.cap-g{grid-template-columns:1fr}.arco-box{margin:20px auto 0;max-width:300px}.passos,.mat,.rot{grid-template-columns:1fr 1fr}.cap.inv .cap-g>:first-child{order:0}.nav nav{display:none}.trilha:before,.trilha .fio{display:none}.pn{margin-top:0}.pn .no{position:static;margin:0 0 12px}.jst{min-height:0;display:block;padding:56px 0 40px}.pn{opacity:0}.hero{padding:calc(70px + 2dvh) 0 80px}.hero-g{gap:14px}.hero .apoio{font-size:1rem;margin-top:12px}.hero .chs{display:none}.hero .cta{margin-top:16px}.arco-box{max-width:250px;margin:6px auto 0}}
 @media(max-width:620px){#topoCta .l{display:none}.nav .logo{height:26px}.nav{gap:6px}.rg{margin-right:2px}.rg button{padding:6px 9px}.nav .wrap,.wrap{padding:0 16px}.cap-g>*{min-width:0}.passos,.mat,.rot{grid-template-columns:1fr}.sec,.cap,.faixa,.fim{padding:56px 0}.tool .t{display:none}.tool{padding:6px 12px 6px 6px}.mock{min-height:0;padding:10px 0}.hero h1{font-size:2.15rem}.hero .rotulo{margin-bottom:8px}.hero .botao.grande{padding:13px 20px;font-size:.95rem}.hero .botao.fantasma{display:none}.sec{padding:56px 0}.jst{padding:56px 0 24px}.rolar{bottom:10px}.nav .botao{padding:9px 13px;font-size:.85rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv,.bl,.painel .cd{transition:none;opacity:1;transform:none}.flut,.rolar i{animation:none}.pn{opacity:1;transform:none;filter:none}}
@@ -258,12 +269,6 @@ footer{scroll-snap-align:end}
 
 <div id="caps"></div>
 
-<section class="faixa" id="solucao"><div class="wrap">
-  <p class="rotulo rv">Tudo num canal só</p>
-  <h2 class="rv" style="--d:.06s" id="mTit"></h2><p class="sub rv" style="--d:.12s">Cada dor que você resolve hoje com um aplicativo diferente passa a viver na mesma conversa, com a IA fazendo o trabalho repetitivo.</p>
-  <div class="mat" id="mat"></div>
-</div></section>
-
 <section class="sec" id="pratica"><div class="wrap">
   <p class="rotulo rv">Agora é a sua vez</p>
   <h2 class="rv" style="--d:.06s" id="pTit"></h2>
@@ -275,6 +280,7 @@ footer{scroll-snap-align:end}
   <a class="botao grande rv" style="--d:.16s" id="fCta" href="#">Experimentar agora</a>
 </div></section>
 </main>
+<button type="button" class="prox" id="prox" aria-label="Próximo"><span id="proxT">Próximo</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 <footer><div class="wrap"><span>© abertodigital · demonstração com informações públicas do perfil</span><span>Valores e fotos de exemplo</span></div></footer>
 
 <script src="../precos.js?v=4"></script>
@@ -336,6 +342,8 @@ footer{scroll-snap-align:end}
    cl:['Calendly','#006BFF','<svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M8 3.5v4M16 3.5v4M4 10h16" stroke="#fff" stroke-width="1.9" fill="none"/></svg>'],
    pl:['Planilha','#188038','<svg viewBox="0 0 24 24"><rect x="4.5" y="4" width="15" height="16" rx="2" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M4.5 10h15M4.5 15h15M10.5 4v16" stroke="#fff" stroke-width="1.6" fill="none"/></svg>'],
    cd:['Caderno','#B8860B','<svg viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9.5 9h6M9.5 13h6" stroke="#fff" stroke-width="1.8"/></svg>'],
+   ac:['AbertoCore','#101A2C','<b style="font:800 15px var(--display)">A</b>'],
+   sm:['SMS','#34C759','<svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z" fill="#fff"/></svg>'],
    st:['Site','#2F6FED','<svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>']
   };
   if(EN){G.pl[0]='Spreadsheet';G.cd[0]='Notebook';G.em[0]='Email'}
@@ -376,29 +384,30 @@ footer{scroll-snap-align:end}
   var nm=CV[0][0];
   $('nucleo').innerHTML='<div class="ac ac-d"><div class="rail">'+LO+'<i class="on">💬<em>4</em></i><i>📅</i><i>👥</i><i>⚙</i></div><div class="lista"><div class="lt"><b>'+(EN?'Conversations':'Conversas')+'</b><small>WhatsApp · Instagram · '+(EN?'email':'e-mail')+'</small></div><div class="abas"><span class="on">'+(EN?'All':'Todas')+'</span><span>'+(EN?'Open':'Abertas')+'</span><span>AI</span></div>'+rows()+'</div><div class="conv"><div class="ct"><span class="av">'+nm.charAt(0)+'</span><div><b>'+nm+'</b><small>WhatsApp · '+(EN?'Gel extension':A?'Alongamento em gel':'Fechamento de braço')+'</small></div><span class="sp">✨ '+(EN?'AI replying':'IA respondendo')+'</span></div><div class="fio2"><div class="m" data-r="0">'+D.pergunta+'</div><div class="m ia" data-r="1"><b>✨ '+(EN?'AI assistant':'Assistente de IA')+'</b>'+D.resp+'</div><div class="m" data-r="2">'+(EN?'Friday afternoon, please!':A?'Sexta de tarde, por favor!':'Sábado de manhã, por favor!')+'</div><div class="m ia" data-r="3"><b>✨ '+(EN?'AI assistant':'Assistente de IA')+'</b>'+D.c2+(EN?' booked. ':' reservado. ')+D.sinal+'.</div><div class="m nt" data-r="3">'+(EN?'✓ Confirmed · automatic reminder scheduled':'✓ Confirmado · lembrete automático agendado')+'</div></div><div class="rp">'+(EN?'Reply as ':'Responder como ')+D.nome+'…</div></div></div>'+
   '<div class="ac ac-m"><div class="tela"><div class="tb">'+LO+'<b>AbertoCore</b><span class="sp">✨ '+(EN?'AI on':'IA ligada')+'</span></div><div class="corpo"><div class="lt" style="padding:10px 12px 4px"><b style="font:800 16px var(--display)">'+(EN?'Conversations':'Conversas')+'</b></div>'+rows()+'</div><div class="tr"><span class="on"><i>💬</i>'+(EN?'Chats':'Conversas')+'</span><span><i>📅</i>'+(EN?'Calendar':'Agenda')+'</span><span><i>👥</i>'+(EN?'Clients':'Clientes')+'</span><span><i>⚙</i>'+(EN?'More':'Mais')+'</span></div></div></div>';
-  // capítulos
-  var CT=EN?[['1 · Being found','People searching need to <em>find you.</em>'],['2 · Being checked out','First impressions <em>decide the contact.</em>'],['3 · Being contacted','The trial by fire: <em>answer fast.</em>'],['4 · Confirming and organizing','Practically <em>zero work for you.</em>']]:[['1 · Ser encontrado','Quem procura precisa <em>achar você.</em>'],['2 · Ser visitado','A primeira impressão <em>decide o contato.</em>'],['3 · Ser contatado','A prova de fogo: <em>responder rápido.</em>'],['4 · Confirmar e organizar','Praticamente <em>zero trabalho seu.</em>']];
+  // pilares (calendário de conteúdo): Ser encontrado · Ser confiável · Ser escolhido · Ser lembrado
+  var CT=EN?[['Pillar 1 · Being found','People searching need to <em>find you.</em>'],['Pillar 2 · Being trusted','Whoever finds you <em>checks before reaching out.</em>'],['Pillar 3 · Being chosen','The trial by fire: <em>right answer, right away.</em>'],['Pillar 4 · Being remembered','Great service <em>comes back and refers.</em>']]:[['Pilar 1 · Ser encontrado','Quem procura precisa <em>achar você.</em>'],['Pilar 2 · Ser confiável','Quem encontra <em>confere antes de chamar.</em>'],['Pilar 3 · Ser escolhido','A prova de fogo: <em>a resposta certa, na hora.</em>'],['Pilar 4 · Ser lembrado','Quem é bem atendid'+(A?'a':'o')+' <em>volta e indica.</em>']];
+  var ag=EN?'booking':A?'agendamento':'orçamento';
+  var CH=EN?[
+   [['gg','Google','Verified profile with photos, hours and reviews, so you show up on the map and in search.'],['st','Website','Your own address, fast on a phone, naming your city and what you do.'],['ig','Instagram','Bio with city, service and a direct link. Ready for Meta Ads whenever you want to promote.']],
+   [['gg','Google','Recent reviews answered and real photos of your work.'],['st','Website','Big portfolio, real testimonials, clear prices and address.'],['ig','Instagram and Facebook','Same look and same information as the site.'],['wa','WhatsApp Business','Catalog, opening hours and a greeting message.'],['st','Testimonials on your site','Clients leave a testimonial right on your profile page, linked to their own @instagram. Great for those who do not use Google Business yet.']],
+   [['wa','WhatsApp','AI replies 24/7 in your tone, answers questions, qualifies and passes you only what needs you.'],['mc','Instagram and Messenger (ManyChat)','Flash promotions tied to a specific post: the client comments a keyword and gets the offer in the DM, and the lead lands in your panel.'],['cl','Online booking (Calendly)','The client picks service, day and time. Deposit by Zelle, confirmed in the panel.'],['sm','Text message (SMS)','Confirmations and notices by text, the habit in the US.'],['ac','AI that learns','Learns how you serve and proposes improvements for your approval.']],
+   [['ac','AbertoCore CRM','One profile per contact with history, and kanban funnels you can customize, more than one (new clients, after-sales): new, booked, done, ask for a testimonial, no return in 30 to 60 days. Winning back a client you already have is easier than finding a new one.'],['wa','WhatsApp and text','Reminder before the date, for you and for the client, and a nudge when a refill is due. After the service, a request for a testimonial or review.'],['ac','Referrals','Each client can refer friends through their contact. The friend gets a promo code for the first session, valid for 30 days, and the referrer is credited.'],['ac','Rewards','After 3 sessions, a free customization. Refer 3 friends who book within 30 days and the next session is 50% off.'],['ac','Daily summary','At 6 pm the AI sums up the day: who asked, who is waiting, what to do tomorrow.']]
+  ]:[
+   [['gg','Google','Perfil verificado, com fotos, horário e avaliações, para aparecer no mapa e na busca.'],['st','Site','Endereço próprio, rápido no celular, com a cidade e o que você faz.'],['ig','Instagram','Bio com cidade, serviço e link direto. Pronto para anúncios no Meta Ads quando quiser divulgar.']],
+   [['gg','Google','Avaliações recentes respondidas e fotos reais do seu trabalho.'],['st','Site','Portfólio grande, depoimentos reais, preços e endereço claros.'],['ig','Instagram e Facebook','Mesma cara e mesmas informações do site.'],['wa','WhatsApp Business','Catálogo, horário e mensagem de saudação.'],['st','Depoimentos no seu site','Quem foi atendid'+(A?'a':'o')+' deixa o depoimento direto no seu perfil, ligado ao @ do Instagram de quem escreveu. Ideal para quem ainda não usa o Google Business.']],
+   [['wa','WhatsApp','IA responde 24h no seu tom, tira dúvidas, qualifica e passa para você só o que precisa de você.'],['mc','Instagram e Messenger (ManyChat)','Promoções relâmpago ligadas a um post específico: quem comenta a palavra-chave recebe a oferta no direct e o contato já cai no seu painel.'],['cl',A?'Agendamento online (Calendly)':'Orçamento online (Calendly)',A?'A cliente escolhe serviço, dia e horário. Sinal por Zelle, confirmado no painel.':'O cliente descreve a ideia e escolhe o horário. Sinal por Zelle, confirmado no painel.'],['sm','Mensagem de texto (SMS)','Confirmação e avisos por texto, o hábito de quem mora nos EUA.'],['ac','IA que aprende','Aprende como você atende e propõe melhorias para a sua aprovação.']],
+   [['ac','AbertoCore CRM','Uma ficha por contato, com histórico, e funis kanban que você personaliza, mais de um (novos clientes, pós-venda): novo, agendado, finalizado, pedir depoimento, sem voltar há 30 a 60 dias. Reativar quem já te conhece é mais fácil do que conquistar cliente novo.'],['wa','WhatsApp e texto','Lembrete antes da data, para você e para '+(A?'a cliente':'o cliente')+', e aviso na hora da recorrência. Depois do atendimento, pedido de depoimento ou avaliação.'],['ac','Indicação','Cada '+(A?'cliente':'cliente')+' indica amigos pelo próprio contato. Quem é indicado ganha um código de desconto na primeira sessão, válido por 30 dias, e quem indicou recebe o crédito.'],['ac','Recompensa','Depois de 3 sessões, '+(A?'uma personalização de brinde':'um brinde')+'. Indicando 3 amigos que fechem em até 30 dias, a próxima sessão sai com 50% de desconto.'],['ac','Resumo do dia','Às 18h a IA resume o dia: quem pediu, quem espera, o que fazer amanhã.']]
+  ];
+
+  var PL=[['S','S','C'],['C','S','C','C','C'],['C','C','S','C','C'],['C','C','C','C','S']],PN={S:'Start',C:EN?'Complete':'Completo'};
   function mock(i){
     if(i===0)return '<div class="mock"><div class="card-m busca"><div class="in">🔍 '+D.busca+'</div><div class="res"><img src="'+D.fotos[0]+'" alt=""><div><b>'+D.res+'</b><small>'+D.ref+'</small><div class="est">★★★★★</div></div><div class="bt"><span class="p">'+(EN?'Book online':A?'Agendar online':'Pedir orçamento')+'</span><span>WhatsApp</span><span>Instagram</span></div></div></div><span class="ch flut" style="right:0;top:6%;background:var(--ink);--a:1s">'+lgz('ig')+'<b>'+(EN?'link in bio':'link na bio')+'</b></span><span class="ch flut" style="left:0;bottom:8%;background:var(--ink);--a:2s">'+lgz('gg')+'<b>'+(EN?'verified profile':'perfil verificado')+'</b></span></div>';
     if(i===1)return '<div class="mock"><div class="fone"><div class="tela"><img class="h" src="'+D.fotos[0]+'" alt=""><div class="tx"><b>'+(EN?'Nails you want to show off.':A?'Unhas que você quer mostrar.':'Preto e cinza e colorida.')+'</b><small>'+D.nicho+' · SC</small></div><div class="g"><img src="'+D.fotos[1]+'" alt=""><img src="'+D.fotos[2]+'" alt=""><img src="'+D.fotos[3]+'" alt=""></div><div class="bb">'+(EN?'Book online':A?'Agendar online':'Pedir orçamento')+'</div></div></div><div class="card-m dep flut" style="right:-2%;top:12%;--a:.5s"><div class="est">★★★★★</div>“'+(EN?'My nails have never lasted this long.':A?'Minhas unhas nunca duraram tanto.':'Atendimento top e resultado impecável.')+'”<br><small style="color:var(--sec)">'+(EN?'client':'cliente')+' · SC</small></div></div>';
     if(i===2)return '<div class="mock"><div class="card-m chat"><div class="top"><span class="lg" style="background:var(--ink);width:36px;height:36px;border-radius:50%">'+D.nome.charAt(0)+'</span><div><b>'+D.nome+'</b><small>'+(EN?'assistant · replies instantly':'assistente · responde na hora')+'</small></div></div><div class="bl c" style="--d:.1s">'+D.pergunta+'</div><div class="bl i" style="--d:.9s"><span class="ia-sel">✨ '+(EN?'AI assistant':'Assistente de IA')+'</span>'+D.resp+'</div><div class="bl c" style="--d:1.8s">'+(EN?'Friday afternoon, please!':A?'Sexta de tarde, por favor!':'Sábado de manhã, por favor!')+'</div><div class="bl i" style="--d:2.6s"><span class="ia-sel">✨ '+(EN?'AI assistant':'Assistente de IA')+'</span>'+D.c2+(EN?' booked. ':' reservado. ')+D.sinal+(EN?' to secure it.':' para garantir.')+'</div><div class="bl ok" style="--d:3.4s">✓ '+(EN?'Confirmation on WhatsApp · reminder 1 day before':A?'Confirmação por WhatsApp · lembrete 1 dia antes':'Confirmação por Instagram · lembrete antes da sessão')+'</div></div></div>';
-    return '<div class="mock"><div class="painel"><div class="tp">AbertoCore <span>'+(EN?'example':'exemplo')+'</span></div><div class="cols">'+D.cols.map(function(c,k){var cd=D.cards[k];return '<div class="cl"><h5>'+c+'<b>1</b></h5><div class="cd'+(k===1?' n':'')+'" style="--d:'+(.2+k*.35)+'s"><b>'+cd[0]+'</b><small>'+cd[1]+'</small>'+(cd[2]?'<span class="tag">'+cd[2]+'</span>':'')+'</div></div>'}).join('')+'</div></div></div>';
+    var pv=EN?['Ask for testimonial','No return in 30–60 days','Referred friends']:['Pedir depoimento','Sem voltar há 30 a 60 dias','Indicou amigos'],pt=EN?['Sent after the visit','Win-back message ready','Code sent']:['Enviar após o atendimento','Mensagem de retorno pronta','Código enviado'];
+    return '<div class="mock"><div class="painel"><div class="tp">AbertoCore <span>'+(EN?'customizable':'personalizável')+'</span></div><div class="fn"><b>'+(EN?'Funnel: new clients':'Funil: novos clientes')+'</b><i>+ '+(EN?'new funnel':'novo funil')+'</i></div><div class="cols">'+D.cols.map(function(c,k){var cd=D.cards[k];return '<div class="cl"><h5>'+c+'<b>1</b></h5><div class="cd'+(k===1?' n':'')+'" style="--d:'+(.2+k*.35)+'s"><b>'+cd[0]+'</b><small>'+cd[1]+'</small>'+(cd[2]?'<span class="tag">'+cd[2]+'</span>':'')+'</div></div>'}).join('')+'</div><div class="fn"><b>'+(EN?'Funnel: after-sales':'Funil: pós-venda')+'</b></div><div class="cols cp">'+pv.map(function(c,k){var cd=D.cards[k];return '<div class="cl"><h5>'+c+'<b>1</b></h5><div class="cd'+(k===1?' n':'')+'" style="--d:'+(1.2+k*.3)+'s"><b>'+D.cards[(k+1)%3][0]+'</b><small>'+pt[k]+'</small></div></div>'}).join('')+'</div></div></div>';
   }
-  $('caps').innerHTML=CT.map(function(c,i){return '<section class="cap'+(i%2?' escuro':'')+(i%2?' inv':'')+'"><div class="wrap cap-g"><div><p class="rotulo rv">'+c[0]+'</p><h2 class="rv" style="--d:.06s">'+c[1]+'</h2><div class="dx"><div class="bx rv" style="--d:.12s"><h4>'+(EN?'Today':'Hoje')+'</h4><ul>'+D.d[i].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div><div class="bx s rv" style="--d:.22s"><h4>'+(EN?'With abertodigital':'Com a abertodigital')+'</h4><ul>'+D.s[i].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div></div></div><div class="rv" style="--d:.15s">'+mock(i)+'</div></div></section>'}).join('');
-  // matriz
-  $('mTit').innerHTML=EN?'Every pain point, <em>one conversation.</em>':'Toda dor <em>numa conversa só.</em>';
-  var M=EN?[['Reply fast','Instant answers, any hour, in Amanda\'s own tone.',['wa','ig','ms'],'AI answers and only passes you what needs you'],
-         ['Book without back and forth','The client picks service, day and time on her own.',['cl','em'],'Link on the site, Instagram and WhatsApp'],
-         ['Collect the deposit','Card or Zelle, with confirmation in the panel.',['zl'],'You just check and confirm'],
-         ['Remind and bring back','Reminders before the date and a nudge when a refill is due.',['cd','wa'],'AI reaches out at the right time'],
-         ['Know your client','Name, phone and @instagram always saved, with history.',['pl','ig'],'A profile that recognizes returning clients'],
-         ['Run the business','Calendar, funnel and follow-up in the same panel.',['pl','cd','cl'],'All in AbertoCore']]:[['Responder rápido','Resposta imediata, a qualquer hora, no tom d'+art+' '+D.nome+'.',['wa','ig','ms'],'IA responde e passa só o que precisa de você'],
-         [A?'Agendar sem vai e volta':'Orçar sem vai e volta',A?'A cliente escolhe serviço, dia e horário sozinha.':'O cliente descreve a ideia e já vê uma faixa de valor.',['cl','em'],'Link no site, no Instagram e no WhatsApp'],
-         ['Cobrar o sinal','Cartão ou Zelle, com confirmação no painel.',['zl'],'Você só confere e confirma'],
-         ['Lembrar e reativar','Lembretes antes da data e aviso na hora da recorrência.',['cd','wa'],'A IA chama '+(A?'a cliente':'o cliente')+' na hora certa'],
-         ['Conhecer '+(A?'a cliente':'o cliente'),'Nome, telefone e @instagram sempre salvos, com histórico.',['pl','ig'],'Perfil que reconhece quem volta'],
-         ['Organizar o negócio','Agenda, funil e pós-venda no mesmo painel.',['pl','cd','cl'],'Tudo no AbertoCore']];
-  $('mat').innerHTML=M.map(function(m,i){return '<div class="mt rv" style="--d:'+(i%3*.1)+'s"><div class="antes">'+m[2].map(function(k){return lgz(k)}).join('')+'</div><h3>'+m[0]+'</h3><p>'+m[1]+'</p><div class="agora">→ '+m[3]+'</div></div>'}).join('');
+  $('caps').innerHTML=CT.map(function(c,i){return '<section class="cap'+(i%2?' escuro':'')+(i%2?' inv':'')+'"'+(i===0?' id="solucao"':'')+'><div class="wrap cap-g"><div><p class="rotulo rv">'+c[0]+'</p><h2 class="rv" style="--d:.06s">'+c[1]+'</h2><ul class="chl rv" style="--d:.14s">'+CH[i].map(function(r,k){return '<li>'+lgz(r[0])+'<div><b>'+r[1]+'<em class="pq '+PL[i][k]+'">'+PN[PL[i][k]]+(EN?' plan':'')+'</em></b><span>'+r[2]+'</span></div></li>'}).join('')+'</ul></div><div class="rv" style="--d:.15s">'+mock(i)+'</div></div></section>'}).join('');
   // roteiro
   $('pTit').innerHTML=EN?'Live it as <em>the client</em>, then as the owner.':'Viva como <em>'+(A?'a cliente':'o cliente')+'</em>, depois como o dono.';
   var RT=EN?['The site and booking','Enter as if you were Amanda\'s client and make a real booking.','Start with the site →','The owner\'s panel','When you finish, AbertoCore opens by itself with the chat, calendar and funnel.','Opens automatically','The proposal','Plans and prices to make this work for your business.','See the plans →']:null;
@@ -474,6 +483,12 @@ footer{scroll-snap-align:end}
   addEventListener('wheel',function(e){if(mob()||e.ctrlKey||Math.abs(e.deltaY)<4)return;
     if(performance.now()<lock){e.preventDefault();return}
     if(vai(e.deltaY>0?1:-1))e.preventDefault()},{passive:false});
+  // iPad e iPhone: rolagem livre e uma barra inferior que leva ao próximo slide
+  var px=$('prox');$('proxT').textContent=EN?'Next':'Próximo';px.setAttribute('aria-label',EN?'Next':'Próximo');
+  function proximo(){var i=atual(),j=Math.min(SL.length-1,i+1);SL[j].scrollIntoView({behavior:'smooth',block:SL[j].tagName==='FOOTER'?'end':'start'})}
+  px.addEventListener('click',proximo);
+  function fimB(){var f=SL[SL.length-1].getBoundingClientRect().top<innerHeight*.9||scrollY+innerHeight>=document.documentElement.scrollHeight-40;px.classList.toggle('fim-b',f)}
+  addEventListener('scroll',fimB,{passive:true});fimB();
   addEventListener('keydown',function(e){if(mob()||/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||'')))return;
     var d=(e.key==='ArrowDown'||e.key==='PageDown'||(e.key===' '&&!e.shiftKey))?1:(e.key==='ArrowUp'||e.key==='PageUp'||(e.key===' '&&e.shiftKey))?-1:0;
     if(d&&performance.now()>=lock&&vai(d))e.preventDefault()});

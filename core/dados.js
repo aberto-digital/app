@@ -19,9 +19,9 @@
   /* Catálogo base. O CRM pode mudar preços em Produtos; aqui só garantimos que
      cada solução usada pela auditoria exista no catálogo. */
   var PRODUTOS_BASE = [
-    {nome:'Start', tipo:'Pacote', setup:650, mensal:49, prazo:7, ds:'Perfil no Google otimizado e verificado, site de 1 página com botão de WhatsApp, domínio .com.br no 1º ano, hospedagem e 1 alteração por mês'},
-    {nome:'Presença', tipo:'Pacote', setup:1650, mensal:150, prazo:15, ds:'Tudo do Start, logo e identidade visual, WhatsApp Business configurado com catálogo e respostas rápidas, AbertoCore com o WhatsApp e até 2 usuários, chatbot de menu com botões, assistente de IA interno com resumo do dia (600 ações de IA por mês), funil e agenda com lembrete de retorno, 1º mês de acompanhamento com reunião e relatório mensal do Google'},
-    {nome:'Completo', tipo:'Pacote', setup:3500, mensal:450, prazo:30, ds:'Tudo do Presença, atendimento com IA 24h que responde, qualifica e agenda sozinho (5.000 ações de IA por mês), Instagram + Facebook + e-mail na mesma caixa de mensagens, agendamento online, usuários ilimitados, e-mail com o domínio da empresa, painel de resultados e ajustes sob medida'},
+    {nome:'Start', tipo:'Pacote', setup:650, mensal:49, prazo:7, ds:'Perfil no Google otimizado e verificado, site de 1 página com botão de WhatsApp, domínio .com.br no 1º ano, hospedagem, logo e identidade visual, AbertoCore com assistente de IA interno (1 usuário), agendamento, orçamento e pedidos online (lojinha virtual), chatbot de menu, dashboard, 600 ações de IA por mês e 1 alteração por mês no site/app ou 1 consultoria por mês de até 1 hora. Sem atendimento de IA nos canais'},
+    {nome:'Presença', tipo:'Pacote', setup:1650, mensal:150, prazo:15, ds:'Tudo do Start, WhatsApp Business com catálogo e respostas rápidas, ManyChat (marketing automatizado), atendimento e vendas com IA no WhatsApp, Instagram, Messenger e site (SMS nos EUA), IA que aprende com o negócio e sugere melhorias, AbertoCore com até 5 usuários (administrador + 4), 2.500 ações de IA por mês, até 5 funis Kanban personalizados, lembretes automáticos e sistema de agendamento, depoimentos (avaliações), recompensas e indicações de serviços e produtos dashboard completo e 1º mês de acompanhamento com reunião e relatório mensal do Google'},
+    {nome:'Completo', tipo:'Pacote', setup:3500, mensal:450, prazo:30, ds:'Para empresas médias e grandes. Tudo do pacote anterior, 5.000 ações de IA por mês e a parte social na mesma caixa, opção de adicionar e-mail, emissão de notas, integração com pedidos e estoque, até 10 usuários (com opção de aumentar), personalização do CRM e ajustes sob medida'},
     {nome:'Chatbot de menu (triagem)', tipo:'Módulo', setup:600, mensal:199, ds:'Menu numerado no WhatsApp que responde as perguntas frequentes e separa os interessados dos curiosos'},
     {nome:'Gestão mensal do perfil no Google', tipo:'Módulo', setup:0, mensal:149, ds:'4 postagens por mês, fotos novas, horários de feriado e respostas às avaliações'},
     {nome:'Respostas às avaliações do Google', tipo:'Módulo', setup:0, mensal:79, ds:'A IA sugere a resposta e nós revisamos e publicamos em até 48h'},
@@ -35,10 +35,23 @@
     {nome:'Pacote extra de IA (+5.000 ações)', tipo:'Módulo', setup:89, mensal:0, ds:'5.000 ações de IA a mais no mês em que a franquia do plano acabar (respostas, sugestões e resumos)'},
     {nome:'Auditoria gratuita', tipo:'Serviço', setup:0, mensal:0, ds:'Relatório com nota e o que falta no Google, site, WhatsApp e redes'}
   ];
-  var CATALOGO_VERSAO = 4; // v4 (27/11/2026): franquia de ações de IA nos pacotes e pacotes extras de IA
+  var CATALOGO_VERSAO = 5; // v5 (02/12/2026): pacotes reorganizados (Start, Completo e Personalizado). v4 (27/11/2026): franquia de ações de IA e pacotes extras
   /* Ações de IA por mês em cada pacote (respostas automáticas, sugestões, resumos e leituras de conversa).
      Acima de 120% a IA de atendimento pausa até o dia 1º ou até um pacote extra. Igual em infra/pocketbase/pb_hooks/ia.js. */
-  var ACOES_IA = {'Start':0, 'Presença':600, 'Completo':5000};
+  var ACOES_IA = {'Start':600, 'Presença':2500, 'Completo':5000};
+  /* Usuários do AbertoCore por pacote (a agência pode aumentar por cliente). Igual em infra/pocketbase/pb_hooks/convites.pb.js. */
+  var USUARIOS = {'Start':1, 'Presença':5, 'Completo':10};
+  /* Nome mostrado ao cliente. Os nomes internos (chaves) ficam os mesmos para não quebrar propostas, auditorias e contatos já salvos:
+     'Presença' aparece como Completo e 'Completo' como Personalizado (desde 02/12/2026). */
+  var NOME_PACOTE = {'Start':'Start', 'Presença':'Completo', 'Completo':'Personalizado'};
+  function nomePacote(n){
+    /* conta de cliente com catálogo próprio (ex.: salão) pode ter produto chamado "Completo" que não é o pacote da agência */
+    var perfil = null; try { perfil = JSON.parse(localStorage.getItem('abertocore-perfil-v1')); } catch (e) {}
+    var nomeEmp = ''; try { nomeEmp = localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) {}
+    var outra = !!nomeEmp && !/^abertodigital$/i.test(nomeEmp.trim());
+    if ((perfil && perfil.catalogo === false) || outra) return n;
+    return NOME_PACOTE[n] || n;
+  }
   var PACOTES_IA = [{acoes:2000, preco:39}, {acoes:5000, preco:89}];
   var ORDEM_PACOTES = ['Start', 'Presença', 'Completo'];
   var PACOTES_ANTIGOS = ['Enterprise'];
@@ -51,7 +64,7 @@
   function plano(nome){ return PLANOS.filter(function(p){ return p.nome === nome; })[0] || PLANOS[0]; }
   function mensalPlano(valor, nome){ if (valor == null) return null; return Math.round(valor * (1 - plano(nome).desconto) * 100) / 100; }
   /* O que cada pacote já inclui (além dos pacotes abaixo dele). */
-  var INCLUSOS = {'Presença':['Chatbot de menu (triagem)'], Completo:['Agendamento online']};
+  var INCLUSOS = {'Start':['Chatbot de menu (triagem)','Agendamento online'], 'Presença':[], Completo:[]};
 
   function maxId(L){ return L.reduce(function(m, x){ return Math.max(m, x.id || 0); }, 0); }
   function garante(S){
@@ -119,7 +132,7 @@
   function aviso(t){ var d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 2800); }
 
   window.Core = {CHAVE:CHAVE, carrega:carrega, salva:salva, garante:garante, contato:contato, novoContato:novoContato, empresa:empresa,
-    signatario:signatario, produto:produto, PLANOS:PLANOS, plano:plano, mensalPlano:mensalPlano, pacotes:pacotes, modulos:modulos, incluso:incluso, ORDEM_PACOTES:ORDEM_PACOTES, ACOES_IA:ACOES_IA, PACOTES_IA:PACOTES_IA,
+    signatario:signatario, produto:produto, PLANOS:PLANOS, plano:plano, mensalPlano:mensalPlano, pacotes:pacotes, modulos:modulos, incluso:incluso, ORDEM_PACOTES:ORDEM_PACOTES, ACOES_IA:ACOES_IA, USUARIOS:USUARIOS, NOME_PACOTE:NOME_PACOTE, nomePacote:nomePacote, PACOTES_IA:PACOTES_IA,
     contratada:contratada, salvaContratada:salvaContratada, esc:esc, brl:brl, dataBR:dataBR, dataExtenso:dataExtenso, hoje:hoje,
     maisDias:maisDias, param:param, aviso:aviso};
 })();

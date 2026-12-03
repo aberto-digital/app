@@ -61,8 +61,12 @@ function importaPlanilha(app, empresaId, urls, quem) {
     const iId = ix(/^id$/), iSt = ix(/^status/), iQ = ix(/^quando/), iArg = ix(/^argumento/), iEx = ix(/^exemplo/)
     const iAf = ix(/^afirmacao/), iPode = ix(/^pode usar/), iCond = ix(/^condicao/)
     const iData = ix(/^data$/), iLic = ix(/^licao/), iO = ix(/^o que aconteceu/), iAj = ix(/^ajuste/), iLead = ix(/^lead/)
+    // aba única "Conhecimento": colunas Tipo, ID, Status, Quando usar / Nicho, Texto, Exemplo ou condição, ..., Lead (ID), Data
+    const iTipo = ix(/^tipo$/), iTexto = ix(/^texto$/), iQU = ix(/^quando usar/), iEC = ix(/^exemplo ou condicao/), iLeadId = ix(/^lead \(id\)/), iDataU = ix(/^data/), iObs = ix(/^observacao/)
+    const unificada = iTipo >= 0 && iTexto >= 0 && iSt >= 0
     let tipo = ""
-    if (iArg >= 0 && iQ >= 0) tipo = "argumento"
+    if (unificada) tipo = "unificada"
+    else if (iArg >= 0 && iQ >= 0) tipo = "argumento"
     else if (iAf >= 0 && iPode >= 0) tipo = "afirmacao"
     else if (iLic >= 0 && iO >= 0) tipo = "aprendizado"
     else { cont.ignoradas++; return }
@@ -72,7 +76,15 @@ function importaPlanilha(app, empresaId, urls, quem) {
     rows.slice(1).forEach((r, n) => {
       const v = (i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : "")
       let codigo = v(iId), texto = "", quando = "", exemplo = "", condicao = "", status = "ativo", pode = true, origem = ""
-      if (tipo === "argumento") {
+      let tp = tipo
+      if (unificada) {
+        const t = norm(v(iTipo)), st = norm(v(iSt))
+        if (t === "afirmacao" || t === "argumento" || t === "aprendizado") tp = t; else return // Abertura e Follow-up são modelos de mensagem, não conhecimento da IA
+        texto = v(iTexto)
+        if (tp === "afirmacao") { condicao = v(iEC); pode = st !== "pausado" } // Pausado = proibição (PROIBIDO no prompt)
+        else if (tp === "argumento") { quando = v(iQU); exemplo = v(iEC); status = st === "proposto" ? "proposto" : st === "pausado" ? "pausado" : st === "recusado" ? "recusado" : "ativo" }
+        else { quando = v(iQU).slice(0, 400); exemplo = v(iEC); origem = [v(iDataU), v(iLeadId)].filter(Boolean).join(" ").slice(0, 200); codigo = "" }
+      } else if (tipo === "argumento") {
         texto = v(iArg); quando = v(iQ); exemplo = v(iEx)
         const s = norm(v(iSt)); status = s === "proposto" ? "proposto" : s === "pausado" ? "pausado" : s === "recusado" || s === "rascunho" ? (s === "rascunho" ? "proposto" : "recusado") : "ativo"
       } else if (tipo === "afirmacao") {
@@ -83,14 +95,14 @@ function importaPlanilha(app, empresaId, urls, quem) {
       }
       if (!texto) return
       // linha de observação no fim da aba (sem ID e sem "Pode usar?"): não é afirmação
-      if (tipo === "afirmacao" && !codigo && !v(iPode)) { cont.notas++; return }
-      let rec = tipo === "aprendizado" ? existentes["aprendizado:" + norm(texto).slice(0, 80)] : (codigo ? existentes[tipo + ":" + codigo] : null)
-      if (!rec) { rec = new Record(col); rec.set("empresa", empresaId); rec.set("tipo", tipo); rec.set("codigo", codigo.slice(0, 20)) }
+      if (tp === "afirmacao" && !codigo && !v(iPode)) { cont.notas++; return }
+      let rec = tp === "aprendizado" ? existentes["aprendizado:" + norm(texto).slice(0, 80)] : (codigo ? existentes[tp + ":" + codigo] : null)
+      if (!rec) { rec = new Record(col); rec.set("empresa", empresaId); rec.set("tipo", tp); rec.set("codigo", codigo.slice(0, 20)) }
       rec.set("status", status); rec.set("texto", texto.slice(0, 3000)); rec.set("quando", quando.slice(0, 400))
       rec.set("exemplo", exemplo.slice(0, 2000)); rec.set("condicao", condicao.slice(0, 600)); rec.set("pode_usar", pode)
       rec.set("origem", origem); rec.set("fonte", "planilha"); rec.set("decidido_por", quem || ""); rec.set("decidido_em", new Date().toISOString())
       app.save(rec)
-      cont[tipo]++
+      cont[tp]++
     })
   })
   return cont

@@ -9,6 +9,7 @@
     { re: /doce|docinho|salgad|brigadeir|confeit|coxinha|bolo|brownie/i, m: 'pedido', n: 'doceria' },
     { re: /hamb[uú]rg|burger|smash|lanche/i, m: 'pedido', n: 'hamburgueria' },
     { re: /barbear|barber/i, m: 'agendamento', n: 'barbearia' },
+    { re: /\bpole\b|pole\s*(dance|sport)/i, m: 'agendamento', n: 'pole' },
     { re: /pilates|fisio|quiropra|massoter/i, m: 'agendamento', n: 'pilates' },
     { re: /est[ée]tic|beleza|sobrancelh|c[íi]lio|lash|unha|manicure|sal[ãa]o|cabel|maqui|harmoniza|depila|podolog|micropig|nail|spa\b|hydrafacial/i, m: 'agendamento', n: 'estetica' },
     { re: /vidra|serralh|esquadri/i, m: 'orcamento', n: 'vidracaria' },
@@ -17,7 +18,7 @@
   ];
   // sem modelo próprio: o mais parecido (exato: false)
   var PARECIDOS = [
-    { re: /sa[úu]de|nutri|psic|cl[íi]nica|dent|terapi|academia|fitness|pole|muay|yoga/i, m: 'agendamento', n: 'pilates' },
+    { re: /sa[úu]de|nutri|psic|cl[íi]nica|dent|terapi|academia|fitness|muay|yoga/i, m: 'agendamento', n: 'pilates' },
     { re: /tatu|tattoo|piercing|banho e tosa|pet|veterin|adestra/i, m: 'agendamento', n: 'estetica' },
     { re: /servi[çc]|evento|fotograf|v[íi]deo|drone|instala|conserto|assist[êe]ncia/i, m: 'orcamento', n: 'reformas' },
   ];
@@ -29,6 +30,7 @@
     { n: 'estetica', m: 'agendamento', rotulo: 'Agendamento · Estética e beleza', cor: '#B5487A' },
     { n: 'barbearia', m: 'agendamento', rotulo: 'Agendamento · Barbearia', cor: '#1F2A36' },
     { n: 'pilates', m: 'agendamento', rotulo: 'Agendamento · Pilates e fisioterapia', cor: '#2E8B7A' },
+    { n: 'pole', m: 'agendamento', rotulo: 'Agendamento · Pole dance', cor: '#C9A24A' },
     { n: 'mecanica', m: 'orcamento', rotulo: 'Orçamento · Mecânica e automotivo', cor: '#1565C0' },
     { n: 'vidracaria', m: 'orcamento', rotulo: 'Orçamento · Vidraçaria e serralheria', cor: '#00838F' },
     { n: 'reformas', m: 'orcamento', rotulo: 'Orçamento · Reformas e elétrica', cor: '#8D5B3A' },

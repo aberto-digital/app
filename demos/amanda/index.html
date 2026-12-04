@@ -9,6 +9,28 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css?v=4">
+<style>
+.assina{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#5b4a3f;font-size:12.5px;padding:7px 14px 7px 16px;border-radius:999px;background:#F8F5F1;border:1px solid #E2D9CE}
+.assina:hover{border-color:#2F6FED}.assina img{height:20px;width:auto}
+.pband{background:linear-gradient(135deg,#101A2C,#1E3050);color:#fff;padding:clamp(40px,6vw,64px) 16px 96px;font-family:Inter,system-ui,sans-serif}
+.pband .pw{max-width:1100px;margin:0 auto}
+.pband .pt{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center}
+.pband .rot,.pcard .rot{color:#FFB020;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin:0}
+.pband h2,.pcard h2{font-family:Inter,system-ui,sans-serif;font-weight:800;font-size:clamp(1.5rem,3.2vw,2.2rem);line-height:1.1;margin:8px 0 10px;color:#fff}
+.pband p{color:#c3cad8;margin:0;max-width:60ch;line-height:1.55}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 26px;border-radius:99px;background:#FFB020;color:#101A2C;font-weight:700;text-decoration:none;white-space:nowrap}
+.pband .pf{margin-top:34px;padding-top:22px;border-top:1px solid rgba(255,255,255,.14);display:flex;justify-content:center}
+.pop{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(10,16,28,.55)}
+.pop[hidden]{display:none}
+.pcard{position:relative;background:linear-gradient(135deg,#101A2C,#1E3050);color:#fff;border-radius:18px;padding:30px 28px 24px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:Inter,system-ui,sans-serif;animation:popin .35s ease}
+.pcard p{color:#c3cad8;margin:0;line-height:1.55}
+.pcard .pbtn{width:100%;margin-top:18px}
+.pop-x{position:absolute;top:8px;right:12px;background:none;border:0;color:#fff;font-size:28px;line-height:1;cursor:pointer;padding:6px}
+.pop-n{display:block;margin:12px auto 0;background:none;border:0;color:#9aa6bb;cursor:pointer;font:inherit;font-size:14px;text-decoration:underline}
+@keyframes popin{from{transform:translateY(24px);opacity:0}to{opacity:1}}
+@media(min-width:700px){.pop{align-items:center}}
+@media(max-width:760px){.pband .pt{grid-template-columns:1fr}.pband .pbtn{width:100%}}
+</style>
 </head>
 <body>
 <div class="demo">Demonstração · site de exemplo com informações públicas do perfil</div>
@@ -24,10 +46,38 @@
 <section class="bloco" id="duvidas"><h2 data-pt="Dúvidas que sempre aparecem" data-en="Questions that always come up">Dúvidas que sempre aparecem</h2><div class="faq"><details><summary><span data-pt="Quanto custa?" data-en="How much does it cost?">Quanto custa?</span></summary><p data-pt="O alongamento em gel começa em $120 e a manutenção em $85. A nail art é um adicional por unha. Os valores aqui são de exemplo." data-en="Gel extensions start at $120 and refills at $85. Nail art is an add-on per nail. Prices here are samples.">O alongamento em gel começa em $120 e a manutenção em $85. A nail art é um adicional por unha. Os valores aqui são de exemplo.</p></details><details><summary><span data-pt="Como agendo?" data-en="How do I book?">Como agendo?</span></summary><p data-pt="Pelo botão Agendar online: escolha serviço, dia e horário e o canal para receber a confirmação (WhatsApp, Instagram ou e-mail). Para garantir o horário, há um pequeno sinal." data-en="With the Book online button: pick service, day and time and the channel for your confirmation (WhatsApp, Instagram or email). A small deposit secures your spot.">Pelo botão Agendar online: escolha serviço, dia e horário e o canal para receber a confirmação (WhatsApp, Instagram ou e-mail). Para garantir o horário, há um pequeno sinal.</p></details><details><summary><span data-pt="Quanto tempo leva?" data-en="How long does it take?">Quanto tempo leva?</span></summary><p data-pt="O alongamento leva cerca de 2h30 e a manutenção 2h. A esmaltação em gel leva 1h15." data-en="Extensions take about 2h30 and refills 2h. Gel polish takes 1h15.">O alongamento leva cerca de 2h30 e a manutenção 2h. A esmaltação em gel leva 1h15.</p></details><details><summary><span data-pt="Posso remarcar?" data-en="Can I reschedule?">Posso remarcar?</span></summary><p data-pt="Pode, com até 24 horas de antecedência, pelo mesmo canal em que recebeu a confirmação." data-en="Yes, up to 24 hours ahead, on the same channel where you got your confirmation.">Pode, com até 24 horas de antecedência, pelo mesmo canal em que recebeu a confirmação.</p></details><details><summary><span data-pt="Onde fica o studio?" data-en="Where is the studio?">Onde fica o studio?</span></summary><p data-pt="Atendo em Goose Creek e Summerville, na Carolina do Sul. O endereço exato vai na confirmação do agendamento." data-en="I work in Goose Creek and Summerville, South Carolina. The exact address comes with your booking confirmation.">Atendo em Goose Creek e Summerville, na Carolina do Sul. O endereço exato vai na confirmação do agendamento.</p></details></div></section>
 <section class="contato2" id="contato"><div class="contato-i"><div><h2 data-pt="Marque o seu horário." data-en="Book your appointment.">Marque o seu horário.</h2><p data-pt="Agende online em 1 minuto ou chame a Amanda no WhatsApp. Atendimento em português e em inglês." data-en="Book online in 1 minute or message Amanda on WhatsApp. Service in Portuguese and English.">Agende online em 1 minuto ou chame a Amanda no WhatsApp. Atendimento em português e em inglês.</p><p class="det"><span data-pt="Instagram: " data-en="Instagram: ">Instagram: </span><b>@amandabelasunhas1</b></p><p class="det">Goose Creek / Summerville, SC</p></div><div class="caixa"><a class="btn" href="agendamento/"><span data-pt="Agendar online" data-en="Book online">Agendar online</span></a><a class="btn alt" href="#contato"><span data-pt="Falar no WhatsApp" data-en="Chat on WhatsApp">Falar no WhatsApp</span></a><p class="nota" data-pt="WhatsApp e endereço entram no projeto final." data-en="WhatsApp and address come with the final project.">WhatsApp e endereço entram no projeto final.</p></div></div></section>
 </main>
-<footer class="rodape-site"><span>© 2026 Amanda Belas Unhas Studio · Goose Creek / Summerville, SC</span><span class="feito"><span data-pt="Site de demonstração feito com carinho por" data-en="Demo site made with care by">Site de demonstração feito com carinho por</span> <b>abertodigital</b></span></footer>
+<footer class="rodape-site"><span>© 2026 Amanda Belas Unhas Studio · Goose Creek / Summerville, SC</span></footer>
+
+<aside class="pband" aria-label="Proposta de implementação"><div class="pw"><div class="pt"><div>
+  <p class="rot" data-pt="Proposta da abertodigital" data-en="Proposal by abertodigital">Proposta da abertodigital</p>
+  <h2 data-pt="Quer ver como este site entra no ar?" data-en="Want to see how this site goes live?">Quer ver como este site entra no ar?</h2>
+  <p data-pt="Veja a proposta de implementação com os planos Start e Completo, em dólar, e escolha o seu." data-en="See the implementation proposal with the Start and Complete plans, in dollars, and pick yours.">Veja a proposta de implementação com os planos Start e Completo, em dólar, e escolha o seu.</p>
+</div><a class="pbtn" href="proposta/" data-pt="Ver proposta de implementação →" data-en="See the proposal →">Ver proposta de implementação →</a></div>
+<div class="pf"><a class="assina" href="https://abertodigital.com/?utm_source=amanda&amp;utm_medium=rodape" target="_blank" rel="noopener"><span data-pt="Feito com carinho por" data-en="Made with care by">Feito com carinho por</span><img src="img/abertodigital.svg" width="137" height="24" alt="abertodigital"></a></div></div></aside>
+<div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="pop-t" hidden><div class="pcard">
+  <button class="pop-x" type="button" aria-label="Fechar" data-pc>&times;</button>
+  <p class="rot" data-pt="Proposta da abertodigital" data-en="Proposal by abertodigital">Proposta da abertodigital</p>
+  <h2 id="pop-t" data-pt="Quer ver como este site entra no ar?" data-en="Want to see how this site goes live?">Quer ver como este site entra no ar?</h2>
+  <p data-pt="Veja a proposta de implementação com os planos Start e Completo, em dólar." data-en="See the implementation proposal with the Start and Complete plans, in dollars.">Veja a proposta de implementação com os planos Start e Completo, em dólar.</p>
+  <a class="pbtn" href="proposta/" data-pt="Ver proposta de implementação →" data-en="See the proposal →">Ver proposta de implementação →</a>
+  <button class="pop-n" type="button" data-pc data-pt="Agora não" data-en="Not now">Agora não</button>
+</div></div>
+
 <a class="bolha" href="#contato" data-chat aria-label="Chat"><span class="pt">💬</span> <span data-pt="Fale com a Amanda" data-en="Chat with Amanda">Fale com a Amanda</span></a>
 <script src="idioma.js?v=4"></script>
 <script src="../modal.js?v=1"></script>
 <script src="../chat.js?v=1" data-site="amanda"></script>
+<script>
+(function(){
+  var pop=document.getElementById('pop'),shown=false,seen=false;
+  try{seen=sessionStorage.getItem('pbanner')==='1'}catch(e){}
+  function fecha(){pop.hidden=true;try{sessionStorage.setItem('pbanner','1')}catch(e){}}
+  function abre(){if(shown||seen)return;shown=true;pop.hidden=false;pop.querySelector('.pbtn').focus()}
+  [].forEach.call(pop.querySelectorAll('[data-pc]'),function(b){b.addEventListener('click',fecha)});
+  pop.addEventListener('click',function(e){if(e.target===pop)fecha()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pop.hidden)fecha()});
+  window.addEventListener('scroll',function(){var d=document.documentElement;if(window.scrollY>200&&window.innerHeight+window.scrollY>=d.scrollHeight-40)abre()},{passive:true});
+})();
+</script>
 </body>
 </html>

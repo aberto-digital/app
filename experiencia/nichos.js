@@ -206,6 +206,29 @@
         { nome: 'Sônia A.', canal: 'Site', txt: { pt: 'Minha dor nas costas melhorou muito!', en: 'My back pain is so much better!' } },
       ],
     },
+    pole: {
+      modelo: 'agendamento', cor: '#C9A24A', abre: 9, fecha: 21, fechado: [0], sinal: 20, sinalUsd: 15,
+      textos: {
+        pt: { titulo: 'Agende sua aula de pole', chamada: 'Turmas pequenas, horário marcado e a sua vaga confirmada na hora.', tipo: 'Pole dance e alta performance', info: 'Segunda a sábado · 9h às 21h' },
+        en: { titulo: 'Book your pole class', chamada: 'Small groups, fixed times and your spot confirmed right away.', tipo: 'Pole dance & high performance', info: 'Monday to Saturday · 9 am to 9 pm' },
+      },
+      profissionais: [{ id: 'instrutor', nome: 'Instrutor' }],
+      categorias: [
+        { nome: { pt: 'Aulas em grupo', en: 'Group classes' }, itens: [
+          { id: 'experimental', img: '🎁', nome: { pt: 'Aula experimental', en: 'Trial class' }, ds: { pt: 'Sua primeira aula, para conhecer o estúdio', en: 'Your first class, to get to know the studio' }, dur: 60, preco: 29, precoUsd: 20 },
+          { id: 'aula', img: '💃', nome: { pt: 'Aula de pole dance', en: 'Pole dance class' }, ds: { pt: 'Aula avulsa em turma pequena', en: 'Single class in a small group' }, dur: 60, preco: 70, precoUsd: 40 },
+          { id: 'performance', img: '🏅', nome: { pt: 'Aula de alta performance', en: 'High performance class' }, ds: { pt: 'Força, técnica e acrobacias', en: 'Strength, technique and tricks' }, dur: 60, preco: 80, precoUsd: 45 },
+        ] },
+        { nome: { pt: 'Individual', en: 'One-on-one' }, itens: [
+          { id: 'particular', img: '⭐', nome: { pt: 'Aula particular', en: 'Private class' }, ds: { pt: 'Atenção só para você', en: 'All attention on you' }, dur: 60, preco: 150, precoUsd: 90 },
+        ] },
+      ],
+      exemplos: [
+        { nome: 'Camila R.', canal: 'WhatsApp', txt: { pt: 'Nunca fiz pole, posso fazer a experimental?', en: 'I have never done pole, can I book a trial?' } },
+        { nome: 'Bianca S.', canal: 'Instagram', txt: { pt: 'Tem turma de noite?', en: 'Any evening class?' } },
+        { nome: 'Larissa M.', canal: 'Site', txt: { pt: 'Amei a aula, já quero voltar!', en: 'Loved the class, I want to come back!' } },
+      ],
+    },
 
     // ---------------- Orçamento ----------------
     // de/ate: faixa de referência em R$ (deUsd/ateUsd em US$). O valor final só sai depois de avaliar.

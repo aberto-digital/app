@@ -1632,13 +1632,14 @@
     { cliente: 'Amanda Belas Unhas Studio', url: 'https://abertodigital.com/amandabelasunhas/' },
     { cliente: 'Superman Tattoo (Ibraim)', url: 'https://abertodigital.com/supermantattoo/' },
     { cliente: 'Adestrador Fábio Nunes', url: 'https://abertodigital.com/adestradorfabionunes/' },
-    { cliente: 'Detroit Burger Shop', url: 'https://abertodigital.com/detroitburger/' }
+    { cliente: 'Detroit Burger Shop', url: 'https://abertodigital.com/detroitburger/' },
+    { cliente: 'Naja Pole Studio', url: 'https://abertodigital.com/najapolestudio/' }
   ];
   function paginasLe(){
     var l = null; try { l = JSON.parse(localStorage.getItem(CH_PAGINAS)); } catch (e) {}
     if (!Array.isArray(l)) return PAGINAS_PADRAO.slice();
-    var mig = null; try { mig = localStorage.getItem(CH_PAGINAS + '-mig6'); } catch (e) {}
-    if (!mig){ l = l.filter(function(x){ return String(x.url).indexOf(APRES) !== 0; }); PAGINAS_PADRAO.forEach(function(d){ if (!l.some(function(x){ return x.url === d.url; })) l.push(d); }); paginasSalva(l); try { localStorage.setItem(CH_PAGINAS + '-mig6', '1'); } catch (e) {} }
+    var mig = null; try { mig = localStorage.getItem(CH_PAGINAS + '-mig7'); } catch (e) {}
+    if (!mig){ l = l.filter(function(x){ return String(x.url).indexOf(APRES) !== 0; }); PAGINAS_PADRAO.forEach(function(d){ if (!l.some(function(x){ return x.url === d.url; })) l.push(d); }); paginasSalva(l); try { localStorage.setItem(CH_PAGINAS + '-mig7', '1'); } catch (e) {} }
     return l;
   }
   function paginasSalva(l){ try { localStorage.setItem(CH_PAGINAS, JSON.stringify(l)); } catch (e) {} }

@@ -369,7 +369,11 @@ function trocaCodigo(app, codigo) {
 function salvaCanal(app, empresaId, filtro, params, valores) {
   let rec = null
   try { rec = app.findFirstRecordByFilter("canais", filtro, params) } catch (e) {}
-  if (rec && rec.getString("empresa") !== empresaId) throw new Error("Esta conta já está ligada a outra empresa no AbertoCore.")
+  if (rec && rec.getString("empresa") !== empresaId) {
+    // Conta desligada na outra empresa pode ser religada aqui (ex.: conta de teste da revisão da Meta).
+    if (rec.getBool("ativo")) throw new Error("Esta conta ainda está ligada e ativa em outra empresa do AbertoCore. Desligue-a lá (Configurações, Canais) e conecte de novo aqui.")
+    rec.set("empresa", empresaId)
+  }
   if (!rec) { rec = new Record(app.findCollectionByNameOrId("canais")); rec.set("empresa", empresaId) }
   Object.keys(valores).forEach((k) => rec.set(k, valores[k]))
   rec.set("ativo", true)

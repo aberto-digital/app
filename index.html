@@ -1597,9 +1597,6 @@
     var d = { nome: '', cidade: '', l: 'pt', r: 'br' };
     var base = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'experiencia/';
     function url(n){ var x = L.NICHOS.filter(function(k){ return k.n === n; })[0]; return L.monta(base, { m: x.m, n: x.n, nome: d.nome, cidade: d.cidade, l: d.l === 'en' ? 'en' : '' }); }
-    var baseApres = base.replace(/experiencia\/$/, '') + 'demos/apresentacao/';
-    var apres = [{ n: 'nails', rotulo: 'Salão de unha / Nails', cor: '#FFB020', q: 'amanda', en: true }, { n: 'tattoo', rotulo: 'Tatuagem', cor: '#2F6FED', q: 'ibraim', en: false }];
-    function urlApres(x){ le(); var l = (d.l === 'en' && x.en) ? 'en' : 'pt'; return baseApres + '?n=' + x.q + '&l=' + l + '&r=' + d.r; }
     var grupos = [['pedido', 'Pedido', 'Cardápio, carrinho e checkout'], ['agendamento', 'Agendamento', 'Serviço, profissional, dia e horário'], ['orcamento', 'Orçamento', 'Perguntas, fotos e proposta']];
     $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><h2>Links de demonstração</h2>' +
       '<p class="nota-bot">Site modelo com chat de IA de verdade e, depois do envio, a vitrine do AbertoCore do lado da empresa. Abra para mostrar ou copie o link para mandar ao cliente. Para usar a marca de um lead (logo e cor), use o botão na ficha dele.</p>' +
@@ -1609,9 +1606,6 @@
       '<div class="campo"><label for="dmL">Idioma da apresentação</label><select id="dmL"><option value="pt">Português</option><option value="en">English</option></select></div></div>' +
       '<div class="campo"><label for="dmR">Tabela de preços</label><select id="dmR"><option value="br">Brasil (R$)</option><option value="us">Estados Unidos (US$)</option></select></div>' +
       '<p class="nota-bot" id="dmRes" style="margin-top:6px"></p>' +
-      '<div class="grupo-t" style="margin-top:14px">Apresentação completa <small style="font-weight:400;color:var(--muted)">· Rolagem, site, painel e proposta, no idioma e nos preços escolhidos acima</small></div><div class="docs">' + apres.map(function(x){
-        return '<div class="doc-l"><span><b><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + x.cor + ';margin-right:6px;box-shadow:0 0 0 1px var(--linha)"></i>' + esc(x.rotulo) + (x.en ? '' : ' <small style="font-weight:400;color:var(--muted)">· só em português por enquanto</small>') + '</b></span>' +
-          '<span class="doc-bts"><button type="button" class="btn peq" data-uabre="' + x.n + '">Abrir ↗</button><button type="button" class="btn peq pri" data-ucopia="' + x.n + '">Copiar link</button></span></div>'; }).join('') + '</div>' +
       grupos.map(function(g){
         return '<div class="grupo-t" style="margin-top:14px">' + g[1] + ' <small style="font-weight:400;color:var(--muted)">· ' + g[2] + '</small></div><div class="docs">' +
           L.NICHOS.filter(function(x){ return x.m === g[0]; }).map(function(x){
@@ -1624,12 +1618,6 @@
     $('#dmQ').onchange = function(){ var us = this.value === 'us'; $('#dmL').value = us ? 'en' : 'pt'; $('#dmR').value = us ? 'us' : 'br'; resumo(); };
     $('#dmL').onchange = $('#dmR').onchange = resumo; resumo();
     $('#vista').onclick = function(e){
-      var ua = e.target.closest('[data-uabre]'), uc = e.target.closest('[data-ucopia]');
-      if (ua || uc){ var ap = apres.filter(function(x){ return x.n === (ua || uc).getAttribute(ua ? 'data-uabre' : 'data-ucopia'); })[0];
-        var au = urlApres(ap);
-        if (ua) window.open(au, '_blank', 'noopener');
-        else (navigator.clipboard ? navigator.clipboard.writeText(au) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', au); });
-        return; }
       var a = e.target.closest('[data-dabre]'), c = e.target.closest('[data-dcopia]');
       if (a){ le(); window.open(url(a.getAttribute('data-dabre')), '_blank', 'noopener'); }
       if (c){ le(); var u = url(c.getAttribute('data-dcopia')); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', u); }); }
@@ -1638,14 +1626,25 @@
 
   /* ========== PÁGINAS DE CLIENTES (landings e propostas publicadas no abertodigital.com) ========== */
   var CH_PAGINAS = 'abertocore-paginas-v1';
-  var PAGINAS_PADRAO = [ { cliente: 'Di Costa Office & School', url: 'https://abertodigital.com/dicostaoffice-school/' } ];
-  function paginasLe(){ try { var l = JSON.parse(localStorage.getItem(CH_PAGINAS)); if (Array.isArray(l)) return l; } catch (e) {} return PAGINAS_PADRAO.slice(); }
+  var APRES = 'https://app.abertodigital.com/demos/apresentacao/';
+  var PAGINAS_PADRAO = [
+    { cliente: 'Di Costa Office & School', url: 'https://abertodigital.com/dicostaoffice-school/' },
+    { cliente: 'Amanda Nails Studio (apresentação)', url: APRES + '?n=amanda&l=en&r=us' },
+    { cliente: 'Ibraim Tatuador (apresentação)', url: APRES + '?n=ibraim&l=pt&r=us' }
+  ];
+  function paginasLe(){
+    var l = null; try { l = JSON.parse(localStorage.getItem(CH_PAGINAS)); } catch (e) {}
+    if (!Array.isArray(l)) return PAGINAS_PADRAO.slice();
+    var mig = null; try { mig = localStorage.getItem(CH_PAGINAS + '-mig2'); } catch (e) {}
+    if (!mig){ PAGINAS_PADRAO.forEach(function(d){ if (!l.some(function(x){ return x.url === d.url; })) l.push(d); }); paginasSalva(l); try { localStorage.setItem(CH_PAGINAS + '-mig2', '1'); } catch (e) {} }
+    return l;
+  }
   function paginasSalva(l){ try { localStorage.setItem(CH_PAGINAS, JSON.stringify(l)); } catch (e) {} }
   function vPaginas(){
     if (!ehSuporte()){ $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
     var lista = paginasLe();
     $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><h2>Páginas de clientes</h2>' +
-      '<p class="nota-bot">Link da landing page de cada cliente (a proposta abre dentro da própria página). Abra para mostrar, copie para mandar, ou marque e exclua quando a página não servir mais.</p>' +
+      '<p class="nota-bot">Link da landing page ou apresentação de cada cliente (a proposta abre dentro da própria página). Abra para mostrar, copie para mandar, ou marque e exclua quando a página não servir mais.</p>' +
       (lista.length ? '<div class="docs">' + lista.map(function(c, i){
         return '<div class="doc-l"><label style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer"><input type="checkbox" data-psel="' + i + '"><span style="min-width:0"><b>' + esc(c.cliente) + '</b><small style="display:block;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis">' + esc(c.url.replace(/^https:\/\//, '')) + '</small></span></label>' +
           '<span class="doc-bts"><button type="button" class="btn peq" data-pabre="' + i + '">Abrir ↗</button><button type="button" class="btn peq pri" data-pcopia="' + i + '">Copiar link</button></span></div>';

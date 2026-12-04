@@ -1436,6 +1436,7 @@
     {id:'leads', grupo:'config', cat:'Vendas', curto:'Leads', nome:'Importar leads', ic:'funil', sub:'Listas de prospecção em Excel ou CSV'},
     {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes no AbertoCore', ic:'dash', sub:'Acesso das empresas clientes ao app', agencia:true},
     {id:'demos', grupo:'config', cat:'Agência', curto:'Demos', nome:'Links de demonstração', ic:'canais', sub:'Sites modelo para abrir ou mandar ao cliente', agencia:true, suporte:true},
+    {id:'paginas', grupo:'config', cat:'Agência', curto:'Páginas', nome:'Páginas de clientes', ic:'canais', sub:'Landings e propostas publicadas em abertodigital.com', agencia:true, suporte:true},
     {id:'config', curto:'Ajustes', nome:'Configurações', ic:'prod', sub:'Produtos, atendimento automático e canais', oculta:true}
   ];
   if (BELEZA) VISTAS.forEach(function(v){ if (v.id === 'agenda'){ v.nome = 'Agenda'; v.sub = 'Horários da semana, manutenções e retornos'; } if (v.id === 'produtos'){ v.nome = 'Serviços e preços'; v.curto = 'Serviços'; v.sub = 'O que você faz e por quanto'; } });
@@ -1487,7 +1488,7 @@
     var app = $('#app'), emCfg = atual === 'config' || v.grupo === 'config';
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
-    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos})[atual]() : window.FidUI.vistas[atual]();
+    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos, paginas:vPaginas})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos, paginas:vPaginas})[atual]() : window.FidUI.vistas[atual]();
     desenhaMenuCfg();
   }
 
@@ -1632,6 +1633,32 @@
       var a = e.target.closest('[data-dabre]'), c = e.target.closest('[data-dcopia]');
       if (a){ le(); window.open(url(a.getAttribute('data-dabre')), '_blank', 'noopener'); }
       if (c){ le(); var u = url(c.getAttribute('data-dcopia')); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', u); }); }
+    };
+  }
+
+  /* ========== PÁGINAS DE CLIENTES (landings e propostas publicadas no abertodigital.com) ========== */
+  var PAGINAS_CLIENTES = [
+    { cliente: 'Di Costa Office & School', nota: 'Cadeiras escolares e de escritório · pacote Personalizado', paginas: [
+      { rotulo: 'Landing page', url: 'https://abertodigital.com/dicostaoffice-school/' },
+      { rotulo: 'Proposta de implementação', url: 'https://abertodigital.com/dicostaoffice-school/proposta/' }
+    ] }
+  ];
+  function vPaginas(){
+    if (!ehSuporte()){ $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
+    $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><h2>Páginas de clientes</h2>' +
+      '<p class="nota-bot">Landings e propostas feitas para cada cliente, publicadas no abertodigital.com. Abra para mostrar ou copie o link para mandar.</p>' +
+      PAGINAS_CLIENTES.map(function(c, i){
+        return '<div class="grupo-t" style="margin-top:14px">' + esc(c.cliente) + ' <small style="font-weight:400;color:var(--muted)">· ' + esc(c.nota) + '</small></div><div class="docs">' +
+          c.paginas.map(function(p, k){
+            return '<div class="doc-l"><span><b>' + esc(p.rotulo) + '</b><small style="display:block;font-weight:400;color:var(--muted)">' + esc(p.url.replace(/^https:\/\//, '')) + '</small></span>' +
+              '<span class="doc-bts"><button type="button" class="btn peq" data-pabre="' + i + '-' + k + '">Abrir ↗</button><button type="button" class="btn peq pri" data-pcopia="' + i + '-' + k + '">Copiar link</button></span></div>';
+          }).join('') + '</div>';
+      }).join('') + '</section></div>';
+    $('#vista').onclick = function(e){
+      var a = e.target.closest('[data-pabre]'), c = e.target.closest('[data-pcopia]'); if (!a && !c) return;
+      var ix = (a || c).getAttribute(a ? 'data-pabre' : 'data-pcopia').split('-'), u = PAGINAS_CLIENTES[+ix[0]].paginas[+ix[1]].url;
+      if (a) window.open(u, '_blank', 'noopener');
+      else (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', u); });
     };
   }
 

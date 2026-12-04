@@ -1629,14 +1629,16 @@
   var APRES = 'https://app.abertodigital.com/demos/apresentacao/';
   var PAGINAS_PADRAO = [
     { cliente: 'Di Costa Office & School', url: 'https://abertodigital.com/dicostaoffice-school/' },
+    { cliente: 'Amanda Belas Unhas Studio', url: 'https://abertodigital.com/amandabelasunhas/' },
+    { cliente: 'Superman Tattoo (Ibraim)', url: 'https://abertodigital.com/supermantattoo/' },
     { cliente: 'Amanda Nails Studio (apresentação)', url: APRES + '?n=amanda&l=en&r=us' },
     { cliente: 'Ibraim Tatuador (apresentação)', url: APRES + '?n=ibraim&l=pt&r=us' }
   ];
   function paginasLe(){
     var l = null; try { l = JSON.parse(localStorage.getItem(CH_PAGINAS)); } catch (e) {}
     if (!Array.isArray(l)) return PAGINAS_PADRAO.slice();
-    var mig = null; try { mig = localStorage.getItem(CH_PAGINAS + '-mig2'); } catch (e) {}
-    if (!mig){ PAGINAS_PADRAO.forEach(function(d){ if (!l.some(function(x){ return x.url === d.url; })) l.push(d); }); paginasSalva(l); try { localStorage.setItem(CH_PAGINAS + '-mig2', '1'); } catch (e) {} }
+    var mig = null; try { mig = localStorage.getItem(CH_PAGINAS + '-mig3'); } catch (e) {}
+    if (!mig){ PAGINAS_PADRAO.forEach(function(d){ if (!l.some(function(x){ return x.url === d.url; })) l.push(d); }); paginasSalva(l); try { localStorage.setItem(CH_PAGINAS + '-mig3', '1'); } catch (e) {} }
     return l;
   }
   function paginasSalva(l){ try { localStorage.setItem(CH_PAGINAS, JSON.stringify(l)); } catch (e) {} }

@@ -10,6 +10,6 @@
   document.addEventListener('click',function(e){
     var a=e.target.closest&&e.target.closest('a[href$="agendamento/"],a[href$="orcamento/"],a[data-fluxo]');
     if(!a||!mq.matches||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey)return;
-    e.preventDefault();abre(a.getAttribute('href'))});
+    e.preventDefault();abre(a.href)});
   window.DemoModal={abre:abre,fecha:fecha};
 })();

@@ -4731,7 +4731,7 @@
   }
   function vCanaisReal(){
     var st = Nuvem.canais(), lig = st.canais || [], meta = st.meta || {}, pode = st.pode;
-    function de(t){ return lig.filter(function(c){ return c.tipo === t; }); }
+    function de(t){ var T = [].concat(t); return lig.filter(function(c){ return T.indexOf(c.tipo) >= 0; }); }
     function bloco(t, ic, cor, nome, desc, botao, acao){
       var ls = de(t);
       return '<div class="canal-card"><div class="tt"><span class="ic" style="background:' + cor + '">' + ic + '</span>' + nome + '</div>' +
@@ -4742,8 +4742,7 @@
     }
     $('#vista').innerHTML = '<div class="canais">' +
       bloco('whatsapp', 'W', 'var(--wa)', 'WhatsApp Business', 'Mensagens chegam na central e a IA ou o menu respondem. O número continua funcionando no app WhatsApp Business do celular.', 'Conectar WhatsApp', meta.config_whatsapp ? 'whatsapp' : '') +
-      bloco('instagram', 'I', 'var(--ig)', 'Instagram Direct', 'Mensagens do Direct, respostas e menções em stories. O perfil precisa ser profissional e estar ligado a uma Página do Facebook.', 'Conectar Instagram e Facebook', meta.config_social ? 'social' : '') +
-      bloco('messenger', 'F', 'var(--fb)', 'Facebook Messenger', 'Mensagens da Página da empresa. Conecta junto com o Instagram.', 'Conectar Instagram e Facebook', meta.config_social ? 'social' : '') +
+      bloco(['instagram','messenger'], 'I', 'var(--ig)', 'Instagram e Facebook', 'Mensagens do Direct do Instagram e do Messenger da Página, respostas, menções em stories e comentários. Um só login da Meta liga os dois. O perfil precisa ser profissional e estar ligado a uma Página do Facebook.', 'Conectar Instagram e Facebook', meta.config_social ? 'social' : '') +
       bloco('email', '@', 'var(--em)', 'E-mail', 'Recebe os e-mails da caixa da empresa e responde daqui. Cada remetente vira um contato no funil.', 'Conectar e-mail', 'email') +
       (de('email').length ? '<div class="canal-card"><div class="tt"><span class="ic" style="background:var(--em)">@</span>Assinatura do e-mail</div>' +
         '<div class="ds">Vai no fim de todo e-mail respondido pelo AbertoCore. Uma informação por linha; a primeira sai em destaque. Links e e-mails viram clicáveis.</div>' +

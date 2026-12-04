@@ -1,8 +1,8 @@
 /* Chat de demonstração: a cliente fala com o "assistente da Amanda/Ibraim", que responde na hora em nome deles.
    Respostas por regras simples (palavras-chave), em português e inglês. Abre em qualquer elemento com [data-chat]. */
 (function(){
-  var sc=document.currentScript,site=(sc&&sc.getAttribute('data-site'))||'amanda',IBR=site==='ibraim';
-  var P=IBR?{nome:'Ibraim',neg:'Superman Tattoo',art:'o',fluxo:'orcamento/',fl:{pt:'Pedir orçamento',en:'Get a quote'},ini:'I'}:{nome:'Amanda',neg:'Amanda Belas Unhas',art:'a',fluxo:'agendamento/',fl:{pt:'Agendar online',en:'Book online'},ini:'A'};
+  var sc=document.currentScript,site=(sc&&sc.getAttribute('data-site'))||'amanda',IBR=site==='ibraim',BASE=(sc&&sc.getAttribute('data-base'))||'';
+  var P=IBR?{nome:'Ibraim',neg:'Superman Tattoo',art:'o',fluxo:BASE+'orcamento/',fl:{pt:'Pedir orçamento',en:'Get a quote'},ini:'I'}:{nome:'Amanda',neg:'Amanda Belas Unhas',art:'a',fluxo:BASE+'agendamento/',fl:{pt:'Agendar online',en:'Book online'},ini:'A'};
   function lang(){return window.DemoLang?window.DemoLang():'pt'}
   function T(pt,en){return lang()==='en'?en:pt}
   var KB=IBR?[

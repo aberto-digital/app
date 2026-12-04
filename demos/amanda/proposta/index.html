@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Proposta privada: não indexar -->
+<meta name="robots" content="noindex, nofollow">
+<title>Proposta de implementação | Amanda Belas Unhas Studio</title>
+<meta name="description" content="Proposta da abertodigital para Amanda Belas Unhas Studio: planos Start e Completo, em dólar.">
+<meta name="theme-color" content="#101A2C">
+<link rel="icon" href="data:," type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Proposta da abertodigital: azul-noite, âmbar e céu, sobre base clara */
+:root{--ink:#101A2C;--navy:#1E3050;--slate:#384358;--ambar:#FFB020;--ambar-esc:#9A6400;--ceu:#2F6FED;--papel:#F6F7F9;--branco:#fff;--mut:#5A6579;--linha:rgb(16 26 44 / .13);--zap:#1FAF5A;--r:22px;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--papel);color:var(--ink);font:400 1.0625rem/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-stretch:80%;font-weight:800;line-height:1.04;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(2.4rem,6vw,4.4rem);text-transform:uppercase}
+h2{font-size:clamp(1.9rem,4vw,2.9rem);text-transform:uppercase}
+h3{font-size:1.25rem;font-stretch:90%}
+em{font-style:normal;color:var(--ambar)}
+.wrap{width:min(1120px,100% - 32px);margin-inline:auto}
+.rot{font:700 .78rem Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--ceu);margin-bottom:14px}
+.sub{color:var(--mut);max-width:60ch;font-size:1.1rem}
+section{padding:clamp(52px,8vw,92px) 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border-radius:99px;background:var(--ambar);color:var(--ink);font:700 1rem Inter;text-decoration:none;border:2px solid var(--ambar);transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost{background:transparent;color:#fff;border-color:rgb(255 255 255 / .5)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ceu);outline-offset:3px}
+
+.topo{background:var(--ink);color:#fff}
+.topo .wrap{display:flex;align-items:center;gap:16px;height:64px}
+.topo b{font:800 1.15rem Archivo;font-stretch:80%;letter-spacing:.02em}
+.topo b i{font-style:normal;color:var(--ambar)}
+.topo a.v{margin-left:auto;color:#c3cad8;text-decoration:none;font-size:.92rem}
+.topo a.v:hover{color:#fff}
+
+.hero{background:var(--ink);color:#fff;padding:clamp(44px,7vw,88px) 0 clamp(52px,8vw,96px)}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(28px,5vw,64px);align-items:center}
+.hero .rot{color:var(--ambar)}
+.hero p.lead{color:#c3cad8;font-size:1.15rem;max-width:50ch;margin:22px 0 0}
+.preco{background:var(--navy);border:1px solid rgb(255 255 255 / .14);border-radius:28px;padding:30px;box-shadow:0 40px 60px -36px #000}
+.preco h3{font:700 .78rem Inter;letter-spacing:.14em;text-transform:uppercase;color:#aab3c5;margin-bottom:18px}
+.opc{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid rgb(255 255 255 / .16);border-radius:18px;padding:18px 20px}
+.opc+.opc{margin-top:12px}
+.opc small{display:block;color:#aab3c5;font-size:.86rem}
+.opc b{display:block;font:800 1.9rem/1 Archivo;font-stretch:80%;white-space:nowrap}
+.opc b span{font:600 .9rem Inter}
+.opc.rec{background:var(--ambar);color:var(--ink);border-color:var(--ambar)}
+.opc.rec small{color:#4b3500}
+.opc .sel{font:700 .66rem Inter;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:var(--ambar);border-radius:99px;padding:3px 10px;display:inline-block;margin-bottom:6px}
+.preco p{margin-top:16px;font-size:.9rem;color:#aab3c5}
+
+/* o que entregamos */
+.ent-g{display:grid;gap:18px;margin-top:40px}
+.bloco{background:var(--branco);border:1px solid var(--linha);border-radius:var(--r);padding:clamp(22px,3vw,34px);display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(20px,4vw,48px)}
+.bloco header p{color:var(--mut);margin-top:10px;font-size:.98rem}
+.bloco .tag{display:inline-block;font:700 .68rem Inter;letter-spacing:.1em;text-transform:uppercase;border-radius:99px;padding:4px 12px;margin-bottom:12px;background:rgb(47 111 237 / .12);color:var(--ceu)}
+.bloco.s .tag{background:rgb(255 176 32 / .22);color:var(--ambar-esc)}
+.bloco.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bloco.p header p{color:#aab3c5}
+.bloco.p .tag{background:var(--ambar);color:var(--ink)}
+.itens{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 28px;align-content:start}
+.itens li{position:relative;padding-left:30px;font-size:.98rem}
+.itens li:before{content:"";position:absolute;left:0;top:3px;width:20px;height:20px;border-radius:50%;background:var(--ceu) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.bloco.s .itens li:before{background-color:var(--ambar);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23101A2C' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.bloco.p .itens li:before{background-color:var(--ambar);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23101A2C' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.itens li b{font-weight:700}
+.itens li span{display:block;font-size:.88rem;color:var(--mut)}
+.bloco.p .itens li span{color:#aab3c5}
+
+/* no dia a dia */
+.dia{background:var(--navy);color:#fff}
+.dia .rot{color:var(--ambar)}
+.dia .sub{color:#c3cad8}
+.dia-g{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px}
+.dia-g div{background:rgb(255 255 255 / .06);border:1px solid rgb(255 255 255 / .13);border-radius:var(--r);padding:24px}
+.dia-g i{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--ambar);color:var(--ink);font:800 1.1rem Archivo;font-style:normal;margin-bottom:14px}
+.dia-g p{color:#c3cad8;margin-top:8px;font-size:.95rem}
+
+/* investimento */
+.inv-g{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:40px}
+.plano{background:var(--branco);border:1px solid var(--linha);border-radius:var(--r);padding:30px;display:flex;flex-direction:column;gap:6px}
+.plano.rec{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 40px 60px -40px rgb(16 26 44 / .8)}
+.plano .tg{align-self:flex-start;font:700 .68rem Inter;letter-spacing:.1em;text-transform:uppercase;border-radius:99px;padding:4px 12px;background:var(--ambar);color:var(--ink);margin-bottom:6px}
+.plano h3{font-size:1.1rem}
+.plano .v{font:800 3.2rem/1 Archivo;font-stretch:80%}
+.plano .v span{font:600 1rem Inter}
+.plano p{color:var(--mut);font-size:.96rem}
+.plano.rec p{color:#c3cad8}
+.plano ul{list-style:none;padding:0;margin-top:12px;display:grid;gap:6px;font-size:.96rem}
+.plano li{padding-left:22px;position:relative}
+.plano li:before{content:"✓";position:absolute;left:0;color:var(--ceu);font-weight:800}
+.plano.rec li:before{color:var(--ambar)}
+.inv-g.tres{grid-template-columns:repeat(3,1fr)}
+.obs{margin-top:22px;color:var(--mut);font-size:.92rem;max-width:80ch}
+
+.bloco.lista{display:grid;grid-template-columns:1fr 1fr;gap:clamp(26px,4vw,48px) clamp(24px,4vw,56px);margin-top:40px}
+.grp header{margin-bottom:16px}.grp header p{color:#aab3c5;margin-top:6px;font-size:.95rem}
+.grp .itens{grid-template-columns:1fr}
+@media(max-width:900px){.bloco.lista{grid-template-columns:1fr}}
+/* próximos */
+.pas{padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px;counter-reset:p}
+.pas li{list-style:none;background:var(--branco);border:1px solid var(--linha);border-radius:var(--r);padding:26px}
+.pas li:before{counter-increment:p;content:counter(p);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--ceu);color:#fff;font:800 1.1rem Archivo;margin-bottom:14px}
+.pas p{color:var(--mut);margin-top:6px;font-size:.96rem}
+
+.fim{background:var(--ink);color:#fff;text-align:center}
+.fim .wrap{max-width:780px}
+.fim p{color:#c3cad8;margin:16px auto 28px;max-width:52ch}
+.fim .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+footer{background:#0B1220;color:#8f99ac;padding:26px 0;font-size:.88rem}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.rv{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s}
+.rv.on{opacity:1;transform:none}
+
+@media(max-width:900px){
+ .hero .wrap,.bloco,.inv-g,.inv-g.tres{grid-template-columns:1fr}
+ .dia-g{grid-template-columns:1fr 1fr}.pas{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+ .itens,.dia-g{grid-template-columns:1fr}
+ .opc{flex-direction:column;align-items:flex-start}
+ .fim .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.btn{transition:none}}
+
+.plano .btn{margin-top:18px;width:100%}
+.plano .v small{font:600 .95rem Inter;color:var(--mut)}
+.plano.rec .v small{color:#c3cad8}
+.bloco header h3{margin-top:2px}
+</style>
+</head>
+<body>
+
+<header class="topo"><div class="wrap"><b>abertodigital<i>.</i></b><a class="v" href="../">← Voltar para o site</a></div></header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="rot">Proposta de implementação · Start e Completo</p>
+      <h1>O site da Amanda <em>no ar</em>, agendando e atendendo.</h1>
+      <p class="lead">Uma estrutura digital para o studio ser encontrado em Goose Creek e Summerville, passar confiança, responder na hora e agendar sem a Amanda parar o trabalho.</p>
+    </div>
+    <div class="preco">
+      <h3>Investimento · em dólar</h3>
+      <div class="opc"><div><span style="font-weight:700">Start</span><small>Implantação + mensalidade</small></div><b>US$ 590<span> + 59/mês</span></b></div>
+      <div class="opc rec"><div><span class="sel">Recomendado</span><small>Implantação + mensalidade</small></div><b>US$ 1,290<span> + 129/mês</span></b></div>
+      <p>Escolha o plano pelo tamanho do seu atendimento. Dá para começar no Start e subir depois, sem refazer nada. A mensalidade só começa depois que a implantação estiver concluída.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="rot">O que vamos entregar</p>
+    <h2>Dois planos,<br>você escolhe.</h2>
+    <p class="sub" style="margin-top:16px">O Start organiza a base; o Completo coloca a IA para atender e vender em todos os canais.</p>
+    <div class="ent-g">
+      <article class="bloco s rv"><header><span class="tag">Start</span><h3>Organizado para crescer</h3><p>Tudo para o negócio ser encontrado e se organizar, ainda sem o atendimento da IA em todos os canais. Pronto em 7 dias úteis.</p></header><ul class="itens"><li>Perfil no Google otimizado e verificado</li><li>Site de 1 página com botão de WhatsApp</li><li>Domínio .com.br no 1º ano e hospedagem</li><li>Logo e identidade visual</li><li>AbertoCore com assistente de IA interno (1 usuário)</li><li>Agendamento, orçamento e pedidos online (lojinha virtual)</li><li>Chatbot de menu</li><li>600 ações de IA por mês incluídas</li><li>Dashboard</li><li>1 alteração por mês no site/app OU 1 consultoria por mês de até 1 hora</li></ul></article>
+      <article class="bloco rv"><header><span class="tag">Completo</span><h3>A IA atende e vende</h3><p>A IA atende e vende em todos os canais, e a equipe fica num lugar só. Pronto em 15 dias úteis.</p></header><ul class="itens"><li>Tudo do Start</li><li>WhatsApp Business com catálogo e respostas rápidas</li><li>ManyChat (marketing automatizado)</li><li>Atendimento e vendas com IA no WhatsApp, Instagram, Messenger, site e SMS</li><li>IA que aprende com o seu negócio e sugere melhorias</li><li>AbertoCore com até 5 usuários (administrador + 4 funcionários)</li><li>2.500 ações de IA por mês incluídas</li><li>Até 5 funis Kanban personalizados</li><li>Lembretes automáticos e sistema de agendamento</li><li>Depoimentos (avaliações), recompensas e indicações de serviços e produtos</li><li>Dashboard completo</li><li>1º mês de acompanhamento com reunião e relatório mensal do Google</li></ul></article>
+    </div>
+  </div>
+</section>
+
+<section class="dia">
+  <div class="wrap">
+    <p class="rot">Como funciona no dia a dia</p>
+    <h2>Do primeiro contato à volta da cliente.</h2>
+    <p class="sub" style="margin-top:16px">Um exemplo de como uma cliente nova percorre a estrutura do studio.</p>
+    <div class="dia-g">
+      <div class="rv"><i>1</i><h3>Ser encontrado</h3><p>A cliente procura unhas em Goose Creek ou Summerville no Google e encontra o perfil e o site da Amanda.</p></div>
+      <div class="rv"><i>2</i><h3>Passar confiança</h3><p>Trabalhos reais, avaliações à vista e informações claras de serviço, valor e endereço.</p></div>
+      <div class="rv"><i>3</i><h3>Ser escolhido</h3><p>A IA responde na hora, confirma serviço, dia e horário e leva ao agendamento online.</p></div>
+      <div class="rv"><i>4</i><h3>Ser lembrado</h3><p>O sistema guarda o histórico, lembra a cliente de voltar, pede depoimento e organiza indicações e recompensas.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="rot">Investimento</p>
+    <h2>Escolha o seu plano.</h2>
+    <div class="inv-g">
+      <div class="plano rv">
+        <h3>Start</h3>
+        <div class="v">US$ 590 <small>implantação</small></div>
+        <p>Depois, <b>US$ 59/mês</b>. Pronto em 7 dias úteis.</p>
+        <ul><li>Perfil no Google, site e identidade visual</li><li>AbertoCore com assistente de IA interno</li><li>Agendamento, orçamento e pedidos online</li><li>600 ações de IA por mês</li></ul>
+        <a class="btn" data-plano="Start" href="#">Quero o Start</a>
+      </div>
+      <div class="plano rec rv">
+        <span class="tg">Recomendado</span>
+        <h3>Completo</h3>
+        <div class="v">US$ 1,290 <small>implantação</small></div>
+        <p>Depois, <b>US$ 129/mês</b>. Pronto em 15 dias úteis.</p>
+        <ul><li>Tudo do Start</li><li>IA atendendo em WhatsApp, Instagram, Messenger, site e SMS</li><li>ManyChat, depoimentos, recompensas e indicações</li><li>Até 5 usuários e 2.500 ações de IA por mês</li></ul>
+        <a class="btn" data-plano="Completo" href="#">Quero o Completo</a>
+      </div>
+    </div>
+    <p class="obs">Todos os valores em dólar (US$). A mensalidade só começa depois que a implantação estiver concluída: você paga para usar. Condições de pagamento e cancelamento ficam registradas em contrato.</p>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <p class="rot">Próximos passos</p>
+    <h2>Em três passos<br>você está no ar.</h2>
+    <ol class="pas">
+      <li class="rv"><h3>Escolha do plano</h3><p>Você escolhe o Start ou o Completo e a gente confirma os detalhes numa conversa rápida.</p></li>
+      <li class="rv"><h3>Contrato e briefing</h3><p>Assinatura do contrato e levantamento de fotos, textos, serviços e contatos.</p></li>
+      <li class="rv"><h3>Implantação</h3><p>Montamos tudo e treinamos a IA. Ao concluir, a mensalidade começa.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="fim">
+  <div class="wrap">
+    <h2>Vamos colocar <em>a Amanda</em> para funcionar?</h2>
+    <p>Fale com a abertodigital e escolha o seu plano.</p>
+    <div class="cta">
+      <a class="btn" id="zap" href="https://wa.me/5511991233627">Falar com a abertodigital</a>
+      <a class="btn ghost" href="../">Rever o site</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 abertodigital · Arujá, SP</span><span>Proposta de implementação · Amanda Belas Unhas Studio</span></div></footer>
+
+<script>
+(function(){
+  var NOME="Amanda Belas Unhas Studio", NUM='5511991233627';
+  function wa(t){return 'https://wa.me/'+NUM+'?text='+encodeURIComponent(t)}
+  var z=document.getElementById('zap');
+  z.href=wa('Olá! Vi a proposta de implementação do site de '+NOME+' e quero conversar.');
+  z.target='_blank';z.rel='noopener';
+  [].forEach.call(document.querySelectorAll('[data-plano]'),function(a){
+    a.href=wa('Olá! Vi a proposta de '+NOME+' e quero o plano '+a.getAttribute('data-plano')+'.');
+    a.target='_blank';a.rel='noopener';
+  });
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}})},{threshold:.05});
+    [].forEach.call(document.querySelectorAll('.rv'),function(el){io.observe(el)});
+  }else{[].forEach.call(document.querySelectorAll('.rv'),function(el){el.classList.add('on')})}
+})();
+</script>
+</body>
+</html>

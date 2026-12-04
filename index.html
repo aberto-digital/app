@@ -1436,7 +1436,7 @@
     {id:'leads', grupo:'config', cat:'Vendas', curto:'Leads', nome:'Importar leads', ic:'funil', sub:'Listas de prospecção em Excel ou CSV'},
     {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes no AbertoCore', ic:'dash', sub:'Acesso das empresas clientes ao app', agencia:true},
     {id:'demos', grupo:'config', cat:'Agência', curto:'Demos', nome:'Links de demonstração', ic:'canais', sub:'Sites modelo para abrir ou mandar ao cliente', agencia:true, suporte:true},
-    {id:'paginas', grupo:'config', cat:'Agência', curto:'Páginas', nome:'Páginas de clientes', ic:'canais', sub:'Landings e propostas publicadas em abertodigital.com', agencia:true, suporte:true},
+    {id:'paginas', grupo:'config', cat:'Agência', curto:'Páginas', nome:'Páginas de clientes', ic:'canais', sub:'Link da landing page de cada cliente', agencia:true, suporte:true},
     {id:'config', curto:'Ajustes', nome:'Configurações', ic:'prod', sub:'Produtos, atendimento automático e canais', oculta:true}
   ];
   if (BELEZA) VISTAS.forEach(function(v){ if (v.id === 'agenda'){ v.nome = 'Agenda'; v.sub = 'Horários da semana, manutenções e retornos'; } if (v.id === 'produtos'){ v.nome = 'Serviços e preços'; v.curto = 'Serviços'; v.sub = 'O que você faz e por quanto'; } });
@@ -1637,28 +1637,42 @@
   }
 
   /* ========== PÁGINAS DE CLIENTES (landings e propostas publicadas no abertodigital.com) ========== */
-  var PAGINAS_CLIENTES = [
-    { cliente: 'Di Costa Office & School', nota: 'Cadeiras escolares e de escritório · pacote Personalizado', paginas: [
-      { rotulo: 'Landing page', url: 'https://abertodigital.com/dicostaoffice-school/' },
-      { rotulo: 'Proposta de implementação', url: 'https://abertodigital.com/dicostaoffice-school/proposta/' }
-    ] }
-  ];
+  var CH_PAGINAS = 'abertocore-paginas-v1';
+  var PAGINAS_PADRAO = [ { cliente: 'Di Costa Office & School', url: 'https://abertodigital.com/dicostaoffice-school/' } ];
+  function paginasLe(){ try { var l = JSON.parse(localStorage.getItem(CH_PAGINAS)); if (Array.isArray(l)) return l; } catch (e) {} return PAGINAS_PADRAO.slice(); }
+  function paginasSalva(l){ try { localStorage.setItem(CH_PAGINAS, JSON.stringify(l)); } catch (e) {} }
   function vPaginas(){
     if (!ehSuporte()){ $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
+    var lista = paginasLe();
     $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><h2>Páginas de clientes</h2>' +
-      '<p class="nota-bot">Landings e propostas feitas para cada cliente, publicadas no abertodigital.com. Abra para mostrar ou copie o link para mandar.</p>' +
-      PAGINAS_CLIENTES.map(function(c, i){
-        return '<div class="grupo-t" style="margin-top:14px">' + esc(c.cliente) + ' <small style="font-weight:400;color:var(--muted)">· ' + esc(c.nota) + '</small></div><div class="docs">' +
-          c.paginas.map(function(p, k){
-            return '<div class="doc-l"><span><b>' + esc(p.rotulo) + '</b><small style="display:block;font-weight:400;color:var(--muted)">' + esc(p.url.replace(/^https:\/\//, '')) + '</small></span>' +
-              '<span class="doc-bts"><button type="button" class="btn peq" data-pabre="' + i + '-' + k + '">Abrir ↗</button><button type="button" class="btn peq pri" data-pcopia="' + i + '-' + k + '">Copiar link</button></span></div>';
-          }).join('') + '</div>';
-      }).join('') + '</section></div>';
-    $('#vista').onclick = function(e){
-      var a = e.target.closest('[data-pabre]'), c = e.target.closest('[data-pcopia]'); if (!a && !c) return;
-      var ix = (a || c).getAttribute(a ? 'data-pabre' : 'data-pcopia').split('-'), u = PAGINAS_CLIENTES[+ix[0]].paginas[+ix[1]].url;
-      if (a) window.open(u, '_blank', 'noopener');
-      else (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', u); });
+      '<p class="nota-bot">Link da landing page de cada cliente (a proposta abre dentro da própria página). Abra para mostrar, copie para mandar, ou marque e exclua quando a página não servir mais.</p>' +
+      (lista.length ? '<div class="docs">' + lista.map(function(c, i){
+        return '<div class="doc-l"><label style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer"><input type="checkbox" data-psel="' + i + '"><span style="min-width:0"><b>' + esc(c.cliente) + '</b><small style="display:block;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis">' + esc(c.url.replace(/^https:\/\//, '')) + '</small></span></label>' +
+          '<span class="doc-bts"><button type="button" class="btn peq" data-pabre="' + i + '">Abrir ↗</button><button type="button" class="btn peq pri" data-pcopia="' + i + '">Copiar link</button></span></div>';
+      }).join('') + '</div><p style="margin-top:12px"><button type="button" class="btn peq" id="pExcluir" disabled>Excluir selecionadas</button></p>'
+        : '<p class="nota-bot">Nenhuma página na lista.</p>') +
+      '<div class="grupo-t" style="margin-top:18px">Adicionar página</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="pNome" placeholder="Nome do cliente" style="flex:1;min-width:160px"><input id="pUrl" placeholder="https://abertodigital.com/…" style="flex:2;min-width:220px"><button type="button" class="btn peq pri" id="pAdd">Adicionar</button></div></section></div>';
+    var v = $('#vista');
+    function marcadas(){ return [].slice.call(v.querySelectorAll('[data-psel]:checked')).map(function(x){ return +x.getAttribute('data-psel'); }); }
+    v.onchange = function(e){ if (e.target.matches('[data-psel]')){ var bt = $('#pExcluir'); if (bt){ var n = marcadas().length; bt.disabled = !n; bt.textContent = n ? 'Excluir selecionadas (' + n + ')' : 'Excluir selecionadas'; } } };
+    v.onclick = function(e){
+      var a = e.target.closest('[data-pabre]'), c = e.target.closest('[data-pcopia]');
+      if (a || c){
+        var u = lista[+(a || c).getAttribute(a ? 'data-pabre' : 'data-pcopia')].url;
+        if (a) window.open(u, '_blank', 'noopener');
+        else (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', u); });
+        return;
+      }
+      if (e.target.id === 'pExcluir'){
+        var sel = marcadas(); if (!sel.length) return;
+        if (!confirm('Excluir ' + sel.length + ' página(s) da lista? O site publicado não é apagado.')) return;
+        paginasSalva(lista.filter(function(_, i){ return sel.indexOf(i) < 0; })); vPaginas(); return;
+      }
+      if (e.target.id === 'pAdd'){
+        var n = $('#pNome').value.trim(), u2 = $('#pUrl').value.trim();
+        if (!n || !/^https:\/\//.test(u2)){ aviso('Informe o nome e o link (começando com https://).'); return; }
+        lista.push({ cliente: n, url: u2 }); paginasSalva(lista); vPaginas();
+      }
     };
   }
 

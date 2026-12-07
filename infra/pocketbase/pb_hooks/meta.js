@@ -403,8 +403,9 @@ function ligaPagina(app, empresaId, pagina) {
 }
 
 function paginasDoToken(app, token) {
-  const j = graphGet(app, "me/accounts", token, { fields: "id,name,access_token,instagram_business_account{id,username}", limit: "50" })
-  return (j.data || []).filter((p) => p.access_token)
+  const j = graphGet(app, "me/accounts", token, { fields: "id,name,access_token,instagram_business_account{id,username},connected_instagram_account{id,username}", limit: "50" })
+  // O Instagram ligado pelas configurações da Página vem em connected_instagram_account.
+  return (j.data || []).filter((p) => p.access_token).map((p) => { if (!p.instagram_business_account && p.connected_instagram_account) p.instagram_business_account = p.connected_instagram_account; return p })
 }
 
 // Cadastro incorporado do WhatsApp (com coexistência: o número continua no app WhatsApp Business)

@@ -4775,10 +4775,21 @@
   function vCanaisReal(){
     var st = Nuvem.canais(), lig = st.canais || [], meta = st.meta || {}, pode = st.pode;
     function de(t){ var T = [].concat(t); return lig.filter(function(c){ return T.indexOf(c.tipo) >= 0; }); }
+    var ROT = {messenger:'Facebook (Página)', instagram:'Instagram'};
+    function linhasCanal(ts){
+      var temPag = de('messenger').length > 0;
+      return '<div class="canal-checks" style="display:flex;flex-direction:column;gap:4px">' + ts.map(function(tp){
+        var l = de(tp);
+        var ok = l.length > 0;
+        var txt = ok ? l.map(function(c){ return esc(c.nome || c.conta || 'conta'); }).join(', ')
+          : (tp === 'instagram' && temPag ? 'Não veio junto com a Página. O perfil precisa ser profissional e estar ligado à Página; depois conecte de novo.' : 'Não conectado');
+        return '<div class="st ' + (ok ? 'ok' : 'br') + '"><b>' + (ok ? '✓' : '✗') + '</b> ' + ROT[tp] + ': ' + txt + '</div>';
+      }).join('') + '</div>';
+    }
     function bloco(t, ic, cor, nome, desc, botao, acao){
       var ls = de(t);
       return '<div class="canal-card"><div class="tt"><span class="ic" style="background:' + cor + '">' + ic + '</span>' + nome + '</div>' +
-        '<div class="st ' + (ls.length ? 'ok' : 'br') + '">' + (ls.length ? 'Conectado: ' + ls.map(function(c){ return esc(c.nome || c.conta || c.numero || 'conta'); }).join(', ') : 'Não conectado') + '</div>' +
+        (Array.isArray(t) ? linhasCanal(t) : '<div class="st ' + (ls.length ? 'ok' : 'br') + '">' + (ls.length ? 'Conectado: ' + ls.map(function(c){ return esc(c.nome || c.conta || c.numero || 'conta'); }).join(', ') : 'Não conectado') + '</div>') +
         '<div class="ds">' + desc + '</div>' +
         (pode ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (acao ? '<button class="btn peq ' + (ls.length ? '' : 'pri') + '" data-con="' + acao + '">' + (ls.length ? 'Conectar outra conta' : botao) + '</button>' : '') +
           ls.map(function(c){ return '<button class="btn peq" data-des="' + c.id + '" data-nm="' + esc(c.nome || c.conta || '') + '">Desligar ' + esc(c.nome || c.conta || '') + '</button>'; }).join('') + '</div>' : '') + '</div>';
@@ -4811,7 +4822,7 @@
       if (tipo === 'email') return conectaEmail();
       b.disabled = true;
       carregaFb(meta).then(function(FB){ return tipo === 'whatsapp' ? conectaWhatsApp(FB, meta) : conectaSocial(FB, meta); })
-        .then(function(j){ if (j && j.ligados){ aviso('Conectado: <b>' + j.ligados.map(esc).join(', ') + '</b>.'); } return Nuvem.statusCanais(); })
+        .then(function(j){ if (j && j.ligados){ aviso('Conectado: <b>' + j.ligados.map(esc).join(', ') + '</b>.' + (tipo !== 'whatsapp' && !j.ligados.some(function(x){ return /^Instagram/.test(x); }) ? ' O Instagram não veio junto: confira se o perfil é profissional e está ligado à Página.' : '')); } return Nuvem.statusCanais(); })
         .then(function(){ vCanaisReal(); })
         .catch(function(err){ b.disabled = false; if (err && err.message) aviso(esc(err.message)); });
     };

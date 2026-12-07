@@ -11,6 +11,7 @@ description: >-
   product, shop, cafe, hotel, studio, SaaS, AI, developer-tool or game site, as static HTML/CSS or
   inside an existing React, Next.js, Vue, Svelte, Astro or Tailwind project, or when the user says
   a page looks generic, templated or "AI-made".
+---
 
 # tasteskill 2.5
 

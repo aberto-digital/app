@@ -4796,6 +4796,12 @@
     }
     $('#vista').innerHTML = '<div class="canais">' +
       bloco('whatsapp', 'W', 'var(--wa)', 'WhatsApp Business', 'Mensagens chegam na central e a IA ou o menu respondem. O número continua funcionando no app WhatsApp Business do celular.', 'Conectar WhatsApp', meta.config_whatsapp ? 'whatsapp' : '') +
+      (pode ? '<div class="canal-card"><div class="tt"><span class="ic" style="background:var(--wa)">W</span>Número de teste da Meta</div>' +
+        '<div class="ds">Para gravar o vídeo da revisão da Meta. No painel do app, em WhatsApp, Etapa 1, copie o ID do número, o ID da conta e gere o token (vale cerca de 24 horas). O token fica só no servidor.</div>' +
+        '<input id="waTId" placeholder="ID do número de telefone" inputmode="numeric" autocomplete="off" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--linha,#ccd);margin-bottom:6px">' +
+        '<input id="waTWaba" placeholder="ID da conta do WhatsApp Business" inputmode="numeric" autocomplete="off" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--linha,#ccd);margin-bottom:6px">' +
+        '<input id="waTTok" type="password" placeholder="Token de acesso" autocomplete="off" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--linha,#ccd);margin-bottom:8px">' +
+        '<div><button class="btn peq" id="waTSalva">Conectar número de teste</button></div></div>' : '') +
       bloco(['instagram','messenger'], 'I', 'var(--ig)', 'Instagram e Facebook', 'Mensagens do Direct do Instagram e do Messenger da Página, respostas, menções em stories e comentários. Um só login da Meta liga os dois. O perfil precisa ser profissional e estar ligado a uma Página do Facebook.', 'Conectar Instagram e Facebook', meta.config_social ? 'social' : '') +
       bloco('email', '@', 'var(--em)', 'E-mail', 'Recebe os e-mails da caixa da empresa e responde daqui. Cada remetente vira um contato no funil.', 'Conectar e-mail', 'email') +
       (de('email').length ? '<div class="canal-card"><div class="tt"><span class="ic" style="background:var(--em)">@</span>Assinatura do e-mail</div>' +
@@ -4809,6 +4815,14 @@
       if (e.target.closest('#emAssSalva')){
         S.email = Object.assign({}, S.email || {}, {assinatura: $('#emAss').value.trim().slice(0, 1500)});
         salva(); aviso('Assinatura salva. Ela vai nos próximos e-mails respondidos.');
+        return;
+      }
+      if (e.target.closest('#waTSalva')){
+        var bt = e.target.closest('#waTSalva'); bt.disabled = true;
+        Nuvem.api('POST', '/api/abertocore/canais/whatsapp-teste', {phone_number_id:$('#waTId').value.trim(), waba_id:$('#waTWaba').value.trim(), token:$('#waTTok').value.trim()})
+          .then(function(j){ aviso('Conectado: <b>' + j.ligados.map(esc).join(', ') + '</b>.'); return Nuvem.statusCanais(); })
+          .then(function(){ vCanaisReal(); })
+          .catch(function(err){ bt.disabled = false; aviso(esc(err.message || 'Não consegui conectar.')); });
         return;
       }
       var b = e.target.closest('[data-con]'), d = e.target.closest('[data-des]');

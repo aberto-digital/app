@@ -411,7 +411,12 @@ function paginasDoToken(app, token) {
 // Cadastro incorporado do WhatsApp (com coexistência: o número continua no app WhatsApp Business)
 function ligaWhatsApp(app, empresaId, codigo, wabaId, phoneId) {
   if (!/^\d{5,25}$/.test(String(wabaId || "")) || !/^\d{5,25}$/.test(String(phoneId || ""))) throw new Error("A Meta não devolveu a conta do WhatsApp. Tente de novo.")
-  const tok = trocaCodigo(app, codigo)
+  return ligaWhatsAppComToken(app, empresaId, trocaCodigo(app, codigo), wabaId, phoneId)
+}
+
+// Liga um número já autorizado por token (ex.: número de teste da Meta, usado na revisão do app)
+function ligaWhatsAppComToken(app, empresaId, tok, wabaId, phoneId) {
+  if (!/^\d{5,25}$/.test(String(wabaId || "")) || !/^\d{5,25}$/.test(String(phoneId || ""))) throw new Error("Confira os IDs: só números.")
   graphPost(app, wabaId + "/subscribed_apps", tok, {})
   let numero = "", nome = ""
   try {
@@ -423,4 +428,4 @@ function ligaWhatsApp(app, empresaId, codigo, wabaId, phoneId) {
   return "WhatsApp " + (numero || phoneId)
 }
 
-module.exports = { comentario, iaSocial, contatoSocial, graphPost, assinaPagina, processaWebhook, enviaSocial, enviaAnexoSocial, canalSocial, canaisDaEmpresa, canalDaEmpresaTipo, trocaCodigo, paginasDoToken, ligaPagina, ligaWhatsApp, graphGet, ROTULO }
+module.exports = { comentario, iaSocial, contatoSocial, graphPost, assinaPagina, processaWebhook, enviaSocial, enviaAnexoSocial, canalSocial, canaisDaEmpresa, canalDaEmpresaTipo, trocaCodigo, paginasDoToken, ligaPagina, ligaWhatsApp, ligaWhatsAppComToken, graphGet, ROTULO }

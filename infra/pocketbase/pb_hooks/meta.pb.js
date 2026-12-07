@@ -96,6 +96,22 @@ routerAdd("POST", "/api/abertocore/canais/meta", (e) => {
   }
 }, $apis.requireAuth("users"))
 
+// Número de teste da Meta (painel do app > WhatsApp > Etapa 1): liga pelo ID do número, ID da conta e token
+routerAdd("POST", "/api/abertocore/canais/whatsapp-teste", (e) => {
+  const M = require(`${__hooks}/meta.js`)
+  if (e.auth.getString("papel") === "equipe") throw new ForbiddenError("Só o dono ou o administrador conecta canais.")
+  const b = e.requestInfo().body || {}
+  const tok = String(b.token || "").trim()
+  if (!tok) throw new BadRequestError("Cole o token de acesso do painel da Meta.")
+  try {
+    const lig = M.ligaWhatsAppComToken($app, e.auth.getString("empresa"), tok, String(b.waba_id || "").trim(), String(b.phone_number_id || "").trim())
+    return e.json(200, { ok: true, ligados: [lig] })
+  } catch (err) {
+    $app.logger().warn("canais: falha ao ligar número de teste", "erro", String(err.message || err))
+    throw new BadRequestError(String(err.message || err))
+  }
+}, $apis.requireAuth("users"))
+
 routerAdd("POST", "/api/abertocore/canais/desligar", (e) => {
   if (e.auth.getString("papel") === "equipe") throw new ForbiddenError("Só o dono ou o administrador desliga canais.")
   const b = e.requestInfo().body || {}

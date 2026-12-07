@@ -45,7 +45,7 @@ function fatosDoContato(d, canalNome) {
 }
 
 // Interruptores por recurso (configuracoes.dados.ia.<chave>): ligados por padrão; só "false" desliga.
-// Chaves: prospeccao, site, transcrever, assistente, ajuda, alertas, automacoes (geral das automações do Instagram), interna (geral da IA interna).
+// Chaves: esperaEquipe (a IA espera 30 min quando a equipe responde), prospeccao, site, transcrever, assistente, ajuda, alertas, automacoes (geral das automações do Instagram), interna (geral da IA interna).
 function liga(at, chave) { return !at || at[chave] !== false }
 function recursoLigado(app, empresaId, chave) { return liga(cfgAtendimento(app, empresaId), chave) }
 
@@ -106,15 +106,18 @@ function decide(app, empresaId, rec, canalNome) {
   if (pausa) return quieta(app, rec, "A franquia de IA do mês passou de 120% (" + pausa.uso + " de " + pausa.franquia + " ações). O atendimento automático volta no dia 1º ou com um pacote extra; fale com a abertodigital.")
   const d = lerDados(rec)
   const agora = Date.now()
+  // chave da conversa (caixa de mensagem): "off" a IA não responde; "on" ela responde mesmo com a equipe tendo escrito
+  const modo = d.iaModo === "on" || d.iaModo === "off" ? d.iaModo : ""
+  if (modo === "off") return quieta(app, rec, "A IA está desligada nesta conversa (chave na caixa de mensagem).")
   // equipe escreveu há pouco? (ignora cópias de respostas da própria IA)
   const daIa = new Set((d.msgs || []).filter((m) => m.de === "ia").map((m) => m.txt))
   // só conta a equipe que respondeu depois que o cliente já falou (a abordagem de prospecção não tira a IA)
   const msgs = d.msgs || [], primeiraCli = msgs.findIndex((m) => m.de === "cli")
-  if (msgs.some((m, i) => i > primeiraCli && primeiraCli >= 0 && m.de === "eq" && !daIa.has(m.txt) && agora - (m.ts || 0) < 30 * 60000)) return quieta(app, rec, "A equipe respondeu há menos de 30 minutos; a IA espera para não atropelar.")
-  if (d.bot && d.bot.modo === "humano" && agora < (d.bot.ate || 0)) return quieta(app, rec, "A conversa está com a equipe (modo humano) até " + new Date(d.bot.ate - 3 * 3600000).toISOString().slice(11, 16) + ".")
-  if (d.iaPausa && agora < d.iaPausa) return quieta(app, rec, "A IA está pausada nesta conversa.")
+  if (modo !== "on" && liga(at, "esperaEquipe") && msgs.some((m, i) => i > primeiraCli && primeiraCli >= 0 && m.de === "eq" && !daIa.has(m.txt) && agora - (m.ts || 0) < 30 * 60000)) return quieta(app, rec, "A equipe respondeu há menos de 30 minutos; a IA espera para não atropelar.")
+  if (modo !== "on" && d.bot && d.bot.modo === "humano" && agora < (d.bot.ate || 0)) return quieta(app, rec, "A conversa está com a equipe (modo humano) até " + new Date(d.bot.ate - 3 * 3600000).toISOString().slice(11, 16) + ".")
+  if (modo !== "on" && d.iaPausa && agora < d.iaPausa) return quieta(app, rec, "A IA está pausada nesta conversa.")
   if (d.ignorado) return null // contato ignorado: a IA não responde
-  if (d.prospeccao && !liga(at, "prospeccao")) return quieta(app, rec, "A IA não continua conversas de prospecção (desligado em Atendimento automático → Responder leads de prospecção).")
+  if (modo !== "on" && d.prospeccao && !liga(at, "prospeccao")) return quieta(app, rec, "A IA não continua conversas de prospecção (desligado em Atendimento automático → Responder leads de prospecção).")
   // Áudio do cliente ainda sem resposta: transcreve antes de responder, para a IA saber o que foi dito.
   // Grava a transcrição no próprio rec (quem chama salva a resposta nele depois).
   const pendentes = []

@@ -425,6 +425,15 @@
   .cx-abas{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--linha)}
   .cx-abas button{display:inline-flex;align-items:center;gap:6px;padding:9px 8px 8px;font-size:13.5px;font-weight:600;color:var(--sec);border-bottom:2px solid transparent;margin-bottom:-1px}
   .cx-abas button svg{width:14px;height:14px}
+  /* chave da IA nesta conversa */
+  .cx-abas .cx-iachave{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:7px;padding:4px 6px 4px 10px;margin-bottom:0;border:1px solid var(--linha2);border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sec);background:var(--branco)}
+  .cx-abas .cx-iachave .sw{position:relative;width:30px;height:18px;border-radius:9px;background:var(--linha2);transition:background .15s;flex:none}
+  .cx-abas .cx-iachave .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+  .cx-abas .cx-iachave[aria-checked="true"]{color:var(--texto);border-color:var(--verde,#1FAF5A)}
+  .cx-abas .cx-iachave[aria-checked="true"] .sw{background:var(--verde,#1FAF5A)}
+  .cx-abas .cx-iachave[aria-checked="true"] .sw::after{transform:translateX(12px)}
+  .cx-abas .cx-iachave:disabled{opacity:.5;cursor:not-allowed}
+  .cx-abas .cx-iachave svg{width:13px;height:13px}
   .cx-abas button[aria-selected="true"]{color:var(--texto);border-bottom-color:var(--texto)}
   .cx-form{display:block}
   .compor .cx textarea{display:block;width:100%;border:0;border-radius:0;background:transparent;padding:10px 14px 4px;min-height:42px;max-height:160px;resize:none;outline:0;line-height:1.45}
@@ -2480,7 +2489,7 @@
       '<div class="compor">' +
         (anexoPend && anexoPend.cid === c.id ? '<div class="anexo-pend" id="anexoPend"><a href="' + esc(Nuvem.urlArquivo(anexoPend.arq)) + '" target="_blank" rel="noopener">📎 ' + esc(anexoPend.arq.nome) + '</a><button type="button" id="anexoTira" aria-label="Tirar o anexo">✕</button></div>' : '') +
         '<div class="cx' + (modoCx === 'nota' ? ' nota' : '') + '" id="cx">' +
-          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '">Responder</button><button type="button" role="tab" data-modo="nota" aria-selected="' + (modoCx === 'nota') + '">' + icx('cadeado') + 'Nota privada</button></div>' +
+          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '">Responder</button><button type="button" role="tab" data-modo="nota" aria-selected="' + (modoCx === 'nota') + '">' + icx('cadeado') + 'Nota privada</button>' + botaoIA(c) + '</div>' +
           '<form id="fEnvia" class="cx-form"><textarea id="texto" rows="1" placeholder="Escreva sua resposta" aria-label="Mensagem"></textarea>' +
           '<div class="cx-barra" id="cxBarra">' +
             '<button type="button" class="cx-bt" id="anexar" title="Anexar arquivo" aria-label="Anexar arquivo">' + ic('mais') + '</button>' +
@@ -2965,6 +2974,42 @@
     fechaPopCx(); ta.focus();
   }
   var CANAL_VIA = {wa:'WhatsApp', wal:'WhatsApp', ig:'Instagram', fb:'Facebook', em:'E-mail'};
+  /* IA atendendo esta conversa? Espelha as regras do servidor (atende.js decide). iaModo: 'on' força ligada, 'off' força desligada. */
+  function iaStatus(c){
+    var A = S.ia || {};
+    if (!A.ativo) return {on:false, bloq:true, motivo:'A IA de atendimento está desligada em Configurações → Atendimento automático.'};
+    if (c.ignorado) return {on:false, bloq:true, motivo:'Contato ignorado: a IA não responde.'};
+    if (c.iaModo === 'off') return {on:false, motivo:'IA desligada nesta conversa. Ligue para ela responder o cliente.'};
+    if (c.iaModo === 'on') return {on:true, motivo:'IA ligada nesta conversa: responde o cliente e continua o atendimento.'};
+    var msgs = c.msgs || [], pri = -1, i, agora = Date.now();
+    for (i = 0; i < msgs.length; i++) if (msgs[i].de === 'cli'){ pri = i; break; }
+    var daIa = {}; msgs.forEach(function(m){ if (m.de === 'ia') daIa[m.txt] = 1; });
+    if (A.esperaEquipe !== false && pri >= 0 && msgs.some(function(m, j){ return j > pri && m.de === 'eq' && !daIa[m.txt] && agora - (m.ts || 0) < 30 * 60000; })) return {on:false, motivo:'A equipe respondeu há menos de 30 minutos: a IA espera. Ligue a chave para ela voltar a responder.'};
+    if (c.bot && c.bot.modo === 'humano' && agora < (c.bot.ate || 0)) return {on:false, motivo:'A conversa está com a equipe (modo humano). Ligue a chave para a IA voltar.'};
+    if (c.iaPausa && agora < c.iaPausa) return {on:false, motivo:'IA pausada nesta conversa.'};
+    if (c.prospeccao && A.prospeccao === false) return {on:false, motivo:'A IA não continua conversas de prospecção (Configurações → Atendimento automático). Ligue a chave só para esta conversa.'};
+    return {on:true, motivo:'IA ligada: responde o cliente sozinha. Desligue para só a equipe responder.'};
+  }
+  function botaoIA(c){
+    var st = iaStatus(c);
+    return '<button type="button" class="cx-iachave" id="cxIaChave" role="switch" aria-checked="' + st.on + '" title="' + esc(st.motivo) + '" aria-label="IA nesta conversa: ' + (st.on ? 'ligada' : 'desligada') + '"' + (st.bloq ? ' disabled' : '') + '>' + icx('brilho') + '<span>IA</span><span class="sw" aria-hidden="true"></span></button>';
+  }
+  function ligaChaveIA(c){
+    var b = $('#cxIaChave'); if (!b) return;
+    b.onclick = function(){
+      var st = iaStatus(c), ult = (c.msgs || []).filter(function(m){ return m.de !== 'sis'; }).pop();
+      if (st.on){ c.iaModo = 'off'; delete c.iaRetoma; }
+      else {
+        c.iaModo = 'on'; delete c.iaQuieta;
+        if (ult && ult.de === 'cli') c.iaRetoma = Date.now(); // o servidor responde já a última mensagem do cliente
+      }
+      salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar();
+      var n = iaStatus(c); b.setAttribute('aria-checked', n.on); b.title = n.motivo;
+      b.setAttribute('aria-label', 'IA nesta conversa: ' + (n.on ? 'ligada' : 'desligada'));
+      aviso(n.on ? 'IA <b>ligada</b> nesta conversa.' + (c.iaRetoma ? ' Ela responde a última mensagem do cliente em instantes.' : '') : 'IA <b>desligada</b> nesta conversa.');
+      var q = $('.ia-quieta'); if (q && n.on) q.remove();
+    };
+  }
   function botaoVia(c){
     var vs = viasDe(c), v = viaDe(c); if (!vs.length) return '';
     return '<div class="cx-vias" role="radiogroup" aria-label="Responder por">' + vs.map(function(x){
@@ -3108,6 +3153,7 @@
     if (modoCx === 'nota'){ ta.placeholder = 'Nota privada: só a equipe vê'; var m = $('#cxMic'); if (m) m.hidden = true; var en = $('#cx .envia'); if (en) en.setAttribute('aria-label', 'Salvar nota'); }
     else ta.placeholder = phCx(c);
     $$('.cx-abas [data-modo]', box).forEach(function(b){ b.onclick = function(){ mudaModoCx(b.getAttribute('data-modo')); }; });
+    ligaChaveIA(c);
     $('#cxEmoji').onclick = function(e){ e.stopPropagation(); popEmoji(this); };
     $$('.cx-vias .cx-v', box).forEach(function(b){ b.onclick = function(e){
       e.stopPropagation(); viaTemp[c.id] = b.getAttribute('data-v');
@@ -4292,6 +4338,7 @@
     transcrever:['Transcrever áudios','Entende áudios dos clientes antes de responder e libera o botão Transcrever'],
     assistente:['Assistente interno','A conversa "Assistente AbertoCore" para perguntas da equipe'],
     ajuda:['Ajuda na caixa de mensagem','Botões de sugerir resposta, resumir, reformular e deixar formal'],
+    esperaEquipe:['IA espera quando a equipe responde','Se alguém da equipe escreve, a IA fica quieta por 30 minutos. Desligado: ela continua respondendo mesmo assim'],
     alertas:['Avisar cliente sem resposta','Aviso quando o cliente espera mais de 3 horas (junto do CRM automático)']
   };
   // Cópia dos textos padrão de infra/pocketbase/pb_hooks/atende.js (PADRAO); mude os dois juntos.
@@ -4442,6 +4489,7 @@
         '<div class="linha-ch"><div><div class="t">Passar para humano</div><div class="d">Quando o cliente pede uma pessoa, pede preço personalizado ou reclama</div></div><button class="chave" role="switch" id="iaHum" aria-checked="' + A.humano + '" aria-label="Passar para humano"></button></div>' +
         '<div class="linha-ch"><div><div class="t">Agendar</div><div class="d">Oferece horários livres da agenda</div></div><button class="chave" role="switch" id="iaAg" aria-checked="' + A.agendar + '" aria-label="Agendar"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['prospeccao'][0] + '</div><div class="d">' + RC['prospeccao'][1] + '</div></div><button class="chave" role="switch" data-rec="prospeccao" aria-checked="' + recOn('prospeccao') + '" aria-label="' + RC['prospeccao'][0] + '"></button></div>' +
+        '<div class="linha-ch"><div><div class="t">' + RC['esperaEquipe'][0] + '</div><div class="d">' + RC['esperaEquipe'][1] + '</div></div><button class="chave" role="switch" data-rec="esperaEquipe" aria-checked="' + recOn('esperaEquipe') + '" aria-label="' + RC['esperaEquipe'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['site'][0] + '</div><div class="d">' + RC['site'][1] + '</div></div><button class="chave" role="switch" data-rec="site" aria-checked="' + recOn('site') + '" aria-label="' + RC['site'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['transcrever'][0] + '</div><div class="d">' + RC['transcrever'][1] + '</div></div><button class="chave" role="switch" data-rec="transcrever" aria-checked="' + recOn('transcrever') + '" aria-label="' + RC['transcrever'][0] + '"></button></div>' +
         '<div class="botoes-ia" style="margin-top:14px"><span class="nota-bot" style="margin:0 10px 0 0">Nome, tom, regras de atendimento, informações do negócio e o aprendizado da IA ficam em Conhecimento da IA.</span><button class="btn pri" id="abreConhecimento" type="button">Abrir Conhecimento da IA</button></div>' +

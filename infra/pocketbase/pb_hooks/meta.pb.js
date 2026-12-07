@@ -169,6 +169,33 @@ cronAdd("meta-assina", "23 */6 * * *", () => {
   } catch (e) {}
 })
 
+// Equipe ligou a chave da IA numa conversa (dados.iaRetoma): responde já a última mensagem do cliente, se ainda não foi respondida.
+cronAdd("ia-retoma", "* * * * *", () => {
+  const M = require(`${__hooks}/meta.js`), W = require(`${__hooks}/wa.js`)
+  let recs = []
+  try { recs = $app.findRecordsByFilter("contatos", "dados ~ '\"iaRetoma\":'", "-updated", 5, 0) } catch (e) { return }
+  recs.forEach((rec) => {
+    try {
+      const d = JSON.parse(rec.getString("dados") || "{}")
+      if (!d.iaRetoma) return
+      const ts = d.iaRetoma
+      delete d.iaRetoma
+      rec.set("dados", d); $app.save(rec)
+      const ult = (d.msgs || []).filter((m) => m.de !== "sis").pop()
+      if (!ult || ult.de !== "cli" || d.ignorado || d.iaModo !== "on" || Date.now() - ts > 6 * 3600000) return
+      const sid = rec.getString("social_id"), pre = sid.slice(0, 3), emp = rec.getString("empresa")
+      if (pre === "ig:" || pre === "fb:") {
+        const tipo = pre === "ig:" ? "instagram" : "messenger"
+        const canal = M.canalDaEmpresaTipo($app, emp, tipo)
+        if (canal) M.iaSocial($app, canal, tipo, rec, true)
+      } else if (rec.getString("wa_id")) {
+        const canal = W.canalDaEmpresa($app, emp)
+        if (canal) W.iaWhatsApp($app, canal, rec, true)
+      }
+    } catch (e) { $app.logger().warn("ia-retoma: falhou", "erro", String(e)) }
+  })
+})
+
 // A IA deu erro (Gemini sobrecarregado ou lento): tenta responder de novo no Instagram/Messenger,
 // até 3 vezes, se a última mensagem ainda for do cliente e tiver menos de 2 horas.
 cronAdd("ia-retenta", "*/4 * * * *", () => {

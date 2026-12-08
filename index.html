@@ -425,6 +425,10 @@
   .cx-abas{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--linha)}
   .cx-abas button{display:inline-flex;align-items:center;gap:6px;padding:9px 8px 8px;font-size:13.5px;font-weight:600;color:var(--sec);border-bottom:2px solid transparent;margin-bottom:-1px}
   .cx-abas button svg{width:14px;height:14px}
+  .cx-janela{display:flex;gap:8px;align-items:flex-start;margin:8px 10px 0;padding:8px 10px;border-radius:10px;background:#FFF6DC;border:1px solid #F0DFA6;color:#6B4E00;font-size:12.5px;line-height:1.4}
+  .cx-janela svg{width:16px;height:16px;flex:none;margin-top:1px}
+  .cx.nota .cx-janela{display:none}
+  html[data-tema="escuro"] .cx-janela{background:#3A2F10;border-color:#5A4614;color:#F2D58A}
   /* chave da IA nesta conversa */
   .cx-abas .cx-iachave{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:7px;padding:4px 6px 4px 10px;margin-bottom:0;border:1px solid var(--linha2);border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sec);background:var(--branco)}
   .cx-abas .cx-iachave .sw{position:relative;width:30px;height:18px;border-radius:9px;background:var(--linha2);transition:background .15s;flex:none}
@@ -2490,7 +2494,7 @@
       '<div class="compor">' +
         (anexoPend && anexoPend.cid === c.id ? '<div class="anexo-pend" id="anexoPend"><a href="' + esc(Nuvem.urlArquivo(anexoPend.arq)) + '" target="_blank" rel="noopener">📎 ' + esc(anexoPend.arq.nome) + '</a><button type="button" id="anexoTira" aria-label="Tirar o anexo">✕</button></div>' : '') +
         '<div class="cx' + (modoCx === 'nota' ? ' nota' : '') + '" id="cx">' +
-          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '">Responder</button><button type="button" role="tab" data-modo="nota" aria-selected="' + (modoCx === 'nota') + '">' + icx('cadeado') + 'Nota privada</button>' + botaoIA(c) + '</div>' +
+          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '">Responder</button><button type="button" role="tab" data-modo="nota" aria-selected="' + (modoCx === 'nota') + '">' + icx('cadeado') + 'Nota privada</button>' + botaoIA(c) + '</div>' + janelaHtml(c) +
           '<form id="fEnvia" class="cx-form"><textarea id="texto" rows="1" placeholder="Escreva sua resposta" aria-label="Mensagem"></textarea>' +
           '<div class="cx-barra" id="cxBarra">' +
             '<button type="button" class="cx-bt" id="anexar" title="Anexar arquivo" aria-label="Anexar arquivo">' + ic('mais') + '</button>' +
@@ -2795,6 +2799,7 @@
     rapida:'<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9h8M8 12h5"/>',
     mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
     cadeado:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     lixo:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
   };
   function icx(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC_CX[n] + '</svg>'; }
@@ -2975,6 +2980,22 @@
     fechaPopCx(); ta.focus();
   }
   var CANAL_VIA = {wa:'WhatsApp', wal:'WhatsApp', ig:'Instagram', fb:'Facebook', em:'E-mail'};
+  /* Janela de 24 horas da Meta (Instagram, Messenger e WhatsApp): depois de 24 h da última mensagem do cliente a Meta recusa a resposta.
+     Avisa na caixa, antes de enviar, para a equipe trocar de canal ou esperar o cliente escrever de novo. */
+  var JANELA_META = 24 * 3600000;
+  function janelaFechada(c){
+    var v = viaDe(c); if (v !== 'ig' && v !== 'fb' && v !== 'wa') return null;
+    var cli = (c.msgs || []).filter(function(m){ return m.de === 'cli'; }).pop();
+    if (!cli || !cli.ts || Date.now() - cli.ts < JANELA_META) return null;
+    return {via:v, h:Math.floor((Date.now() - cli.ts) / 3600000)};
+  }
+  function janelaHtml(c){
+    var j = janelaFechada(c); if (!j) return '';
+    var nome = NOME_VIA[j.via], dias = Math.floor(j.h / 24);
+    var outros = viasDe(c).filter(function(x){ return x !== j.via; }).map(function(x){ return NOME_VIA[x]; });
+    return '<div class="cx-janela" role="status">' + icx('relogio') + '<span><b>Fora do prazo da Meta.</b> O cliente escreveu pela última vez há ' + (dias >= 1 ? dias + (dias === 1 ? ' dia' : ' dias') : j.h + ' horas') + ' e o ' + esc(nome) + ' só deixa responder em até 24 horas, então esta mensagem não será entregue.' +
+      (outros.length ? ' Troque o canal ao lado (' + esc(outros.join(', ')) + ') ou espere o cliente escrever de novo.' : ' Espere o cliente escrever de novo ou fale com ele por outro canal.') + '</span></div>';
+  }
   /* IA atendendo esta conversa? Espelha as regras do servidor (atende.js decide). iaModo: 'on' força ligada, 'off' força desligada. */
   function iaStatus(c){
     var A = S.ia || {};
@@ -3159,6 +3180,9 @@
     $$('.cx-vias .cx-v', box).forEach(function(b){ b.onclick = function(e){
       e.stopPropagation(); viaTemp[c.id] = b.getAttribute('data-v');
       $$('.cx-vias .cx-v', box).forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+      var jn = $('.cx-janela', box), jh = janelaHtml(c);
+      if (jn) jn.remove();
+      if (jh) $('.cx-abas', box).insertAdjacentHTML('afterend', jh);
       var t = $('#texto'); if (t){ if (modoCx !== 'nota') t.placeholder = phCx(c); t.focus(); }
     }; });
     $('#cxIA').onclick = function(e){ e.stopPropagation(); popIA(this); };

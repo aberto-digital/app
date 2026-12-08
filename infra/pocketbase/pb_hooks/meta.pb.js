@@ -147,7 +147,7 @@ routerAdd("POST", "/api/abertocore/social/enviar", (e) => {
   try { mid = M.enviaSocial($app, canal, sid.slice(3), texto) }
   catch (err) {
     const msg = String(err.message || err)
-    if (/outside of allowed window|24|10 ?\(#10\)|2018278/i.test(msg)) throw new BadRequestError("Passaram 24 horas desde a última mensagem do cliente. A Meta só permite responder livremente dentro desse prazo.")
+    if (/outside of allowed window|\(#10\)|2018278|fora do período|fora da janela|24 ?h/i.test(msg)) throw new BadRequestError("Passaram 24 horas desde a última mensagem do cliente. A Meta só permite responder livremente dentro desse prazo.")
     throw new BadRequestError("A Meta recusou a mensagem: " + msg)
   }
   const d = W.lerDados(rec)

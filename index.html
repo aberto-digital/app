@@ -4371,7 +4371,7 @@
       var b = e.currentTarget; if (b.disabled) return; b.disabled = true; var t0 = b.textContent; b.textContent = 'Lendo as conversas…';
       Nuvem.ia('POST', '/aprender', {}).then(function(j){
         b.disabled = false; b.textContent = t0;
-        aviso(j.analisadas ? ('Li <b>' + j.analisadas + '</b> conversas: <b>' + j.propostos + '</b> sugestão(ões) de argumento e <b>' + j.aprendizados + '</b> aprendizado(s). Veja em Conhecimento da IA.') : 'Não achei conversas recentes com resposta do cliente para aprender.');
+        aviso(j.analisadas ? ('Li <b>' + j.analisadas + '</b> conversas: <b>' + j.propostos + '</b> sugestão(ões) de argumento e <b>' + j.aprendizados + '</b> aprendizado(s)' + (j.reciclagem || j.juntados ? ', e juntei itens parecidos (' + (j.reciclagem || 0) + ' sugestão(ões), ' + (j.juntados || 0) + ' aprendizado(s) unido(s))' : '') + '. Veja em Conhecimento da IA.') : 'Não achei conversas recentes com resposta do cliente para aprender.');
       }).catch(function(err){ b.disabled = false; b.textContent = t0; aviso(esc(String((err && err.message) || err || 'Não foi possível aprender agora.'))); });
     };
   }
@@ -4404,7 +4404,8 @@
         '<div class="ck-t">' + esc(i.texto) + '</div>' +
         (i.exemplo ? '<div class="ck-e">' + (i.tipo === 'aprendizado' ? 'Ajuste: ' : 'Exemplo: ') + esc(i.exemplo) + '</div>' : '') +
         (i.condicao ? '<div class="ck-e">Condição: ' + esc(i.condicao) + '</div>' : '') +
-        ((i.origem || (i.decidido_por && i.tipo !== 'aprendizado')) ? '<div class="ck-m">' + (i.origem ? 'Origem: ' + esc(i.origem) : '') + (i.decidido_por && i.tipo !== 'aprendizado' ? (i.origem ? ' · ' : '') + 'Decidido por ' + esc(i.decidido_por) : '') + '</div>' : '') +
+        (i.origem && i.origem.indexOf('Recicla:') === 0 ? '<div class="ck-e">Substitui: ' + i.origem.slice(8).split(',').map(function(id){ var o = itens.filter(function(x){ return x.id === id; })[0]; return o ? '“' + esc((o.quando || o.texto).slice(0, 70)) + '”' : ''; }).filter(Boolean).join(' + ') + (i.status === 'proposto' ? '. Ao aprovar, estes ficam pausados.' : '.') + '</div>' : '') +
+        (((i.origem && i.origem.indexOf('Recicla:') !== 0) || (i.decidido_por && i.tipo !== 'aprendizado')) ? '<div class="ck-m">' + (i.origem && i.origem.indexOf('Recicla:') !== 0 ? 'Origem: ' + esc(i.origem) : '') + (i.decidido_por && i.tipo !== 'aprendizado' ? (i.origem && i.origem.indexOf('Recicla:') !== 0 ? ' · ' : '') + 'Decidido por ' + esc(i.decidido_por) : '') + '</div>' : '') +
         '<div class="ck-b">' + botoes(i) + '</div></div>';
     }
     function form(i){

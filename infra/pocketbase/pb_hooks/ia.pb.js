@@ -148,7 +148,7 @@ routerAdd("POST", "/api/abertocore/ia/aprender", (e) => {
   const empresaId = e.auth.getString("empresa")
   const cfg = I.precisaCfg(empresaId)
   if (I.iaPausada($app, empresaId)) throw new BadRequestError("A franquia de IA do mês acabou. Aumente o pacote ou aguarde o dia 1º.")
-  try { return e.json(200, A.aprende($app, cfg, 3 * 86400000)) }
+  try { const r = A.aprende($app, cfg, 3 * 86400000); try { const rc = A.recicla($app, cfg); r.reciclagem = rc.propostos; r.juntados = rc.juntados } catch (e2) {} return e.json(200, r) }
   catch (err) { throw new BadRequestError(String(err.message || err)) }
 }, $apis.requireAuth("users"))
 

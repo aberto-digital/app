@@ -48,7 +48,7 @@ function candidatas(app, IA, empresaId, desdeMs, finais) {
 
 const SIS = (ctx, existentes) =>
   "Você melhora a IA de atendimento de " + ctx.nome + ". Leia conversas reais entre clientes e a empresa (equipe, IA ou chatbot) e proponha o que a IA de atendimento deveria saber ou dizer a partir de agora. " +
-  "Responda só com JSON: {\"argumentos\":[{\"quando\": string (a situação ou objeção do cliente, curta), \"argumento\": string (o que dizer, até 300 caracteres, tom de conversa, sem inventar nada), \"exemplo\": string (uma resposta curta de exemplo)}], " +
+  "Responda só com JSON: {\"argumentos\":[{\"quando\": string (o TIPO de situação ou objeção, curto, não a frase exata do cliente), \"argumento\": string (um PRINCÍPIO de como conduzir esse tipo de situação, até 300 caracteres, que sirva para casos parecidos e não só para esta conversa; sem inventar nada), \"exemplo\": string (um exemplo curto e genérico de como aplicar, sem nome nem detalhe de uma pessoa)}], " +
   "\"aprendizados\":[{\"o_que_aconteceu\": string (curto), \"licao\": string (o que se aprende), \"ajuste\": string (o que mudar na prática)}]}.\n" +
   "Regras: no máximo " + MAX_ARGUMENTOS + " argumentos e " + MAX_APRENDIZADOS + " aprendizados. Proponha um argumento só quando a situação aparecer na conversa e NÃO estiver coberta pelos argumentos aprovados nem pelos já sugeridos. " +
   "Valorize o que a equipe disse e funcionou (o cliente avançou, fechou ou agradeceu) e o que a equipe fez para contornar uma objeção. Só use fatos que estejam nas conversas ou nas informações e afirmações abaixo; não invente preços, prazos, descontos nem promessas de resultado. " +
@@ -118,6 +118,87 @@ function aprende(app, cfg, janelaMs) {
   return { analisadas: conv.length, propostos: propostos, aprendizados: aprendizados }
 }
 
+
+// ---- Reciclagem: junta 2 ou 3 itens parecidos em um só, para a lista não crescer sem fim ----
+// Argumentos e afirmações: vira uma sugestão (proposto) com origem "Recicla:id,id"; ao aprovar, os antigos são pausados.
+// Aprendizados não entram nas respostas: a junção é automática e os antigos ficam pausados (recuperáveis).
+const RECICLA_MIN = { argumento: 12, afirmacao: 20, aprendizado: 15 }
+const RECICLA_GRUPOS = 4
+const PREFIXO = "Recicla:"
+
+function sisRecicla(ctx, tipo) {
+  return "Você organiza o conhecimento da IA de atendimento de " + ctx.nome + ". A lista abaixo está longa e tem itens que dizem quase a mesma coisa. " +
+    "Encontre grupos de 2 ou 3 itens que tratam do MESMO assunto e escreva UM texto melhor que substitui o grupo. O texto deve ser um PRINCÍPIO geral (a ideia, o porquê e como conduzir a conversa), que valha para vários casos parecidos, e não uma pergunta específica com uma resposta pronta. Não copie frases de clientes nem de exemplos; o campo \"quando\" descreve o TIPO de situação, não uma frase exata. " +
+    "Responda só com JSON: {\"grupos\":[{\"itens\":[números dos itens do grupo], \"quando\": string (situação, curta), \"texto\": string (até 350 caracteres, tom de conversa), \"exemplo\": string (resposta curta de exemplo, ou vazio)}]}.\n" +
+    "Regras: no máximo " + RECICLA_GRUPOS + " grupos; cada grupo com 2 ou 3 itens, e um item em um grupo só. Só junte o que é realmente parecido; se nada se repete, devolva grupos vazio. " +
+    "Mantenha todos os fatos, números e condições dos itens do grupo; não invente nada. " +
+    (tipo === "afirmacao" ? "Nunca junte uma afirmação PROIBIDA com uma permitida. " : "") +
+    "Nunca escreva nome, telefone, e-mail ou dado de uma pessoa. Português do Brasil."
+}
+
+function recicla(app, cfg) {
+  const IA = require(`${__hooks}/ia.js`)
+  const K = require(`${__hooks}/conhecimento.js`)
+  const empresaId = cfg.getString("empresa")
+  const todos = K.lista(app, empresaId)
+  const ctx = IA.contextoEmpresa(app, empresaId)
+  const col = app.findCollectionByNameOrId("conhecimento")
+  const agora = new Date().toISOString(), hoje = IA.diaBR()
+  // conjuntos já sugeridos (em qualquer situação) e itens já dentro de uma sugestão aberta
+  const jaVistos = {}, emProposta = {}
+  todos.forEach((r) => {
+    const o = r.getString("origem")
+    if (o.indexOf(PREFIXO) !== 0) return
+    const ids = o.slice(PREFIXO.length).split(",").filter(Boolean)
+    jaVistos[ids.slice().sort().join(",")] = true
+    if (r.getString("status") === "proposto") ids.forEach((id) => { emProposta[id] = true })
+  })
+  const res = { propostos: 0, juntados: 0 }
+  Object.keys(RECICLA_MIN).forEach((tipo) => {
+    const itens = todos.filter((r) => r.getString("tipo") === tipo && r.getString("status") === "ativo" && !emProposta[r.id])
+    if (itens.length < RECICLA_MIN[tipo]) return
+    const lote = itens.slice(0, 60)
+    const lista = lote.map((r, i) => (i + 1) + ") " + (tipo === "afirmacao" && !r.getBool("pode_usar") ? "PROIBIDA: " : "") + (r.getString("quando") ? r.getString("quando") + " | " : "") + r.getString("texto").slice(0, 400)).join("\n")
+    let out
+    try { out = IA.chama(app, cfg, "aprendizado", sisRecicla(ctx, tipo), lista, true, 1500) } catch (e) { return }
+    const usados = {}
+    ;((out && out.grupos) || []).slice(0, RECICLA_GRUPOS).forEach((g) => {
+      const nums = (Array.isArray(g && g.itens) ? g.itens : []).map((n) => parseInt(n, 10) - 1)
+      const uniq = nums.filter((n, i) => n >= 0 && n < lote.length && nums.indexOf(n) === i && !usados[n])
+      if (uniq.length < 2 || uniq.length > 3 || uniq.length !== nums.length) return
+      const rs = uniq.map((n) => lote[n])
+      if (tipo === "afirmacao" && rs.some((r) => r.getBool("pode_usar") !== rs[0].getBool("pode_usar"))) return
+      const texto = anonimiza(String(g.texto || "")).replace(/\s+/g, " ").trim().slice(0, 600)
+      if (!texto) return
+      const quando = anonimiza(String(g.quando || "")).replace(/\s+/g, " ").trim().slice(0, 400)
+      const exemplo = anonimiza(String(g.exemplo || "")).replace(/\s+/g, " ").trim().slice(0, 600)
+      const ids = rs.map((r) => r.id)
+      const chave = ids.slice().sort().join(",")
+      if (jaVistos[chave]) return
+      jaVistos[chave] = true
+      uniq.forEach((n) => { usados[n] = true })
+      const rec = new Record(col)
+      rec.set("empresa", empresaId); rec.set("tipo", tipo); rec.set("fonte", "ia"); rec.set("pode_usar", tipo === "afirmacao" ? rs[0].getBool("pode_usar") : true)
+      rec.set("quando", quando || rs[0].getString("quando")); rec.set("texto", texto); rec.set("exemplo", exemplo)
+      rec.set("decidido_em", agora)
+      if (tipo === "aprendizado") {
+        rec.set("status", "ativo"); rec.set("origem", "IA " + hoje + " · juntou " + rs.length)
+        app.save(rec)
+        rs.forEach((r) => { r.set("status", "pausado"); r.set("decidido_por", "IA (reciclagem)"); r.set("decidido_em", agora); app.save(r) })
+        res.juntados++
+      } else {
+        rec.set("status", "proposto"); rec.set("origem", PREFIXO + ids.join(","))
+        rec.set("codigo", ("R" + hoje.slice(5).replace("-", "") + "-" + (res.propostos + 1)).slice(0, 20))
+        app.save(rec); res.propostos++
+      }
+    })
+  })
+  if (res.propostos) {
+    try { IA.postaChat(app, empresaId, "ia", "aviso", "Juntei itens parecidos de Conhecimento da IA: " + res.propostos + (res.propostos === 1 ? " sugestão espera" : " sugestões esperam") + " a sua decisão. Ao aprovar, os antigos ficam pausados.", "") } catch (e) {}
+  }
+  return res
+}
+
 // Opt-in: só roda se o dono ligou "Aprender com as conversas".
 function ligado(app, empresaId) {
   try { return require(`${__hooks}/atende.js`).cfgAtendimento(app, empresaId).aprendizado === true } catch (e) { return false }
@@ -130,9 +211,9 @@ function rodaAprendizado(app) {
   app.findRecordsByFilter("ia_config", "api_key != ''", "", 200, 0).forEach((cfg) => {
     const emp = cfg.getString("empresa")
     if (!ligado(app, emp) || IA.iaPausada(app, emp)) return
-    try { aprende(app, cfg, 26 * 3600000); n++ } catch (e) { app.logger().warn("ia: aprendizado falhou", "empresa", emp, "erro", String(e.message || e)) }
+    try { aprende(app, cfg, 26 * 3600000); try { recicla(app, cfg) } catch (e2) { app.logger().warn("ia: reciclagem falhou", "empresa", emp, "erro", String(e2.message || e2)) } n++ } catch (e) { app.logger().warn("ia: aprendizado falhou", "empresa", emp, "erro", String(e.message || e)) }
   })
   return n
 }
 
-module.exports = { pontua, candidatas, limpaResposta, anonimiza, aprende, ligado, rodaAprendizado, MAX_CONVERSAS }
+module.exports = { recicla, pontua, candidatas, limpaResposta, anonimiza, aprende, ligado, rodaAprendizado, MAX_CONVERSAS }

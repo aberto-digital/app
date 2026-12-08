@@ -53,6 +53,18 @@ routerAdd("POST", "/api/abertocore/conhecimento/status", (e) => {
   rec.set("status", String(b.status))
   rec.set("decidido_por", e.auth.getString("email")); rec.set("decidido_em", new Date().toISOString())
   $app.save(rec)
+  // sugestão de reciclagem aprovada: os itens antigos que ela substitui ficam pausados
+  const org = rec.getString("origem")
+  if (String(b.status) === "ativo" && org.indexOf("Recicla:") === 0) {
+    org.slice(8).split(",").filter(Boolean).forEach((id) => {
+      try {
+        const o = $app.findRecordById("conhecimento", id)
+        if (o.getString("empresa") === rec.getString("empresa") && o.getString("status") === "ativo") {
+          o.set("status", "pausado"); o.set("decidido_por", e.auth.getString("email")); o.set("decidido_em", new Date().toISOString()); $app.save(o)
+        }
+      } catch (err) {}
+    })
+  }
   return e.json(200, K.publica(rec))
 }, $apis.requireAuth("users"))
 

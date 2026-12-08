@@ -402,6 +402,8 @@
   .cx-v svg{width:20px;height:20px;display:block}
   .cx-v:hover:not(:disabled){background:var(--papel);color:var(--sec)}
   .cx-v.on,.cx-v.on:hover{color:var(--cv)}
+  .cx-v.fora.on,.cx-v.fora.on:hover{color:#e0a526}
+  .cx-v.fora,.cx-v.fora:hover:not(:disabled){color:#e0a526}
   .cx-v:disabled{cursor:default}
   .cx-v i{position:absolute;right:1px;top:0;font-size:10px;font-style:normal;font-weight:800}
   .cx-v:focus-visible{outline:2px solid var(--ceu);outline-offset:1px}
@@ -1416,6 +1418,7 @@
         '<span class="ria-ch" aria-hidden="true">▾</span></button>' +
       '<div class="ria-corpo">' +
         (r ? '<div>' + esc(r.resumo || 'Sem resumo ainda.') + '</div>' + (r.atencao ? '<div class="at">Precisa de atenção' + (r.motivo ? ': ' + esc(r.motivo) : '') + '</div>' : '') : '') +
+        (r && r.retomada && r.retomada.txt ? '<div class="at">Mensagem sugerida para retomar:</div><div id="iaRetTxt">' + esc(r.retomada.txt) + '</div><button class="ria-atu" id="iaRetUsa">Usar na resposta</button> ' : '') +
         (pode ? '<button class="ria-atu" id="iaAtu">' + (r ? '↻ Atualizar resumo' : 'Resumir agora') + '</button>' : '') +
       '</div></div>';
   }
@@ -2564,12 +2567,13 @@
       }).catch(function(err){ tb.disabled = false; tb.textContent = 'Transcrever áudio'; aviso(esc(err.message)); });
     };
     var tog = $('#riaTog'); if (tog) tog.onclick = function(){ iaAberto = !iaAberto; $('#resIA').classList.toggle('aberto', iaAberto); tog.setAttribute('aria-expanded', iaAberto); };
+    var ru = $('#iaRetUsa'); if (ru) ru.onclick = function(){ var t = $('#texto'); if (t){ t.value = c.ia.retomada.txt; t.focus(); t.dispatchEvent(new Event('input')); } };
     var atu = $('#iaAtu'); if (atu) atu.onclick = function(){
       var b = this, cid = c.id; b.disabled = true; b.textContent = 'Lendo a conversa…';
       if (Nuvem.enviar) Nuvem.enviar();
       setTimeout(function(){
         Nuvem.ia('POST', '/analisar', {contato:cid}).then(function(j){
-          var x = Core.contato(S, cid); if (x){ x.ia = j.dados.ia; x.valor = j.dados.valor; x.followup = j.dados.followup; x.etapa = j.dados.etapa; x.msgs = j.dados.msgs; salva(); }
+          var x = Core.contato(S, cid); if (x){ x.ia = j.dados.ia; x.valor = j.dados.valor; x.followup = j.dados.followup; x.etapa = j.dados.etapa; x.msgs = j.dados.msgs; if (j.dados.nome) x.nome = j.dados.nome; if (j.dados.status) x.status = j.dados.status; if (j.dados.tipo) x.tipo = j.dados.tipo; salva(); }
           desenhaLista(); desenhaConversa();
         }).catch(function(err){ b.disabled = false; b.textContent = 'Atualizar resumo'; aviso(esc(err.message)); });
       }, 800);
@@ -2596,10 +2600,14 @@
         return;
       }
       if (!t) return;
-      if (via === 'wal'){
-        window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
-        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:'WhatsApp'}); c.status = stEnvio(c); salva(); ta.value = '';
-        desenhaLista(); desenhaConversa(); aviso('Abri o WhatsApp com a mensagem pronta. É só tocar em enviar lá.');
+      if (via === 'wal' || viaAbre(c, via)){
+        var igFora = via === 'ig';
+        if (igFora){
+          try { navigator.clipboard.writeText(t); } catch (e) {}
+          window.open('https://ig.me/m/' + encodeURIComponent(usuIg(c)), '_blank', 'noopener');
+        } else window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
+        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); salva(); ta.value = '';
+        desenhaLista(); desenhaConversa(); aviso(igFora ? 'Copiei a mensagem e abri o Instagram. É só colar e enviar lá.' : 'Abri o WhatsApp com a mensagem pronta. É só tocar em enviar lá.');
         return;
       }
       var m = {de:'eq', txt:t, ts:agoraMs()};
@@ -2983,17 +2991,28 @@
   /* Janela de 24 horas da Meta (Instagram, Messenger e WhatsApp): depois de 24 h da última mensagem do cliente a Meta recusa a resposta.
      Avisa na caixa, antes de enviar, para a equipe trocar de canal ou esperar o cliente escrever de novo. */
   var JANELA_META = 24 * 3600000;
-  function janelaFechada(c){
-    var v = viaDe(c); if (v !== 'ig' && v !== 'fb' && v !== 'wa') return null;
-    var cli = (c.msgs || []).filter(function(m){ return m.de === 'cli'; }).pop();
-    if (!cli || !cli.ts || Date.now() - cli.ts < JANELA_META) return null;
+  // de qual canal veio a mensagem do cliente (pelo id guardado: wamid = WhatsApp, em: = e-mail, cm: = comentário, o resto = Instagram ou Messenger)
+  function viaDaMsg(c, m){
+    var w = String(m.wa || ''); if (!w || /^cm:/.test(w)) return '';
+    if (/^em:/.test(w)) return 'em'; if (/^wamid/i.test(w)) return 'wa';
+    var ids = (c.ids || []).concat([String(c.social || '').split(':')[0]]);
+    return ids.indexOf('ig') >= 0 ? 'ig' : ids.indexOf('fb') >= 0 ? 'fb' : '';
+  }
+  function janelaVia(c, v){
+    if (v !== 'ig' && v !== 'fb' && v !== 'wa') return null;
+    var cli = (c.msgs || []).filter(function(m){ return m.de === 'cli' && m.ts && viaDaMsg(c, m) === v; }).pop();
+    if (!cli || Date.now() - cli.ts < JANELA_META) return null;
     return {via:v, h:Math.floor((Date.now() - cli.ts) / 3600000)};
   }
+  function janelaFechada(c){ return janelaVia(c, viaDe(c)); }
+  function usuIg(c){ return String(c.usuario || (c.lead && c.lead.insta) || '').replace(/^.*instagram\.com\//i, '').replace(/^@/, '').replace(/\/.*$/, '').trim(); }
+  // fora do prazo, mas o app abre o canal com a mensagem pronta (WhatsApp: link com texto; Instagram: copia o texto e abre a conversa)
+  function viaAbre(c, v){ return !!janelaVia(c, v) && ((v === 'wa' && !!foneWa(c.tel)) || (v === 'ig' && !!usuIg(c))); }
   function janelaHtml(c){
     var j = janelaFechada(c); if (!j) return '';
     var nome = NOME_VIA[j.via], dias = Math.floor(j.h / 24);
     var outros = viasDe(c).filter(function(x){ return x !== j.via; }).map(function(x){ return NOME_VIA[x]; });
-    return '<div class="cx-janela" role="status">' + icx('relogio') + '<span><b>Fora do prazo da Meta.</b> O cliente escreveu pela última vez há ' + (dias >= 1 ? dias + (dias === 1 ? ' dia' : ' dias') : j.h + ' horas') + ' e o ' + esc(nome) + ' só deixa responder em até 24 horas, então esta mensagem não será entregue.' +
+    return '<div class="cx-janela" role="status">' + icx('relogio') + '<span><b>Fora do prazo da Meta.</b> O cliente escreveu pela última vez há ' + (dias >= 1 ? dias + (dias === 1 ? ' dia' : ' dias') : j.h + ' horas') + ' e o ' + esc(nome) + ' só deixa responder em até 24 horas.' + (viaAbre(c, j.via) ? ' Ao enviar, abro o ' + esc(nome) + ' com a mensagem pronta.' : ' Esta mensagem não será entregue.') +
       (outros.length ? ' Troque o canal ao lado (' + esc(outros.join(', ')) + ') ou espere o cliente escrever de novo.' : ' Espere o cliente escrever de novo ou fale com ele por outro canal.') + '</span></div>';
   }
   /* IA atendendo esta conversa? Espelha as regras do servidor (atende.js decide). iaModo: 'on' força ligada, 'off' força desligada. */
@@ -3036,8 +3055,8 @@
     var vs = viasDe(c), v = viaDe(c); if (!vs.length) return '';
     return '<div class="cx-vias" role="radiogroup" aria-label="Responder por">' + vs.map(function(x){
       var cv = {wa:'var(--wa)', wal:'var(--wa)', ig:'var(--ig)', fb:'var(--fb)', em:'var(--ceu)'}[x], svg = (LOGO_CANAL[CANAL_VIA[x]] || '').split('#fff').join('currentColor');
-      return '<button type="button" class="cx-v' + (x === v ? ' on' : '') + '" data-v="' + x + '" role="radio" aria-checked="' + (x === v) + '" aria-label="Responder por ' + esc(NOME_VIA[x]) + '" title="' + esc(NOME_VIA[x]) + (x === 'wal' ? ' (abre o WhatsApp com a mensagem pronta)' : '') + '" style="--cv:' + cv + '"' + (vs.length > 1 ? '' : ' disabled') + '>' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>' + (x === 'wal' ? '<i aria-hidden="true">\u2197</i>' : '') + '</button>';
+      return '<button type="button" class="cx-v' + (x === v ? ' on' : '') + (janelaVia(c, x) ? ' fora' : '') + '" data-v="' + x + '" role="radio" aria-checked="' + (x === v) + '" aria-label="Responder por ' + esc(NOME_VIA[x]) + '" title="' + esc(NOME_VIA[x]) + (x === 'wal' ? ' (abre o WhatsApp com a mensagem pronta)' : '') + '" style="--cv:' + cv + '"' + (vs.length > 1 ? '' : ' disabled') + '>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>' + (x === 'wal' || janelaVia(c, x) ? '<i aria-hidden="true">\u2197</i>' : '') + '</button>';
     }).join('') + '</div>';
   }
   function popVia(bt, c){
@@ -5035,7 +5054,7 @@
   window.addEventListener('nuvem:atualizado', function(e){
     recarrega();
     var d = e.detail || {};
-    if (d.novas && d.nome) aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no WhatsApp.');
+    if (d.novas && d.nome) aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.');
   });
   window.addEventListener('nuvem:canais', function(){ if (atual === 'canais') desenha(); });
   window.addEventListener('nuvem:pronto', function(){

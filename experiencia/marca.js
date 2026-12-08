@@ -6,6 +6,9 @@
   var MODELOS = ['pedido', 'agendamento', 'orcamento'];
   var PADRAO = { pedido: 'pizzaria', agendamento: 'estetica', orcamento: 'mecanica' };
 
+  // nicho com moeda: 'usd' mostra preços em dólar mesmo em português (cliente nos EUA)
+  var MOEDA = '';
+
   function limpo(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001F<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max); }
 
   function ler(search) {
@@ -14,6 +17,7 @@
     var n = q.get('n');
     if (!NICHOS[n] || NICHOS[n].modelo !== m) n = PADRAO[m] || 'pizzaria';
     var l = q.get('l') === 'en' ? 'en' : 'pt';
+    MOEDA = NICHOS[n].moeda || '';
     var cor = /^#[0-9a-f]{6}$/i.test(q.get('cor') || '') ? q.get('cor').toUpperCase() : NICHOS[n].cor;
     var logo = q.get('logo') || '';
     if (!/^https:\/\/[^\s"'<>]+$/i.test(logo)) logo = '';
@@ -46,6 +50,7 @@
   function preco(v, l) {
     v = Number(v) || 0;
     var p = v.toFixed(2).split('.'), mil = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, l === 'en' ? ',' : '.');
+    if (MOEDA === 'usd' && l !== 'en') return 'US$ ' + String(p[0]).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + p[1];
     if (l === 'en') return '$' + mil + '.' + p[1];
     return 'R$ ' + mil + ',' + p[1];
   }

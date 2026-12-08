@@ -286,6 +286,30 @@
         { nome: 'Diego S.', canal: 'Site', txt: { pt: 'Aprovado, pode marcar.', en: 'Approved, go ahead and book.' } },
       ],
     },
+    tatuagem: {
+      // cliente nos EUA com texto em português: `moeda: 'usd'` mostra preço em dólar (os campos preco e sinal já estão em US$)
+      modelo: 'agendamento', moeda: 'usd', cor: '#C8C8C8', abre: 10, fecha: 19, fechado: [0, 1], sinal: 100, sinalUsd: 100,
+      textos: {
+        pt: { titulo: 'Reserve a sua sessão de tatuagem', chamada: 'Escolha o tipo de sessão, o dia e o horário. O sinal garante a data e abate do valor final.', tipo: 'Estúdio de tatuagem', info: 'Terça a sábado · 10h às 19h · com hora marcada' },
+        en: { titulo: 'Book your tattoo session', chamada: 'Pick the session type, the day and the time. The deposit holds the date and counts toward the final price.', tipo: 'Tattoo studio', info: 'Tuesday to Saturday · 10 am to 7 pm · by appointment' },
+      },
+      profissionais: [{ id: 'artista', nome: 'Artista' }],
+      categorias: [
+        { nome: { pt: 'Primeiro contato', en: 'First contact' }, itens: [
+          { id: 'consulta', img: '💬', nome: { pt: 'Consulta do projeto', en: 'Project consultation' }, ds: { pt: 'Conversa sobre a ideia, região e referências', en: 'Talk about the idea, area and references' }, dur: 30, preco: 0, precoUsd: 0 },
+        ] },
+        { nome: { pt: 'Sessões', en: 'Sessions' }, itens: [
+          { id: 'pequena', img: '🖤', nome: { pt: 'Peça pequena', en: 'Small piece' }, ds: { pt: 'Até 2 horas, preto e cinza', en: 'Up to 2 hours, black and grey' }, dur: 120, preco: 300, precoUsd: 300 },
+          { id: 'meiodia', img: '🌓', nome: { pt: 'Meio dia', en: 'Half day' }, ds: { pt: 'Cerca de 4 horas, realismo em preto e cinza', en: 'About 4 hours, black and grey realism' }, dur: 240, preco: 500, precoUsd: 500 },
+          { id: 'diainteiro', img: '💀', nome: { pt: 'Dia inteiro', en: 'Full day' }, ds: { pt: 'Cerca de 8 horas, para fechamento de braço ou perna', en: 'About 8 hours, for sleeves and legs' }, dur: 480, preco: 1000, precoUsd: 1000 },
+        ] },
+      ],
+      exemplos: [
+        { nome: 'Lucas P.', canal: 'Instagram', txt: { pt: 'Quero fechar o braço em preto e cinza. Tem data em janeiro?', en: 'I want a black and grey sleeve. Any date in January?' } },
+        { nome: 'Camila R.', canal: 'WhatsApp', txt: { pt: 'Posso mandar a referência do retrato?', en: 'Can I send the portrait reference?' } },
+        { nome: 'Diego S.', canal: 'Site', txt: { pt: 'Sinal pago, obrigado!', en: 'Deposit paid, thanks!' } },
+      ],
+    },
     vidracaria: {
       modelo: 'orcamento', cor: '#00838F',
       textos: {

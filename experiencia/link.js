@@ -31,6 +31,8 @@
     { n: 'barbearia', m: 'agendamento', rotulo: 'Agendamento · Barbearia', cor: '#1F2A36' },
     { n: 'pilates', m: 'agendamento', rotulo: 'Agendamento · Pilates e fisioterapia', cor: '#2E8B7A' },
     { n: 'pole', m: 'agendamento', rotulo: 'Agendamento · Pole dance', cor: '#C9A24A' },
+    { n: 'tattoo', m: 'orcamento', rotulo: 'Orçamento · Tatuagem', cor: '#E8372D' },
+    { n: 'tatuagem', m: 'agendamento', rotulo: 'Agendamento · Tatuagem (US$)', cor: '#C8C8C8' },
     { n: 'mecanica', m: 'orcamento', rotulo: 'Orçamento · Mecânica e automotivo', cor: '#1565C0' },
     { n: 'vidracaria', m: 'orcamento', rotulo: 'Orçamento · Vidraçaria e serralheria', cor: '#00838F' },
     { n: 'reformas', m: 'orcamento', rotulo: 'Orçamento · Reformas e elétrica', cor: '#8D5B3A' },

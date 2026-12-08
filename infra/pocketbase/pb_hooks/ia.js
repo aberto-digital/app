@@ -204,11 +204,12 @@ const SIS_ANALISE = (ctx, hoje) =>
   "{\"resumo\": string (até 2 frases curtas: o que o cliente quer e em que pé está), " +
   "\"interesse\": string (produto ou serviço, curto; vazio se não souber), " +
   "\"valor\": number ou null (valor em reais combinado ou orçado na conversa; null se não houver número claro), " +
-  "\"proximo_retorno\": string AAAA-MM-DD ou null (quando a equipe deve voltar a falar com o cliente, se a conversa indicar), " +
+  "\"proximo_retorno\": string AAAA-MM-DD ou null (quando a equipe deve voltar a falar com o cliente, se a conversa indicar; se a situação for adiado e ele não disse quando, use 30 dias a partir de hoje), " +
   "\"etapa\": uma de " + JSON.stringify(ctx.etapas) + " (" + ctx.desc + "), " +
+  "\"situacao\": \"aberto\" | \"ganho\" | \"perdido\" | \"adiado\" (ganho = o cliente FECHOU, comprou ou contratou, dito claramente; perdido = recusou de vez, escolheu outro ou pediu para parar, dito claramente; adiado = disse que agora não, que volta depois ou pediu para falar mais tarde; aberto = qualquer outro caso ou dúvida. Na dúvida use aberto), " +
   "\"atencao\": boolean (true se a última mensagem é do cliente e ele espera resposta da equipe, ou se ele reclamou), " +
   "\"motivo\": string (por que precisa de atenção, curto; vazio se atencao for false), " +
-  "\"contato\": {\"negocio\": string, \"telefone\": string, \"email\": string, \"endereco\": string, \"site\": string} (só dados que o PRÓPRIO contato informou nas mensagens dele, como nome da empresa, WhatsApp, endereço e site; vazio quando não houver)}\n" +
+  "\"contato\": {\"nome\": string (nome da pessoa com quem falamos, ou do responsável pelo negócio, se ela disse ou ficou claro; só o nome, sem @ nem cargo), \"negocio\": string, \"telefone\": string, \"email\": string, \"endereco\": string, \"site\": string} (só dados que o PRÓPRIO contato informou nas mensagens dele, como nome da empresa, WhatsApp, endereço e site; vazio quando não houver)}\n" +
   "Não invente valores, datas ou nomes. Use português do Brasil." +
   (ctx.base ? "\n\nInformações do negócio:\n" + ctx.base.slice(0, 2500) : "")
 
@@ -261,6 +262,29 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
     const agora = Date.now()
     dd.etapaTs = agora
     dd.hist = (Array.isArray(dd.hist) ? dd.hist : []).concat([{ e: r.etapa, ts: agora, ia: true }]).slice(-40)
+  }
+  // situação da conversa: adiado agenda a retomada; ganho e perdido (ditos com clareza) arquivam o card. A equipe pode desarquivar.
+  const sit = String(r.situacao || "aberto")
+  const finalizado = dd.status === "finalizado" || FI.indexOf(dd.etapa) >= 0 || dd.ignorado
+  if (!finalizado && sit === "adiado") {
+    const ret = (r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno > hoje) ? r.proximo_retorno : diaBR(Date.now() + 30 * 86400000)
+    if (!dd.followup || dd.followup < hoje) { dd.followup = ret; mudou.push("retorno em " + dataCurta(ret)) }
+    if (!dd.retomar) { dd.retomar = true; if (mudou.indexOf("retomar depois") < 0) mudou.push("retomar depois") }
+  } else if (!finalizado && (sit === "ganho" || sit === "perdido")) {
+    const alvo = sit === "ganho" ? FI[0] : FI[1], agora2 = Date.now()
+    dd.etapa = alvo; atual.set("etapa", alvo); dd.status = "finalizado"; dd.followup = null; dd.retomar = false
+    if (sit === "ganho") dd.tipo = "Cliente"; else dd.motivoPerda = dd.motivoPerda || String(r.resumo || "").slice(0, 120)
+    dd.etapaTs = agora2; dd.iaArquivou = agora2
+    dd.hist = (Array.isArray(dd.hist) ? dd.hist : []).concat([{ e: alvo, ts: agora2, ia: true }]).slice(-40)
+    mudou.push("arquivou como " + alvo)
+  }
+  // nome da pessoa: só no lugar de um nome genérico (vazio, "Instagram 1234", @ ou o próprio nome da empresa)
+  {
+    const nm = String((r.contato || {}).nome || "").replace(/\s+/g, " ").trim().slice(0, 60)
+    const atualNome = String(dd.nome || "").trim()
+    const norm2 = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "")
+    const generico = !atualNome || /^(instagram|facebook|messenger|whatsapp|contato|sem nome|lead)\b/i.test(atualNome) || /\d{4,}/.test(atualNome) || norm2(atualNome) === norm2(dd.usuario) || norm2(atualNome) === norm2(dd.negocio)
+    if (nm && nm.length >= 2 && !/[@\d]/.test(nm) && generico && norm2(nm) !== norm2(atualNome)) { dd.nome = nm; mudou.push("nome") }
   }
   // dados que o próprio contato passou na conversa: só preenchem campos vazios, nunca trocam o que a equipe escreveu
   const k = r.contato || {}, limpo = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n)
@@ -325,6 +349,43 @@ function rodaCrm(app) {
         return /limite|chave|recusou|não encontrado/i.test(String(e.message)) // para esta empresa nesta rodada
       }
     })
+  })
+  return n
+}
+
+// ---------- Retomada: no dia do retorno, a IA prepara uma mensagem para a equipe aprovar (nunca envia sozinha) ----------
+function rodaRetomadas(app) {
+  const cfgs = app.findRecordsByFilter("ia_config", "crm_auto = true && api_key != ''", "", 100, 0).filter((c) => internaLigada(app, c.getString("empresa")))
+  const hoje = diaBR()
+  let n = 0
+  cfgs.forEach((cfg) => {
+    const emp = cfg.getString("empresa")
+    let recs = []
+    try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"retomar\":true'", "-updated", 20, 0, { e: emp }) } catch (e) { return }
+    const ctx = contextoEmpresa(app, emp)
+    let feitos = 0
+    recs.some((rec) => {
+      try {
+        const d = lerDados(rec)
+        if (!d.retomar || d.optout || d.ignorado || d.status === "finalizado" || !d.followup || d.followup > hoje) return false
+        d.id = rec.getInt("local_id")
+        const sis = "Você escreve, para a equipe de " + ctx.nome + " aprovar, UMA mensagem curta de retomada para um contato que disse que agora não era o momento. " +
+          "Tom natural, leve e sem pressão, no idioma da conversa. Retome o assunto exato da conversa e lembre o que ficou combinado, sem inventar nada, sem preço e sem prometer resultado. Termine com UMA pergunta fácil de responder. Até 350 caracteres. " +
+          "Responda só com JSON: {\"mensagem\": string}."
+        const r = chama(app, cfg, "crm", sis, "Contato: " + (d.nome || "") + (d.negocio ? " (" + d.negocio + ")" : "") + "\nHoje: " + hoje + "\n\nConversa:\n" + conversa(d, 14), true, 300, rec.id)
+        const txt = String((r && r.mensagem) || "").replace(/\s+/g, " ").trim().slice(0, 600)
+        const atual = app.findRecordById("contatos", rec.id), dd = lerDados(atual)
+        dd.retomar = false
+        if (txt) {
+          dd.ia = Object.assign({}, dd.ia || {}, { retomada: { txt: txt, ts: Date.now() }, atencao: true, motivo: "Hora de retomar o contato: veja a mensagem sugerida." })
+          dd.msgs = (dd.msgs || []).concat([{ de: "sis", txt: "IA preparou uma mensagem de retomada. Revise e envie.", ts: Date.now() }])
+          feitos++
+        }
+        atual.set("dados", dd); app.save(atual); n++
+      } catch (e) { app.logger().warn("ia: retomada falhou", "empresa", emp, "erro", String(e.message || e)) }
+      return false
+    })
+    if (feitos) { try { postaChat(app, emp, "ia", "aviso", feitos + (feitos === 1 ? " contato está na hora de retomar" : " contatos estão na hora de retomar") + ". Deixei uma mensagem sugerida em cada card, é só revisar e enviar.", "") } catch (e) {} }
   })
   return n
 }
@@ -590,6 +651,6 @@ function precisaCfg(empresaId) {
 module.exports = {
   podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa,
   ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, ultimaDoCliente, rodaCrm,
-  perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, usoDoMes, contextoEmpresa, conversa, registraUso,
+  perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, rodaRetomadas, usoDoMes, contextoEmpresa, conversa, registraUso,
   validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir,
 }

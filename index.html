@@ -3014,10 +3014,10 @@
   // fora do prazo, mas o app abre o canal com a mensagem pronta (WhatsApp: link com texto; Instagram: copia o texto e abre a conversa)
   function viaAbre(c, v){ return !!janelaVia(c, v) && ((v === 'wa' && !!foneWa(c.tel)) || (v === 'ig' && !!usuIg(c))); }
   function janelaHtml(c){
-    var j = janelaFechada(c); if (!j) return '';
+    var j = janelaFechada(c); if (!j || viaAbre(c, j.via)) return '';
     var nome = NOME_VIA[j.via], dias = Math.floor(j.h / 24);
     var outros = viasDe(c).filter(function(x){ return x !== j.via; }).map(function(x){ return NOME_VIA[x]; });
-    return '<div class="cx-janela" role="status">' + icx('relogio') + '<span><b>Fora do prazo da Meta.</b> O cliente escreveu pela última vez há ' + (dias >= 1 ? dias + (dias === 1 ? ' dia' : ' dias') : j.h + ' horas') + ' e o ' + esc(nome) + ' só deixa responder em até 24 horas.' + (viaAbre(c, j.via) ? ' Ao enviar, abro o ' + esc(nome) + ' com a mensagem pronta.' : ' Esta mensagem não será entregue.') +
+    return '<div class="cx-janela" role="status">' + icx('relogio') + '<span><b>Fora do prazo da Meta.</b> O cliente escreveu pela última vez há ' + (dias >= 1 ? dias + (dias === 1 ? ' dia' : ' dias') : j.h + ' horas') + ' e o ' + esc(nome) + ' só deixa responder em até 24 horas, então esta mensagem não será entregue.' +
       (outros.length ? ' Troque o canal ao lado (' + esc(outros.join(', ')) + ') ou espere o cliente escrever de novo.' : ' Espere o cliente escrever de novo ou fale com ele por outro canal.') + '</span></div>';
   }
   /* IA atendendo esta conversa? Espelha as regras do servidor (atende.js decide). iaModo: 'on' força ligada, 'off' força desligada. */
@@ -4871,6 +4871,14 @@
     });
     return fbSdk;
   }
+  // explica as cores dos ícones de canal na caixa de resposta
+  function legendaCanais(){
+    var d = function(cor, nome, txt){ return '<div style="display:flex;gap:10px;align-items:flex-start;margin-top:8px"><span aria-hidden="true" style="flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;background:' + cor + '"></span><div><b>' + nome + '</b> ' + txt + '</div></div>'; };
+    return '<div class="canal-card"><div class="tt">Cores dos canais na caixa de resposta</div><div class="ds">Os ícones ao lado de "Responder" mostram por onde a mensagem vai sair.</div>' +
+      d('var(--wa)', 'Cor do canal', '(verde do WhatsApp, rosa do Instagram, azul do Messenger): o cliente escreveu há menos de 24 horas e o app envia a mensagem sozinho.') +
+      d('#e0a526', 'Amarelo com seta ↗', '(fora do prazo): faz mais de 24 horas que o cliente escreveu e a Meta não entrega mais. Ao enviar, o app abre o WhatsApp com a mensagem pronta, ou o Instagram com a mensagem copiada para você colar. Messenger e contatos sem @ ficam sem essa opção.') +
+      d('var(--muted)', 'Cinza', 'canal disponível, mas não escolhido para esta mensagem.') + '</div>';
+  }
   function vCanaisReal(){
     var st = Nuvem.canais(), lig = st.canais || [], meta = st.meta || {}, pode = st.pode;
     function de(t){ var T = [].concat(t); return lig.filter(function(c){ return T.indexOf(c.tipo) >= 0; }); }
@@ -4893,7 +4901,7 @@
         (pode ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (acao ? '<button class="btn peq ' + (ls.length ? '' : 'pri') + '" data-con="' + acao + '">' + (ls.length ? 'Conectar outra conta' : botao) + '</button>' : '') +
           ls.map(function(c){ return '<button class="btn peq" data-des="' + c.id + '" data-nm="' + esc(c.nome || c.conta || '') + '">Desligar ' + esc(c.nome || c.conta || '') + '</button>'; }).join('') + '</div>' : '') + '</div>';
     }
-    $('#vista').innerHTML = '<div class="canais">' +
+    $('#vista').innerHTML = '<div class="canais">' + legendaCanais() +
       bloco('whatsapp', 'W', 'var(--wa)', 'WhatsApp Business', 'Mensagens chegam na central e a IA ou o menu respondem. O número continua funcionando no app WhatsApp Business do celular.', 'Conectar WhatsApp', meta.config_whatsapp ? 'whatsapp' : '') +
       (pode ? '<div class="canal-card"><div class="tt"><span class="ic" style="background:var(--wa)">W</span>Número de teste da Meta</div>' +
         '<div class="ds">Para gravar o vídeo da revisão da Meta. No painel do app, em WhatsApp, Etapa 1, copie o ID do número, o ID da conta e gere o token (vale cerca de 24 horas). O token fica só no servidor.</div>' +

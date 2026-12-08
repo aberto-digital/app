@@ -878,8 +878,8 @@
   @media (max-width:1180px){
     .inbox{--wl:320px;grid-template-columns:var(--wl) 1fr}
     .rz-d{display:none}
-    .detalhe{display:none;position:fixed;inset:0 0 0 auto;width:min(380px,100vw);z-index:60;box-shadow:0 0 0 100vmax rgba(16,26,44,.45);padding-top:0}
-    .det-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;margin:0 -20px 16px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--branco);border-bottom:1px solid var(--linha);z-index:2}
+    .detalhe{display:none;position:fixed;inset:0 0 0 auto;width:min(380px,100vw);z-index:60;box-shadow:0 0 0 100vmax rgba(16,26,44,.45);padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:0}
+    .det-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;bottom:0;margin:16px -20px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--branco);border-top:1px solid var(--linha);z-index:2}
     .inbox.mostra-det .detalhe{display:block}
     .det-btn{display:inline-flex}
     .agenda,.assist{grid-template-columns:1fr}
@@ -926,7 +926,7 @@
     dialog{margin:auto 0 0;width:100vw;max-width:100vw;max-height:92dvh;border-radius:20px 20px 0 0}
     dialog form{padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
     dialog .bts .btn{flex:1;justify-content:center}
-    .detalhe{width:100vw;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+    .detalhe{width:100vw}
     .tb-cab .btn{white-space:nowrap;padding:9px 13px}
     .tb-cab h2{font-size:1.05rem}
     .tb-prod thead{display:none}
@@ -3380,7 +3380,7 @@
     if (sel === 'ia') return detalheIA();
     var c = contato(sel), box = $('#detalhe'); if (!box || !c) return;
     var evs = S.eventos.filter(function(e){ return e.contato === c.id && diffDias(e.data) >= 0; });
-    box.innerHTML = '<div class="det-barra"><button class="btn peq" id="fechaDet">' + ic('x') + 'Fechar</button><button class="btn pri peq" id="salvaDet">' + ic('ok') + 'Salvar</button></div>' +
+    box.innerHTML = '' +
       '<div class="cab">' + avatar(c, true) + '<div class="nm">' + esc(c.nome) + '</div><div class="ng">' + esc(c.negocio) + '</div>' + viaContato(c) + '</div>' +
       '<div class="det-acoes">' +
         '<button class="btn peq" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar</button>' +
@@ -3389,7 +3389,7 @@
         (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Prospecção">Voltar à Prospecção</button>' : '') +
         '<button class="btn peq" type="button" id="dJunta" title="Une este contato a outro que seja a mesma pessoa">Juntar</button>' +
       '</div>' +
-      blocoLigacao(c) + window.FidUI.bloco(c) +
+      blocoLigacao(c) +
       '<div class="campo"><span class="rot">Classificação</span><div class="seg" id="segTipo">' +
         '<button class="lead" data-t="Lead" aria-pressed="' + (c.tipo === 'Lead') + '">Lead</button>' +
         '<button class="cliente" data-t="Cliente" aria-pressed="' + (c.tipo === 'Cliente') + '">Cliente</button></div></div>' +
@@ -3406,13 +3406,14 @@
       ((c.canais || []).length > 1 ? '<div class="dado"><span>Canais</span><span>' + c.canais.map(function(k){ return chipCanal(k); }).join(' ') + '</span></div>' : '') +
       blocoLead(c) +
       (evs.length ? '<div class="grupo-t">Próximos compromissos</div>' + evs.map(function(e){ return '<div class="dado"><span>' + esc(e.titulo) + '</span><span>' + dataCurta(e.data) + ' ' + e.hora + '</span></div>'; }).join('') : '') +
-      (window.Nuvem && Nuvem.logado() ? '<div class="dado" id="dCustoIA" hidden style="margin-top:14px"><span>Custo da IA</span><span></span></div>' : '');
+      (window.Nuvem && Nuvem.logado() ? '<div class="dado" id="dCustoIA" hidden style="margin-top:14px"><span>Custo da IA</span><span></span></div>' : '') +
+      '<div class="det-barra"><button class="btn peq" id="fechaDet">' + ic('x') + 'Fechar</button><button class="btn pri peq" id="salvaDet">' + ic('ok') + 'Salvar</button></div>';
     $('#fechaDet').onclick = function(){ $('#inbox').classList.remove('mostra-det'); };
     ligaLigacao(c);
     [['#dIgnora', 'ignorar'], ['#dArquiva', 'arquivar'], ['#dReabre', 'reabrir'], ['#dProsp', 'prospeccao']].forEach(function(x){ var b = $(x[0]); if (b) b.onclick = function(){ if (sel === c.id && ACOES[x[1]]) ACOES[x[1]](); }; });
     box.querySelectorAll('[data-envdoc]').forEach(function(b){ b.onclick = function(){ enviaDoc(b.getAttribute('data-envdoc'), c.id, b); }; });
     box.querySelectorAll('[data-daud]').forEach(function(b){ b.onclick = function(){ if (window.AudDados) AudDados.modal(c); }; });
-    box.insertAdjacentHTML('beforeend', '<button class="btn det-excluir" id="dExclui">' + ic('x') + 'Excluir conversa</button>');
+    $('.det-barra', box).insertAdjacentHTML('beforebegin', '<button class="btn det-excluir" id="dExclui">' + ic('x') + 'Excluir conversa</button>');
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ modalContato(c.id); };
     $('#dJunta').onclick = function(){ modalJuntar(c.id); };

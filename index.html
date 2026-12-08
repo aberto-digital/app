@@ -870,6 +870,7 @@
   .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   input[type=date],input[type=time]{min-width:0;min-height:40px;-webkit-appearance:none;appearance:none;text-align:left}
   .det-barra{display:none}
+  .det-mini{display:none}
   .aviso{position:fixed;right:18px;top:86px;z-index:80;display:flex;flex-direction:column;gap:8px;pointer-events:none}
   .aviso div{background:var(--ink);color:#fff;padding:11px 15px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(16,26,44,.3);animation:sobe .25s ease-out;max-width:340px}
   .aviso div b{color:var(--ambar)}
@@ -878,9 +879,17 @@
   @media (max-width:1180px){
     .inbox{--wl:320px;grid-template-columns:var(--wl) 1fr}
     .rz-d{display:none}
-    .detalhe{display:none;position:fixed;inset:0 0 0 auto;width:min(380px,100vw);z-index:60;box-shadow:0 0 0 100vmax rgba(16,26,44,.45);padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:0}
+    .detalhe{display:none;position:fixed;inset:0 0 0 auto;width:min(380px,100vw);z-index:60;box-shadow:0 0 0 100vmax rgba(16,26,44,.45);padding-top:0;padding-bottom:0}
     .det-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;bottom:0;margin:16px -20px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--branco);border-top:1px solid var(--linha);z-index:2}
     .inbox.mostra-det .detalhe{display:block}
+    .detalhe .cab{padding-top:calc(20px + env(safe-area-inset-top))}
+    .det-mini{display:block;position:sticky;top:0;height:0;z-index:3}
+    .det-mini-in{position:absolute;left:-20px;right:-20px;top:0;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--branco);border-bottom:1px solid var(--linha);opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .15s,transform .15s}
+    .detalhe.rolou .det-mini-in{opacity:1;transform:none}
+    .det-mini .av{width:34px;height:34px;font-size:13px}
+    .det-mini .tx{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+    .det-mini .tx b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .det-mini .tx small{font-size:12.5px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .det-btn{display:inline-flex}
     .agenda,.assist{grid-template-columns:1fr}
     .kpi{grid-column:span 6}.g6,.g4,.g8{grid-column:span 12}
@@ -3380,7 +3389,8 @@
     if (sel === 'ia') return detalheIA();
     var c = contato(sel), box = $('#detalhe'); if (!box || !c) return;
     var evs = S.eventos.filter(function(e){ return e.contato === c.id && diffDias(e.data) >= 0; });
-    box.innerHTML = '' +
+    box.classList.remove('rolou');
+    box.innerHTML = '<div class="det-mini" aria-hidden="true"><div class="det-mini-in">' + avatar(c, true) + '<div class="tx"><b>' + esc(c.nome) + '</b><small>' + esc(c.negocio) + '</small></div></div></div>' +
       '<div class="cab">' + avatar(c, true) + '<div class="nm">' + esc(c.nome) + '</div><div class="ng">' + esc(c.negocio) + '</div>' + viaContato(c) + '</div>' +
       '<div class="det-acoes">' +
         '<button class="btn peq" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar</button>' +
@@ -3408,6 +3418,7 @@
       (evs.length ? '<div class="grupo-t">Próximos compromissos</div>' + evs.map(function(e){ return '<div class="dado"><span>' + esc(e.titulo) + '</span><span>' + dataCurta(e.data) + ' ' + e.hora + '</span></div>'; }).join('') : '') +
       (window.Nuvem && Nuvem.logado() ? '<div class="dado" id="dCustoIA" hidden style="margin-top:14px"><span>Custo da IA</span><span></span></div>' : '') +
       '<div class="det-barra"><button class="btn peq" id="fechaDet">' + ic('x') + 'Fechar</button><button class="btn pri peq" id="salvaDet">' + ic('ok') + 'Salvar</button></div>';
+    box.onscroll = function(){ box.classList.toggle('rolou', box.scrollTop > 100); };
     $('#fechaDet').onclick = function(){ $('#inbox').classList.remove('mostra-det'); };
     ligaLigacao(c);
     [['#dIgnora', 'ignorar'], ['#dArquiva', 'arquivar'], ['#dReabre', 'reabrir'], ['#dProsp', 'prospeccao']].forEach(function(x){ var b = $(x[0]); if (b) b.onclick = function(){ if (sel === c.id && ACOES[x[1]]) ACOES[x[1]](); }; });

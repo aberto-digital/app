@@ -101,6 +101,12 @@ cronAdd("ia-crm", "*/10 * * * *", () => {
   if (n) $app.logger().info("ia: cards atualizados", "n", n)
 })
 
+cronAdd("ia-retomadas", "30 11 * * *", () => {
+  const I = require(`${__hooks}/ia.js`)
+  const n = I.rodaRetomadas($app)
+  if (n) $app.logger().info("ia: retomadas preparadas", "n", n)
+})
+
 cronAdd("ia-resumo-dia", "0 21 * * *", () => {
   const I = require(`${__hooks}/ia.js`)
   I.rodaResumoDia($app)

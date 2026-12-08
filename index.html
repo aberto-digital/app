@@ -1418,6 +1418,7 @@
         '<span class="ria-ch" aria-hidden="true">▾</span></button>' +
       '<div class="ria-corpo">' +
         (r ? '<div>' + esc(r.resumo || 'Sem resumo ainda.') + '</div>' + (r.atencao ? '<div class="at">Precisa de atenção' + (r.motivo ? ': ' + esc(r.motivo) : '') + '</div>' : '') : '') +
+        (r && r.retomada && r.retomada.txt ? '<div class="at">Mensagem sugerida para retomar:</div><div id="iaRetTxt">' + esc(r.retomada.txt) + '</div><button class="ria-atu" id="iaRetUsa">Usar na resposta</button> ' : '') +
         (pode ? '<button class="ria-atu" id="iaAtu">' + (r ? '↻ Atualizar resumo' : 'Resumir agora') + '</button>' : '') +
       '</div></div>';
   }
@@ -2566,12 +2567,13 @@
       }).catch(function(err){ tb.disabled = false; tb.textContent = 'Transcrever áudio'; aviso(esc(err.message)); });
     };
     var tog = $('#riaTog'); if (tog) tog.onclick = function(){ iaAberto = !iaAberto; $('#resIA').classList.toggle('aberto', iaAberto); tog.setAttribute('aria-expanded', iaAberto); };
+    var ru = $('#iaRetUsa'); if (ru) ru.onclick = function(){ var t = $('#texto'); if (t){ t.value = c.ia.retomada.txt; t.focus(); t.dispatchEvent(new Event('input')); } };
     var atu = $('#iaAtu'); if (atu) atu.onclick = function(){
       var b = this, cid = c.id; b.disabled = true; b.textContent = 'Lendo a conversa…';
       if (Nuvem.enviar) Nuvem.enviar();
       setTimeout(function(){
         Nuvem.ia('POST', '/analisar', {contato:cid}).then(function(j){
-          var x = Core.contato(S, cid); if (x){ x.ia = j.dados.ia; x.valor = j.dados.valor; x.followup = j.dados.followup; x.etapa = j.dados.etapa; x.msgs = j.dados.msgs; salva(); }
+          var x = Core.contato(S, cid); if (x){ x.ia = j.dados.ia; x.valor = j.dados.valor; x.followup = j.dados.followup; x.etapa = j.dados.etapa; x.msgs = j.dados.msgs; if (j.dados.nome) x.nome = j.dados.nome; if (j.dados.status) x.status = j.dados.status; if (j.dados.tipo) x.tipo = j.dados.tipo; salva(); }
           desenhaLista(); desenhaConversa();
         }).catch(function(err){ b.disabled = false; b.textContent = 'Atualizar resumo'; aviso(esc(err.message)); });
       }, 800);

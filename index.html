@@ -451,6 +451,9 @@
   .cx-bt svg{width:20px;height:20px}
   .cx-bt:hover,.cx-bt[aria-expanded="true"]{background:var(--papel);color:var(--texto)}
   .cx-bt[hidden]{display:none}
+  .cx-bt.cx-nota{width:auto;padding:0 10px;font-size:13px;font-weight:600}
+  .cx-bt.cx-nota[aria-pressed="true"]{background:#FFF4D1;color:#7A5600}
+  html[data-tema="escuro"] .cx-bt.cx-nota[aria-pressed="true"]{background:#4A3A12;color:#F2C14E}
   .cx-bt.cx-ia{color:#D9603B}
   .cx-bt.cx-ia[aria-expanded="true"],.cx-bt.cx-ia:hover{background:#FFF1EA;color:#C24E2A;box-shadow:0 0 0 3px #FFE1D3}
   .cx.pensando .cx-ia svg{animation:cxGira 1.1s linear infinite}
@@ -2497,13 +2500,14 @@
       '<div class="compor">' +
         (anexoPend && anexoPend.cid === c.id ? '<div class="anexo-pend" id="anexoPend"><a href="' + esc(Nuvem.urlArquivo(anexoPend.arq)) + '" target="_blank" rel="noopener">📎 ' + esc(anexoPend.arq.nome) + '</a><button type="button" id="anexoTira" aria-label="Tirar o anexo">✕</button></div>' : '') +
         '<div class="cx' + (modoCx === 'nota' ? ' nota' : '') + '" id="cx">' +
-          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '">Responder</button><button type="button" role="tab" data-modo="nota" aria-selected="' + (modoCx === 'nota') + '">' + icx('cadeado') + 'Nota privada</button>' + botaoIA(c) + '</div>' + janelaHtml(c) +
+          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '">Responder</button>' + botaoIA(c) + '</div>' + janelaHtml(c) +
           '<form id="fEnvia" class="cx-form"><textarea id="texto" rows="1" placeholder="Escreva sua resposta" aria-label="Mensagem"></textarea>' +
           '<div class="cx-barra" id="cxBarra">' +
             '<button type="button" class="cx-bt" id="anexar" title="Anexar arquivo" aria-label="Anexar arquivo">' + ic('mais') + '</button>' +
             '<button type="button" class="cx-bt" id="cxEmoji" title="Emoji" aria-label="Emoji" aria-expanded="false">' + icx('emoji') + '</button>' +
             '<button type="button" class="cx-bt cx-ia" id="cxIA" title="Assistência de IA" aria-label="Assistência de IA" aria-expanded="false">' + icx('brilho') + '</button>' +
             '<button type="button" class="cx-bt" id="cxRap" title="Respostas rápidas" aria-label="Respostas rápidas" aria-expanded="false">' + icx('rapida') + '</button>' +
+            '<button type="button" class="cx-bt cx-nota" id="cxNota" title="Nota privada: só a equipe vê" aria-label="Nota privada" aria-pressed="' + (modoCx === 'nota') + '">Nota</button>' +
             '<span class="cx-esp"></span>' +
             '<button type="button" class="cx-bt" id="cxMic" title="Gravar áudio" aria-label="Gravar áudio">' + icx('mic') + '</button>' +
             '<button class="envia" aria-label="Enviar">' + ic('enviar') + '</button>' +
@@ -2980,6 +2984,7 @@
     var cx = $('#cx'); if (!cx) return;
     cx.classList.toggle('nota', m === 'nota');
     $$('.cx-abas [data-modo]', cx).forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-modo') === m); });
+    var bn = $('#cxNota'); if (bn) bn.setAttribute('aria-pressed', m === 'nota');
     var ta = $('#texto'), c = contato(sel);
     if (m === 'nota') ta.placeholder = 'Nota privada: só a equipe vê';
     else ta.placeholder = phCx(c);
@@ -3194,6 +3199,7 @@
     if (modoCx === 'nota'){ ta.placeholder = 'Nota privada: só a equipe vê'; var m = $('#cxMic'); if (m) m.hidden = true; var en = $('#cx .envia'); if (en) en.setAttribute('aria-label', 'Salvar nota'); }
     else ta.placeholder = phCx(c);
     $$('.cx-abas [data-modo]', box).forEach(function(b){ b.onclick = function(){ mudaModoCx(b.getAttribute('data-modo')); }; });
+    $('#cxNota').onclick = function(e){ e.stopPropagation(); mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota'); };
     ligaChaveIA(c);
     $('#cxEmoji').onclick = function(e){ e.stopPropagation(); popEmoji(this); };
     $$('.cx-vias .cx-v', box).forEach(function(b){ b.onclick = function(e){

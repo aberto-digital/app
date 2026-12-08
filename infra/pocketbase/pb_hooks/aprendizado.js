@@ -48,7 +48,7 @@ function candidatas(app, IA, empresaId, desdeMs, finais) {
 
 const SIS = (ctx, existentes) =>
   "Você melhora a IA de atendimento de " + ctx.nome + ". Leia conversas reais entre clientes e a empresa (equipe, IA ou chatbot) e proponha o que a IA de atendimento deveria saber ou dizer a partir de agora. " +
-  "Responda só com JSON: {\"argumentos\":[{\"quando\": string (a situação ou objeção do cliente, curta), \"argumento\": string (o que dizer, até 300 caracteres, tom de conversa, sem inventar nada), \"exemplo\": string (uma resposta curta de exemplo)}], " +
+  "Responda só com JSON: {\"argumentos\":[{\"quando\": string (o TIPO de situação ou objeção, curto, não a frase exata do cliente), \"argumento\": string (um PRINCÍPIO de como conduzir esse tipo de situação, até 300 caracteres, que sirva para casos parecidos e não só para esta conversa; sem inventar nada), \"exemplo\": string (um exemplo curto e genérico de como aplicar, sem nome nem detalhe de uma pessoa)}], " +
   "\"aprendizados\":[{\"o_que_aconteceu\": string (curto), \"licao\": string (o que se aprende), \"ajuste\": string (o que mudar na prática)}]}.\n" +
   "Regras: no máximo " + MAX_ARGUMENTOS + " argumentos e " + MAX_APRENDIZADOS + " aprendizados. Proponha um argumento só quando a situação aparecer na conversa e NÃO estiver coberta pelos argumentos aprovados nem pelos já sugeridos. " +
   "Valorize o que a equipe disse e funcionou (o cliente avançou, fechou ou agradeceu) e o que a equipe fez para contornar uma objeção. Só use fatos que estejam nas conversas ou nas informações e afirmações abaixo; não invente preços, prazos, descontos nem promessas de resultado. " +
@@ -128,7 +128,7 @@ const PREFIXO = "Recicla:"
 
 function sisRecicla(ctx, tipo) {
   return "Você organiza o conhecimento da IA de atendimento de " + ctx.nome + ". A lista abaixo está longa e tem itens que dizem quase a mesma coisa. " +
-    "Encontre grupos de 2 ou 3 itens que tratam do MESMO assunto e escreva UM texto melhor que substitui o grupo, com a melhor redação de cada um. " +
+    "Encontre grupos de 2 ou 3 itens que tratam do MESMO assunto e escreva UM texto melhor que substitui o grupo. O texto deve ser um PRINCÍPIO geral (a ideia, o porquê e como conduzir a conversa), que valha para vários casos parecidos, e não uma pergunta específica com uma resposta pronta. Não copie frases de clientes nem de exemplos; o campo \"quando\" descreve o TIPO de situação, não uma frase exata. " +
     "Responda só com JSON: {\"grupos\":[{\"itens\":[números dos itens do grupo], \"quando\": string (situação, curta), \"texto\": string (até 350 caracteres, tom de conversa), \"exemplo\": string (resposta curta de exemplo, ou vazio)}]}.\n" +
     "Regras: no máximo " + RECICLA_GRUPOS + " grupos; cada grupo com 2 ou 3 itens, e um item em um grupo só. Só junte o que é realmente parecido; se nada se repete, devolva grupos vazio. " +
     "Mantenha todos os fatos, números e condições dos itens do grupo; não invente nada. " +

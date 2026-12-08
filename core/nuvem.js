@@ -248,6 +248,19 @@
   }
   // Junta um contato que veio do servidor com o que está no navegador
   var ETAPAS_ORD = (function () { var p = ler(CHAVE_PERFIL); return p && p.etapas || ['Novo contato', 'Qualificado', 'Proposta enviada', 'Negociação', 'Fechado', 'Perdido']; })();
+  // canal da última mensagem do cliente (wamid = WhatsApp, em: = e-mail, o resto da Meta = Instagram ou Messenger)
+  function canalDaUltima(c) {
+    var m = (c.msgs || []).filter(function (x) { return x.de === 'cli'; }).pop();
+    var w = m ? String(m.wa || '') : '';
+    if (/^wamid/i.test(w)) return 'WhatsApp';
+    if (/^em:/.test(w)) return 'E-mail';
+    if (w && !/^cm:/.test(w)) {
+      var ids = (c.ids || []).concat([String(c.social || '').split(':')[0]]);
+      if (ids.indexOf('ig') >= 0) return 'Instagram';
+      if (ids.indexOf('fb') >= 0) return 'Messenger';
+    }
+    return c.canal || 'WhatsApp';
+  }
   function aplicaContato(rec) {
     var S = ler(CHAVE); if (!S || !S.contatos) return;
     var srv = rec.dados || {}; srv.id = rec.local_id;
@@ -296,7 +309,7 @@
     // se o navegador tinha alterações que o servidor ainda não tem, envia
     if (hash(final) !== hash(srv)) agenda();
     var novas = (final.msgs || []).filter(function (m) { return m.de === 'cli'; }).length - cliAntes;
-    window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: { novas: novas > 0 && !final.ignorado ? novas : 0, nome: final.nome } }));
+    window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: { novas: novas > 0 && !final.ignorado ? novas : 0, nome: final.nome, canal: canalDaUltima(final) } }));
   }
   // evento criado ou mudado no servidor (agendamento online, cancelamento pelo cliente)
   function aplicaEvento(rec) {

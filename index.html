@@ -4041,8 +4041,10 @@
   /* Contato que só recebeu a nossa abordagem (nenhuma resposta ainda) fica na Prospecção, não na Entrada. */
   // aba em que a lista mostra o contato (espelha filtrados): ignorado fica em Arquivados, esperando fica na Entrada
   function abaDe(c){ if (c.ignorado) return 'finalizado'; var st = stDe(c); return st === 'esperando' ? 'entrada' : st; }
-  function stDe(c){ return c.status === 'esperando' && c.prospeccao && !temResposta(c) ? 'prospeccao' : c.status; }
-  function stEnvio(c){ return (c.status === 'prospeccao' || c.prospeccao) && !temResposta(c) ? 'prospeccao' : 'esperando'; }
+  /* A Entrada é só de quem respondeu. Lead que recebeu mensagem ou ligação nossa e nunca respondeu fica na Prospecção, seguindo a fila de follow-up. */
+  function semRetornoLead(c){ return c.tipo !== 'Cliente' && !temResposta(c); }
+  function stDe(c){ return (c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c) ? 'prospeccao' : c.status; }
+  function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }
   function normTxt(t){ return ' ' + String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’'`´]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
   function chaveNome(t){
     return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'`´]/g, '').replace(/[^a-z0-9 ]+/g, ' ')

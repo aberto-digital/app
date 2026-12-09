@@ -2698,13 +2698,14 @@
         return;
       }
       if (!confirm('Ignorar ' + c.nome + '?\n\nO app não avisa mais sobre mensagens deste contato, o atendimento automático e o Assistente de IA não respondem nem analisam a conversa. As mensagens continuam chegando e ficam em Arquivados.')) return;
+      var abaAnt = aba === 'finalizado' ? 'entrada' : aba; // fica na aba em que estava (ex.: Prospecção)
       c.ignorado = true; c.naoLidas = 0; salva();
       aviso('<b>' + esc(c.nome) + '</b> ignorado. A conversa fica em Arquivados.');
       convMovel = false; appEl.classList.remove('rolou-conv');
       $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
-      aba = 'entrada'; var p = filtrados()[0]; sel = p ? p.id : null;
+      aba = abaAnt; var p = filtrados()[0]; sel = p ? p.id : null;
       desenhaLista(); desenhaConversa(); desenhaDetalhe(); desenhaNav();
-      if (typeof vaiParaAba === 'function') vaiParaAba('entrada', false);
+      if (typeof vaiParaAba === 'function') vaiParaAba(abaAnt, false);
     };
     // devolve à Prospecção um contato que foi para a Entrada (ex.: mensagem de teste enviada pelo WhatsApp)
     ACOES.prospeccao = function(){
@@ -2767,7 +2768,8 @@
       }
       if (!t) return;
       // sem canal da Meta ligado a esta conversa (1º contato com um lead): abre o Instagram ou o WhatsApp com a mensagem, em vez de só marcar como enviada
-      var fv = via ? '' : viaFora(c); if (fv) via = fv;
+      var daProsp = aba === 'prospeccao'; // enviou de dentro da Prospecção: continua nela, no próximo da fila
+    var fv = via ? '' : viaFora(c); if (fv) via = fv;
       if (!via && !fv && c.lead){ aviso('Este lead não tem um canal para envio' + (ehEUA(c) ? ' (EUA: só Instagram)' : '') + '. Abra os dados do lead e informe o @ do Instagram.'); return; }
       if (via === 'wal' || via === 'igl' || fv || viaAbre(c, via)){
         var igFora = via === 'ig' || via === 'igl';
@@ -2780,14 +2782,14 @@
           } else window.open(igWeb, '_blank', 'noopener');
         } else window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
         try { localStorage.setItem('abertocore_volta', JSON.stringify({id:c.id, ts:Date.now()})); } catch (e) {} // ao voltar do Instagram/WhatsApp, reabre este contato
-        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = '';
+        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = ''; posEnvio(c, daProsp);
         desenhaLista(); desenhaConversa(); aviso(igFora ? 'Copiei a mensagem e abri o Instagram. É só colar e enviar lá.' : 'Abri o WhatsApp com a mensagem pronta. É só tocar em enviar lá.');
         return;
       }
       var m = {de:'eq', txt:t, ts:agoraMs()};
       if (via){ m.k = 'k' + m.ts.toString(36) + Math.random().toString(36).slice(2, 7); m.pend = true; }
       c.msgs.push(m); c.status = stEnvio(c); agendaFollowDM(c);
-      S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1; salva(); aba = abaDe(c); vaiParaAba(aba, false);
+      S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1; salva(); posEnvio(c, daProsp);
       desenhaLista(); desenhaConversa();
       if (via){
         var cid = c.id;
@@ -2902,6 +2904,14 @@
     return tipo === 'auditoria'
       ? 'Oi' + (pn ? ', ' + pn : '') + '! Segue a auditoria da presença digital ' + (c.negocio ? 'da ' + c.negocio : 'do seu negócio') + ', com a nota e o que está fazendo você perder clientes. Qualquer dúvida é só chamar.'
       : 'Oi' + (pn ? ', ' + pn : '') + '! Segue a proposta' + (c.proposta && c.proposta.numero ? ' ' + c.proposta.numero : '') + '. Se fizer sentido, já deixo tudo pronto para começarmos.';
+  }
+  // depois de enviar: quem estava na Prospecção continua nela (abre o próximo); nas outras abas segue o contato
+  function posEnvio(c, daProsp){
+    if (daProsp && abaDe(c) !== 'prospeccao'){
+      aba = 'prospeccao'; var p = filtrados().filter(function(x){ return x.id !== c.id; })[0]; sel = p ? p.id : null;
+      convMovel = false; appEl.classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
+      vaiParaAba(aba, false); desenhaDetalhe();
+    } else { aba = abaDe(c); vaiParaAba(aba, false); }
   }
   function enviaDoc(tipo, cid, btn){
     var c = contato(cid); if (!c) return;

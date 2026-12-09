@@ -2307,6 +2307,7 @@
         var gx = ligGrupo(x), gy = ligGrupo(y);
         if (gx !== gy) return gx - gy;
         if ((gx === 0 || gx === 2) && x.followup !== y.followup) return x.followup < y.followup ? -1 : 1;
+        if ((gx === 0 || gx === 2) && ligHora(x) !== ligHora(y)) return ligHora(x) < ligHora(y) ? -1 : 1;
         return ((+(y.lead && y.lead.score) || 0) - (+(x.lead && x.lead.score) || 0)) || (ligTent(x).length - ligTent(y).length) || String(x.negocio).localeCompare(String(y.negocio));
       }
       if ((a || aba) === 'entrada' && x.status !== y.status) return x.status === 'entrada' ? -1 : 1;
@@ -2341,11 +2342,23 @@
   function ligTent(c){ return (c.lig && c.lig.t) || []; }
   function ligSemAtend(c){ return ligTent(c).filter(function(x){ return x.r === 'nao' || x.r === 'caixa'; }).length; }
   /* 0 retorno de hoje ou atrasado, 1 pronto para ligar, 2 volta em outro dia, 3 esgotado (3 tentativas sem atender) */
+  function ligHora(c){ return c.followup && c.lig && c.lig.hora ? c.lig.hora : ''; }
+  function ligAgoraHm(){ var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function ligGrupo(c){
-    if (c.followup && diffDias(c.followup) <= 0) return 0;
-    if (c.followup) return 2;
+    if (c.followup){
+      var dd = diffDias(c.followup);
+      if (dd < 0) return 0;
+      if (dd === 0) return ligHora(c) && ligAgoraHm() < ligHora(c) ? 2 : 0; // hoje, mas só a partir do horário combinado
+      return 2;
+    }
     return ligSemAtend(c) >= LIG_MAX ? 3 : 1;
   }
+  /* Quando chega o horário combinado de um retorno de hoje, o lead sobe para "Retornar agora" sem precisar recarregar. */
+  var ligAssin = '';
+  setInterval(function(){
+    var a = S.contatos.filter(function(c){ return c.followup && ligHora(c) && diffDias(c.followup) === 0; }).map(function(c){ return c.id + ':' + ligGrupo(c); }).join(',');
+    if (a !== ligAssin){ var antes = ligAssin; ligAssin = a; if (antes !== '' && aba === 'prospeccao'){ try { desenhaLista(); } catch (e) {} } }
+  }, 30000);
   function ligResumo(){
     var d0 = new Date(); d0.setHours(0, 0, 0, 0); var ini = d0.getTime(), n = 0, at = 0, re = 0;
     S.contatos.forEach(function(c){ ligTent(c).forEach(function(x){
@@ -2358,7 +2371,7 @@
   function chipLig(c){
     var n = ligTent(c).length; if (!n || stDe(c) !== 'prospeccao') return '';
     var sem = ligSemAtend(c);
-    return '<span class="chip etapa">' + (sem ? sem + '/' + LIG_MAX + ' sem atender' : n + (n === 1 ? ' ligação' : ' ligações')) + '</span>' + (c.followup ? '<span class="chip etapa">Ligar ' + dataCurta(c.followup) + '</span>' : '');
+    return '<span class="chip etapa">' + (sem ? sem + '/' + LIG_MAX + ' sem atender' : n + (n === 1 ? ' ligação' : ' ligações')) + '</span>' + (c.followup ? '<span class="chip etapa">Ligar ' + dataCurta(c.followup) + (ligHora(c) ? ' ' + ligHora(c) : '') + '</span>' : '');
   }
   /* ---- Roteiros de ligação (até 3, editáveis em Configurações > Importar leads) ---- */
   var LIG_MAX_RO = 3;
@@ -2416,7 +2429,7 @@
       (ros.length > 1 ? '<div class="campo"><label for="lgRo">Roteiro</label><select id="lgRo">' + ros.map(function(r){ return '<option value="' + r.id + '"' + (r.id === ro.id ? ' selected' : '') + '>' + esc(r.nome) + '</option>'; }).join('') + '</select></div>' : '<div class="lig-cont" style="margin-bottom:4px">' + esc(ro.nome) + '</div>') +
       '<div class="lig-roteiro" id="lgTxt">' + ligTexto(c, ro) + '</div>' +
       '<div class="campo"><label for="lgNota">Anotação da ligação</label><textarea id="lgNota" rows="2" placeholder="Quem atendeu, o que disse, melhor horário…"></textarea></div>' +
-      '<div class="campo"><label for="lgData">Voltar a ligar em (para Retornar depois e Não é o dono)</label><input id="lgData" type="date" value="' + proxDiaUtil(1) + '"></div>' +
+      '<div class="duas"><div class="campo"><label for="lgData">Voltar a ligar em (Retornar depois e Não é o dono)</label><input id="lgData" type="date" value="' + proxDiaUtil(1) + '"></div><div class="campo"><label for="lgHora">Horário (opcional)</label><input id="lgHora" type="time"></div></div>' +
       '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '</div>' +
       '<div class="bts"><button class="btn" type="button" id="lgPula">Pular para o próximo</button></div>' +
       (t.length ? '<div class="lig-hist">' + t.slice(-5).reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 60)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
@@ -2438,9 +2451,9 @@
   }
   function registraLigacao(c, k){
     var r = LIG_RES.filter(function(x){ return x.k === k; })[0]; if (!r) return;
-    var nota = ($('#lgNota') ? $('#lgNota').value : '').trim(), data = ($('#lgData') && $('#lgData').value) || '';
+    var nota = ($('#lgNota') ? $('#lgNota').value : '').trim(), data = ($('#lgData') && $('#lgData').value) || '', hora = ($('#lgHora') && $('#lgHora').value) || '';
     var agora = agoraMs();
-    c.lig = c.lig || {t:[]};
+    c.lig = c.lig || {t:[]}; c.lig.hora = '';
     c.lig.t = ligTent(c).concat([{ts:agora, r:k, nota:nota, ro:c.lig.ro || ''}]).slice(-30);
     var sem = ligSemAtend(c), txt = 'Ligação' + (ligRoteiro(c.lig.ro || '') ? ' (' + ligRoteiro(c.lig.ro).nome + ')' : '') + ': ' + r.t.toLowerCase(), abrirReuniao = false, fim = '';
     if (k === 'nao' || k === 'caixa'){
@@ -2449,7 +2462,8 @@
       else { c.followup = proxDiaUtil(1); txt += ', voltar a ligar em ' + dataCurta(c.followup); }
     } else if (k === 'naodono' || k === 'retornar'){
       c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1);
-      txt += ', voltar a ligar em ' + dataCurta(c.followup);
+      if (hora && data && diffDias(data) >= 0) c.lig.hora = hora;
+      txt += ', voltar a ligar em ' + dataCurta(c.followup) + (c.lig.hora ? ' às ' + c.lig.hora : '');
     } else if (k === 'sem'){
       c.followup = null; c.status = 'finalizado'; if (CONFIG.etapaPerda) mudaEtapa(c, CONFIG.etapaPerda);
     } else if (k === 'errado'){
@@ -3561,7 +3575,7 @@
     window.FidUI.liga(c);
     $('#salvaDet').onclick = function(){
       if (!sujo){ $('#inbox').classList.remove('mostra-det'); return; }
-      c.valor = +$('#dValor').value || 0; c.followup = $('#dFollow').value || null; c.nota = $('#dNota').value;
+      c.valor = +$('#dValor').value || 0; c.followup = $('#dFollow').value || null; if (c.lig) c.lig.hora = ''; c.nota = $('#dNota').value;
       if ($('#dEtapa').value !== c.etapa) mudaEtapa(c, $('#dEtapa').value); else salva();
       $('#inbox').classList.remove('mostra-det'); desenhaLista(); desenhaDetalhe();
       aviso('Dados de <b>' + esc(c.nome) + '</b> salvos.');
@@ -3576,7 +3590,7 @@
     etqIn.onchange = function(){ if (todasEtiquetas().indexOf(etqIn.value.trim()) >= 0) addEtq(); };
     etqIn.onblur = function(){ if (etqIn.value.trim()) addEtq(); };
     $('#dValor').onchange = function(e){ c.valor = +e.target.value || 0; salva(); };
-    $('#dFollow').onchange = function(e){ c.followup = e.target.value || null; salva(); desenhaLista(); };
+    $('#dFollow').onchange = function(e){ c.followup = e.target.value || null; if (c.lig) c.lig.hora = ''; salva(); desenhaLista(); };
     $('#dNota').onchange = function(e){ c.nota = e.target.value; salva(); };
     $('#dAgendar').onclick = function(){ modalEvento(c.id); };
     if (BELEZA) ligaFicha(c);

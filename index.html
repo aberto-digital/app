@@ -2352,13 +2352,14 @@
   function ligHora(c){ return c.followup && c.lig && c.lig.hora ? c.lig.hora : ''; }
   function ligAgoraHm(){ var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function ligGrupo(c){
+    if (c.esgotado && c.followup && diffDias(c.followup) > 0) return 3;
     if (c.followup){
       var dd = diffDias(c.followup);
       if (dd < 0) return 0;
       if (dd === 0) return ligHora(c) && ligAgoraHm() < ligHora(c) ? 2 : 0; // hoje, mas só a partir do horário combinado
       return 2;
     }
-    return ligSemAtend(c) >= LIG_MAX || (c.lead && semRetornoLead(c) && ligEnvios(c) >= 4) ? 3 : 1;
+    return ligSemAtend(c) >= LIG_MAX || (c.lead && semRetornoLead(c) && ligEnvios(c) - (c.cicloBase || 0) >= 4) ? 3 : 1;
   }
   /* Quando chega o horário combinado de um retorno de hoje, o lead sobe para "Retornar agora" sem precisar recarregar. */
   var ligAssin = '';
@@ -2465,10 +2466,10 @@
     var sem = ligSemAtend(c), txt = 'Ligação' + (ligRoteiro(c.lig.ro || '') ? ' (' + ligRoteiro(c.lig.ro).nome + ')' : '') + ': ' + r.t.toLowerCase(), abrirReuniao = false, fim = '';
     if (k === 'nao' || k === 'caixa'){
       txt += ' (' + sem + ' de ' + LIG_MAX + ' sem atender)';
-      if (sem >= LIG_MAX){ c.followup = null; fim = 'Três tentativas sem atender: o lead vai para o fim da lista.'; }
+      if (sem >= LIG_MAX){ esgota(c); fim = 'Três tentativas sem atender: o lead vai para Esgotados e volta em ' + dataCurta(c.followup) + ' para uma nova tentativa.'; }
       else { c.followup = proxDiaUtil(1); txt += ', voltar a ligar em ' + dataCurta(c.followup); }
     } else if (k === 'naodono' || k === 'retornar'){
-      c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1);
+      c.esgotado = false; c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1);
       if (hora && data && diffDias(data) >= 0) c.lig.hora = hora;
       txt += ', voltar a ligar em ' + dataCurta(c.followup) + (c.lig.hora ? ' às ' + c.lig.hora : '');
     } else if (k === 'sem'){
@@ -4075,16 +4076,18 @@
   /* A Entrada é só de quem respondeu. Lead que recebeu mensagem ou ligação nossa e nunca respondeu fica na Prospecção, seguindo a fila de follow-up. */
   function semRetornoLead(c){ return c.tipo !== 'Cliente' && !temResposta(c); }
   /* Lead que já respondeu uma vez e depois ficou calado: quando o retorno combinado vence, volta para a Prospecção (Retornar agora) em vez de ficar parado em "Aguardando retorno". */
-  function retornoEsperaVenceu(c){ return c.status === 'esperando' && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && diffDias(c.followup) <= 0; }
+  function retornoEsperaVenceu(c){ return c.status === 'esperando' && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && (diffDias(c.followup) <= 0 || !!c.esgotado); }
   function stDe(c){ if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
+  function esgota(c){ c.esgotado = true; c.followup = proxDiaUtil(30); if (c.lig) c.lig.hora = ''; } // todas as tentativas feitas: fica em Esgotados e volta em 30 dias para uma nova tentativa
   function envSemResposta(c){ var n = 0, m = c.msgs || []; for (var i = m.length - 1; i >= 0; i--){ if (m[i].de === 'cli') break; if (m[i].de === 'eq' && !m[i].erro) n++; } return n; }
   function retomaEsperando(){
     var mudou = false;
     (S.contatos || []).forEach(function(c){
       if (c.status !== 'esperando' || c.tipo === 'Cliente' || c.ignorado || c.followup || semRetornoLead(c)) return;
-      var m = c.msgs || [], u = m[m.length - 1]; if (!u || u.de !== 'eq' || envSemResposta(c) > 3) return;
+      var m = c.msgs || [], u = m[m.length - 1]; if (!u || u.de === 'cli' || u.de === 'sis') return; // última fala nossa, inclusive a da IA ou do robô
       var d = new Date(u.ts || Date.now()); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + 3); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
-      c.followup = iso(d) < HOJE ? HOJE : iso(d); mudou = true;
+      if (envSemResposta(c) >= 4) esgota(c); else c.followup = iso(d) < HOJE ? HOJE : iso(d);
+      mudou = true;
     });
     if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
   }
@@ -4096,14 +4099,16 @@
     if (!forca && c.rascunho){ c.rascunhoUsado = Date.now(); c.rascunho = null; } // a mensagem pronta foi usada: a IA prepara a próxima à noite
     if (c.tipo !== 'Cliente' && !c.ignorado && !semRetornoLead(c)){ // já respondeu antes: sem nova resposta, volta em 3, 4 e 7 dias úteis
       if (!forca && c.followup && diffDias(c.followup) > 0) return;
-      var k = envSemResposta(c);
-      c.followup = k <= 1 ? proxDiaUtil(3) : k === 2 ? proxDiaUtil(4) : k === 3 ? proxDiaUtil(7) : null;
+      var k = envSemResposta(c); c.esgotado = false;
+      if (k >= 4) esgota(c); else c.followup = k <= 1 ? proxDiaUtil(3) : k === 2 ? proxDiaUtil(4) : proxDiaUtil(7);
       return;
     }
     if (!c.lead || !semRetornoLead(c)) return;
-    var n = ligEnvios(c);
+    if (!forca && c.esgotado && c.followup && diffDias(c.followup) > 0) return; // ainda em Esgotados, esperando os 30 dias
+    if (c.esgotado){ c.esgotado = false; c.cicloBase = ligEnvios(c) - 1; } // nova tentativa depois dos 30 dias: recomeça o ciclo
+    var n = ligEnvios(c) - (c.cicloBase || 0);
     if (!forca && c.followup && diffDias(c.followup) > 0) return; // já tem um retorno combinado no futuro
-    c.followup = n === 1 ? proxDiaUtil(3) : n === 2 ? proxDiaUtil(4) : n === 3 ? proxDiaUtil(7) : null;
+    if (n >= 4) esgota(c); else c.followup = n === 1 ? proxDiaUtil(3) : n === 2 ? proxDiaUtil(4) : n === 3 ? proxDiaUtil(7) : null;
     if (c.lig) c.lig.hora = '';
   }
   function normTxt(t){ return ' ' + String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’'`´]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }

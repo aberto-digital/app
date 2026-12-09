@@ -119,9 +119,8 @@ function contextoEmpresa(app, empresaId) {
   const etapas = Array.isArray(perfil.etapas) && perfil.etapas.length > 2 ? perfil.etapas : ETAPAS
   const finais = [perfil.etapaGanho || "Fechado", perfil.etapaPerda || "Perdido"]
   const desc = perfil.descEtapas || "Qualificado = cliente explicou o que precisa; Proposta enviada = a empresa mandou preço ou orçamento; Negociação = discutindo preço, prazo ou condições; Fechado = cliente confirmou a compra; Perdido = cliente desistiu"
-  // a própria agência tem um playbook comercial com fatos de mercado (iFood, Cardápio Web...)
+  // fatos e argumentos (inclusive o playbook comercial da agência) ficam só em Conhecimento da IA
   let playbook = ""
-  if (/^abertodigital$/i.test(String(nome).trim())) { try { playbook = require(`${__hooks}/playbook_agencia.js`) } catch (e) {} }
   // conhecimento aprovado no app (afirmações e argumentos ativos)
   try {
     const kp = require(`${__hooks}/conhecimento.js`).paraPrompt(app, empresaId)

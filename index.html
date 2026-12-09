@@ -2327,7 +2327,7 @@
   function chipLig(c){
     var n = ligTent(c).length; if (!n || stDe(c) !== 'prospeccao') return '';
     var sem = ligSemAtend(c);
-    return '<span class="chip etapa">' + (sem ? sem + '/' + LIG_MAX + ' sem atender' : n + (n === 1 ? ' ligação' : ' ligações')) + '</span>';
+    return '<span class="chip etapa">' + (sem ? sem + '/' + LIG_MAX + ' sem atender' : n + (n === 1 ? ' ligação' : ' ligações')) + '</span>' + (c.followup ? '<span class="chip etapa">Ligar ' + dataCurta(c.followup) + '</span>' : '');
   }
   /* ---- Roteiros de ligação (até 3, editáveis em Configurações > Importar leads) ---- */
   var LIG_MAX_RO = 3;
@@ -2413,11 +2413,11 @@
     var agora = agoraMs();
     c.lig = c.lig || {t:[]};
     c.lig.t = ligTent(c).concat([{ts:agora, r:k, nota:nota, ro:c.lig.ro || ''}]).slice(-30);
-    var sem = ligSemAtend(c), txt = 'Ligação: ' + r.t.toLowerCase(), abrirReuniao = false, fim = '';
+    var sem = ligSemAtend(c), txt = 'Ligação' + (ligRoteiro(c.lig.ro || '') ? ' (' + ligRoteiro(c.lig.ro).nome + ')' : '') + ': ' + r.t.toLowerCase(), abrirReuniao = false, fim = '';
     if (k === 'nao' || k === 'caixa'){
       txt += ' (' + sem + ' de ' + LIG_MAX + ' sem atender)';
       if (sem >= LIG_MAX){ c.followup = null; fim = 'Três tentativas sem atender: o lead vai para o fim da lista.'; }
-      else c.followup = proxDiaUtil(1);
+      else { c.followup = proxDiaUtil(1); txt += ', voltar a ligar em ' + dataCurta(c.followup); }
     } else if (k === 'naodono' || k === 'retornar'){
       c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1);
       txt += ', voltar a ligar em ' + dataCurta(c.followup);

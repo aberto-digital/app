@@ -2765,7 +2765,9 @@
         return;
       }
       if (!t) return;
-      if (via === 'wal' || viaAbre(c, via)){
+      // sem canal da Meta ligado a esta conversa (1º contato com um lead): abre o Instagram ou o WhatsApp com a mensagem, em vez de só marcar como enviada
+      var fv = via ? '' : viaFora(c); if (fv) via = fv;
+      if (via === 'wal' || fv || viaAbre(c, via)){
         var igFora = via === 'ig';
         if (igFora){
           try { navigator.clipboard.writeText(t); } catch (e) {}
@@ -3174,6 +3176,12 @@
   function janelaFechada(c){ return janelaVia(c, viaDe(c)); }
   function usuIg(c){ return String(c.usuario || (c.lead && c.lead.insta) || '').replace(/^.*instagram\.com\//i, '').replace(/^@/, '').replace(/\/.*$/, '').trim(); }
   // fora do prazo, mas o app abre o canal com a mensagem pronta (WhatsApp: link com texto; Instagram: copia o texto e abre a conversa)
+  function viaFora(c){
+    var ig = !!usuIg(c), wa = !!foneWa(c.tel);
+    if (c.canal === 'Instagram' && ig) return 'ig';
+    if (c.canal === 'WhatsApp' && wa) return 'wa';
+    return ig && !wa ? 'ig' : wa && !ig ? 'wa' : '';
+  }
   function viaAbre(c, v){ return !!janelaVia(c, v) && ((v === 'wa' && !!foneWa(c.tel)) || (v === 'ig' && !!usuIg(c))); }
   function janelaHtml(c){
     var j = janelaFechada(c); if (!j || viaAbre(c, j.via)) return '';

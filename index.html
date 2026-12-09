@@ -4077,7 +4077,7 @@
   function semRetornoLead(c){ return c.tipo !== 'Cliente' && !temResposta(c); }
   /* Lead que já respondeu uma vez e depois ficou calado: quando o retorno combinado vence, volta para a Prospecção (Retornar agora) em vez de ficar parado em "Aguardando retorno". */
   function retornoEsperaVenceu(c){ return c.status === 'esperando' && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && (diffDias(c.followup) <= 0 || !!c.esgotado); }
-  function stDe(c){ if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
+  function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente') return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
   function esgota(c){ c.esgotado = true; c.followup = proxDiaUtil(30); if (c.lig) c.lig.hora = ''; } // todas as tentativas feitas: fica em Esgotados e volta em 30 dias para uma nova tentativa
   function envSemResposta(c){ var n = 0, m = c.msgs || []; for (var i = m.length - 1; i >= 0; i--){ if (m[i].de === 'cli') break; if (m[i].de === 'eq' && !m[i].erro) n++; } return n; }
   function retomaEsperando(){
@@ -4096,6 +4096,7 @@
   /* Mensagem enviada a um lead da Prospecção que ainda não respondeu: agenda o próximo follow-up (3, 7 e 14 dias desde a abertura). */
   function ligEnvios(c){ return (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).length; } // mensagens nossas que saíram (as que falharam não contam)
   function agendaFollowDM(c, forca){
+    if (!forca) c.filaDia = null; // saiu da fila de hoje: segue o retorno agendado
     if (!forca && c.rascunho){ c.rascunhoUsado = Date.now(); c.rascunho = null; } // a mensagem pronta foi usada: a IA prepara a próxima à noite
     if (c.tipo !== 'Cliente' && !c.ignorado && !semRetornoLead(c)){ // já respondeu antes: sem nova resposta, volta em 3, 4 e 7 dias úteis
       if (!forca && c.followup && diffDias(c.followup) > 0) return;

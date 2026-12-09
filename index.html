@@ -1445,7 +1445,7 @@
   function blocoRascunho(c){
     var r = c.rascunho; if (!r || !r.txt || stDe(c) !== 'prospeccao') return '';
     return '<div class="rascunho-ia"><div class="rr-t">' + ic('ia') + 'Mensagem pronta · ' + (r.n ? 'follow-up ' + r.n : 'abertura') + '</div><div class="rr-txt" id="rrTxt">' + esc(r.txt) + '</div>' +
-      '<div class="rr-bt"><button type="button" class="btn peq pri" id="rrUsa">Usar na caixa</button><button type="button" class="btn peq" id="rrCopia">Copiar</button></div></div>';
+      '<div class="rr-bt"><button type="button" class="btn peq" id="rrUsa">Colocar de novo na caixa</button><button type="button" class="btn peq" id="rrCopia">Copiar</button></div></div>';
   }
   function resumoIA(c){
     var r = c.ia, pode = window.Nuvem && Nuvem.logado() && iaSt && iaSt.conectada && c.msgs.some(function(m){ return m.de === 'cli'; });
@@ -3350,6 +3350,7 @@
   carregaEquipe();
   function ehAudio(nome){ return /\.(ogg|oga|opus|m4a|mp3|aac|amr|wav)(\?|$)/i.test(String(nome || '')); }
 
+  var rascunhoNaCaixa = {}; // id do contato -> ts da mensagem pronta já colocada na caixa nesta sessão
   /* ---------- liga a caixa (chamado em desenhaConversa) ---------- */
   function ligaCaixa(c, box){
     var ta = $('#texto'), pop = $('#cxPop'), reabre = popCx.tipo;
@@ -3359,6 +3360,10 @@
     $$('.cx-abas [data-modo]', box).forEach(function(b){ b.onclick = function(){ mudaModoCx(b.getAttribute('data-modo')); }; });
     $('#cxNota').onclick = function(e){ e.stopPropagation(); mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota'); };
     ligaChaveIA(c);
+    // lead da Prospecção com mensagem pronta (feita pela IA à noite): já abre escrita na caixa, é só revisar e enviar
+    if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' && modoCx !== 'nota' && !ta.value && rascunhoNaCaixa[c.id] !== c.rascunho.ts){
+      rascunhoNaCaixa[c.id] = c.rascunho.ts; ta.value = c.rascunho.txt; ta.dispatchEvent(new Event('input'));
+    }
     $('#cxEmoji').onclick = function(e){ e.stopPropagation(); popEmoji(this); };
     $$('.cx-vias .cx-v', box).forEach(function(b){ b.onclick = function(e){
       e.stopPropagation(); viaTemp[c.id] = b.getAttribute('data-v');

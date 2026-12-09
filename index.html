@@ -1104,6 +1104,7 @@
     html[data-tema="escuro"] .trilho button[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff}
     html[data-tema="escuro"] .trilho button[aria-current="page"] svg{color:#fff}
   }
+@keyframes docgira{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -2818,7 +2819,8 @@
     if (out.indexOf('wa') < 0 && foneWa(c.tel) && !ehEUA(c)) out.push('wal');
     // tem o @ mas nunca conversou com a gente pelo nosso Instagram: abre o Instagram com a mensagem copiada
     // Instagram ligado, mas sem mensagem do cliente pelo Instagram nas últimas 24 h (ex.: a conversa veio do WhatsApp): a Meta não deixa responder, então oferece abrir o Instagram
-    if (usuIg(c) && (out.indexOf('ig') < 0 || !igAberto(c))) out.push('igl');
+    // janela fechada: o Instagram ligado não consegue enviar, então fica só o Instagram ↗ (um ícone, não dois)
+    if (usuIg(c) && (out.indexOf('ig') < 0 || !igAberto(c))){ var ii = out.indexOf('ig'); if (ii >= 0) out.splice(ii, 1); out.push('igl'); }
     return out;
   }
   /* Número para o link do WhatsApp. Com "+" (ou 00) vale o país digitado (EUA +1, Portugal +351...); sem "+", assume Brasil. */
@@ -2906,15 +2908,24 @@
     if (!viaDe(c)){ aviso('Este contato não tem um canal conectado para envio.'); return; }
     if (btn){ btn.disabled = true; btn.textContent = 'Gerando PDF…'; }
     if (Nuvem.enviar) Nuvem.enviar();
+    mostraCarregaDoc(cid, tipo);
     geraPdfDoc(tipo, c).then(function(arq){
       if (btn) btn.textContent = 'Enviando…';
       var link = Nuvem.urlArquivo(arq), via = viaDe(c);
       // Em todos os canais o texto vai para a caixa de mensagem e o Julio revisa e envia.
       // Instagram: só o link. WhatsApp: o PDF fica anexado e vai com o texto e o link. E-mail: o PDF fica anexado e vai com o texto.
       var anexa = via === 'wa' || via === 'em';
-      return poeNaCaixa(cid, textoDoc(tipo, c) + (via === 'em' ? '' : '\n' + link), anexa ? arq : null);
-    }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ if (btn){ btn.disabled = false; btn.textContent = 'Enviar'; } });
+      return poeNaCaixa(cid, via === 'em' ? textoDoc(tipo, c) : link, anexa ? arq : null);
+    }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ tiraCarregaDoc(); if (btn){ btn.disabled = false; btn.textContent = 'Enviar'; } });
   }
+  var docCarrega = null;
+  function pintaCarregaDoc(){
+    var v = $('#docCarrega'); if (v) v.remove();
+    if (!docCarrega || sel !== docCarrega.cid || !$('#cx')) return;
+    $('#cx').insertAdjacentHTML('beforebegin', '<div class="anexo-pend" id="docCarrega" role="status"><span class="spin" style="display:inline-block;width:12px;height:12px;border:2px solid #ccc;border-top-color:#2563eb;border-radius:50%;animation:docgira .8s linear infinite;margin-right:8px;vertical-align:-2px"></span>Gerando o PDF da ' + (docCarrega.tipo === 'auditoria' ? 'auditoria' : 'proposta') + '… o link entra na mensagem quando terminar.</div>');
+  }
+  function mostraCarregaDoc(cid, tipo){ docCarrega = {cid:cid, tipo:tipo}; pintaCarregaDoc(); if (!window._docTimer) window._docTimer = setInterval(function(){ if (docCarrega && !$('#docCarrega')) pintaCarregaDoc(); }, 700); }
+  function tiraCarregaDoc(){ docCarrega = null; clearInterval(window._docTimer); window._docTimer = null; var v = $('#docCarrega'); if (v) v.remove(); }
   /* Coloca o texto na caixa de mensagem da conversa aberta, sem enviar. Com arq, o PDF fica anexado à mensagem. */
   function poeNaCaixa(cid, texto, arq){
     if (sel !== cid){ aviso('Abra a conversa para ver a mensagem com o link.'); return Promise.resolve(); }
@@ -2932,7 +2943,7 @@
     ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' + texto : texto;
     ta.dispatchEvent(new Event('input'));
     ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-    aviso('PDF pronto. Revise a mensagem com o link e toque em enviar.');
+    tiraCarregaDoc(); aviso('PDF pronto. Revise a mensagem com o link e toque em enviar.');
     return Promise.resolve();
   }
   function modalArquivos(cid){
@@ -3674,7 +3685,7 @@
     var e = c.empresa || {}, b = c.briefing || {}, a = c.auditoria, p = c.proposta, k = c.contrato;
     var nb = Object.keys(b).filter(function(x){ return x !== 'materiais' && x !== 'atualizado' && b[x]; }).length;
     var podeEnviar = !!viaDe(c);
-    function lin(nome, st, url, acao, ok, doc){ return '<div class="doc-l"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-bts">' + (doc === 'auditoria' && c.tipo !== 'Cliente' ? '<button type="button" class="btn peq" data-daud="1" title="Dados levantados do Google, Instagram e WhatsApp">Dados</button>' : '') + '<a class="btn peq" href="' + url + '?c=' + c.id + '">' + acao + '</a>' + (doc && ok && podeEnviar ? '<button type="button" class="btn peq pri" data-envdoc="' + doc + '">Enviar</button>' : '') + '</span></div>'; }
+    function lin(nome, st, url, acao, ok, doc){ return '<div class="doc-l"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-bts">' + (doc === 'auditoria' && c.tipo !== 'Cliente' ? '<button type="button" class="btn peq" data-daud="1" title="Dados levantados do Google, Instagram e WhatsApp">Dados</button>' : '') + '<a class="btn peq" target="_blank" rel="noopener" href="' + url + '?c=' + c.id + '">' + acao + '</a>' + (doc && ok && podeEnviar ? '<button type="button" class="btn peq pri" data-envdoc="' + doc + '">Enviar</button>' : '') + '</span></div>'; }
     if (!ehAgencia()) {
       // os modelos de auditoria, briefing, proposta e contrato são da abertodigital; cada empresa terá os seus
       return '<div class="grupo-t">Empresa e documentos</div><div class="docs">' +

@@ -4082,7 +4082,7 @@
     var mudou = false;
     (S.contatos || []).forEach(function(c){
       if (c.status !== 'esperando' || c.tipo === 'Cliente' || c.ignorado || c.followup || semRetornoLead(c)) return;
-      var m = c.msgs || [], u = m[m.length - 1]; if (!u || u.de !== 'eq' || envSemResposta(c) > 3) return;
+      var m = c.msgs || [], u = m[m.length - 1]; if (!u || u.de === 'cli' || u.de === 'sis' || envSemResposta(c) > 3) return; // última fala nossa, inclusive a da IA ou do robô
       var d = new Date(u.ts || Date.now()); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + 3); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
       c.followup = iso(d) < HOJE ? HOJE : iso(d); mudou = true;
     });

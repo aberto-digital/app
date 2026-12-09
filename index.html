@@ -822,6 +822,11 @@
   .botoes-ia{display:flex;gap:8px;flex-wrap:wrap}
   .sug-junta{display:flex;gap:8px;align-items:flex-start;width:calc(100% - 20px);margin:8px 10px;padding:9px 12px;border:1px dashed var(--ceu);border-radius:10px;background:var(--branco);color:var(--texto);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
   .sug-junta:hover{background:var(--papel)}.sug-junta span{line-height:1.4}.sug-junta b{font-weight:600}
+  .sj-nomes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .sj-n{display:flex;gap:8px;align-items:center;background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:8px;min-width:0}.sj-n .av{flex:none}
+  .sj-n>span{display:flex;flex-direction:column;min-width:0;flex:1}.sj-n b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sj-n small{font-size:11.5px;color:var(--sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sj-iguais{margin-top:8px;font-size:12.5px}.sj-t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#1f7a45;margin-bottom:2px}
+  @media (max-width:760px){ .sj-nomes{grid-template-columns:minmax(0,1fr)} }
   .sj-lista{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;margin:6px 0}
   .sj-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--linha);border-radius:12px;padding:10px 12px}
   .sj-sel{display:grid;place-items:center;width:28px;height:28px;margin-top:6px;cursor:pointer}.sj-sel input{width:18px;height:18px;cursor:pointer}
@@ -840,7 +845,19 @@
   .sj-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:8px 0}.sj-sel-bts,.sj-barra-d{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sj-barra-d small{color:var(--sec)}
   .sj-barra .btn[disabled]{opacity:.5;cursor:default}
   @media (min-width:761px){ dialog.sj-larga{width:min(1100px,calc(100vw - 48px))} .sj-larga .sj-lista{max-height:calc(100dvh - 330px)} }
-  @media (max-width:760px){ .sj-cols{grid-template-columns:1fr} .sj-mais{justify-self:center} .sj-item{grid-template-columns:auto 1fr;padding:8px} }
+  @media (max-width:760px){ .sj-cols{grid-template-columns:minmax(0,1fr)} .sj-mais{justify-self:center} .sj-item{grid-template-columns:auto minmax(0,1fr);padding:8px} .sj-item>div{min-width:0}
+    /* celular: tela cheia, sem rolar para os lados; só a lista de pares rola para cima e para baixo */
+    dialog.sj-larga{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;overflow:hidden}
+    dialog.sj-larga form{display:flex;flex-direction:column;height:100%;padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow:hidden;min-width:0}
+    .sj-larga h3{margin-bottom:8px}
+    .sj-larga .sj-lista{flex:1 1 auto;min-height:0;max-height:none;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+    .sj-larga .nota-bot{font-size:12.5px}
+    .sj-larga .sj-barra{flex:none}
+    .sj-larga .bts{flex:none;margin-top:8px}
+    .sj-larga .bts .btn{flex:1}
+    .sj-l b{white-space:normal;overflow-wrap:anywhere;text-align:right}
+    .sj-ult{overflow-wrap:anywhere} .sj-cab b,.sj-cab small{max-width:100%}
+  }
   html[data-tema="escuro"] .sj-ficha,html[data-tema="escuro"] .sj-ult,html[data-tema="escuro"] .sj-papel{background:#1A2333}
   .via-sel{display:flex;align-items:center;gap:8px;margin:0 0 8px 50px;font-size:12px;color:var(--sec)}
   .via-seg{display:inline-flex;padding:2px;border:1px solid var(--linha);border-radius:999px;background:var(--papel)}
@@ -4232,18 +4249,25 @@
   }
   /* Janela das sugestões de juntar: no computador fica larga, com os dados de cada contato e seleção de vários pares. */
   function ultimaReal(c){ var L = (c.msgs || []).filter(function(m){ return m.de !== 'sis' && m.txt; }); return L.length ? L[L.length - 1] : null; }
-  function fichaSj(c, papel){
-    var Ld = c.lead || {}, u = ultimaReal(c), reais = (c.msgs || []).filter(function(m){ return m.de !== 'sis'; }).length;
-    function li(r, v){ return v ? '<div class="sj-l"><span>' + r + '</span><b>' + esc(v) + '</b></div>' : ''; }
-    var ig = c.usuario ? '@' + c.usuario : (Ld.insta || ''), crio = '';
-    try { crio = c.criado ? dataCurta(c.criado) : ''; } catch (e){}
-    var quem = u ? ({eq:'Você', cli:'Cliente', ia:'IA', bot:'Bot'}[u.de] || '') : '';
-    return '<div class="sj-ficha"><div class="sj-cab">' + avatar(c) + '<span><b>' + esc(c.nome) + '</b><small>' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : '') + '</small></span><em class="sj-papel">' + papel + '</em></div>' +
-      '<div class="sj-dados">' + li('Canal', c.canal) + li('Instagram', ig) + li('Telefone', c.tel) + li('E-mail', c.email || Ld.email) + li('Site', c.site || Ld.site) +
-        li('Local', [Ld.bairro, Ld.cidade].filter(Boolean).join(', ')) + li('Funil', c.etapa + (c.valor ? ' · ' + brl(c.valor) : '')) +
-        li('Score', Ld.score != null && Ld.score !== '' ? Ld.score : '') + li('Origem', c.lead ? 'Lead importado' + (Ld.fonte ? ' (' + Ld.fonte + ')' : '') : c.origem) +
-        li('Mensagens', reais ? reais + (reais === 1 ? ' mensagem' : ' mensagens') : 'nenhuma ainda') + li('Criado', crio) + '</div>' +
-      (u ? '<div class="sj-ult"><b>' + (quem ? quem + ', ' : '') + quando(u.ts) + ':</b> ' + esc(String(u.txt).replace(/\s+/g, ' ').slice(0, 130)) + '</div>' : '') + '</div>';
+  /* Par de contatos: dois nomes no alto e, embaixo, só os dados que coincidem entre eles. */
+  function dadosSj(c){
+    var Ld = c.lead || {}, ig = String(c.usuario || Ld.insta || '').toLowerCase().replace(/^@/, '');
+    return [
+      ['Instagram', ig ? '@' + ig : '', ig],
+      ['Telefone', c.tel || Ld.telefone || '', digitos(c.tel || Ld.telefone || '')],
+      ['E-mail', c.email || Ld.email || '', String(c.email || Ld.email || '').toLowerCase()],
+      ['Site', c.site || Ld.site || '', String(c.site || Ld.site || '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '')],
+      ['Local', [Ld.bairro, Ld.cidade].filter(Boolean).join(', '), norm([Ld.bairro, Ld.cidade].filter(Boolean).join(' '))]
+    ];
+  }
+  function parSj(p){
+    function topo(c, papel){
+      var reais = (c.msgs || []).filter(function(m){ return m.de !== 'sis'; }).length;
+      return '<div class="sj-n">' + avatar(c) + '<span><b>' + esc(c.nome) + '</b><small>' + esc((c.negocio && c.negocio !== c.nome ? c.negocio + ' · ' : '') + (reais ? reais + (reais === 1 ? ' mensagem' : ' mensagens') : 'sem mensagens')) + '</small></span><em class="sj-papel">' + papel + '</em></div>';
+    }
+    var A = dadosSj(p.manter), B = dadosSj(p.outro), iguais = '';
+    A.forEach(function(x, k){ if (x[2] && x[2] === B[k][2]) iguais += '<div class="sj-l"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; });
+    return '<div class="sj-nomes">' + topo(p.manter, 'Fica') + topo(p.outro, 'Será juntado') + '</div>' + (iguais ? '<div class="sj-iguais"><div class="sj-t">Iguais nos dois</div>' + iguais + '</div>' : '');
   }
   function modalSugJuntar(){
     var M = $('#modal'), marc = {}, L = [];
@@ -4286,7 +4310,7 @@
             (nForte && nForte < L.length ? '<button type="button" class="btn peq" id="sjFortes">Só os certeiros (' + nForte + ')</button>' : '') +
             '<button type="button" class="btn peq" id="sjNenhum">Limpar</button></span><span class="sj-barra-d"><small id="sjConta"></small><button type="button" class="btn pri peq" id="sjLote" disabled>Juntar selecionados</button></span></div>' +
           '<div class="sj-lista">' + L.map(function(p, i){ return '<div class="sj-item"><label class="sj-sel" title="Selecionar este par"><input type="checkbox" data-mk="' + i + '"' + (marc[p.par] ? ' checked' : '') + '></label><div>' +
-            '<div class="sj-cols">' + fichaSj(p.manter, 'Fica com este') + '<span class="sj-mais">+</span>' + fichaSj(p.outro, 'Será juntado a este') + '</div>' +
+            parSj(p) +
             '<div class="sj-rodape"><span class="sj-por' + (p.forte ? ' forte' : '') + '">' + esc(p.por) + '</span><span class="sj-bts"><button type="button" class="btn peq" data-nao="' + i + '">Não é a mesma</button><button type="button" class="btn pri peq" data-sj="' + i + '">Juntar</button></span></div></div></div>'; }).join('') + '</div>'
           : '<p class="vazio peq">Nenhum contato repetido por aqui. 👌</p>') +
         '<div class="bts"><button class="btn" value="fechar" formnovalidate>Fechar</button></div></form>';

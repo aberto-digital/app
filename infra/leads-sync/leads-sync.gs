@@ -730,6 +730,7 @@ function rotinaEnvio() {
   try { aplicaEdicoes_(false); } catch (e) { Logger.log('Edições não aplicadas: ' + e.message); }
   try { enviarLeadsNovos_(false); } catch (e) { Logger.log('Leads novos não enviados ao AbertoCore: ' + e.message); }
   try { enviarAuditorias(); } catch (e) { Logger.log('Auditorias não enviadas: ' + e.message); }
+  try { enviarFilaAoApp_(false); } catch (e) { Logger.log('Fila não enviada ao AbertoCore: ' + e.message); }
 }
 
 /** Rode uma vez para consertar a coluna F da Fila de hoje sem apagar as mensagens (G e H): refaz o link "Abrir DM" a partir do @ da coluna E. */

@@ -2767,8 +2767,8 @@
       if (!t) return;
       // sem canal da Meta ligado a esta conversa (1º contato com um lead): abre o Instagram ou o WhatsApp com a mensagem, em vez de só marcar como enviada
       var fv = via ? '' : viaFora(c); if (fv) via = fv;
-      if (via === 'wal' || fv || viaAbre(c, via)){
-        var igFora = via === 'ig';
+      if (via === 'wal' || via === 'igl' || fv || viaAbre(c, via)){
+        var igFora = via === 'ig' || via === 'igl';
         if (igFora){
           try { navigator.clipboard.writeText(t); } catch (e) {}
           var uIg = usuIg(c), igWeb = 'https://ig.me/m/' + encodeURIComponent(uIg);
@@ -2815,6 +2815,8 @@
     if ((tem('em') || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c.email || '').trim())) && N.canalLigado && N.canalLigado('email')) out.push('em');
     // tem telefone mas a pessoa nunca escreveu no nosso WhatsApp: abre o WhatsApp com a mensagem pronta
     if (out.indexOf('wa') < 0 && foneWa(c.tel)) out.push('wal');
+    // tem o @ mas nunca conversou com a gente pelo nosso Instagram: abre o Instagram com a mensagem copiada
+    if (out.indexOf('ig') < 0 && usuIg(c)) out.push('igl');
     return out;
   }
   /* Número para o link do WhatsApp. Com "+" (ou 00) vale o país digitado (EUA +1, Portugal +351...); sem "+", assume Brasil. */
@@ -2825,7 +2827,7 @@
     return d.length >= 12 && d.length <= 13 ? d : '';
   }
   function ehCelWa(t){ var raw = String(t || '').trim(); return /^(\+|00)/.test(raw) ? !!foneWa(raw) : celularBR(raw); }
-  var NOME_VIA = {wa:'WhatsApp', ig:'Instagram', fb:'Messenger', em:'E-mail', wal:'WhatsApp ↗'};
+  var NOME_VIA = {wa:'WhatsApp', ig:'Instagram', fb:'Messenger', em:'E-mail', wal:'WhatsApp ↗', igl:'Instagram ↗'};
   // escolha feita na caixa so para a proxima mensagem; depois de enviar volta a seguir o canal em que o cliente escreveu por ultimo
   var viaTemp = {};
   function viaUltima(c, vs){
@@ -2837,6 +2839,7 @@
     var vs = viasDe(c); if (!vs.length) return '';
     if (viaTemp[c.id] && vs.indexOf(viaTemp[c.id]) >= 0) return viaTemp[c.id];
     var vu = viaUltima(c, vs); if (vu) return vu;
+    if (c.canal === 'Instagram' && vs.indexOf('ig') < 0 && vs.indexOf('igl') >= 0) return 'igl';
     var pad = {WhatsApp:'wa', Instagram:'ig', Facebook:'fb', Messenger:'fb', 'E-mail':'em'}[c.canal];
     return vs.indexOf(pad) >= 0 ? pad : (vs[0] === 'wal' && vs.length > 1 ? vs[1] : vs[0]);
   }
@@ -3161,7 +3164,7 @@
     var mic = $('#cxMic'); if (mic) mic.hidden = m === 'nota';
     fechaPopCx(); ta.focus();
   }
-  var CANAL_VIA = {wa:'WhatsApp', wal:'WhatsApp', ig:'Instagram', fb:'Facebook', em:'E-mail'};
+  var CANAL_VIA = {wa:'WhatsApp', wal:'WhatsApp', igl:'Instagram', ig:'Instagram', fb:'Facebook', em:'E-mail'};
   /* Janela de 24 horas da Meta (Instagram, Messenger e WhatsApp): depois de 24 h da última mensagem do cliente a Meta recusa a resposta.
      Avisa na caixa, antes de enviar, para a equipe trocar de canal ou esperar o cliente escrever de novo. */
   var JANELA_META = 24 * 3600000;
@@ -3234,21 +3237,21 @@
   function botaoVia(c){
     var vs = viasDe(c), v = viaDe(c); if (!vs.length) return '';
     return '<div class="cx-vias" role="radiogroup" aria-label="Responder por">' + vs.map(function(x){
-      var cv = {wa:'var(--wa)', wal:'var(--wa)', ig:'var(--ig)', fb:'var(--fb)', em:'var(--ceu)'}[x], svg = (LOGO_CANAL[CANAL_VIA[x]] || '').split('#fff').join('currentColor');
-      return '<button type="button" class="cx-v' + (x === v ? ' on' : '') + (janelaVia(c, x) ? ' fora' : '') + '" data-v="' + x + '" role="radio" aria-checked="' + (x === v) + '" aria-label="Responder por ' + esc(NOME_VIA[x]) + '" title="' + esc(NOME_VIA[x]) + (x === 'wal' ? ' (abre o WhatsApp com a mensagem pronta)' : '') + '" style="--cv:' + cv + '"' + (vs.length > 1 ? '' : ' disabled') + '>' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>' + (x === 'wal' || janelaVia(c, x) ? '<i aria-hidden="true">\u2197</i>' : '') + '</button>';
+      var cv = {wa:'var(--wa)', wal:'var(--wa)', igl:'var(--ig)', ig:'var(--ig)', fb:'var(--fb)', em:'var(--ceu)'}[x], svg = (LOGO_CANAL[CANAL_VIA[x]] || '').split('#fff').join('currentColor');
+      return '<button type="button" class="cx-v' + (x === v ? ' on' : '') + ((janelaVia(c, x) || x === 'wal' || x === 'igl') ? ' fora' : '') + '" data-v="' + x + '" role="radio" aria-checked="' + (x === v) + '" aria-label="Responder por ' + esc(NOME_VIA[x]) + '" title="' + esc(NOME_VIA[x]) + (x === 'wal' ? ' (abre o WhatsApp com a mensagem pronta)' : x === 'igl' ? ' (abre o Instagram com a mensagem copiada)' : '') + '" style="--cv:' + cv + '"' + (vs.length > 1 ? '' : ' disabled') + '>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>' + (x === 'wal' || x === 'igl' || janelaVia(c, x) ? '<i aria-hidden="true">\u2197</i>' : '') + '</button>';
     }).join('') + '</div>';
   }
   function popVia(bt, c){
     if (popCx.tipo === 'via') return fechaPopCx();
     var v = viaDe(c);
     abrePopCx('via', '<div class="pop-tt pop-tt-cinza">Responder por</div>' + viasDe(c).map(function(x){
-      return '<button type="button" class="via-op" data-via="' + x + '" aria-pressed="' + (x === v) + '">' + logoCanal(CANAL_VIA[x], 'via-logo') + '<span>' + esc(NOME_VIA[x]) + (x === 'wal' ? '<small>Abre o WhatsApp com a mensagem pronta</small>' : '') + '</span>' + (x === v ? '<b aria-hidden="true">✓</b>' : '') + '</button>';
+      return '<button type="button" class="via-op" data-via="' + x + '" aria-pressed="' + (x === v) + '">' + logoCanal(CANAL_VIA[x], 'via-logo') + '<span>' + esc(NOME_VIA[x]) + (x === 'wal' ? '<small>Abre o WhatsApp com a mensagem pronta</small>' : x === 'igl' ? '<small>Abre o Instagram com a mensagem copiada</small>' : '') + '</span>' + (x === v ? '<b aria-hidden="true">✓</b>' : '') + '</button>';
     }).join(''), bt);
   }
   function phCx(c){
     var v = c ? viaDe(c) : '';
-    if (c && viasDe(c).length > 1) return v === 'wal' ? 'Mensagem para abrir no WhatsApp' : 'Mensagem pelo ' + NOME_VIA[v] + ' (/ atalhos)';
+    if (c && viasDe(c).length > 1) return v === 'wal' ? 'Mensagem para abrir no WhatsApp' : v === 'igl' ? 'Mensagem para abrir no Instagram' : 'Mensagem pelo ' + NOME_VIA[v] + ' (/ atalhos)';
     return 'Escreva sua resposta (/ atalhos)';
   }
 
@@ -3290,7 +3293,7 @@
   function comecaGravar(c){
     var via = viaDe(c);
     if (!(window.Nuvem && Nuvem.logado())){ aviso('Na sua conta, o áudio gravado aqui vai direto para o cliente. Esta é a demonstração.'); return; }
-    if (!via || via === 'wal'){ aviso('Este contato não tem um canal conectado para receber áudio.'); return; }
+    if (!via || via === 'wal' || via === 'igl'){ aviso('Este contato não tem um canal conectado para receber áudio.'); return; }
     if (!window.AudioCore || !AudioCore.suporta()){ aviso('Este navegador não grava áudio.'); return; }
     var cid = c.id;
     AudioCore.grava().then(function(g){

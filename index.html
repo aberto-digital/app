@@ -3684,7 +3684,7 @@
     var e = c.empresa || {}, b = c.briefing || {}, a = c.auditoria, p = c.proposta, k = c.contrato;
     var nb = Object.keys(b).filter(function(x){ return x !== 'materiais' && x !== 'atualizado' && b[x]; }).length;
     var podeEnviar = !!viaDe(c);
-    function lin(nome, st, url, acao, ok, doc){ return '<div class="doc-l"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-bts">' + (doc === 'auditoria' && c.tipo !== 'Cliente' ? '<button type="button" class="btn peq" data-daud="1" title="Dados levantados do Google, Instagram e WhatsApp">Dados</button>' : '') + '<a class="btn peq" href="' + url + '?c=' + c.id + '">' + acao + '</a>' + (doc && ok && podeEnviar ? '<button type="button" class="btn peq pri" data-envdoc="' + doc + '">Enviar</button>' : '') + '</span></div>'; }
+    function lin(nome, st, url, acao, ok, doc){ return '<div class="doc-l"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-bts">' + (doc === 'auditoria' && c.tipo !== 'Cliente' ? '<button type="button" class="btn peq" data-daud="1" title="Dados levantados do Google, Instagram e WhatsApp">Dados</button>' : '') + '<a class="btn peq" target="_blank" rel="noopener" href="' + url + '?c=' + c.id + '">' + acao + '</a>' + (doc && ok && podeEnviar ? '<button type="button" class="btn peq pri" data-envdoc="' + doc + '">Enviar</button>' : '') + '</span></div>'; }
     if (!ehAgencia()) {
       // os modelos de auditoria, briefing, proposta e contrato são da abertodigital; cada empresa terá os seus
       return '<div class="grupo-t">Empresa e documentos</div><div class="docs">' +

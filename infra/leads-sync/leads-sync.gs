@@ -22,6 +22,7 @@ var ABA_RESULTADOS = 'Números';
 var URL_SYNC = 'https://api.abertodigital.com/api/abertocore/leads-auditoria/sync';
 var URL_STATUS = 'https://api.abertodigital.com/api/abertocore/leads-status';
 var URL_EDICOES = 'https://api.abertodigital.com/api/abertocore/leads-edicoes';
+var URL_IMPORTAR = 'https://api.abertodigital.com/api/abertocore/leads-importar';
 var TZ = 'America/Sao_Paulo';
 var ROT_CAPT = 'Captura de auditorias concluída (a tarefa do Claude grava AAAA-MM-DD HH:MM)';
 var ROT_ENV = 'Auditorias enviadas ao AbertoCore em';
@@ -326,6 +327,41 @@ function garanteColuna_(aba, nome) {
   aba.getRange(1, aba.getLastColumn() + 1).setValue(nome);
 }
 
+/** Leads novos (Status Novo / Novo (EUA)) -> AbertoCore, já na Prospecção com score, oportunidade e demais dados. Cada lead vai uma vez (coluna "Enviado ao AbertoCore em"). */
+var COL_ENVIADO_APP_ = 'Enviado ao AbertoCore em';
+var MAPA_LEAD_APP_ = { contato: 'Contato (pessoa)', ramo: 'Ramo', servicoProduto: 'Serviço/produto', whatsapp: 'WhatsApp', telefone: 'Telefone', email: 'E-mail', insta: 'Instagram', site: 'Site', endereco: 'Endereço', bairro: 'Bairro', cidade: 'Cidade', uf: 'UF', pais: 'País', notaGoogle: 'Nota Google', avalGoogle: 'Avaliações Google', seguidores: 'Seguidores Instagram', fonte: 'Fonte', score: 'Score (0-10)', servicos: 'Serviços indicados', oportunidade: 'Oportunidade', capturado: 'Cadastrado em' };
+function enviarLeadsNovos_(seco) {
+  var aba = planilha_().getSheetByName(ABA);
+  if (!seco) garanteColuna_(aba, COL_ENVIADO_APP_);
+  var L = lerAba_(aba), hoje = diaBR_(new Date());
+  var pend = [];
+  L.linhas.forEach(function (l) {
+    var st = String(l['Status'] || '').trim();
+    if (!String(l['ID'] || '').trim() || (st !== 'Novo' && st !== 'Novo (EUA)')) return;
+    if (!String(l['Empresa'] || '').trim() || String(l[COL_ENVIADO_APP_] || '').trim()) return;
+    var lead = {};
+    for (var k in MAPA_LEAD_APP_) { var v = String(l[MAPA_LEAD_APP_[k]] || '').trim(); if (v) lead[k] = v; }
+    lead.status = st; lead.importado = hoje; lead.arquivo = 'Planilha de leads';
+    var sc = numero_(lead.score); if (lead.score) lead.prioridade = sc >= 8 ? 'A' : sc >= 5 ? 'B' : 'C';
+    var eua = String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0;
+    pend.push({ id: l['ID'], empresa: l['Empresa'], tel: l['WhatsApp'] || l['Telefone'] || '', ig: l['Instagram'] || '', canal: l['Instagram'] ? 'Instagram' : 'WhatsApp', origem: eua ? 'Instagram' : 'Outro', nota: String(l['Próximo passo'] || ''), lead: lead, _linha: l._linha });
+  });
+  if (!pend.length) return 0;
+  if (seco) { Logger.log('[teste] ' + pend.length + ' lead(s) novo(s) iriam para o AbertoCore'); return pend.length; }
+  var cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getDisplayValues()[0], col = cab.indexOf(COL_ENVIADO_APP_) + 1;
+  for (var j = 0; j < pend.length; j += 100) {
+    var lote = pend.slice(j, j + 100);
+    var res = UrlFetchApp.fetch(URL_IMPORTAR, {
+      method: 'post', contentType: 'application/json', headers: { 'X-Sync-Key': chave_() },
+      payload: JSON.stringify({ leads: lote.map(function (x) { var o = {}; for (var k in x) if (k !== '_linha') o[k] = x[k]; return o; }) }), muteHttpExceptions: true
+    });
+    if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    Logger.log(res.getContentText());
+    lote.forEach(function (x) { var c = aba.getRange(x._linha, col); c.setNumberFormat('@'); c.setValue(hoje); });
+  }
+  return pend.length;
+}
+
 /** 1) Situação das conversas do AbertoCore -> aba Leads. */
 function puxarStatus_(seco) {
   var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
@@ -551,6 +587,7 @@ function resumoSemanal_(seco) {
 function rotinaDiaria() {
   checaLayout_();
   try { aplicaEdicoes_(false); } catch (e) { Logger.log('Edições não aplicadas: ' + e.message); } // não derruba a rotina
+  try { enviarLeadsNovos_(false); } catch (e) { Logger.log('Leads novos não enviados ao AbertoCore: ' + e.message); } // não derruba a rotina
   puxarStatus_(false);
   painel_(false);
   montarFila_(false, false);
@@ -561,6 +598,7 @@ function rotinaDiaria() {
 function rodarTeste() {
   checaLayout_();
   try { aplicaEdicoes_(true); } catch (e) { Logger.log('Edições: ' + e.message); }
+  try { enviarLeadsNovos_(true); } catch (e) { Logger.log('Leads novos: ' + e.message); }
   puxarStatus_(true);
   painel_(true);
   montarFila_(true, true);

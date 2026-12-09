@@ -1104,6 +1104,7 @@
     html[data-tema="escuro"] .trilho button[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff}
     html[data-tema="escuro"] .trilho button[aria-current="page"] svg{color:#fff}
   }
+@keyframes docgira{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -2906,15 +2907,24 @@
     if (!viaDe(c)){ aviso('Este contato não tem um canal conectado para envio.'); return; }
     if (btn){ btn.disabled = true; btn.textContent = 'Gerando PDF…'; }
     if (Nuvem.enviar) Nuvem.enviar();
+    mostraCarregaDoc(cid, tipo);
     geraPdfDoc(tipo, c).then(function(arq){
       if (btn) btn.textContent = 'Enviando…';
       var link = Nuvem.urlArquivo(arq), via = viaDe(c);
       // Em todos os canais o texto vai para a caixa de mensagem e o Julio revisa e envia.
       // Instagram: só o link. WhatsApp: o PDF fica anexado e vai com o texto e o link. E-mail: o PDF fica anexado e vai com o texto.
       var anexa = via === 'wa' || via === 'em';
-      return poeNaCaixa(cid, textoDoc(tipo, c) + (via === 'em' ? '' : '\n' + link), anexa ? arq : null);
-    }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ if (btn){ btn.disabled = false; btn.textContent = 'Enviar'; } });
+      return poeNaCaixa(cid, via === 'em' ? textoDoc(tipo, c) : link, anexa ? arq : null);
+    }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ tiraCarregaDoc(); if (btn){ btn.disabled = false; btn.textContent = 'Enviar'; } });
   }
+  var docCarrega = null;
+  function pintaCarregaDoc(){
+    var v = $('#docCarrega'); if (v) v.remove();
+    if (!docCarrega || sel !== docCarrega.cid || !$('#cx')) return;
+    $('#cx').insertAdjacentHTML('beforebegin', '<div class="anexo-pend" id="docCarrega" role="status"><span class="spin" style="display:inline-block;width:12px;height:12px;border:2px solid #ccc;border-top-color:#2563eb;border-radius:50%;animation:docgira .8s linear infinite;margin-right:8px;vertical-align:-2px"></span>Gerando o PDF da ' + (docCarrega.tipo === 'auditoria' ? 'auditoria' : 'proposta') + '… o link entra na mensagem quando terminar.</div>');
+  }
+  function mostraCarregaDoc(cid, tipo){ docCarrega = {cid:cid, tipo:tipo}; pintaCarregaDoc(); if (!window._docTimer) window._docTimer = setInterval(function(){ if (docCarrega && !$('#docCarrega')) pintaCarregaDoc(); }, 700); }
+  function tiraCarregaDoc(){ docCarrega = null; clearInterval(window._docTimer); window._docTimer = null; var v = $('#docCarrega'); if (v) v.remove(); }
   /* Coloca o texto na caixa de mensagem da conversa aberta, sem enviar. Com arq, o PDF fica anexado à mensagem. */
   function poeNaCaixa(cid, texto, arq){
     if (sel !== cid){ aviso('Abra a conversa para ver a mensagem com o link.'); return Promise.resolve(); }
@@ -2932,7 +2942,7 @@
     ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' + texto : texto;
     ta.dispatchEvent(new Event('input'));
     ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-    aviso('PDF pronto. Revise a mensagem com o link e toque em enviar.');
+    tiraCarregaDoc(); aviso('PDF pronto. Revise a mensagem com o link e toque em enviar.');
     return Promise.resolve();
   }
   function modalArquivos(cid){

@@ -365,6 +365,7 @@ function enviarLeadsNovos_(seco) {
     var st = String(l['Status'] || '').trim();
     if (!String(l['ID'] || '').trim() || (st !== 'Novo' && st !== 'Novo (EUA)')) return;
     if (!String(l['Empresa'] || '').trim() || String(l[COL_ENVIADO_APP_] || '').trim()) return;
+    if (st === 'Novo (EUA)' && !String(l['Instagram'] || '').trim()) return; // EUA: o primeiro contato é pelo Instagram, então sem @ o lead espera até alguém achar o perfil
     var o = leadParaApp_(l, hoje); o._linha = l._linha; pend.push(o);
   });
   if (!pend.length) return 0;

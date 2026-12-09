@@ -198,7 +198,8 @@ function importaLeads(app, leads) {
       return
     }
     maior++
-    const canal = o.canal === "Instagram" || o.canal === "WhatsApp" || o.canal === "E-mail" ? o.canal : (g ? "Instagram" : "WhatsApp")
+    const eua = /\b(eua|usa|united states|estados unidos)\b/i.test(String(l.pais || ""))
+    const canal = o.canal === "Instagram" || o.canal === "WhatsApp" || o.canal === "E-mail" ? o.canal : (g || eua ? "Instagram" : "WhatsApp") // EUA: quase sem WhatsApp, o caminho é o Instagram
     const telTxt = String(o.tel || "").slice(0, 40)
     const d = {
       id: maior, nome: String(o.contato || empresa), negocio: empresa, canal: canal, tipo: "Lead", etapa: "Novo contato", valor: 0, followup: null,

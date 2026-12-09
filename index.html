@@ -2572,7 +2572,7 @@
           '<div class="vazio">Nenhum contato ainda.<br>Cadastre o primeiro cliente ou lead.<br><button class="btn pri" id="vazioNovo">' + ic('mais') + 'Novo contato</button></div>'));
       var lgL = pane.querySelector('#lgLista');
       if (lgL) lgL.onclick = function(){
-        var ord = L.slice().sort(function(x, y){ return ligGrupo(x) - ligGrupo(y); }), alvo = ord.filter(function(x){ return ligGrupo(x) <= 1 && foneWa(x.tel); })[0] || ord.filter(function(x){ return foneWa(x.tel); })[0];
+        var ord = L.slice().sort(function(x, y){ return ligGrupo(x) - ligGrupo(y); }), alvo = ord.filter(function(x){ return ligGrupo(x) <= 1 && foneWa(x.tel) && !ehEUA(x); })[0] || ord.filter(function(x){ return foneWa(x.tel) && !ehEUA(x); })[0];
         if (alvo){ abre(alvo.id); abreLigacao(alvo); } else aviso('Nenhum lead da lista tem telefone válido.');
       };
       var mostradas = lim - resto;
@@ -2652,7 +2652,7 @@
         '<button class="voltar" id="voltar" aria-label="Voltar para a lista">' + ic('voltar') + '</button>' +
         '<button type="button" class="conv-quem" id="verDet" aria-label="Ver dados de ' + esc(c.nome) + '">' + avatar(c) +
         '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · ')) + '</span></span></button>' +
-        (foneWa(c.tel) ? (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" class="conv-tel" id="cvLigar" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</button>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
+        (foneWa(c.tel) && !ehEUA(c) ? (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" class="conv-tel" id="cvLigar" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</button>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
       resumoIA(c) + blocoRascunho(c) +
       '<div class="fio" id="fio">' + html + iaQuietaHtml(c) + '</div>' +
       '<div class="compor">' +
@@ -2767,6 +2767,7 @@
       if (!t) return;
       // sem canal da Meta ligado a esta conversa (1º contato com um lead): abre o Instagram ou o WhatsApp com a mensagem, em vez de só marcar como enviada
       var fv = via ? '' : viaFora(c); if (fv) via = fv;
+      if (!via && !fv && c.lead){ aviso('Este lead não tem um canal para envio' + (ehEUA(c) ? ' (EUA: só Instagram)' : '') + '. Abra os dados do lead e informe o @ do Instagram.'); return; }
       if (via === 'wal' || via === 'igl' || fv || viaAbre(c, via)){
         var igFora = via === 'ig' || via === 'igl';
         if (igFora){
@@ -2809,12 +2810,12 @@
     if (!N || !c) return out;
     var ids = c.ids || [];
     var tem = function(p){ return ids.indexOf(p) >= 0 || sid.indexOf(p + ':') === 0; };
-    if ((c.canal === 'WhatsApp' || tem('wa')) && N.waConectado()) out.push('wa');
+    if (((c.canal === 'WhatsApp' && !ehEUA(c)) || tem('wa')) && N.waConectado()) out.push('wa');
     if (tem('ig') && N.canalLigado && N.canalLigado('instagram')) out.push('ig');
     if (tem('fb') && N.canalLigado && N.canalLigado('messenger')) out.push('fb');
     if ((tem('em') || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c.email || '').trim())) && N.canalLigado && N.canalLigado('email')) out.push('em');
     // tem telefone mas a pessoa nunca escreveu no nosso WhatsApp: abre o WhatsApp com a mensagem pronta
-    if (out.indexOf('wa') < 0 && foneWa(c.tel)) out.push('wal');
+    if (out.indexOf('wa') < 0 && foneWa(c.tel) && !ehEUA(c)) out.push('wal');
     // tem o @ mas nunca conversou com a gente pelo nosso Instagram: abre o Instagram com a mensagem copiada
     if (out.indexOf('ig') < 0 && usuIg(c)) out.push('igl');
     return out;
@@ -3184,8 +3185,10 @@
   function janelaFechada(c){ return janelaVia(c, viaDe(c)); }
   function usuIg(c){ return String(c.usuario || (c.lead && c.lead.insta) || '').replace(/^.*instagram\.com\//i, '').replace(/^@/, '').replace(/\/.*$/, '').trim(); }
   // fora do prazo, mas o app abre o canal com a mensagem pronta (WhatsApp: link com texto; Instagram: copia o texto e abre a conversa)
+  /* Lead dos EUA: quase sem WhatsApp e sem ligação ou SMS daqui; o caminho é o Instagram. */
+  function ehEUA(c){ var L = (c && c.lead) || {}; return /\b(eua|usa|united states|estados unidos)\b/i.test(String(L.pais || '')) || /^\s*(\+1|001)[\s\-(.]*\d/.test(String((c && c.tel) || '')); }
   function viaFora(c){
-    var ig = !!usuIg(c), wa = !!foneWa(c.tel);
+    var ig = !!usuIg(c), wa = !!foneWa(c.tel) && !ehEUA(c);
     if (c.canal === 'Instagram' && ig) return 'ig';
     if (c.canal === 'WhatsApp' && wa) return 'wa';
     return ig && !wa ? 'ig' : wa && !ig ? 'wa' : '';

@@ -2,6 +2,7 @@
 // AbertoCore: dados de auditoria dos leads (vindos da planilha Leads da abertodigital)
 //   POST /api/abertocore/leads-auditoria/sync   a planilha envia as linhas (1x por dia). Chave no cabeçalho X-Sync-Key.
 //   POST /api/abertocore/leads-importar         a planilha envia leads novos para virarem contatos da Prospecção (script das 8h). Mesma chave.
+//   POST /api/abertocore/leads-fila             a planilha envia a Fila do dia (texto de copiar e colar) para contatos que já existem. Mesma chave.
 //   GET  /api/abertocore/leads-status           a planilha busca a situação das conversas (script das 8h). Mesma chave.
 //   GET  /api/abertocore/leads-auditoria        equipe da abertodigital: dados do lead de um contato (?tel=&ig=&nome=)
 //   POST /api/abertocore/leads-auditoria/editar equipe da abertodigital: edita dados do lead (volta para a planilha às 8h/10h)
@@ -76,4 +77,17 @@ routerAdd("GET", "/api/abertocore/leads-edicoes", (e) => {
   if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
   const L = require(`${__hooks}/leads_auditoria.js`)
   return e.json(200, { ok: true, edicoes: L.edicoesPendentes(e.app) })
+})
+
+routerAdd("POST", "/api/abertocore/leads-fila", (e) => {
+  let chave = ""
+  try { chave = e.app.findRecordsByFilter("leads_sync", "chave != ''", "", 1, 0)[0].getString("chave") } catch (er) { chave = "" }
+  const enviada = e.request.header.get("X-Sync-Key") || ""
+  if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
+  const b = e.requestInfo().body || {}
+  const itens = Array.isArray(b.itens) ? b.itens : []
+  if (itens.length > 300) throw new BadRequestError("Máximo de 300 itens por envio.")
+  const L = require(`${__hooks}/leads_auditoria.js`)
+  const r = L.aplicaFila(e.app, itens)
+  return e.json(200, { ok: true, aplicados: r.aplicados, naoAchou: r.naoAchou, pulados: r.pulados })
 })

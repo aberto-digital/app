@@ -39,3 +39,7 @@ O servidor expõe `GET /api/abertocore/leads-status` (mesma chave, só leitura) 
 - "Enviado?" marcado na Fila: às 8h o script registra na aba Leads (Assumir: coluna "Assumido em", o lead some da fila por 3 dias; Novo: Contatado + Data 1º contato; Follow-up n: data do follow-up).
 - Coluna "Resumo da conversa" (criada sozinha): resumo da IA do AbertoCore + datas. Atualizada às 8h e às 19h (`atualizaResumos`). Texto que o Claude reescrever (sem o prefixo "AC:") não é sobrescrito.
 - Rode `criarDisparoDiario()` uma vez para criar o gatilho das 19h.
+
+
+## Rotina da noite (09/12/2026)
+Fluxo novo: 18h Tarefa 1 (varredura), 19h Tarefa 2 (captura da auditoria e bios), 21h30 `rotinaNoite` (envia os leads novos e o que a captura descobriu ao AbertoCore; rode `criarDisparoDiario` uma vez para criar o gatilho), 22h o servidor deixa pronta a mensagem (abertura ou follow-up) de cada lead da Prospecção que será trabalhado no dia seguinte. De manhã a lista já está pronta no app.

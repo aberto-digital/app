@@ -1810,8 +1810,8 @@
     else if (/respondeu|auditoria|interessado|reuniao/.test(st) && ETAPAS.length > 1) etapa = ETAPAS[1];
     var tel = o.whatsapp ? o.whatsapp : (o.telefone || '').split(/[,;\/]/)[0].trim();
     var canal = o.whatsapp || (!o.insta && o.telefone) ? 'WhatsApp' : (o.insta ? 'Instagram' : (o.email ? 'E-mail' : 'WhatsApp'));
-    var nota = [o.oportunidade ? 'Oportunidade: ' + o.oportunidade : '', o.proximo ? 'Próximo passo: ' + o.proximo : '', o.obs || ''].filter(Boolean).join('\n');
-    var lead = {}; ['empresa','contato','ramo','servicoProduto','whatsapp','telefone','email','insta','site','endereco','bairro','cidade','uf','pais','ultimoContato','notaGoogle','avalGoogle','seguidores','fonte','prioridade','score','servicos','status','capturado'].forEach(function(k){ if (o[k]) lead[k] = o[k]; });
+    var nota = [o.proximo ? 'Próximo passo: ' + o.proximo : '', o.obs || ''].filter(Boolean).join('\n');
+    var lead = {}; ['empresa','contato','ramo','servicoProduto','whatsapp','telefone','email','insta','site','endereco','bairro','cidade','uf','pais','ultimoContato','notaGoogle','avalGoogle','seguidores','fonte','prioridade','score','servicos','oportunidade','status','capturado'].forEach(function(k){ if (o[k]) lead[k] = o[k]; });
     if (lead.prioridade) lead.prioridade = lead.prioridade.toUpperCase().slice(0, 1);
     else if (lead.score && !isNaN(parseFloat(String(lead.score).replace(',', '.')))){ var sc = parseFloat(String(lead.score).replace(',', '.')); lead.prioridade = sc >= 8 ? 'A' : sc >= 5 ? 'B' : 'C'; } /* a planilha usa só o Score; A/B/C é derivado dele */
     if (lead.insta) lead.insta = soInsta(lead.insta);
@@ -1866,10 +1866,10 @@
     var dt = String(L.capturado || ''), m = dt.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) dt = m[3] + '/' + m[2] + '/' + m[1];
     var fonte = [L.fonte, dt].filter(Boolean).join(' \u00b7 ');
     var local = [L.bairro, [L.cidade, L.uf].filter(Boolean).join('/'), L.pais].filter(Boolean).join(' \u00b7 ');
-    var rows = linha('Ramo', [L.ramo, L.servicoProduto].filter(Boolean).join(' \u00b7 ')) + linha('Local', local) + linha('Seguidores', L.seguidores) + linha('Servi\u00e7os indicados', L.servicos) + linha('Fonte', fonte);
+    var rows = linha('Ramo', [L.ramo, L.servicoProduto].filter(Boolean).join(' \u00b7 ')) + linha('Local', local) + linha('Seguidores', L.seguidores) + linha('Oportunidade', L.oportunidade) + linha('Servi\u00e7os indicados', L.servicos) + linha('Fonte', fonte);
     return rows ? '<div class="cab-lead">' + rows + '</div>' : '';
   }
-  var LEAD_CAMPOS = [['score','Score (0 a 10)'],['seguidores','Seguidores'],['ramo','Ramo'],['servicoProduto','Servi\u00e7o/produto'],['bairro','Bairro'],['cidade','Cidade'],['uf','UF'],['pais','Pa\u00eds'],['notaGoogle','Nota no Google'],['avalGoogle','Avalia\u00e7\u00f5es no Google'],['telefone','Outro telefone'],['servicos','Servi\u00e7os indicados'],['fonte','Fonte']];
+  var LEAD_CAMPOS = [['score','Score (0 a 10)'],['seguidores','Seguidores'],['ramo','Ramo'],['servicoProduto','Servi\u00e7o/produto'],['bairro','Bairro'],['cidade','Cidade'],['uf','UF'],['pais','Pa\u00eds'],['notaGoogle','Nota no Google'],['avalGoogle','Avalia\u00e7\u00f5es no Google'],['telefone','Outro telefone'],['oportunidade','Oportunidade (o que falta no digital)'],['servicos','Servi\u00e7os indicados'],['fonte','Fonte']];
   function campoLead(L){
     return '<div class="grupo-t">Dados do lead</div><div class="duas ed-lead">' + LEAD_CAMPOS.map(function(k){
       return '<div class="campo"><label for="cl_' + k[0] + '">' + k[1] + '</label><input id="cl_' + k[0] + '" autocomplete="off" value="' + esc(L[k[0]] || '') + '"></div>';

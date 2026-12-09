@@ -157,4 +157,63 @@ function statusContatos(app) {
   return out
 }
 
-module.exports = { grava, acha, statusContatos, edita, edicoesPendentes, comEdicoes, lerDados, CAMPOS, tel, ig, nome }
+// Leads novos da planilha viram contatos da Prospecção do AbertoCore da agência, já com score, oportunidade e demais dados
+// do lead (o mesmo formato da importação de arquivo no app). Não repete quem já existe (telefone, @ ou nome do negócio):
+// se o contato existe sem dados de lead, recebe os dados; se já tem, só atualiza score, oportunidade e serviços indicados.
+function importaLeads(app, leads) {
+  let emp
+  try { emp = app.findFirstRecordByData("empresas", "nome", "abertodigital") } catch (e) { return { criados: 0, atualizados: 0, ignorados: 0, ids: [] } }
+  const col = app.findCollectionByNameOrId("contatos")
+  const todos = app.findRecordsByFilter("contatos", "empresa = {:e}", "", 0, 0, { e: emp.id })
+  let maior = 0
+  todos.forEach((r) => { maior = Math.max(maior, r.getInt("local_id")) })
+  try {
+    const cfg = app.findFirstRecordByFilter("configuracoes", "empresa = {:e}", { e: emp.id })
+    const c = lerDados(cfg)
+    if (c.prox && c.prox.c) maior = Math.max(maior, c.prox.c - 1)
+  } catch (e) {}
+  const ind = todos.map((r) => { const d = lerDados(r); return { r: r, d: d, t: tel(d.tel || r.getString("telefone")), g: ig(d.usuario || (d.lead && d.lead.insta)), n: nome(d.negocio || d.nome) } })
+  const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)
+  const out = { criados: 0, atualizados: 0, ignorados: 0, ids: [] }
+  ;(leads || []).forEach((o) => {
+    const l = o && o.lead && typeof o.lead === "object" ? o.lead : null
+    const empresa = String((o && o.empresa) || "").trim()
+    if (!l || !empresa) { out.ignorados++; return }
+    const t = tel(o.tel), g = ig(o.ig), n = nome(empresa)
+    const ach = ind.filter((x) => (t && x.t === t) || (g && x.g === g) || (n.length > 3 && x.n === n))[0]
+    if (ach) {
+      const d = ach.d
+      if (!d.lead) { d.lead = l; ach.r.set("dados", d); app.save(ach.r); out.atualizados++ }
+      else {
+        let mudou = false
+        ;["score", "oportunidade", "servicos"].forEach((k) => { if (l[k] && String(d.lead[k] || "") !== String(l[k])) { d.lead[k] = l[k]; mudou = true } })
+        if (mudou) { ach.r.set("dados", d); app.save(ach.r); out.atualizados++ } else out.ignorados++
+      }
+      return
+    }
+    maior++
+    const canal = o.canal === "Instagram" || o.canal === "WhatsApp" || o.canal === "E-mail" ? o.canal : (g ? "Instagram" : "WhatsApp")
+    const telTxt = String(o.tel || "").slice(0, 40)
+    const d = {
+      id: maior, nome: String(o.contato || empresa), negocio: empresa, canal: canal, tipo: "Lead", etapa: "Novo contato", valor: 0, followup: null,
+      status: "prospeccao", tel: telTxt, origem: String(o.origem || "Outro"), nota: String(o.nota || ""), naoLidas: 0, criado: hoje, criadoTs: Date.now(),
+      lead: l, msgs: [{ de: "sis", txt: "Lead trazido da planilha em " + hoje.split("-").reverse().join("/") + (l.fonte ? " (fonte: " + l.fonte + ")" : "") + ".", ts: Date.now() }],
+    }
+    if (g) d.usuario = g
+    const rec = new Record(col)
+    rec.set("empresa", emp.id)
+    rec.set("local_id", maior)
+    rec.set("nome", d.nome)
+    rec.set("telefone", telTxt)
+    rec.set("canal", canal)
+    rec.set("etapa", "Novo contato")
+    rec.set("dados", d)
+    app.save(rec)
+    ind.push({ r: rec, d: d, t: t, g: g, n: n })
+    out.criados++
+    out.ids.push(String(o.id || ""))
+  })
+  return out
+}
+
+module.exports = { importaLeads, grava, acha, statusContatos, edita, edicoesPendentes, comEdicoes, lerDados, CAMPOS, tel, ig, nome }

@@ -343,7 +343,11 @@
   .cab-via .via:hover{color:var(--ceu)}
   .cab-via .via svg{width:15px;height:15px;flex:none}
   .cab-via .via span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cab-prio{margin-top:8px}.cab-prio .chip{font-size:12px}
+  .cab-prio{margin-top:6px}.cab-prio .chip{font-size:12px}
+  .detalhe .cab{text-align:left}.detalhe .cab .cab-id{display:flex;align-items:center;gap:14px}.detalhe .cab .cab-id .av{margin:0;flex:none}.detalhe .cab .cab-tx{min-width:0}
+  .detalhe .cab .cab-via{justify-content:flex-start}
+  .det-esq{display:flex;gap:8px;flex-wrap:wrap}
+  .conv-tel{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--ceu);color:#fff;cursor:pointer;text-decoration:none}.conv-tel svg{width:19px;height:19px}
   .cab-via .via.goo{color:var(--sec);cursor:default}.cab-via .via.goo small{font-size:12px}
   .cab-via .via.ig svg{color:var(--ig)}.cab-via .via.wa svg{color:var(--wa)}
   .det-juntar{width:100%;justify-content:center;margin-top:18px}
@@ -878,7 +882,8 @@
   dialog .bts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
   .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   input[type=date],input[type=time]{min-width:0;min-height:40px;-webkit-appearance:none;appearance:none;text-align:left}
-  .det-barra{display:none}
+  .det-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;bottom:0;margin:16px -20px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--branco);border-top:1px solid var(--linha);z-index:2}
+  @media (min-width:1181px){.det-barra #salvaDet:not(.pri){display:none}}
   .det-mini{display:none}
   .aviso{position:fixed;right:18px;top:86px;z-index:80;display:flex;flex-direction:column;gap:8px;pointer-events:none}
   .aviso div{background:var(--ink);color:#fff;padding:11px 15px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(16,26,44,.3);animation:sobe .25s ease-out;max-width:340px}
@@ -2371,12 +2376,7 @@
     return o;
   }
   /* Card do contato: só o botão que abre o modal de ligação. */
-  function blocoLigacao(c){
-    if (!(c.lead && stDe(c) === 'prospeccao')) return '';
-    var fone = foneWa(c.tel), t = ligTent(c), sem = ligSemAtend(c);
-    return '<div class="lig-bloco" id="lgBloco"><div class="grupo-t">Ligação<span class="lig-cont">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Ainda sem ligação') + '</span></div>' +
-      (fone ? '<button class="btn pri lig-ligar" id="lgAbre" type="button">' + ic('tel') + 'Ligar ' + esc(c.tel) + '</button>' : '<a class="btn lig-ligar off">Sem telefone válido</a>') + '</div>';
-  }
+  function blocoLigacao(c){ return ''; }
   function abreLigacao(c){
     var M = $('#modal'), fone = foneWa(c.tel), L = c.lead || {}, t = ligTent(c), sem = ligSemAtend(c), ro = ligRoteiroDe(c);
     salva();
@@ -2598,7 +2598,8 @@
     box.innerHTML = '<div class="conv-topo">' +
         '<button class="voltar" id="voltar" aria-label="Voltar para a lista">' + ic('voltar') + '</button>' +
         '<button type="button" class="conv-quem" id="verDet" aria-label="Ver dados de ' + esc(c.nome) + '">' + avatar(c) +
-        '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · ')) + '</span></span></button></div>' +
+        '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · ')) + '</span></span></button>' +
+        (foneWa(c.tel) ? (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" class="conv-tel" id="cvLigar" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</button>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
       resumoIA(c) +
       '<div class="fio" id="fio">' + html + iaQuietaHtml(c) + '</div>' +
       '<div class="compor">' +
@@ -2621,6 +2622,7 @@
     if (rolar) rolar.el = null;
     fio.addEventListener('scroll', function(){ barraRolagem(fio, 'rolou-conv', {mostraNoFundo:true}); }, {passive:true});
     $('#voltar').onclick = function(){ convMovel = false; appEl.classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); };
+    var cvl = $('#cvLigar'); if (cvl) cvl.onclick = function(){ abreLigacao(c); };
     $('#verDet').onclick = function(){ appEl.classList.remove('rolou-conv', 'rolou'); $('#inbox').classList.add('mostra-det'); };
     ACOES.arquivar = function(){
       c.status = 'finalizado'; salva();
@@ -3477,8 +3479,11 @@
     var end = c.endereco || [ld.endereco, ld.bairro, ld.cidade && ld.uf ? ld.cidade + '/' + ld.uf : ld.cidade].filter(Boolean).join(', ');
     if (end) via('end', 'pin', endCurto(end) || end, 'https://www.google.com/maps/search/' + encodeURIComponent((c.negocio || '') + ' ' + end));
     if (ld.notaGoogle) L.push('<span class="via goo" title="Nota no Google">\u2605 ' + esc(notaG(ld.notaGoogle)) + (ld.avalGoogle ? ' <small>(' + esc(ld.avalGoogle) + ')</small>' : '') + '</span>');
-    var pr = ld.prioridade ? '<div class="cab-prio"><span class="chip pri-lead p' + esc(String(ld.prioridade).toLowerCase()) + '" title="Prioridade do lead">Prioridade ' + esc(ld.prioridade) + (ld.score ? ' \u00b7 score ' + esc(ld.score) : '') + '</span></div>' : '';
-    return (L.length ? '<div class="cab-via">' + L.join('') + '</div>' : '') + pr;
+    return L.length ? '<div class="cab-via">' + L.join('') + '</div>' : '';
+  }
+  function prioContato(c){
+    var ld = c.lead || {};
+    return ld.prioridade ? '<div class="cab-prio"><span class="chip pri-lead p' + esc(String(ld.prioridade).toLowerCase()) + '" title="Prioridade do lead">Prioridade ' + esc(ld.prioridade) + (ld.score ? ' \u00b7 score ' + esc(ld.score) : '') + '</span></div>' : '';
   }
   function desenhaDetalhe(){
     if (sel === 'ia') return detalheIA();
@@ -3486,11 +3491,9 @@
     var evs = S.eventos.filter(function(e){ return e.contato === c.id && diffDias(e.data) >= 0; });
     box.classList.remove('rolou');
     box.innerHTML = '<div class="det-mini" aria-hidden="true"><div class="det-mini-in">' + avatar(c, true) + '<div class="tx"><b>' + esc(c.nome) + '</b><small>' + esc(c.negocio) + '</small></div></div></div>' +
-      '<div class="cab">' + avatar(c, true) + '<div class="nm">' + esc(c.nome) + '</div><div class="ng">' + esc(c.negocio) + '</div>' + viaContato(c) + '</div>' +
+      '<div class="cab"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.nome) + '</div>' : '') + prioContato(c) + '</div></div>' + viaContato(c) + '</div>' +
       '<div class="det-acoes">' +
         '<button class="btn peq" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar</button>' +
-        '<button class="btn peq" type="button" id="dIgnora" title="' + (c.ignorado ? 'Voltar a receber avisos deste contato' : 'Sem avisos e sem resposta automática para este contato') + '">' + (c.ignorado ? 'Parar de ignorar' : ic('x') + 'Ignorar') + '</button>' +
-        (c.ignorado ? '' : c.status !== 'finalizado' ? '<button class="btn peq" type="button" id="dArquiva">' + ic('arquivo') + 'Arquivar</button>' : '<button class="btn peq" type="button" id="dReabre">Desarquivar</button>') +
         (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Prospecção">Voltar à Prospecção</button>' : '') +
         '<button class="btn peq" type="button" id="dJunta" title="Une este contato a outro que seja a mesma pessoa">Juntar</button>' +
       '</div>' +
@@ -3512,9 +3515,14 @@
       blocoLead(c) +
       (evs.length ? '<div class="grupo-t">Próximos compromissos</div>' + evs.map(function(e){ return '<div class="dado"><span>' + esc(e.titulo) + '</span><span>' + dataCurta(e.data) + ' ' + e.hora + '</span></div>'; }).join('') : '') +
       (window.Nuvem && Nuvem.logado() ? '<div class="dado" id="dCustoIA" hidden style="margin-top:14px"><span>Custo da IA</span><span></span></div>' : '') +
-      '<div class="det-barra"><button class="btn peq" id="fechaDet">' + ic('x') + 'Fechar</button><button class="btn pri peq" id="salvaDet">' + ic('ok') + 'Salvar</button></div>';
+      '<div class="det-barra"><div class="det-esq">' +
+        '<button class="btn peq" type="button" id="dIgnora" title="' + (c.ignorado ? 'Voltar a receber avisos deste contato' : 'Sem avisos e sem resposta automática para este contato') + '">' + (c.ignorado ? 'Parar de ignorar' : ic('x') + 'Ignorar') + '</button>' +
+        (c.ignorado ? '' : c.status !== 'finalizado' ? '<button class="btn peq" type="button" id="dArquiva">' + ic('arquivo') + 'Arquivar</button>' : '<button class="btn peq" type="button" id="dReabre">Desarquivar</button>') +
+      '</div><button class="btn peq" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div>';
     box.onscroll = function(){ box.classList.toggle('rolou', box.scrollTop > 100); };
-    $('#fechaDet').onclick = function(){ $('#inbox').classList.remove('mostra-det'); };
+    var sujo = false, bt = $('#salvaDet');
+    function marcaSujo(){ if (sujo) return; sujo = true; bt.className = 'btn pri peq'; bt.innerHTML = ic('ok') + 'Salvar'; }
+    ['#dValor', '#dFollow', '#dNota'].forEach(function(q){ var el = $(q); if (el){ el.addEventListener('input', marcaSujo); el.addEventListener('change', marcaSujo); } });
     ligaLigacao(c);
     [['#dIgnora', 'ignorar'], ['#dArquiva', 'arquivar'], ['#dReabre', 'reabrir'], ['#dProsp', 'prospeccao']].forEach(function(x){ var b = $(x[0]); if (b) b.onclick = function(){ if (sel === c.id && ACOES[x[1]]) ACOES[x[1]](); }; });
     box.querySelectorAll('[data-envdoc]').forEach(function(b){ b.onclick = function(){ enviaDoc(b.getAttribute('data-envdoc'), c.id, b); }; });
@@ -3538,6 +3546,7 @@
       aviso('Conversa com <b>' + esc(nome) + '</b> excluída.');
     };
     $('#salvaDet').onclick = function(){
+      if (!sujo){ $('#inbox').classList.remove('mostra-det'); return; }
       c.valor = +$('#dValor').value || 0; c.followup = $('#dFollow').value || null; c.nota = $('#dNota').value;
       if ($('#dEtapa').value !== c.etapa) mudaEtapa(c, $('#dEtapa').value); else salva();
       $('#inbox').classList.remove('mostra-det'); desenhaLista(); desenhaDetalhe();

@@ -240,6 +240,7 @@ function aplicaFila(app, itens) {
     if (ach.length !== 1) { out.naoAchou.push(empresa + (ach.length > 1 ? " (mais de um contato)" : "")); return }
     const d = ach[0].d
     if (d.status === "finalizado" || d.ignorado || d.optout || d.tipo === "Cliente") { out.pulados++; return }
+    if (d.followup && d.followup > hoje) { out.pulados++; return } // já tem retorno combinado no futuro (ex.: ligação "retornar depois"): a Fila não passa por cima
     const envios = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
     d.rascunho = { txt: txt, ts: Date.now(), n: envios }
     d.filaDia = hoje

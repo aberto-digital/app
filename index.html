@@ -386,7 +386,7 @@
   .cab-lead{margin-top:12px;text-align:left;font-size:13px}.cab-lead .dado{padding:5px 0}
   .ed-perigo{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--linha)}.ed-perigo #cExclui{color:#B42318;border-color:rgba(180,35,24,.35)}
   .ed-lead{grid-template-columns:1fr 1fr}
-  .compor textarea{flex:1;resize:none;border:1px solid var(--linha2);border-radius:12px;padding:10px 12px;min-height:44px;max-height:140px;outline:0;background:var(--papel)}
+  .compor textarea{flex:1;resize:none;border:1px solid var(--linha2);border-radius:12px;padding:10px 12px;min-height:44px;max-height:40vh;outline:0;background:var(--papel)}
   .compor textarea:focus{border-color:var(--ceu);background:var(--branco)}
   .compor .envia{width:44px;height:44px;border-radius:12px;background:var(--ceu);color:#fff;display:grid;place-items:center;flex:none}
   .compor .envia svg{width:20px;height:20px}
@@ -464,7 +464,7 @@
   .cx-abas .cx-iachave svg{width:13px;height:13px}
   .cx-abas button[aria-selected="true"]{color:var(--texto);border-bottom-color:var(--texto)}
   .cx-form{display:block}
-  .compor .cx textarea{display:block;width:100%;border:0;border-radius:0;background:transparent;padding:10px 14px 4px;min-height:42px;max-height:160px;resize:none;outline:0;line-height:1.45}
+  .compor .cx textarea{display:block;width:100%;border:0;border-radius:0;background:transparent;padding:10px 14px 4px;min-height:42px;max-height:40vh;resize:none;outline:0;line-height:1.45}
   .compor .cx textarea:focus{background:transparent}
   .compor .cx textarea:disabled{opacity:.45}
   .cx-barra{display:flex;align-items:center;gap:2px;padding:4px 8px 8px}
@@ -1408,7 +1408,7 @@
       var a = e.target.closest('.abre-ct'); if (a) abre(+a.getAttribute('data-c'));
     });
     var ta = $('#texto');
-    ta.addEventListener('input', function(){ ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; });
+    ta.addEventListener('input', function(){ cresceCx(ta); });
     ta.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('#fIA').requestSubmit(); } });
     $('#fIA').addEventListener('submit', function(e){ e.preventDefault(); var t = ta.value.trim(); if (!t || iaPensando) return; ta.value = ''; perguntaIA(t); });
   }
@@ -2714,7 +2714,7 @@
     ACOES.reabrir = function(){ c.status = 'entrada'; salva(); aba = 'entrada'; desenhaLista(); desenhaConversa(); desenhaDetalhe(); aviso('Conversa com <b>' + esc(c.nome) + '</b> de volta na Entrada.'); };
     ligaSwipe(box);
     var ta = $('#texto');
-    ta.addEventListener('input', function(){ ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; });
+    ta.addEventListener('input', function(){ cresceCx(ta); });
     ta.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('#fEnvia').requestSubmit(); } });
     var cl = $('#anexar'); if (cl) cl.onclick = function(){ fechaPopCx(); if (window.Nuvem && Nuvem.logado()) modalArquivos(c.id); else aviso('Na sua conta, o + envia arquivos da biblioteca, fotos e PDFs. Esta é a demonstração.'); };
     ligaCaixa(c, box);
@@ -2730,7 +2730,7 @@
       }).catch(function(err){ tb.disabled = false; tb.textContent = 'Transcrever áudio'; aviso(esc(err.message)); });
     };
     var tog = $('#riaTog'); if (tog) tog.onclick = function(){ iaAberto = !iaAberto; $('#resIA').classList.toggle('aberto', iaAberto); tog.setAttribute('aria-expanded', iaAberto); };
-    var rrU = $('#rrUsa'); if (rrU) rrU.onclick = function(){ var t = $('#texto'); if (t){ t.value = c.rascunho.txt; t.focus(); t.dispatchEvent(new Event('input')); } };
+    var rrU = $('#rrUsa'); if (rrU) rrU.onclick = function(){ var t = $('#texto'); if (t){ t.value = c.rascunho.txt; t.focus(); t.dispatchEvent(new Event('input')); cresceCx(t); } };
     var rrC = $('#rrCopia'); if (rrC) rrC.onclick = function(){ try { navigator.clipboard.writeText(c.rascunho.txt); aviso('Mensagem copiada.'); } catch (e) { aviso('Não consegui copiar. Use "Usar na caixa".'); } };
     var ru = $('#iaRetUsa'); if (ru) ru.onclick = function(){ var t = $('#texto'); if (t){ t.value = c.ia.retomada.txt; t.focus(); t.dispatchEvent(new Event('input')); } };
     var atu = $('#iaAtu'); if (atu) atu.onclick = function(){
@@ -3354,6 +3354,8 @@
   carregaEquipe();
   function ehAudio(nome){ return /\.(ogg|oga|opus|m4a|mp3|aac|amr|wav)(\?|$)/i.test(String(nome || '')); }
 
+  /* A caixa de texto cresce com o conteúdo (até ~40% da tela), para ler a mensagem pronta inteira no celular. */
+  function cresceCx(ta){ if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, Math.max(140, Math.round(window.innerHeight * 0.4))) + 'px'; }
   var rascunhoNaCaixa = {}; // id do contato -> ts da mensagem pronta já colocada na caixa nesta sessão
   /* ---------- liga a caixa (chamado em desenhaConversa) ---------- */
   function ligaCaixa(c, box){
@@ -3366,7 +3368,7 @@
     ligaChaveIA(c);
     // lead da Prospecção com mensagem pronta (feita pela IA à noite): já abre escrita na caixa, é só revisar e enviar
     if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' && modoCx !== 'nota' && !ta.value && rascunhoNaCaixa[c.id] !== c.rascunho.ts){
-      rascunhoNaCaixa[c.id] = c.rascunho.ts; ta.value = c.rascunho.txt; ta.dispatchEvent(new Event('input'));
+      rascunhoNaCaixa[c.id] = c.rascunho.ts; ta.value = c.rascunho.txt; ta.dispatchEvent(new Event('input')); setTimeout(function(){ cresceCx(ta); }, 60);
     }
     $('#cxEmoji').onclick = function(e){ e.stopPropagation(); popEmoji(this); };
     $$('.cx-vias .cx-v', box).forEach(function(b){ b.onclick = function(e){
@@ -4079,7 +4081,7 @@
   function semRetornoLead(c){ return c.tipo !== 'Cliente' && !temResposta(c); }
   /* Lead que já respondeu uma vez e depois ficou calado: quando o retorno combinado vence, volta para a Prospecção (Retornar agora) em vez de ficar parado em "Aguardando retorno". */
   function retornoEsperaVenceu(c){ return c.status === 'esperando' && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && (diffDias(c.followup) <= 0 || !!c.esgotado); }
-  function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente') return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
+  function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
   function esgota(c){ c.esgotado = true; c.followup = proxDiaUtil(30); if (c.lig) c.lig.hora = ''; } // todas as tentativas feitas: fica em Esgotados e volta em 30 dias para uma nova tentativa
   function envSemResposta(c){ var n = 0, m = c.msgs || []; for (var i = m.length - 1; i >= 0; i--){ if (m[i].de === 'cli') break; if (m[i].de === 'eq' && !m[i].erro) n++; } return n; }
   function retomaEsperando(){

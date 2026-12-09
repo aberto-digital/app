@@ -152,6 +152,15 @@ function conversa(d, n) {
     .join("\n")
 }
 
+// notas privadas da equipe e resultados de ligação (ficam como mensagens "sis"): contexto para não sugerir contato que já foi feito
+function notasEquipe(d, n) {
+  const l = (d.msgs || []).filter((m) => m.de === "sis" && (m.nota || /^Ligação/.test(String(m.txt || "")))).slice(-(n || 8))
+    .map((m) => "[" + dataHoraBR(m.ts || 0) + "] " + (m.nota ? "Nota privada da equipe" : "Registro da equipe") + ": " + String(m.txt || "").replace(/\s+/g, " ").slice(0, 500))
+  const ret = d.followup ? "Retorno combinado/agendado para " + dataCurta(d.followup) + "." : ""
+  return (l.length ? "Notas e ligações da equipe (mais antiga primeiro):\n" + l.join("\n") + "\n" : "") + ret
+}
+const REGRA_NOTAS = " Considere as notas privadas e os registros de ligação da equipe: se a equipe JÁ falou com a pessoa ou combinou um retorno que ainda não chegou, não ofereça de novo o que já foi oferecido e não peça a ligação/retorno que já foi feito; se o retorno combinado ainda está no futuro, devolva apenas a palavra VAZIO. Use o que a pessoa disse nas notas para escolher o assunto."
+
 function linhaContato(d) {
   const u = ultimaMsg(d)
   const partes = [
@@ -408,6 +417,7 @@ function rodaRascunhosProspeccao(app) {
       if ((d.msgs || []).some((m) => m.de === "cli")) return
       const nEq = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
       if (nEq >= 4) return
+      if (d.followup && d.followup > amanha) return // retorno combinado ainda no futuro (ex.: ligação "retornar depois"): não sugere contato agora
       if (nEq > 0 && !(d.followup && d.followup <= amanha)) return // follow-up só quando vence até amanhã
       const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
       if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq) return // já tem uma mensagem pronta para esta fase
@@ -647,17 +657,17 @@ function assistir(app, cfg, rec, acao, rascunho) {
       "Só afirme o que estiver nas informações e afirmações aprovadas abaixo; nunca invente fato, nunca cite preço, nunca prometa resultado, posição no Google, desconto ou prazo. Não critique ferramenta ou agência do lead. " +
       "Feche com UMA pergunta ou oferta leve (auditoria gratuita ou 15 minutos de conversa). " +
       (eua ? "O lead é dos EUA: escreva em inglês (português só se o perfil for de brasileiro) e jamais cite preço. " : "Escreva em português do Brasil, simples e natural. ") +
-      "Devolva só o texto da mensagem, sem aspas e sem explicações.\n\n" + negocio
+      "Devolva só o texto da mensagem, sem aspas e sem explicações." + REGRA_NOTAS + "\n\n" + negocio
     txt = "Dados do lead:\n" + dado("Empresa", L.empresa || d.negocio) + dado("Ramo", [L.ramo, L.servicoProduto].filter(Boolean).join(" / ")) + dado("Cidade", [L.bairro, L.cidade, L.uf].filter(Boolean).join(", ")) +
       dado("Instagram", L.insta) + dado("Seguidores", L.seguidores) + dado("Nota no Google", L.notaGoogle) + dado("Avaliações no Google", L.avalGoogle) + dado("Oportunidade verificada", L.oportunidade) + dado("Serviços indicados", L.servicos) + dado("Nome da pessoa", L.contato || d.nome) +
-      (nEnv ? "\nMensagens já enviadas (mais antiga primeiro):\n" + conversa(d, 12) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
+      (nEnv ? "\nMensagens já enviadas (mais antiga primeiro):\n" + conversa(d, 12) : "") + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
     max = 400
   } else if (acao === "sugerir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para a IA sugerir uma resposta.")
     sis = "Você ajuda a equipe de " + ctx.nome + " a responder clientes por mensagem. Escreva UMA resposta pronta para a equipe enviar agora, " +
       "como se fosse a própria equipe (não diga que é IA). Curta, natural, educada e útil, no tom de WhatsApp. Não invente preços, prazos ou fatos que não estejam nas informações do negócio ou na conversa; " +
-      "se faltar informação, faça uma pergunta. Sem saudação repetida se a conversa já está em andamento. Devolva só o texto da mensagem, sem aspas e sem explicações. " + idioma + "\n\n" + negocio
-    txt = "Conversa (mais antiga primeiro):\n" + conversa(d, 24) + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção e complete:\n" + rasc : "")
+      "se faltar informação, faça uma pergunta. Sem saudação repetida se a conversa já está em andamento. Devolva só o texto da mensagem, sem aspas e sem explicações. " + idioma + REGRA_NOTAS + "\n\n" + negocio
+    txt = "Conversa (mais antiga primeiro):\n" + conversa(d, 24) + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção e complete:\n" + rasc : "")
   } else if (acao === "resumir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para resumir.")
     sis = "Resuma a conversa para a equipe interna de " + ctx.nome + ", em português do Brasil. Até 5 linhas curtas começando com \"• \": o que o cliente quer, o que já foi combinado, o que está pendente e o próximo passo. Só fatos da conversa. Devolva só o resumo."
@@ -671,7 +681,8 @@ function assistir(app, cfg, rec, acao, rascunho) {
     txt = "Mensagem:\n" + rasc + (temMsgs ? "\n\n(Só contexto, não reescreva isto. Conversa recente:\n" + conversa(d, 8) + ")" : "")
   } else throw new Error("Ação desconhecida.")
   const r = chama(app, cfg, "assistir", sis, txt, false, max, rec.id)
-  return String(r || "").replace(/^\s*["“]/, "").replace(/["”]\s*$/, "").trim()
+  const out = String(r || "").replace(/^\s*["“]/, "").replace(/["”]\s*$/, "").trim()
+  return /^vazio\.?$/i.test(out) ? "" : out
 }
 
 // ---------- usados pelas rotas ----------

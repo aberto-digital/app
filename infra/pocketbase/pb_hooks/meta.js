@@ -217,6 +217,20 @@ function processaWebhook(app, corpo) {
         else d.bot = Object.assign({}, d.bot || {}, { modo: "humano", ate: Date.now() + (d.prospeccao ? 30 * 60000 : 12 * 3600000) })
         // sem resposta ainda, o contato fica na aba Prospecção; a Entrada é só de quem respondeu
         d.status = clienteJaFalou ? "esperando" : "prospeccao"
+        // DM mandada direto no app do Instagram para um lead da Prospecção: agenda o próximo retorno (3, 7 e 14 dias desde a abertura), como o AbertoCore faz
+        if (!clienteJaFalou && d.lead && !d.optout) {
+          const hojeD = new Date(Date.now() - 3 * 3600000)
+          const hojeIso = hojeD.toISOString().slice(0, 10)
+          if (!d.followup || d.followup < hojeIso) {
+            const nEq = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
+            const soma = nEq === 1 ? 3 : nEq === 2 ? 4 : nEq === 3 ? 7 : 0
+            if (soma) {
+              const t = new Date(hojeD.getTime()); let falta = soma
+              while (falta > 0) { t.setUTCDate(t.getUTCDate() + 1); const w = t.getUTCDay(); if (w !== 0 && w !== 6) falta-- }
+              d.followup = t.toISOString().slice(0, 10)
+            } else d.followup = null
+          }
+        }
       } else {
         d.naoLidas = (d.naoLidas || 0) + 1
         // a pessoa passou um WhatsApp: guarda no contato, e a conversa do WhatsApp cai neste mesmo contato

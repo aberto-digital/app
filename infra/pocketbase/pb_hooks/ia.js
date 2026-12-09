@@ -406,7 +406,7 @@ function rodaRascunhosProspeccao(app) {
       const d = lerDados(rec)
       if (!d.lead || d.ignorado || d.optout || d.status === "finalizado" || d.tipo === "Cliente") return
       if ((d.msgs || []).some((m) => m.de === "cli")) return
-      const nEq = (d.msgs || []).filter((m) => m.de === "eq").length
+      const nEq = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
       if (nEq >= 4) return
       if (nEq > 0 && !(d.followup && d.followup <= amanha)) return // follow-up só quando vence até amanhã
       const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
@@ -415,7 +415,7 @@ function rodaRascunhosProspeccao(app) {
       fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
     })
     fila.sort((a, b) => (b.venc - a.venc) || (b.sc - a.sc))
-    fila.slice(0, 40).forEach((it) => {
+    fila.slice(0, 80).forEach((it) => {
       try {
         const txt = assistir(app, cfg, it.rec, "sugerir", "")
         if (!txt) return

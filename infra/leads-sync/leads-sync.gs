@@ -692,11 +692,20 @@ function atualizaResumos() { puxarStatus_(false); }
 
 function criarDisparoDiario() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['enviarAuditorias', 'enviarSeConfirmado', 'rotinaDiaria', 'atualizaResumos'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['enviarAuditorias', 'enviarSeConfirmado', 'rotinaDiaria', 'atualizaResumos', 'rotinaNoite'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('rotinaDiaria').timeBased().inTimezone(TZ).everyDays(1).atHour(8).create();
   ScriptApp.newTrigger('atualizaResumos').timeBased().inTimezone(TZ).everyDays(1).atHour(19).create();
   ScriptApp.newTrigger('enviarSeConfirmado').timeBased().inTimezone(TZ).everyMinutes(30).create();
+  ScriptApp.newTrigger('rotinaNoite').timeBased().inTimezone(TZ).everyDays(1).atHour(21).nearMinute(30).create();
+}
+
+/** 21h30: depois da varredura (18h) e da captura da auditoria (19h), manda os leads e o que foi descoberto ao AbertoCore; às 22h o servidor deixa as mensagens prontas. */
+function rotinaNoite() {
+  checaLayout_();
+  try { aplicaEdicoes_(false); } catch (e) { Logger.log('Edições não aplicadas: ' + e.message); }
+  try { enviarLeadsNovos_(false); } catch (e) { Logger.log('Leads novos não enviados ao AbertoCore: ' + e.message); }
+  try { enviarAuditorias(); } catch (e) { Logger.log('Auditorias não enviadas: ' + e.message); }
 }
 
 /** Rode uma vez para consertar a coluna F da Fila de hoje sem apagar as mensagens (G e H): refaz o link "Abrir DM" a partir do @ da coluna E. */

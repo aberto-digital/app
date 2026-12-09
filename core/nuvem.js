@@ -292,6 +292,8 @@
         final.hist = hs.slice(-40);
         if (srv.etapaTs && srv.etapa === final.etapa && (final.etapaTs || 0) < srv.etapaTs) final.etapaTs = srv.etapaTs;
       }
+      // mensagem de prospecção que a IA deixou pronta à noite (some quando a equipe a usa)
+      if (srv.rascunho && srv.rascunho.txt && (!final.rascunho || (final.rascunho.ts || 0) < (srv.rascunho.ts || 0)) && (srv.rascunho.ts || 0) > (final.rascunhoUsado || 0)) final.rascunho = srv.rascunho;
       // o que a IA preencheu no servidor vale sobre uma cópia local mais antiga
       if (srv.ia && (!final.ia || (final.ia.ts || 0) < (srv.ia.ts || 0))) {
         final.ia = srv.ia;

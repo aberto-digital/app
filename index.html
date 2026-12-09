@@ -381,6 +381,7 @@
   .arq-sobe{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:11px;border:1.5px dashed var(--linha);border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
   .arq-sobe:hover{border-color:var(--azul,#2F6FED)}
   .arq-txt{width:100%;margin-top:10px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:var(--branco);color:inherit}
+  .rascunho-ia{margin:10px 14px;padding:10px 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2,rgba(47,111,237,.06))}.rascunho-ia .rr-t{font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:6px}.rascunho-ia .rr-t svg{width:16px;height:16px}.rascunho-ia .rr-txt{white-space:pre-wrap;font-size:14px;line-height:1.45}.rascunho-ia .rr-bt{display:flex;gap:8px;margin-top:8px}.chip.pronta{color:#157347;border-color:rgba(21,115,71,.4)}
   .cab-lead{margin-top:12px;text-align:left;font-size:13px}.cab-lead .dado{padding:5px 0}
   .ed-perigo{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--linha)}.ed-perigo #cExclui{color:#B42318;border-color:rgba(180,35,24,.35)}
   .ed-lead{grid-template-columns:1fr 1fr}
@@ -1440,6 +1441,12 @@
     $('#iaCfgDet').onclick = function(){ abaAt = 'ia'; vai('assistente'); };
   }
   var iaAberto = false; // resumo da IA começa recolhido: uma linha só, abre no toque
+  /* Mensagem que a IA deixou pronta na noite anterior (abertura ou follow-up) para um lead da Prospecção. */
+  function blocoRascunho(c){
+    var r = c.rascunho; if (!r || !r.txt || stDe(c) !== 'prospeccao') return '';
+    return '<div class="rascunho-ia"><div class="rr-t">' + ic('ia') + 'Mensagem pronta · ' + (r.n ? 'follow-up ' + r.n : 'abertura') + '</div><div class="rr-txt" id="rrTxt">' + esc(r.txt) + '</div>' +
+      '<div class="rr-bt"><button type="button" class="btn peq pri" id="rrUsa">Usar na caixa</button><button type="button" class="btn peq" id="rrCopia">Copiar</button></div></div>';
+  }
   function resumoIA(c){
     var r = c.ia, pode = window.Nuvem && Nuvem.logado() && iaSt && iaSt.conectada && c.msgs.some(function(m){ return m.de === 'cli'; });
     if (!r && !pode) return '';
@@ -2518,7 +2525,7 @@
     return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + avatar(c) +
       '<span class="mid"><span class="l1"><span class="nome">' + esc(c.nome) + '</span><span class="hora' + (novo ? ' nova' : '') + '">' + quando(u.ts) + '</span></span>' +
       '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span>' +
-      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipLig(c) + chipFollow(c) + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
+      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipLig(c) + chipFollow(c) + (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' ? '<span class="chip etapa pronta">Mensagem pronta</span>' : '') + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
   }
   function desenhaLista(){
     if (!$('#itens')) return;
@@ -2643,7 +2650,7 @@
         '<button type="button" class="conv-quem" id="verDet" aria-label="Ver dados de ' + esc(c.nome) + '">' + avatar(c) +
         '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · ')) + '</span></span></button>' +
         (foneWa(c.tel) ? (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" class="conv-tel" id="cvLigar" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</button>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
-      resumoIA(c) +
+      resumoIA(c) + blocoRascunho(c) +
       '<div class="fio" id="fio">' + html + iaQuietaHtml(c) + '</div>' +
       '<div class="compor">' +
         (anexoPend && anexoPend.cid === c.id ? '<div class="anexo-pend" id="anexoPend"><a href="' + esc(Nuvem.urlArquivo(anexoPend.arq)) + '" target="_blank" rel="noopener">📎 ' + esc(anexoPend.arq.nome) + '</a><button type="button" id="anexoTira" aria-label="Tirar o anexo">✕</button></div>' : '') +
@@ -2720,6 +2727,8 @@
       }).catch(function(err){ tb.disabled = false; tb.textContent = 'Transcrever áudio'; aviso(esc(err.message)); });
     };
     var tog = $('#riaTog'); if (tog) tog.onclick = function(){ iaAberto = !iaAberto; $('#resIA').classList.toggle('aberto', iaAberto); tog.setAttribute('aria-expanded', iaAberto); };
+    var rrU = $('#rrUsa'); if (rrU) rrU.onclick = function(){ var t = $('#texto'); if (t){ t.value = c.rascunho.txt; t.focus(); t.dispatchEvent(new Event('input')); } };
+    var rrC = $('#rrCopia'); if (rrC) rrC.onclick = function(){ try { navigator.clipboard.writeText(c.rascunho.txt); aviso('Mensagem copiada.'); } catch (e) { aviso('Não consegui copiar. Use "Usar na caixa".'); } };
     var ru = $('#iaRetUsa'); if (ru) ru.onclick = function(){ var t = $('#texto'); if (t){ t.value = c.ia.retomada.txt; t.focus(); t.dispatchEvent(new Event('input')); } };
     var atu = $('#iaAtu'); if (atu) atu.onclick = function(){
       var b = this, cid = c.id; b.disabled = true; b.textContent = 'Lendo a conversa…';
@@ -4063,6 +4072,7 @@
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }
   /* Mensagem enviada a um lead da Prospecção que ainda não respondeu: agenda o próximo follow-up (3, 7 e 14 dias desde a abertura). */
   function agendaFollowDM(c){
+    if (c.rascunho){ c.rascunhoUsado = Date.now(); c.rascunho = null; } // a mensagem pronta foi usada: a IA prepara a próxima à noite
     if (!c.lead || !semRetornoLead(c)) return;
     var n = (c.msgs || []).filter(function(m){ return m.de === 'eq'; }).length;
     if (c.followup && diffDias(c.followup) > 0) return; // já tem um retorno combinado no futuro

@@ -158,6 +158,13 @@ routerAdd("POST", "/api/abertocore/ia/aprender", (e) => {
   catch (err) { throw new BadRequestError(String(err.message || err)) }
 }, $apis.requireAuth("users"))
 
+// 22h de Brasília (1h UTC): deixa pronta a mensagem dos leads da Prospecção que serão trabalhados amanhã
+cronAdd("ia-rascunhos-prospeccao", "0 1 * * *", () => {
+  const I = require(`${__hooks}/ia.js`)
+  const n = I.rodaRascunhosProspeccao($app)
+  if (n) $app.logger().info("ia: rascunhos de prospecção", "n", n)
+})
+
 cronAdd("ia-aprendizado", "30 1 * * *", () => {
   const A = require(`${__hooks}/aprendizado.js`)
   const n = A.rodaAprendizado($app)

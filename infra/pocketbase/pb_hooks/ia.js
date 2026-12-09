@@ -390,6 +390,44 @@ function rodaRetomadas(app) {
   return n
 }
 
+// À noite: a IA deixa pronta a mensagem (abertura ou follow-up) dos leads da Prospecção que serão trabalhados no dia seguinte.
+function rodaRascunhosProspeccao(app) {
+  const cfgs = app.findRecordsByFilter("ia_config", "api_key != ''", "", 100, 0).filter((c) => internaLigada(app, c.getString("empresa")))
+  const amanha = diaBR(Date.now() + 86400000)
+  let total = 0
+  cfgs.forEach((cfg) => {
+    const emp = cfg.getString("empresa")
+    if (!/^abertodigital$/i.test(String((function () { try { return app.findRecordById("empresas", emp).getString("nome") } catch (e) { return "" } })()).trim())) return
+    if (iaPausada(app, emp)) return
+    let recs = []
+    try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"lead\"'", "-updated", 600, 0, { e: emp }) } catch (e) { return }
+    const fila = []
+    recs.forEach((rec) => {
+      const d = lerDados(rec)
+      if (!d.lead || d.ignorado || d.optout || d.status === "finalizado" || d.tipo === "Cliente") return
+      if ((d.msgs || []).some((m) => m.de === "cli")) return
+      const nEq = (d.msgs || []).filter((m) => m.de === "eq").length
+      if (nEq >= 4) return
+      if (nEq > 0 && !(d.followup && d.followup <= amanha)) return // follow-up só quando vence até amanhã
+      const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
+      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq) return // já tem uma mensagem pronta para esta fase
+      const sc = parseFloat(String(d.lead.score == null ? "" : d.lead.score).replace(",", ".")) || 0
+      fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
+    })
+    fila.sort((a, b) => (b.venc - a.venc) || (b.sc - a.sc))
+    fila.slice(0, 40).forEach((it) => {
+      try {
+        const txt = assistir(app, cfg, it.rec, "sugerir", "")
+        if (!txt) return
+        const atual = app.findRecordById("contatos", it.rec.id), dd = lerDados(atual)
+        dd.rascunho = { txt: txt.slice(0, 900), ts: Date.now(), n: it.nEq }
+        atual.set("dados", dd); app.save(atual); total++
+      } catch (e) { app.logger().warn("ia: rascunho de prospecção falhou", "contato", it.rec.id, "erro", String(e.message || e)) }
+    })
+  })
+  return total
+}
+
 // ---------- 2) Perguntas sobre o negócio ----------
 function perguntar(app, cfg, pergunta, historico) {
   const empresaId = cfg.getString("empresa")
@@ -669,5 +707,5 @@ module.exports = {
   podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa,
   ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, ultimaDoCliente, rodaCrm,
   perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, rodaRetomadas, usoDoMes, contextoEmpresa, conversa, registraUso,
-  validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir,
+  validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir, rodaRascunhosProspeccao,
 }

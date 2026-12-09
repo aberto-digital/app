@@ -2771,7 +2771,11 @@
         var igFora = via === 'ig';
         if (igFora){
           try { navigator.clipboard.writeText(t); } catch (e) {}
-          window.open('https://ig.me/m/' + encodeURIComponent(usuIg(c)), '_blank', 'noopener');
+          var uIg = usuIg(c), igWeb = 'https://ig.me/m/' + encodeURIComponent(uIg);
+          if (/iPhone|iPad|Android/i.test(navigator.userAgent)){ // no celular abre direto o app do Instagram (a página web abre em branco); sem o app, cai no link web
+            var t0 = Date.now(); window.location.href = 'instagram://user?username=' + encodeURIComponent(uIg);
+            setTimeout(function(){ if (!document.hidden && Date.now() - t0 < 2500) window.open(igWeb, '_blank', 'noopener'); }, 1500);
+          } else window.open(igWeb, '_blank', 'noopener');
         } else window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
         try { localStorage.setItem('abertocore_volta', JSON.stringify({id:c.id, ts:Date.now()})); } catch (e) {} // ao voltar do Instagram/WhatsApp, reabre este contato
         c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = '';

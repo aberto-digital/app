@@ -2698,13 +2698,14 @@
         return;
       }
       if (!confirm('Ignorar ' + c.nome + '?\n\nO app não avisa mais sobre mensagens deste contato, o atendimento automático e o Assistente de IA não respondem nem analisam a conversa. As mensagens continuam chegando e ficam em Arquivados.')) return;
+      var abaAnt = aba === 'finalizado' ? 'entrada' : aba; // fica na aba em que estava (ex.: Prospecção)
       c.ignorado = true; c.naoLidas = 0; salva();
       aviso('<b>' + esc(c.nome) + '</b> ignorado. A conversa fica em Arquivados.');
       convMovel = false; appEl.classList.remove('rolou-conv');
       $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
-      aba = 'entrada'; var p = filtrados()[0]; sel = p ? p.id : null;
+      aba = abaAnt; var p = filtrados()[0]; sel = p ? p.id : null;
       desenhaLista(); desenhaConversa(); desenhaDetalhe(); desenhaNav();
-      if (typeof vaiParaAba === 'function') vaiParaAba('entrada', false);
+      if (typeof vaiParaAba === 'function') vaiParaAba(abaAnt, false);
     };
     // devolve à Prospecção um contato que foi para a Entrada (ex.: mensagem de teste enviada pelo WhatsApp)
     ACOES.prospeccao = function(){

@@ -247,6 +247,13 @@
   .lig-roteiro{font-size:13px;margin:8px 0}.lig-roteiro summary{cursor:pointer;font-weight:700}
   .lig-roteiro p{margin:6px 0;line-height:1.4}.lig-roteiro p b{color:var(--navy)}
   .lig-hist{font-size:12px;color:var(--sec);margin-top:8px}.lig-hist div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--linha)}
+  .lig-modal{padding:16px 18px calc(24px + env(safe-area-inset-bottom))}
+  .lig-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:sticky;top:0;background:var(--branco);padding:0 0 8px;z-index:1}.lig-topo h3{margin:0}
+  .lig-modal .lig-ligar{margin:0 0 10px}.lig-modal .bts{display:block}.lig-modal .bts .btn{width:100%;justify-content:center}
+  dialog:has(.lig-modal){width:min(520px,calc(100vw - 28px));max-height:92dvh;overflow-y:auto}
+  @media (max-width:760px){dialog:has(.lig-modal){width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}.lig-modal .lig-roteiro{max-height:none}.lig-modal{padding-top:calc(14px + env(safe-area-inset-top))}}
+  .lig-resumo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .lig-tel{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:0;background:var(--ceu);color:#fff;cursor:pointer}.lig-tel svg{width:18px;height:18px}
   .lig-modal h3{margin:0 0 4px;display:flex;flex-direction:column;gap:2px}.lig-modal .lig-roteiro{border:1px solid var(--linha);border-radius:10px;padding:8px 12px;margin:8px 0;max-height:34vh;overflow:auto}.lig-modal .bts{display:flex;justify-content:space-between;gap:8px}
   .ro-item{border-top:1px solid var(--linha);padding:12px 0}.ro-item textarea{width:100%;font:inherit;font-size:13px}.ro-at{display:flex;align-items:center;gap:6px;font-size:13px;align-self:end;padding-bottom:10px}.ro-met{font-size:12px;color:var(--sec);margin:4px 0 8px}
   .lig-resumo{padding:8px 16px;font-size:12.5px;color:var(--sec);border-bottom:1px solid var(--linha);background:var(--branco)}
@@ -2315,7 +2322,7 @@
       if (x.r === 'naodono' || x.r === 'retornar' || x.r === 'sem' || x.r === 'reuniao') at++;
       if (x.r === 'reuniao') re++;
     }); });
-    return '<div class="lig-resumo"><b>Hoje</b> ' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + at + (at === 1 ? ' atendeu' : ' atenderam') + ' · ' + re + (re === 1 ? ' reunião' : ' reuniões') + '</div>';
+    return '<div class="lig-resumo"><span><b>Hoje</b> ' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + at + (at === 1 ? ' atendeu' : ' atenderam') + ' · ' + re + (re === 1 ? ' reunião' : ' reuniões') + '</span><button class="lig-tel" id="lgLista" type="button" aria-label="Ligar para os leads da lista" title="Ligar para os leads da lista">' + ic('tel') + '</button></div>';
   }
   function chipLig(c){
     var n = ligTent(c).length; if (!n || stDe(c) !== 'prospeccao') return '';
@@ -2375,7 +2382,7 @@
     salva();
     var outros = String(L.telefone || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && foneWa(x) && foneWa(x) !== fone; });
     var ros = ligRoteiros().filter(function(r){ return r.ativo || r.id === ro.id; });
-    M.innerHTML = '<div class="lig-modal" id="lgModal"><h3>' + esc(c.nome) + '<span class="lig-cont">' + esc(c.negocio) + '</span></h3>' +
+    M.innerHTML = '<div class="lig-modal" id="lgModal"><div class="lig-topo"><h3>' + esc(c.nome) + '<span class="lig-cont">' + esc(c.negocio) + '</span></h3><button class="btn peq" type="button" id="lgX">Fechar</button></div>' +
       '<div class="lig-cont" style="margin-bottom:8px">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + '</div>' +
       (fone ? '<a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '">' + ic('tel') + 'Ligar ' + esc(c.tel) + '</a>' : '<a class="btn lig-ligar off">Sem telefone válido</a>') +
       (outros.length ? '<div class="lig-outros">Outros telefones:' + outros.map(function(x){ return '<a href="tel:+' + foneWa(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' : '') +
@@ -2385,13 +2392,14 @@
       '<div class="campo"><label for="lgNota">Anotação da ligação</label><textarea id="lgNota" rows="2" placeholder="Quem atendeu, o que disse, melhor horário…"></textarea></div>' +
       '<div class="campo"><label for="lgData">Voltar a ligar em (para Retornar depois e Não é o dono)</label><input id="lgData" type="date" value="' + proxDiaUtil(1) + '"></div>' +
       '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '</div>' +
-      '<div class="bts"><button class="btn peq" type="button" id="lgPula">Pular para o próximo</button><button class="btn peq" type="button" id="lgFecha">Fechar</button></div>' +
+      '<div class="bts"><button class="btn" type="button" id="lgPula">Pular para o próximo</button></div>' +
       (t.length ? '<div class="lig-hist">' + t.slice(-5).reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 60)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
     M.onclose = null; M.returnValue = '';
     if (!M.open) M.showModal();
+    M.scrollTop = 0;
     $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (b) registraLigacao(c, b.getAttribute('data-r')); };
     $('#lgPula').onclick = function(){ proximoLigacao(c); };
-    $('#lgFecha').onclick = function(){ M.close(); };
+    $('#lgX').onclick = function(){ M.close(); };
     var sr = $('#lgRo'); if (sr) sr.onchange = function(){ c.lig.ro = sr.value; salva(); $('#lgTxt').innerHTML = ligTexto(c, ligRoteiro(sr.value)); };
   }
   function proximoLigacao(c){
@@ -2509,6 +2517,11 @@
       pane.innerHTML = (a[0] === 'entrada' ? fixo : '') + ((a[0] === 'entrada' || a[0] === 'prospeccao') ? avisoSug : '') + (html ? html : L.length ? fatia(L).map(itemContato).join('') :
         (S.contatos.length ? '<div class="vazio">Nenhuma conversa ' + {entrada:'na entrada', esperando:'esperando o cliente', finalizado:'arquivada', prospeccao:'em prospecção'}[a[0]] + '.' + (a[0] === 'prospeccao' ? '<br>Importe uma lista de leads em <b>Ajustes</b>.' : '') + '</div>' :
           '<div class="vazio">Nenhum contato ainda.<br>Cadastre o primeiro cliente ou lead.<br><button class="btn pri" id="vazioNovo">' + ic('mais') + 'Novo contato</button></div>'));
+      var lgL = pane.querySelector('#lgLista');
+      if (lgL) lgL.onclick = function(){
+        var ord = L.slice().sort(function(x, y){ return ligGrupo(x) - ligGrupo(y); }), alvo = ord.filter(function(x){ return ligGrupo(x) <= 1 && foneWa(x.tel); })[0] || ord.filter(function(x){ return foneWa(x.tel); })[0];
+        if (alvo){ abre(alvo.id); abreLigacao(alvo); } else aviso('Nenhum lead da lista tem telefone válido.');
+      };
       var mostradas = lim - resto;
       if (L.length > mostradas) pane.insertAdjacentHTML('beforeend', '<div class="mais-rod" data-mais="' + a[0] + '"><span class="spin" aria-hidden="true"></span><button type="button" class="btn peq" data-mais-btn>Mostrar mais conversas (' + (L.length - mostradas) + ')</button></div>');
       pane.scrollTop = y; if (lisEl){ lisEl.scrollTop = yl; atualizaFaixa(); }

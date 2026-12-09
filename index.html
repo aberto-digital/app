@@ -3917,7 +3917,7 @@
       '<div class="campo"><label for="cSite">Site</label><input id="cSite" autocomplete="off" inputmode="url" value="' + esc(v.site || '') + '" placeholder="www.empresa.com.br"></div></div>' +
       '<div class="duas"><div class="campo"><label for="cCanal">Fala com você por</label><select id="cCanal">' + opts(Object.keys(CANAIS), v.canal) + '</select></div>' +
       '<div class="campo"><label for="cOrig">Como chegou</label><select id="cOrig">' + opts(ORIGENS.indexOf(v.origem) < 0 && v.origem ? ORIGENS.concat([v.origem]) : ORIGENS, v.origem) + '</select></div></div>' +
-      (c && c.lead ? campoLead(c.lead) : '') +
+      (c && (c.lead || ehAgencia()) ? campoLead(c.lead || {}) : '') +
       (c ? '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' : '') +
       (c ? '' :
       '<div class="duas"><div class="campo"><label for="cTipo">Classificação</label><select id="cTipo">' + opts(['Lead','Cliente'], v.tipo) + '</select></div>' +
@@ -3948,6 +3948,7 @@
         c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
         if (c.lead) c.lead.insta = c.usuario ? '@' + c.usuario : ''; // o Instagram do lead tem uma cópia no cartão do lead: mantém as duas iguais
         c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.endereco = $('#cEnd').value.trim() || undefined; c.site = $('#cSite').value.trim() || undefined;
+        if (!c.lead && LEAD_CAMPOS.some(function(k){ var el = $('#cl_' + k[0]); return el && el.value.trim(); })) c.lead = {insta:c.usuario ? '@' + c.usuario : ''};
         if (c.lead) LEAD_CAMPOS.forEach(function(k){ var el = $('#cl_' + k[0]); if (!el) return; var t = el.value.trim(); if (t) c.lead[k[0]] = t; else delete c.lead[k[0]]; });
         salva(); aviso('Dados de <b>' + esc(c.nome) + '</b> atualizados.'); desenha(); return;
       }

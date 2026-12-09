@@ -2759,13 +2759,13 @@
           try { navigator.clipboard.writeText(t); } catch (e) {}
           window.open('https://ig.me/m/' + encodeURIComponent(usuIg(c)), '_blank', 'noopener');
         } else window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
-        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); salva(); ta.value = '';
+        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = '';
         desenhaLista(); desenhaConversa(); aviso(igFora ? 'Copiei a mensagem e abri o Instagram. É só colar e enviar lá.' : 'Abri o WhatsApp com a mensagem pronta. É só tocar em enviar lá.');
         return;
       }
       var m = {de:'eq', txt:t, ts:agoraMs()};
       if (via){ m.k = 'k' + m.ts.toString(36) + Math.random().toString(36).slice(2, 7); m.pend = true; }
-      c.msgs.push(m); c.status = stEnvio(c);
+      c.msgs.push(m); c.status = stEnvio(c); agendaFollowDM(c);
       S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1; salva(); aba = abaDe(c); vaiParaAba(aba, false);
       desenhaLista(); desenhaConversa();
       if (via){
@@ -3083,7 +3083,7 @@
     if (popCx.tipo === 'ia') return fechaPopCx();
     var nota = modoCx === 'nota';
     abrePopCx('ia', '<div class="pop-tt">' + icx('brilho') + 'Assistência de IA</div>' +
-      (nota ? '' : '<button type="button" data-ia="sugerir"><b>Sugestão de resposta</b><small>Escreve uma resposta para você revisar</small></button>') +
+      (nota ? '' : (sel && contato(sel) && stDe(contato(sel)) === 'prospeccao' && contato(sel).lead ? '<button type="button" data-ia="sugerir"><b>Escrever a próxima mensagem</b><small>Abertura ou follow-up, com os dados do lead</small></button>' : '<button type="button" data-ia="sugerir"><b>Sugestão de resposta</b><small>Escreve uma resposta para você revisar</small></button>')) +
       '<button type="button" data-ia="resumir"><b>Resumir conversa</b><small>Vai para a nota privada</small></button>' +
       '<button type="button" data-ia="reformular"><b>Reformular</b><small>Deixa o seu texto mais claro</small></button>' +
       '<button type="button" data-ia="formal"><b>Tornar formal</b><small>Mesmo texto, tom profissional</small></button>', bt);
@@ -3539,6 +3539,7 @@
       '<div class="cab"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.nome) + '</div>' : '') + prioContato(c) + '</div></div>' + viaContato(c) + blocoLead(c) + '</div>' +
       '<div class="det-acoes">' +
         '<button class="btn peq" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar</button>' +
+        (c.lead && stDe(c) === 'prospeccao' ? '<button class="btn peq pri" type="button" id="dEscreve" title="A IA escreve a abertura ou o próximo follow-up na caixa de mensagem">' + ic('ia') + 'Escrever mensagem</button>' : '') +
         (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Prospecção">Voltar à Prospecção</button>' : '') +
       '</div>' +
       blocoLigacao(c) +
@@ -3572,6 +3573,7 @@
     box.querySelectorAll('[data-daud]').forEach(function(b){ b.onclick = function(){ if (window.AudDados) AudDados.modal(c); }; });
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ modalContato(c.id); };
+    var bEsc = $('#dEscreve'); if (bEsc) bEsc.onclick = function(){ $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.add('mostra-conv'); convMovel = true; assisteIA('sugerir', c); };
     window.FidUI.liga(c);
     $('#salvaDet').onclick = function(){
       if (!sujo){ $('#inbox').classList.remove('mostra-det'); return; }
@@ -4059,6 +4061,14 @@
   function semRetornoLead(c){ return c.tipo !== 'Cliente' && !temResposta(c); }
   function stDe(c){ return (c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c) ? 'prospeccao' : c.status; }
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }
+  /* Mensagem enviada a um lead da Prospecção que ainda não respondeu: agenda o próximo follow-up (3, 7 e 14 dias desde a abertura). */
+  function agendaFollowDM(c){
+    if (!c.lead || !semRetornoLead(c)) return;
+    var n = (c.msgs || []).filter(function(m){ return m.de === 'eq'; }).length;
+    if (c.followup && diffDias(c.followup) > 0) return; // já tem um retorno combinado no futuro
+    c.followup = n === 1 ? proxDiaUtil(3) : n === 2 ? proxDiaUtil(4) : n === 3 ? proxDiaUtil(7) : null;
+    if (c.lig) c.lig.hora = '';
+  }
   function normTxt(t){ return ' ' + String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’'`´]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
   function chaveNome(t){
     return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'`´]/g, '').replace(/[^a-z0-9 ]+/g, ' ')

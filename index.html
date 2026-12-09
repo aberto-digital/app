@@ -195,6 +195,11 @@
   .lista .busca{display:flex;align-items:center;gap:8px;margin:14px 14px 8px;padding:9px 12px;border-radius:10px;background:var(--papel);border:1px solid var(--linha)}
   .lista .busca svg{width:17px;height:17px;color:var(--muted)}
   .lista .busca input{border:0;background:none;outline:0;width:100%}
+  .lista .busca input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+  .lista .busca .busca-x{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--sec);background:transparent}
+  .lista .busca .busca-x:hover{background:var(--linha)}
+  .lista .busca .busca-x[hidden]{display:none}
+  .lista .busca .busca-x svg{width:15px;height:15px}
   .abas-linha{position:relative;display:flex;gap:8px;margin:0 14px;padding-bottom:12px;border-bottom:1px solid var(--linha)}
   .abas{flex:1;display:flex;background:var(--papel);border-radius:10px;padding:4px;gap:2px;min-width:0}
   .btn-filtro{position:relative;flex:none;width:44px;border-radius:10px;border:1px solid var(--linha2);background:var(--branco);display:grid;place-items:center;color:var(--slate)}
@@ -2159,7 +2164,7 @@
     V.innerHTML = '<div class="inbox' + (convMovel && sel ? ' mostra-conv' : '') + '" id="inbox">' +
       '<section class="lista" aria-label="Conversas">' +
         '<div class="ptr" id="ptr" role="status" aria-live="polite" data-e="idle"><span class="ptr-ic" aria-hidden="true"></span><span class="ptr-tx"></span></div>' +
-        '<label class="busca">' + ic('busca') + '<input id="busca" type="search" placeholder="Buscar por nome, negócio ou telefone" value="' + esc(busca) + '"></label>' +
+        '<label class="busca">' + ic('busca') + '<input id="busca" type="search" placeholder="Buscar por nome, negócio ou telefone" value="' + esc(busca) + '"><button type="button" class="busca-x" id="buscaX" aria-label="Limpar a busca" title="Limpar"' + (busca ? '' : ' hidden') + '>' + ic('x') + '</button></label>' +
         '<div class="abas-linha"><div class="abas" role="tablist" id="abas"></div><button class="btn-filtro" id="btnFiltro" aria-expanded="false" aria-label="Filtrar conversas"></button><div class="pop-filtro" id="popFiltro" hidden></div></div>' +
         '<div class="faixa-fix" id="faixaFix" aria-hidden="true"></div>' +
         '<div class="itens carrossel" id="itens">' + ABAS.map(function(a){ return '<div class="pane" data-pane="' + a[0] + '"></div>'; }).join('') + '</div>' +
@@ -2170,7 +2175,8 @@
       '<div class="rz rz-d" id="rzD" role="separator" aria-orientation="vertical" aria-label="Largura dos dados do contato" title="Arraste para mudar a largura (duplo clique volta ao padrão)" tabindex="0"></div>' +
     '</div>';
     ligaLargura();
-    $('#busca').addEventListener('input', function(e){ busca = e.target.value; limLista = {entrada:PAG, prospeccao:PAG, finalizado:PAG}; desenhaLista(); });
+    $('#busca').addEventListener('input', function(e){ busca = e.target.value; $('#buscaX').hidden = !busca; limLista = {entrada:PAG, prospeccao:PAG, finalizado:PAG}; desenhaLista(); });
+    $('#buscaX').onclick = function(){ var i = $('#busca'); i.value = ''; i.dispatchEvent(new Event('input')); i.focus(); };
     $('#itens').addEventListener('click', function(e){ if (e.target.closest('#vazioNovo')) modalContato(); });
     $('#abas').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b){
       aba = b.getAttribute('data-a'); travaAba = Date.now() + 500; desenhaAbas(); restauraPos();
@@ -3911,7 +3917,7 @@
       '<div class="campo"><label for="cSite">Site</label><input id="cSite" autocomplete="off" inputmode="url" value="' + esc(v.site || '') + '" placeholder="www.empresa.com.br"></div></div>' +
       '<div class="duas"><div class="campo"><label for="cCanal">Fala com você por</label><select id="cCanal">' + opts(Object.keys(CANAIS), v.canal) + '</select></div>' +
       '<div class="campo"><label for="cOrig">Como chegou</label><select id="cOrig">' + opts(ORIGENS.indexOf(v.origem) < 0 && v.origem ? ORIGENS.concat([v.origem]) : ORIGENS, v.origem) + '</select></div></div>' +
-      (c && c.lead ? campoLead(c.lead) : '') +
+      (c && (c.lead || ehAgencia()) ? campoLead(c.lead || {}) : '') +
       (c ? '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' : '') +
       (c ? '' :
       '<div class="duas"><div class="campo"><label for="cTipo">Classificação</label><select id="cTipo">' + opts(['Lead','Cliente'], v.tipo) + '</select></div>' +
@@ -3942,6 +3948,7 @@
         c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
         if (c.lead) c.lead.insta = c.usuario ? '@' + c.usuario : ''; // o Instagram do lead tem uma cópia no cartão do lead: mantém as duas iguais
         c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.endereco = $('#cEnd').value.trim() || undefined; c.site = $('#cSite').value.trim() || undefined;
+        if (!c.lead && LEAD_CAMPOS.some(function(k){ var el = $('#cl_' + k[0]); return el && el.value.trim(); })) c.lead = {insta:c.usuario ? '@' + c.usuario : ''};
         if (c.lead) LEAD_CAMPOS.forEach(function(k){ var el = $('#cl_' + k[0]); if (!el) return; var t = el.value.trim(); if (t) c.lead[k[0]] = t; else delete c.lead[k[0]]; });
         salva(); aviso('Dados de <b>' + esc(c.nome) + '</b> atualizados.'); desenha(); return;
       }
@@ -4041,7 +4048,8 @@
   function digitos(t){ var d = String(t || '').replace(/\D/g, ''); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2); return d.length >= 10 ? d.slice(-10) : ''; }
   function generico(n){ return !n || /^(Instagram|Facebook|WhatsApp) \d{4}$/.test(n) || /^\+?\d[\d\s()-]+$/.test(n); }
   function sugestoesJuntar(){
-    var nao = S.naoJuntar || [], out = [], L = S.contatos.filter(function(c){ return !c.ignorado; });
+    // contatos arquivados/ignorados também entram, mas só pareiam por dado forte (telefone, e-mail, Instagram, site): é onde a conversa "some" quando a IA encerra
+    var nao = S.naoJuntar || [], out = [], L = S.contatos;
     var info = L.map(function(c){
       var nomes = chaveNome(c.nome).concat(chaveNome(c.negocio));
       return {c:c, tel:digitos(c.tel), mail:String(c.email || '').toLowerCase(), ig:String(c.usuario || (c.lead && c.lead.insta) || '').toLowerCase().replace(/^@/, ''),
@@ -4053,9 +4061,9 @@
     info.forEach(function(x){ x.nome.forEach(function(w){ df[w] = (df[w] || 0) + 1; }); });
     // abordagem enviada pelo Instagram (contato sem nome): a mensagem cita o nome da empresa do lead importado
     var jaPar = {};
-    var leadsC = info.filter(function(x){ return x.c.lead && stDe(x.c) === 'prospeccao' && !(x.c.msgs || []).some(function(m){ return m.de !== 'sis'; }); });
+    var leadsC = info.filter(function(x){ return !x.c.ignorado && x.c.lead && stDe(x.c) === 'prospeccao' && !(x.c.msgs || []).some(function(m){ return m.de !== 'sis'; }); });
     info.forEach(function(a){
-      var c = a.c; if (!generico(c.nome) || leadsC.indexOf(a) >= 0) return;
+      var c = a.c; if (c.ignorado || !generico(c.nome) || leadsC.indexOf(a) >= 0) return;
       var T = normTxt((c.msgs || []).filter(function(m){ return m.de === 'eq'; }).map(function(m){ return m.txt; }).join(' '));
       if (T.length < 8) return;
       var melhor = null, empate = false;
@@ -4079,7 +4087,7 @@
     });
     for (var i = 0; i < info.length; i++) for (var j = i + 1; j < info.length; j++){
       var a = info[i], b = info[j], par = [a.c.id, b.c.id].sort(function(x, y){ return x - y; }).join('-');
-      if (jaPar[par]) continue;
+      if (jaPar[par] || (a.c.ignorado && b.c.ignorado)) continue;
       if (nao.indexOf(par) >= 0 || (a.c.naoJuntar || []).indexOf(b.c.id) >= 0 || (b.c.naoJuntar || []).indexOf(a.c.id) >= 0) continue;
       var por = '';
       if (a.tel && a.tel === b.tel) por = 'mesmo telefone';
@@ -4090,7 +4098,7 @@
         var comum = a.nome.filter(function(w){ return w.length >= 4 && df[w] <= 2 && b.nome.indexOf(w) >= 0; });
         if (comum.length) por = 'nome parecido';
       }
-      if (!por) continue;
+      if (!por || ((a.c.ignorado || b.c.ignorado) && por === 'nome parecido')) continue;
       // mantém a conversa com mais mensagens de verdade (a outra costuma ser o lead importado)
       var na = (a.c.msgs || []).filter(function(m){ return m.de !== 'sis'; }).length, nb = (b.c.msgs || []).filter(function(m){ return m.de !== 'sis'; }).length;
       var manter = na >= nb ? a.c : b.c, outro = manter === a.c ? b.c : a.c;

@@ -376,7 +376,9 @@
   .arq-sobe{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:11px;border:1.5px dashed var(--linha);border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
   .arq-sobe:hover{border-color:var(--azul,#2F6FED)}
   .arq-txt{width:100%;margin-top:10px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:var(--branco);color:inherit}
-  .det-excluir{width:100%;justify-content:center;margin-top:18px;color:#B42318;border-color:rgba(180,35,24,.35)}
+  .cab-lead{margin-top:12px;text-align:left;font-size:13px}.cab-lead .dado{padding:5px 0}
+  .ed-perigo{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--linha)}.ed-perigo #cExclui{color:#B42318;border-color:rgba(180,35,24,.35)}
+  .ed-lead{grid-template-columns:1fr 1fr}
   .compor textarea{flex:1;resize:none;border:1px solid var(--linha2);border-radius:12px;padding:10px 12px;min-height:44px;max-height:140px;outline:0;background:var(--papel)}
   .compor textarea:focus{border-color:var(--ceu);background:var(--branco)}
   .compor .envia{width:44px;height:44px;border-radius:12px;background:var(--ceu);color:#fff;display:grid;place-items:center;flex:none}
@@ -1858,8 +1860,28 @@
     function linha(r, v){ return v ? '<div class="dado"><span>' + r + '</span><span>' + esc(v) + '</span></div>' : ''; }
     var dt = String(L.capturado || ''), m = dt.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) dt = m[3] + '/' + m[2] + '/' + m[1];
     var fonte = [L.fonte, dt].filter(Boolean).join(' \u00b7 ');
-    var rows = linha('Ramo', L.ramo) + linha('Seguidores', L.seguidores) + linha('Fonte', fonte);
-    return rows ? '<div class="lead-bloco"><div class="grupo-t">Dados do lead</div>' + rows + '</div>' : '';
+    var local = [L.bairro, [L.cidade, L.uf].filter(Boolean).join('/'), L.pais].filter(Boolean).join(' \u00b7 ');
+    var rows = linha('Ramo', [L.ramo, L.servicoProduto].filter(Boolean).join(' \u00b7 ')) + linha('Local', local) + linha('Seguidores', L.seguidores) + linha('Servi\u00e7os indicados', L.servicos) + linha('Fonte', fonte);
+    return rows ? '<div class="cab-lead">' + rows + '</div>' : '';
+  }
+  var LEAD_CAMPOS = [['score','Score (0 a 10)'],['seguidores','Seguidores'],['ramo','Ramo'],['servicoProduto','Servi\u00e7o/produto'],['bairro','Bairro'],['cidade','Cidade'],['uf','UF'],['pais','Pa\u00eds'],['notaGoogle','Nota no Google'],['avalGoogle','Avalia\u00e7\u00f5es no Google'],['telefone','Outro telefone'],['servicos','Servi\u00e7os indicados'],['fonte','Fonte']];
+  function campoLead(L){
+    return '<div class="grupo-t">Dados do lead</div><div class="duas ed-lead">' + LEAD_CAMPOS.map(function(k){
+      return '<div class="campo"><label for="cl_' + k[0] + '">' + k[1] + '</label><input id="cl_' + k[0] + '" autocomplete="off" value="' + esc(L[k[0]] || '') + '"></div>';
+    }).join('') + '</div>';
+  }
+  function excluiConversa(c){
+    if (!confirm('Excluir a conversa com ' + c.nome + '?\n\nApaga o contato, as mensagens e os compromissos dele no AbertoCore. As mensagens continuam no WhatsApp/Instagram/e-mail do cliente. N\u00e3o d\u00e1 para desfazer.')) return;
+    var nome = c.nome;
+    S.contatos = S.contatos.filter(function(x){ return x.id !== c.id; });
+    S.eventos = S.eventos.filter(function(e){ return e.contato !== c.id; });
+    salva();
+    sel = null; convMovel = false;
+    $('#app').classList.remove('rolou-conv');
+    $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.remove('mostra-conv');
+    var p = filtrados()[0]; sel = p ? p.id : null;
+    desenhaLista(); desenhaConversa(); desenhaDetalhe();
+    aviso('Conversa com <b>' + esc(nome) + '</b> exclu\u00edda.');
   }
   function secImportLeads(){
     return '<section class="painel" id="ajImport"><h2>Importar leads</h2><p class="nota-bot">Traga uma lista de prospecção em Excel (.xlsx) ou CSV, no formato padrão da planilha de leads. Os novos entram na aba <b>Prospecção</b>, sem repetir quem já está no AbertoCore e sem enviar nenhuma mensagem.</p>' +
@@ -3491,11 +3513,10 @@
     var evs = S.eventos.filter(function(e){ return e.contato === c.id && diffDias(e.data) >= 0; });
     box.classList.remove('rolou');
     box.innerHTML = '<div class="det-mini" aria-hidden="true"><div class="det-mini-in">' + avatar(c, true) + '<div class="tx"><b>' + esc(c.nome) + '</b><small>' + esc(c.negocio) + '</small></div></div></div>' +
-      '<div class="cab"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.nome) + '</div>' : '') + prioContato(c) + '</div></div>' + viaContato(c) + '</div>' +
+      '<div class="cab"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.nome) + '</div>' : '') + prioContato(c) + '</div></div>' + viaContato(c) + blocoLead(c) + '</div>' +
       '<div class="det-acoes">' +
         '<button class="btn peq" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar</button>' +
         (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Prospecção">Voltar à Prospecção</button>' : '') +
-        '<button class="btn peq" type="button" id="dJunta" title="Une este contato a outro que seja a mesma pessoa">Juntar</button>' +
       '</div>' +
       blocoLigacao(c) +
       '<div class="campo"><span class="rot">Classificação</span><div class="seg" id="segTipo">' +
@@ -3512,7 +3533,6 @@
       '<button class="btn pri" id="dAgendar" style="width:100%;justify-content:center;margin-bottom:16px">' + ic('agenda') + (BELEZA ? 'Agendar horário' : 'Agendar compromisso') + '</button>' +
       (BELEZA ? blocoFicha(c) : blocoDocs(c)) +
       ((c.canais || []).length > 1 ? '<div class="dado"><span>Canais</span><span>' + c.canais.map(function(k){ return chipCanal(k); }).join(' ') + '</span></div>' : '') +
-      blocoLead(c) +
       (evs.length ? '<div class="grupo-t">Próximos compromissos</div>' + evs.map(function(e){ return '<div class="dado"><span>' + esc(e.titulo) + '</span><span>' + dataCurta(e.data) + ' ' + e.hora + '</span></div>'; }).join('') : '') +
       (window.Nuvem && Nuvem.logado() ? '<div class="dado" id="dCustoIA" hidden style="margin-top:14px"><span>Custo da IA</span><span></span></div>' : '') +
       '<div class="det-barra"><div class="det-esq">' +
@@ -3527,24 +3547,9 @@
     [['#dIgnora', 'ignorar'], ['#dArquiva', 'arquivar'], ['#dReabre', 'reabrir'], ['#dProsp', 'prospeccao']].forEach(function(x){ var b = $(x[0]); if (b) b.onclick = function(){ if (sel === c.id && ACOES[x[1]]) ACOES[x[1]](); }; });
     box.querySelectorAll('[data-envdoc]').forEach(function(b){ b.onclick = function(){ enviaDoc(b.getAttribute('data-envdoc'), c.id, b); }; });
     box.querySelectorAll('[data-daud]').forEach(function(b){ b.onclick = function(){ if (window.AudDados) AudDados.modal(c); }; });
-    $('.det-barra', box).insertAdjacentHTML('beforebegin', '<button class="btn det-excluir" id="dExclui">' + ic('x') + 'Excluir conversa</button>');
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ modalContato(c.id); };
-    $('#dJunta').onclick = function(){ modalJuntar(c.id); };
     window.FidUI.liga(c);
-    $('#dExclui').onclick = function(){
-      if (!confirm('Excluir a conversa com ' + c.nome + '?\n\nApaga o contato, as mensagens e os compromissos dele no AbertoCore. As mensagens continuam no WhatsApp/Instagram/e-mail do cliente. Não dá para desfazer.')) return;
-      var nome = c.nome;
-      S.contatos = S.contatos.filter(function(x){ return x.id !== c.id; });
-      S.eventos = S.eventos.filter(function(e){ return e.contato !== c.id; });
-      salva();
-      sel = null; convMovel = false;
-      $('#app').classList.remove('rolou-conv');
-      $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.remove('mostra-conv');
-      var p = filtrados()[0]; sel = p ? p.id : null;
-      desenhaLista(); desenhaConversa(); desenhaDetalhe();
-      aviso('Conversa com <b>' + esc(nome) + '</b> excluída.');
-    };
     $('#salvaDet').onclick = function(){
       if (!sujo){ $('#inbox').classList.remove('mostra-det'); return; }
       c.valor = +$('#dValor').value || 0; c.followup = $('#dFollow').value || null; c.nota = $('#dNota').value;
@@ -3906,6 +3911,8 @@
       '<div class="campo"><label for="cSite">Site</label><input id="cSite" autocomplete="off" inputmode="url" value="' + esc(v.site || '') + '" placeholder="www.empresa.com.br"></div></div>' +
       '<div class="duas"><div class="campo"><label for="cCanal">Fala com você por</label><select id="cCanal">' + opts(Object.keys(CANAIS), v.canal) + '</select></div>' +
       '<div class="campo"><label for="cOrig">Como chegou</label><select id="cOrig">' + opts(ORIGENS.indexOf(v.origem) < 0 && v.origem ? ORIGENS.concat([v.origem]) : ORIGENS, v.origem) + '</select></div></div>' +
+      (c && c.lead ? campoLead(c.lead) : '') +
+      (c ? '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' : '') +
       (c ? '' :
       '<div class="duas"><div class="campo"><label for="cTipo">Classificação</label><select id="cTipo">' + opts(['Lead','Cliente'], v.tipo) + '</select></div>' +
       '<div class="campo"><label for="cEt">Etapa do funil</label><select id="cEt">' + opts(ETAPAS, v.etapa) + '</select></div></div>' +
@@ -3921,6 +3928,10 @@
       var a = $('#cAbreDup'); if (a) a.onclick = function(e){ e.preventDefault(); var alvo = dup.id; M.onclose = null; M.close(); vai('mensagens'); abre(alvo); };
     }
     $('#cTel').addEventListener('input', confere); confere();
+    if (c){
+      $('#cJunta').onclick = function(){ M.onclose = null; M.close(); modalJuntar(c.id); };
+      $('#cExclui').onclick = function(){ M.onclose = null; M.close(); excluiConversa(c); };
+    }
     if (!c) $('#cEt').onchange = function(e){ if (e.target.value === CONFIG.etapaGanho) $('#cTipo').value = 'Cliente'; };
     M.onclose = function(){
       M.onclose = null;
@@ -3931,6 +3942,7 @@
         c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
         if (c.lead) c.lead.insta = c.usuario ? '@' + c.usuario : ''; // o Instagram do lead tem uma cópia no cartão do lead: mantém as duas iguais
         c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.endereco = $('#cEnd').value.trim() || undefined; c.site = $('#cSite').value.trim() || undefined;
+        if (c.lead) LEAD_CAMPOS.forEach(function(k){ var el = $('#cl_' + k[0]); if (!el) return; var t = el.value.trim(); if (t) c.lead[k[0]] = t; else delete c.lead[k[0]]; });
         salva(); aviso('Dados de <b>' + esc(c.nome) + '</b> atualizados.'); desenha(); return;
       }
       var maxId = S.contatos.reduce(function(m, x){ return Math.max(m, x.id); }, 0);

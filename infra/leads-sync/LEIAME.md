@@ -41,5 +41,5 @@ O servidor expõe `GET /api/abertocore/leads-status` (mesma chave, só leitura) 
 - Rode `criarDisparoDiario()` uma vez para criar o gatilho das 19h.
 
 
-## Rotina da noite (09/12/2026)
-Fluxo novo: 18h Tarefa 1 (varredura), 19h Tarefa 2 (captura da auditoria e bios), 21h30 `rotinaNoite` (envia os leads novos e o que a captura descobriu ao AbertoCore; rode `criarDisparoDiario` uma vez para criar o gatilho), 22h o servidor deixa pronta a mensagem (abertura ou follow-up) de cada lead da Prospecção que será trabalhado no dia seguinte. De manhã a lista já está pronta no app.
+## Rotina do meio do dia (09/12/2026)
+Fluxo: 10h30 Tarefa 1 (varredura), 12h Tarefa 2 (captura da auditoria e bios), ambas no Chrome do Julio com o computador ligado; 14h30 `rotinaEnvio` (envia os leads novos e o que a captura descobriu ao AbertoCore; rode `criarDisparoDiario` uma vez para criar o gatilho); 22h o servidor deixa pronta a mensagem (abertura ou follow-up) de cada lead da Prospecção que será trabalhado no dia seguinte. De manhã a lista já está pronta no app; os leads novos de hoje entram na lista para amanhã.

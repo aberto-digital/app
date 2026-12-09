@@ -327,6 +327,32 @@ function garanteColuna_(aba, nome) {
   aba.getRange(1, aba.getLastColumn() + 1).setValue(nome);
 }
 
+/** Monta o lead no formato que o AbertoCore espera (os mesmos campos da importação de arquivo). */
+function leadParaApp_(l, hoje) {
+  var st = String(l['Status'] || '').trim(), lead = {};
+  for (var k in MAPA_LEAD_APP_) { var v = String(l[MAPA_LEAD_APP_[k]] || '').trim(); if (v) lead[k] = v; }
+  lead.status = st; lead.importado = hoje; lead.arquivo = 'Planilha de leads';
+  var sc = numero_(lead.score); if (lead.score) lead.prioridade = sc >= 8 ? 'A' : sc >= 5 ? 'B' : 'C';
+  var eua = String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0;
+  return { id: l['ID'], empresa: l['Empresa'], tel: l['WhatsApp'] || l['Telefone'] || '', ig: l['Instagram'] || '', canal: l['Instagram'] ? 'Instagram' : 'WhatsApp', origem: eua ? 'Instagram' : 'Outro', nota: String(l['Próximo passo'] || ''), lead: lead };
+}
+
+/** Depois da captura da auditoria: telefone, dono, endereço, notas e site descobertos vão para o contato do app (só preenche o que estiver vazio lá). */
+function enriquecerLeadsApp_() {
+  var aba = planilha_().getSheetByName(ABA), L = lerAba_(aba), hoje = diaBR_(new Date()), lote = [];
+  L.linhas.forEach(function (l) {
+    if (!String(l['ID'] || '').trim() || !String(l['Empresa'] || '').trim()) return;
+    if (String(l['Data da captura (auditoria)'] || '').trim() !== hoje || statusFinal_(String(l['Status'] || '').trim())) return;
+    lote.push(leadParaApp_(l, hoje));
+  });
+  for (var j = 0; j < lote.length; j += 100) {
+    var res = UrlFetchApp.fetch(URL_IMPORTAR, { method: 'post', contentType: 'application/json', headers: { 'X-Sync-Key': chave_() }, payload: JSON.stringify({ leads: lote.slice(j, j + 100) }), muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    Logger.log(res.getContentText());
+  }
+  return lote.length;
+}
+
 /** Leads novos (Status Novo / Novo (EUA)) -> AbertoCore, já na Prospecção com score, oportunidade e demais dados. Cada lead vai uma vez (coluna "Enviado ao AbertoCore em"). */
 var COL_ENVIADO_APP_ = 'Enviado ao AbertoCore em';
 var MAPA_LEAD_APP_ = { contato: 'Contato (pessoa)', ramo: 'Ramo', servicoProduto: 'Serviço/produto', whatsapp: 'WhatsApp', telefone: 'Telefone', email: 'E-mail', insta: 'Instagram', site: 'Site', endereco: 'Endereço', bairro: 'Bairro', cidade: 'Cidade', uf: 'UF', pais: 'País', notaGoogle: 'Nota Google', avalGoogle: 'Avaliações Google', seguidores: 'Seguidores Instagram', fonte: 'Fonte', score: 'Score (0-10)', servicos: 'Serviços indicados', oportunidade: 'Oportunidade', capturado: 'Cadastrado em' };
@@ -339,12 +365,7 @@ function enviarLeadsNovos_(seco) {
     var st = String(l['Status'] || '').trim();
     if (!String(l['ID'] || '').trim() || (st !== 'Novo' && st !== 'Novo (EUA)')) return;
     if (!String(l['Empresa'] || '').trim() || String(l[COL_ENVIADO_APP_] || '').trim()) return;
-    var lead = {};
-    for (var k in MAPA_LEAD_APP_) { var v = String(l[MAPA_LEAD_APP_[k]] || '').trim(); if (v) lead[k] = v; }
-    lead.status = st; lead.importado = hoje; lead.arquivo = 'Planilha de leads';
-    var sc = numero_(lead.score); if (lead.score) lead.prioridade = sc >= 8 ? 'A' : sc >= 5 ? 'B' : 'C';
-    var eua = String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0;
-    pend.push({ id: l['ID'], empresa: l['Empresa'], tel: l['WhatsApp'] || l['Telefone'] || '', ig: l['Instagram'] || '', canal: l['Instagram'] ? 'Instagram' : 'WhatsApp', origem: eua ? 'Instagram' : 'Outro', nota: String(l['Próximo passo'] || ''), lead: lead, _linha: l._linha });
+    var o = leadParaApp_(l, hoje); o._linha = l._linha; pend.push(o);
   });
   if (!pend.length) return 0;
   if (seco) { Logger.log('[teste] ' + pend.length + ' lead(s) novo(s) iriam para o AbertoCore'); return pend.length; }
@@ -662,6 +683,7 @@ function enviarAuditorias() {
     if (res.getResponseCode() !== 200) throw new Error('Servidor respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
     Logger.log(res.getContentText());
   }
+  try { enriquecerLeadsApp_(); } catch (e) { Logger.log('Enriquecimento do app não enviado: ' + e.message); }
 }
 
 /** Rode uma vez para criar os disparos: 8h rotina diária e, a cada 30 min, a checagem de envio (age só das 10h às 18h). */

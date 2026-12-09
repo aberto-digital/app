@@ -383,6 +383,28 @@ function enviarLeadsNovos_(seco) {
   return pend.length;
 }
 
+/** Fila do dia (aba Fila do dia, texto de copiar e colar) -> Prospecção do AbertoCore, para contatos que já existem lá. Só as linhas de hoje, ainda não enviadas. */
+var URL_FILA = 'https://api.abertodigital.com/api/abertocore/leads-fila';
+function enviarFilaAoApp_(seco) {
+  var fila = planilha_().getSheetByName(ABA_FILA); if (!fila) return 0;
+  var F = lerAba_(fila), hoje = diaBR_(Date.now()), itens = [];
+  F.linhas.forEach(function (f) {
+    if (String(f['Data da fila'] || '').trim() !== hoje || String(f['Enviado?']).toUpperCase() === 'TRUE') return;
+    var txt = String(f['Mensagem (copiar e colar)'] || '').trim();
+    if (!txt || /^N[ÃA]O ENVIAR/i.test(txt) || !String(f['Empresa'] || '').trim()) return;
+    itens.push({ empresa: String(f['Empresa']).trim(), ig: String(f['Instagram'] || '').trim(), tipo: String(f['Tipo'] || '').trim(), txt: txt });
+  });
+  if (seco) { Logger.log('[teste] ' + itens.length + ' texto(s) da Fila de hoje iriam para a Prospecção do AbertoCore'); return itens.length; }
+  for (var j = 0; j < itens.length; j += 100) {
+    var res = UrlFetchApp.fetch(URL_FILA, { method: 'post', contentType: 'application/json', headers: { 'X-Sync-Key': chave_() }, payload: JSON.stringify({ itens: itens.slice(j, j + 100) }), muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    Logger.log(res.getContentText());
+  }
+  return itens.length;
+}
+/** Manual: manda agora a Fila de hoje para a Prospecção do AbertoCore. */
+function enviarFilaHoje() { return enviarFilaAoApp_(false); }
+
 /** 1) Situação das conversas do AbertoCore -> aba Leads. */
 function puxarStatus_(seco) {
   var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
@@ -612,6 +634,7 @@ function rotinaDiaria() {
   puxarStatus_(false);
   painel_(false);
   montarFila_(false, false);
+  try { enviarFilaAoApp_(false); } catch (e) { Logger.log('Fila não enviada ao AbertoCore: ' + e.message); } // não derruba a rotina
   if (Number(Utilities.formatDate(new Date(), TZ, 'u')) === 5) { ajustaTextos_(false); resumoSemanal_(false); } // sexta
 }
 
@@ -623,6 +646,7 @@ function rodarTeste() {
   puxarStatus_(true);
   painel_(true);
   montarFila_(true, true);
+  try { enviarFilaAoApp_(true); } catch (e) { Logger.log('Fila: ' + e.message); }
   ajustaTextos_(true);
   resumoSemanal_(true);
 }

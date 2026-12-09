@@ -222,4 +222,34 @@ function importaLeads(app, leads) {
   return out
 }
 
-module.exports = { importaLeads, grava, acha, statusContatos, edita, edicoesPendentes, comEdicoes, lerDados, CAMPOS, tel, ig, nome }
+// Fila do dia da planilha: cada item traz o texto de copiar e colar de um contato que já existe no app. O texto vira a "mensagem pronta"
+// e o contato entra na Prospecção só por hoje (filaDia), com retorno para hoje. Quem não existe no app é ignorado (leads novos entram por importaLeads).
+function aplicaFila(app, itens) {
+  let emp
+  try { emp = app.findFirstRecordByData("empresas", "nome", "abertodigital") } catch (e) { return { aplicados: 0, naoAchou: [], pulados: 0 } }
+  const todos = app.findRecordsByFilter("contatos", "empresa = {:e}", "", 0, 0, { e: emp.id })
+  const ind = todos.map((r) => { const d = lerDados(r); return { r: r, d: d, t: tel(d.tel || r.getString("telefone")), g: ig(d.usuario || (d.lead && d.lead.insta)), n: nome(d.negocio || d.nome) } })
+  const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)
+  const out = { aplicados: 0, naoAchou: [], pulados: 0 }
+  ;(itens || []).forEach((o) => {
+    const txt = String((o && o.txt) || "").trim().slice(0, 1200)
+    const empresa = String((o && o.empresa) || "").trim()
+    if (!txt || !empresa) { out.pulados++; return }
+    const t = tel(o.tel), g = ig(o.ig), n = nome(empresa)
+    const ach = ind.filter((x) => (g && x.g === g) || (t && x.t === t) || (n.length > 3 && x.n === n))
+    if (ach.length !== 1) { out.naoAchou.push(empresa + (ach.length > 1 ? " (mais de um contato)" : "")); return }
+    const d = ach[0].d
+    if (d.status === "finalizado" || d.ignorado || d.optout || d.tipo === "Cliente") { out.pulados++; return }
+    const envios = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
+    d.rascunho = { txt: txt, ts: Date.now(), n: envios }
+    d.filaDia = hoje
+    d.filaTipo = String(o.tipo || "").slice(0, 30)
+    if (!d.followup || d.followup > hoje) d.followup = hoje
+    ach[0].r.set("dados", d)
+    app.save(ach[0].r)
+    out.aplicados++
+  })
+  return out
+}
+
+module.exports = { aplicaFila, importaLeads, grava, acha, statusContatos, edita, edicoesPendentes, comEdicoes, lerDados, CAMPOS, tel, ig, nome }

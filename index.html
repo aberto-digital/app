@@ -223,7 +223,7 @@
   .carrossel::-webkit-scrollbar{display:none}
   .carrossel .pane{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;min-height:0;overscroll-behavior-y:contain}
   .ajustes{display:grid;gap:18px;padding:18px 22px;max-width:680px}
-  .chip.pri-lead{background:#FFF1D6;color:#8A5B00;font-weight:800}.chip.pri-lead.pb{background:#E8EEF9;color:#2F4A7A}.chip.pri-lead.pc{background:#EEE;color:#666}
+  .chip.pri-lead{background:#FFF1D6;color:#8A5B00;font-weight:800}.chip.pri-lead.pa{background:#FFF1D6;color:#8A5B00}.chip.pri-lead.pb{background:#E8EEF9;color:#2F4A7A}.chip.pri-lead.pc{background:#EEE;color:#666}
   .imp-drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px dashed var(--linha,#d6dbe4);border-radius:14px;padding:18px;text-align:center;cursor:pointer;color:var(--sec)}
   .imp-drop svg{width:26px;height:26px}
   .abas{overflow-x:auto;scrollbar-width:none}.abas::-webkit-scrollbar{display:none}
@@ -1833,11 +1833,11 @@
       var d = duplicadoDe(o), k = nomeChave(o.empresa) + '|' + soDigitos(o.whatsapp || o.telefone).slice(-8);
       if (d) dups.push({o:o, d:d}); else if (vistos[k]) dups.push({o:o, d:null}); else { vistos[k] = 1; novos.push(o); }
     });
-    var porPri = {A:0, B:0, C:0}; novos.forEach(function(o){ var p = (o.prioridade || '').toUpperCase().slice(0, 1); if (porPri[p] != null) porPri[p]++; });
+    var porPri = {A:0}; novos.forEach(function(o){ var n = scoreNum(o); if (n != null && n >= 8) porPri.A++; });
     M.innerHTML = '<form method="dialog" id="fImp"><h3>Importar leads</h3>' +
       '<p class="nota-bot" style="margin:0">Arquivo <b>' + esc(arquivo) + '</b>: ' + leads.length + ' linhas com empresa.</p>' +
-      '<div class="imp-res"><div><b>' + novos.length + '</b>novos</div><div><b>' + dups.length + '</b>já cadastrados</div><div><b>' + porPri.A + '</b>prioridade A</div></div>' +
-      (novos.length ? '<div class="imp-lista">' + novos.slice(0, 60).map(function(o){ return '<div><span>' + esc(o.empresa) + (o.ramo ? ' <em>· ' + esc(o.ramo) + '</em>' : '') + '</span><em>' + esc((o.prioridade || '-').toUpperCase()) + '</em></div>'; }).join('') + (novos.length > 60 ? '<div><em>e mais ' + (novos.length - 60) + '</em></div>' : '') + '</div>' : '<p>Nenhum lead novo nesse arquivo.</p>') +
+      '<div class="imp-res"><div><b>' + novos.length + '</b>novos</div><div><b>' + dups.length + '</b>já cadastrados</div><div><b>' + porPri.A + '</b>score 8 ou mais</div></div>' +
+      (novos.length ? '<div class="imp-lista">' + novos.slice(0, 60).map(function(o){ return '<div><span>' + esc(o.empresa) + (o.ramo ? ' <em>· ' + esc(o.ramo) + '</em>' : '') + '</span><em>' + esc(o.score != null && o.score !== '' ? o.score : '-') + '</em></div>'; }).join('') + (novos.length > 60 ? '<div><em>e mais ' + (novos.length - 60) + '</em></div>' : '') + '</div>' : '<p>Nenhum lead novo nesse arquivo.</p>') +
       (dups.length ? '<p class="nota-bot">Os já cadastrados (mesmo WhatsApp, Instagram ou nome) ficam de fora, para não duplicar.</p>' : '') +
       '<p class="nota-bot">Os novos entram na aba <b>Prospecção</b> da Entrada, como lead na primeira etapa do funil. Nenhuma mensagem é enviada.</p>' +
       '<div class="bts"><button class="btn" value="cancelar" formnovalidate>Cancelar</button>' + (novos.length ? '<button class="btn pri" value="ok">Importar ' + novos.length + '</button>' : '') + '</div></form>';
@@ -2279,8 +2279,6 @@
         var gx = ligGrupo(x), gy = ligGrupo(y);
         if (gx !== gy) return gx - gy;
         if ((gx === 0 || gx === 2) && x.followup !== y.followup) return x.followup < y.followup ? -1 : 1;
-        var px = 'ABC'.indexOf((x.lead && x.lead.prioridade) || 'C'), py = 'ABC'.indexOf((y.lead && y.lead.prioridade) || 'C');
-        if (px !== py) return px - py;
         return ((+(y.lead && y.lead.score) || 0) - (+(x.lead && x.lead.score) || 0)) || (ligTent(x).length - ligTent(y).length) || String(x.negocio).localeCompare(String(y.negocio));
       }
       if ((a || aba) === 'entrada' && x.status !== y.status) return x.status === 'entrada' ? -1 : 1;
@@ -2475,7 +2473,7 @@
     return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + avatar(c) +
       '<span class="mid"><span class="l1"><span class="nome">' + esc(c.nome) + '</span><span class="hora' + (novo ? ' nova' : '') + '">' + quando(u.ts) + '</span></span>' +
       '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span>' +
-      '<span class="l3">' + (c.lead && c.lead.prioridade ? '<span class="chip pri-lead p' + esc(c.lead.prioridade).toLowerCase() + '">' + esc(c.lead.prioridade) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipLig(c) + chipFollow(c) + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
+      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipLig(c) + chipFollow(c) + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
   }
   function desenhaLista(){
     if (!$('#itens')) return;
@@ -3481,9 +3479,11 @@
     if (ld.notaGoogle) L.push('<span class="via goo" title="Nota no Google">\u2605 ' + esc(notaG(ld.notaGoogle)) + (ld.avalGoogle ? ' <small>(' + esc(ld.avalGoogle) + ')</small>' : '') + '</span>');
     return L.length ? '<div class="cab-via">' + L.join('') + '</div>' : '';
   }
+  function scoreNum(L){ var n = parseFloat(String((L || {}).score == null ? '' : L.score).replace(',', '.')); return isNaN(n) ? null : n; }
+  function scoreCls(n){ return n >= 8 ? 'pa' : n >= 5 ? 'pb' : 'pc'; }
   function prioContato(c){
-    var ld = c.lead || {};
-    return ld.prioridade ? '<div class="cab-prio"><span class="chip pri-lead p' + esc(String(ld.prioridade).toLowerCase()) + '" title="Prioridade do lead">Prioridade ' + esc(ld.prioridade) + (ld.score ? ' \u00b7 score ' + esc(ld.score) : '') + '</span></div>' : '';
+    var n = scoreNum(c.lead);
+    return n == null ? '' : '<div class="cab-prio"><span class="chip pri-lead ' + scoreCls(n) + '" title="Score do lead (0 a 10)">Score ' + esc(String(c.lead.score).replace('.', ',')) + '</span></div>';
   }
   function desenhaDetalhe(){
     if (sel === 'ia') return detalheIA();
@@ -4097,7 +4097,7 @@
     return '<div class="sj-ficha"><div class="sj-cab">' + avatar(c) + '<span><b>' + esc(c.nome) + '</b><small>' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : '') + '</small></span><em class="sj-papel">' + papel + '</em></div>' +
       '<div class="sj-dados">' + li('Canal', c.canal) + li('Instagram', ig) + li('Telefone', c.tel) + li('E-mail', c.email || Ld.email) + li('Site', c.site || Ld.site) +
         li('Local', [Ld.bairro, Ld.cidade].filter(Boolean).join(', ')) + li('Funil', c.etapa + (c.valor ? ' · ' + brl(c.valor) : '')) +
-        li('Prioridade', Ld.prioridade ? Ld.prioridade + (Ld.score ? ' · score ' + Ld.score : '') : '') + li('Origem', c.lead ? 'Lead importado' + (Ld.fonte ? ' (' + Ld.fonte + ')' : '') : c.origem) +
+        li('Score', Ld.score != null && Ld.score !== '' ? Ld.score : '') + li('Origem', c.lead ? 'Lead importado' + (Ld.fonte ? ' (' + Ld.fonte + ')' : '') : c.origem) +
         li('Mensagens', reais ? reais + (reais === 1 ? ' mensagem' : ' mensagens') : 'nenhuma ainda') + li('Criado', crio) + '</div>' +
       (u ? '<div class="sj-ult"><b>' + (quem ? quem + ', ' : '') + quando(u.ts) + ':</b> ' + esc(String(u.txt).replace(/\s+/g, ' ').slice(0, 130)) + '</div>' : '') + '</div>';
   }

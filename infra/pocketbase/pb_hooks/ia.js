@@ -119,9 +119,8 @@ function contextoEmpresa(app, empresaId) {
   const etapas = Array.isArray(perfil.etapas) && perfil.etapas.length > 2 ? perfil.etapas : ETAPAS
   const finais = [perfil.etapaGanho || "Fechado", perfil.etapaPerda || "Perdido"]
   const desc = perfil.descEtapas || "Qualificado = cliente explicou o que precisa; Proposta enviada = a empresa mandou preço ou orçamento; Negociação = discutindo preço, prazo ou condições; Fechado = cliente confirmou a compra; Perdido = cliente desistiu"
-  // a própria agência tem um playbook comercial com fatos de mercado (iFood, Cardápio Web...)
+  // fatos e argumentos (inclusive o playbook comercial da agência) ficam só em Conhecimento da IA
   let playbook = ""
-  if (/^abertodigital$/i.test(String(nome).trim())) { try { playbook = require(`${__hooks}/playbook_agencia.js`) } catch (e) {} }
   // conhecimento aprovado no app (afirmações e argumentos ativos)
   try {
     const kp = require(`${__hooks}/conhecimento.js`).paraPrompt(app, empresaId)
@@ -450,15 +449,48 @@ function perguntar(app, cfg, pergunta, historico) {
   const sistema = "Você é o assistente interno do AbertoCore, o sistema de atendimento de " + ctx.nome + ". " +
     "Responde perguntas do dono e da equipe sobre os contatos, o funil, a agenda e os números do negócio, usando só os dados abaixo. " +
     "Hoje é " + hoje + " (Brasília). Responda em português do Brasil, curto e direto, em texto simples (listas com hífen quando ajudar). " +
-    "Cite os contatos pelo nome. Se os dados não respondem, diga isso. Não invente. Perguntas sobre indicações, códigos e recompensas: responda com a seção Recompensas e indicações." +
+    "Cite os contatos pelo nome. Se os dados não respondem, diga isso. Não invente. Perguntas sobre indicações, códigos e recompensas: responda com a seção Recompensas e indicações." + " " +
+    "Quando a equipe der um retorno sobre COMO A IA DE ATENDIMENTO deve falar ou agir (tom, aceitar um não cedo demais, objeções, o que oferecer, o que evitar), não deixe só orientações no chat: responda curto e coloque cada orientação concreta em propostas, para a equipe aprovar no Conhecimento da IA. Cada proposta é um PRINCÍPIO que vale para várias conversas, não uma pergunta com uma resposta pronta. tipo = argumento (o que dizer em uma situação ou objeção; quando = a situação; texto = o princípio; exemplo = uma frase curta de exemplo), afirmacao (só um fato que a própria equipe afirmou, nunca invente) ou aprendizado (preferência de tom ou de postura que a equipe pediu; texto = a lição). No máximo 3 propostas, todas diferentes e adaptadas ao negócio. Sem retorno desse tipo, propostas = []. " +
     (ctx.playbook ? " Você também ajuda a equipe a preparar argumentos de venda e conversas técnicas usando o playbook abaixo (fatos com data; diga que podem mudar).\n\n" + ctx.playbook : "")
   const texto = "Etapas do funil: " + ctx.etapas.join(" > ") + "\n\nContatos (" + contatos.length + "):\n" +
     (contatos.map(linhaContato).join("\n") || "(nenhum)") +
     "\n\nAgenda dos próximos 30 dias:\n" + (agenda.map((ev) => dataCurta(ev.data) + " " + (ev.hora || "") + " " + (ev.titulo || "") + (ev.tipo ? " (" + ev.tipo + ")" : "")).join("\n") || "(vazia)") +
     (fidTxt ? "\n\nRecompensas e indicações (quem indicou quem, códigos e o que cada cliente tem a receber):\n" + fidTxt : "") +
     (historico && historico.length ? "\n\nConversa recente com a equipe (para entender a pergunta):\n" + historico.map((m) => (m.de === "eu" ? "Equipe" : "Assistente") + ": " + String(m.txt).slice(0, 600)).join("\n") : "") +
-    "\n\nPergunta: " + String(pergunta).slice(0, 1000)
-  return chama(app, cfg, "pergunta", sistema, texto, false, 1200)
+    "\n\nPergunta: " + String(pergunta).slice(0, 1000) +
+    '\n\nDevolva só JSON: {"resposta":"texto simples para a equipe","propostas":[{"tipo":"argumento|afirmacao|aprendizado","quando":"","texto":"","exemplo":""}]}'
+  const r = chama(app, cfg, "pergunta", sistema, texto, true, 1800)
+  const resposta = String((r && r.resposta) || "").trim()
+  const n = r && Array.isArray(r.propostas) ? guardaPropostas(app, empresaId, r.propostas) : 0
+  return (resposta || "Não consegui responder agora.") + (n ? "\n\nGravei " + n + (n === 1 ? " sugestão" : " sugestões") + " em Conhecimento da IA, esperando a sua aprovação." : "")
+}
+
+// Propostas da IA interna a partir do que o dono pediu na conversa: entram como "proposto" (argumento, afirmação) ou ativo (aprendizado, só registro).
+function guardaPropostas(app, empresaId, lista) {
+  const K = require(`${__hooks}/conhecimento.js`)
+  const col = app.findCollectionByNameOrId("conhecimento")
+  const norm = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim()
+  const vistos = {}
+  K.lista(app, empresaId).forEach((r) => { vistos[r.getString("tipo") + ":" + norm(r.getString("texto")).slice(0, 80)] = true })
+  const hoje = diaBR(), agora = new Date().toISOString()
+  let n = 0
+  lista.slice(0, 3).forEach((p) => {
+    const tipo = ["argumento", "afirmacao", "aprendizado"].indexOf(p && p.tipo) >= 0 ? p.tipo : "argumento"
+    const texto = String((p && p.texto) || "").replace(/\s+/g, " ").trim().slice(0, 900)
+    if (!texto || vistos[tipo + ":" + norm(texto).slice(0, 80)]) return
+    vistos[tipo + ":" + norm(texto).slice(0, 80)] = true
+    try {
+      const rec = new Record(col)
+      rec.set("empresa", empresaId); rec.set("tipo", tipo); rec.set("fonte", "dono"); rec.set("pode_usar", true)
+      rec.set("status", tipo === "aprendizado" ? "ativo" : "proposto")
+      rec.set("codigo", ("D" + hoje.slice(5).replace("-", "") + "-" + (n + 1)).slice(0, 20))
+      rec.set("quando", String(p.quando || "").replace(/\s+/g, " ").trim().slice(0, 400)); rec.set("texto", texto)
+      rec.set("exemplo", String(p.exemplo || "").replace(/\s+/g, " ").trim().slice(0, 600))
+      rec.set("origem", "Conversa com o dono " + hoje); rec.set("decidido_em", agora)
+      app.save(rec); n++
+    } catch (e) {}
+  })
+  return n
 }
 
 // ---------- 3) Resumo do dia ----------

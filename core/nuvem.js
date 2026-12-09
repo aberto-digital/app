@@ -111,7 +111,7 @@
       var cfg = res[3][0];
       var c = (cfg && cfg.dados) || {};
       S.ia = c.ia; S.bot = c.bot; S.email = c.email; S.agenda = c.agenda; S.respostas = c.respostas; S.msgsCanal = c.msgsCanal || {}; S.prox = c.prox; S.catalogoV = c.catalogoV; S.fid = c.fid; S.enterpriseMigrado = c.enterpriseMigrado;
-      if (cfg) novoMapa.config = { rid: cfg.id, h: hash(c) };
+      if (cfg) novoMapa.config = { rid: cfg.id, h: hash(c), hk: hashesCfg(c) };
       return { S: S, mapa: novoMapa, contratada: c.contratada, vazio: !res.some(function (l) { return l.length; }) };
     });
   }
@@ -164,6 +164,27 @@
     if (col === 'eventos') return { titulo: item.titulo || '', data: item.data || '' };
     return { nome: item.nome || '', tipo: item.tipo || '' };
   }
+  /* Configuração (S.ia etc.) vai por campo: um aparelho com a cópia antiga não pode apagar o que outro salvou.
+     hk guarda o hash de cada chave (e de cada campo de ia) na última sincronização; só o que mudou aqui é enviado, o resto fica como está no servidor. */
+  function hashesCfg(c) {
+    var hk = { top: {}, ia: {} };
+    Object.keys(c || {}).forEach(function (k) { hk.top[k] = hash(c[k]); });
+    Object.keys((c && c.ia) || {}).forEach(function (f) { hk.ia[f] = hash(c.ia[f]); });
+    return hk;
+  }
+  function mesclaCfg(local, srv, base) {
+    var out = Object.assign({}, srv || {});
+    Object.keys(local).forEach(function (k) {
+      if (local[k] === undefined) return;
+      if (hash(local[k]) === (base.top || {})[k]) return; // não mudou aqui: vale o servidor
+      if (k === 'ia' && local.ia && typeof local.ia === 'object') {
+        var ia = Object.assign({}, out.ia || {});
+        Object.keys(local.ia).forEach(function (f) { if (hash(local.ia[f]) !== (base.ia || {})[f]) ia[f] = local.ia[f]; });
+        out.ia = ia;
+      } else out[k] = local[k];
+    });
+    return out;
+  }
   function enviarAgora(forcar) {
     if (!auth) return Promise.resolve();
     if (enviando || travado) { pendente = true; return emCurso || Promise.resolve(); }
@@ -194,10 +215,20 @@
     var cfg = configDe(S), hc = hash(cfg);
     if (forcar || !mapa.config || mapa.config.h !== hc) {
       ops.push(function () {
+        if (mapa.config && mapa.config.rid && mapa.config.hk){
+          // lê o que está no servidor agora e envia só o que mudou neste aparelho
+          return api('GET', '/api/collections/configuracoes/records/' + mapa.config.rid).then(function (srv) {
+            var fim = mesclaCfg(cfg, srv.dados || {}, mapa.config.hk);
+            return api('PATCH', '/api/collections/configuracoes/records/' + mapa.config.rid, { empresa: auth.empresa, dados: fim }).then(function (rec) {
+              // a base passa a ser o que ESTE aparelho tem (não o que veio do servidor): uma cópia antiga na memória nunca conta como mudança
+              mapa.config = { rid: rec.id, h: hc, hk: hashesCfg(cfg) };
+            });
+          });
+        }
         var corpo = { empresa: auth.empresa, dados: cfg };
         var p = mapa.config && mapa.config.rid ? api('PATCH', '/api/collections/configuracoes/records/' + mapa.config.rid, corpo)
           : api('POST', '/api/collections/configuracoes/records', corpo);
-        return p.then(function (rec) { mapa.config = { rid: rec.id, h: hc }; });
+        return p.then(function (rec) { mapa.config = { rid: rec.id, h: hc, hk: hashesCfg(cfg) }; });
       });
     }
     // em sequência, 4 por vez

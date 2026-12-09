@@ -2817,7 +2817,8 @@
     // tem telefone mas a pessoa nunca escreveu no nosso WhatsApp: abre o WhatsApp com a mensagem pronta
     if (out.indexOf('wa') < 0 && foneWa(c.tel) && !ehEUA(c)) out.push('wal');
     // tem o @ mas nunca conversou com a gente pelo nosso Instagram: abre o Instagram com a mensagem copiada
-    if (out.indexOf('ig') < 0 && usuIg(c)) out.push('igl');
+    // Instagram ligado, mas sem mensagem do cliente pelo Instagram nas últimas 24 h (ex.: a conversa veio do WhatsApp): a Meta não deixa responder, então oferece abrir o Instagram
+    if (usuIg(c) && (out.indexOf('ig') < 0 || !igAberto(c))) out.push('igl');
     return out;
   }
   /* Número para o link do WhatsApp. Com "+" (ou 00) vale o país digitado (EUA +1, Portugal +351...); sem "+", assume Brasil. */
@@ -2840,7 +2841,7 @@
     var vs = viasDe(c); if (!vs.length) return '';
     if (viaTemp[c.id] && vs.indexOf(viaTemp[c.id]) >= 0) return viaTemp[c.id];
     var vu = viaUltima(c, vs); if (vu) return vu;
-    if (c.canal === 'Instagram' && vs.indexOf('ig') < 0 && vs.indexOf('igl') >= 0) return 'igl';
+    if (c.canal === 'Instagram' && vs.indexOf('igl') >= 0 && (vs.indexOf('ig') < 0 || !igAberto(c))) return 'igl';
     var pad = {WhatsApp:'wa', Instagram:'ig', Facebook:'fb', Messenger:'fb', 'E-mail':'em'}[c.canal];
     return vs.indexOf(pad) >= 0 ? pad : (vs[0] === 'wal' && vs.length > 1 ? vs[1] : vs[0]);
   }
@@ -3170,6 +3171,7 @@
      Avisa na caixa, antes de enviar, para a equipe trocar de canal ou esperar o cliente escrever de novo. */
   var JANELA_META = 24 * 3600000;
   // de qual canal veio a mensagem do cliente (pelo id guardado: wamid = WhatsApp, em: = e-mail, cm: = comentário, o resto = Instagram ou Messenger)
+  function igAberto(c){ return (c.msgs || []).some(function(m){ return m.de === 'cli' && m.ts && Date.now() - m.ts < JANELA_META && viaDaMsg(c, m) === 'ig'; }); }
   function viaDaMsg(c, m){
     var w = String(m.wa || ''); if (!w || /^cm:/.test(w)) return '';
     if (/^em:/.test(w)) return 'em'; if (/^wamid/i.test(w)) return 'wa';

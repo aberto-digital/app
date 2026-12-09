@@ -2428,9 +2428,12 @@
     $('#lgX').onclick = function(){ M.close(); };
     var sr = $('#lgRo'); if (sr) sr.onchange = function(){ c.lig.ro = sr.value; salva(); $('#lgTxt').innerHTML = ligTexto(c, ligRoteiro(sr.value)); };
   }
+  var ligPulados = {}; /* leads pulados nesta sessão: o Pular não volta a eles (senão dois leads de retorno ficam alternando) */
   function proximoLigacao(c){
-    var L = filtrados('prospeccao', true).filter(function(x){ return x.id !== c.id && ligGrupo(x) <= 1; })[0] || filtrados('prospeccao', true).filter(function(x){ return x.id !== c.id; })[0];
-    if (L){ abre(L.id); if (foneWa(L.tel)) abreLigacao(L); else { var mm = $('#modal'); if (mm.open) mm.close(); } } else { var m2 = $('#modal'); if (m2.open) m2.close(); desenhaLista(); desenhaConversa(); desenhaDetalhe(); aviso('Não há mais leads na lista de prospecção.'); }
+    ligPulados[c.id] = 1;
+    var fila = filtrados('prospeccao', true).filter(function(x){ return x.id !== c.id && !ligPulados[x.id]; });
+    var L = fila.filter(function(x){ return ligGrupo(x) <= 1; })[0];
+    if (L){ abre(L.id); if (foneWa(L.tel)) abreLigacao(L); else { var mm = $('#modal'); if (mm.open) mm.close(); } } else { ligPulados = {}; var m2 = $('#modal'); if (m2.open) m2.close(); desenhaLista(); desenhaConversa(); desenhaDetalhe(); aviso('Não há mais leads para ligar agora. Os pulados voltam na próxima vez.'); }
     return !!L;
   }
   function registraLigacao(c, k){

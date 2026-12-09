@@ -390,6 +390,44 @@ function rodaRetomadas(app) {
   return n
 }
 
+// À noite: a IA deixa pronta a mensagem (abertura ou follow-up) dos leads da Prospecção que serão trabalhados no dia seguinte.
+function rodaRascunhosProspeccao(app) {
+  const cfgs = app.findRecordsByFilter("ia_config", "api_key != ''", "", 100, 0).filter((c) => internaLigada(app, c.getString("empresa")))
+  const amanha = diaBR(Date.now() + 86400000)
+  let total = 0
+  cfgs.forEach((cfg) => {
+    const emp = cfg.getString("empresa")
+    if (!/^abertodigital$/i.test(String((function () { try { return app.findRecordById("empresas", emp).getString("nome") } catch (e) { return "" } })()).trim())) return
+    if (iaPausada(app, emp)) return
+    let recs = []
+    try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"lead\"'", "-updated", 600, 0, { e: emp }) } catch (e) { return }
+    const fila = []
+    recs.forEach((rec) => {
+      const d = lerDados(rec)
+      if (!d.lead || d.ignorado || d.optout || d.status === "finalizado" || d.tipo === "Cliente") return
+      if ((d.msgs || []).some((m) => m.de === "cli")) return
+      const nEq = (d.msgs || []).filter((m) => m.de === "eq").length
+      if (nEq >= 4) return
+      if (nEq > 0 && !(d.followup && d.followup <= amanha)) return // follow-up só quando vence até amanhã
+      const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
+      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq) return // já tem uma mensagem pronta para esta fase
+      const sc = parseFloat(String(d.lead.score == null ? "" : d.lead.score).replace(",", ".")) || 0
+      fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
+    })
+    fila.sort((a, b) => (b.venc - a.venc) || (b.sc - a.sc))
+    fila.slice(0, 40).forEach((it) => {
+      try {
+        const txt = assistir(app, cfg, it.rec, "sugerir", "")
+        if (!txt) return
+        const atual = app.findRecordById("contatos", it.rec.id), dd = lerDados(atual)
+        dd.rascunho = { txt: txt.slice(0, 900), ts: Date.now(), n: it.nEq }
+        atual.set("dados", dd); app.save(atual); total++
+      } catch (e) { app.logger().warn("ia: rascunho de prospecção falhou", "contato", it.rec.id, "erro", String(e.message || e)) }
+    })
+  })
+  return total
+}
+
 // ---------- 2) Perguntas sobre o negócio ----------
 function perguntar(app, cfg, pergunta, historico) {
   const empresaId = cfg.getString("empresa")
@@ -597,7 +635,24 @@ function assistir(app, cfg, rec, acao, rascunho) {
   const negocio = "Empresa: " + ctx.nome + (ctx.base ? "\nInformações do negócio:\n" + String(ctx.base).slice(0, 6000) : "") +
     (ctx.playbook ? "\n\n" + String(ctx.playbook).slice(0, 8000) : "")
   let sis, txt, max = 600
-  if (acao === "sugerir") {
+  const prospecta = acao === "sugerir" && d.lead && !(d.msgs || []).some((m) => m.de === "cli")
+  if (prospecta) {
+    // lead da Prospecção que ainda não respondeu: a IA escreve a abertura ou o próximo follow-up
+    const L = d.lead, eua = /eua|usa|united/i.test(String(L.pais || ""))
+    const nEnv = (d.msgs || []).filter((m) => m.de === "eq").length
+    const fase = nEnv === 0 ? "ABERTURA (primeira mensagem, o lead ainda não recebeu nada nosso)" : "FOLLOW-UP número " + nEnv + " (o lead não respondeu às mensagens anteriores; retome o assunto sem repetir a abertura nem argumentos já usados)"
+    const dado = (r, v) => (v ? r + ": " + v + "\n" : "")
+    sis = "Você escreve UMA mensagem de prospecção por Instagram/WhatsApp para a equipe de " + ctx.nome + " enviar agora. Fase: " + fase + ". " +
+      "Regras: até 300 caracteres, tom de conversa, sem link, no máximo 1 emoji, sem saudação longa. Abra citando algo REAL e verificável do negócio (veja os dados do lead; use a oportunidade se houver, senão faça uma pergunta simples). " +
+      "Só afirme o que estiver nas informações e afirmações aprovadas abaixo; nunca invente fato, nunca cite preço, nunca prometa resultado, posição no Google, desconto ou prazo. Não critique ferramenta ou agência do lead. " +
+      "Feche com UMA pergunta ou oferta leve (auditoria gratuita ou 15 minutos de conversa). " +
+      (eua ? "O lead é dos EUA: escreva em inglês (português só se o perfil for de brasileiro) e jamais cite preço. " : "Escreva em português do Brasil, simples e natural. ") +
+      "Devolva só o texto da mensagem, sem aspas e sem explicações.\n\n" + negocio
+    txt = "Dados do lead:\n" + dado("Empresa", L.empresa || d.negocio) + dado("Ramo", [L.ramo, L.servicoProduto].filter(Boolean).join(" / ")) + dado("Cidade", [L.bairro, L.cidade, L.uf].filter(Boolean).join(", ")) +
+      dado("Instagram", L.insta) + dado("Seguidores", L.seguidores) + dado("Nota no Google", L.notaGoogle) + dado("Avaliações no Google", L.avalGoogle) + dado("Oportunidade verificada", L.oportunidade) + dado("Serviços indicados", L.servicos) + dado("Nome da pessoa", L.contato || d.nome) +
+      (nEnv ? "\nMensagens já enviadas (mais antiga primeiro):\n" + conversa(d, 12) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
+    max = 400
+  } else if (acao === "sugerir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para a IA sugerir uma resposta.")
     sis = "Você ajuda a equipe de " + ctx.nome + " a responder clientes por mensagem. Escreva UMA resposta pronta para a equipe enviar agora, " +
       "como se fosse a própria equipe (não diga que é IA). Curta, natural, educada e útil, no tom de WhatsApp. Não invente preços, prazos ou fatos que não estejam nas informações do negócio ou na conversa; " +
@@ -652,5 +707,5 @@ module.exports = {
   podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa,
   ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, ultimaDoCliente, rodaCrm,
   perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, rodaRetomadas, usoDoMes, contextoEmpresa, conversa, registraUso,
-  validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir,
+  validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir, rodaRascunhosProspeccao,
 }

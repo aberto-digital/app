@@ -187,6 +187,12 @@ function importaLeads(app, leads) {
       else {
         let mudou = false
         ;["score", "oportunidade", "servicos"].forEach((k) => { if (l[k] && String(d.lead[k] || "") !== String(l[k])) { d.lead[k] = l[k]; mudou = true } })
+        // o que a captura da auditoria descobriu entra no lead e no contato só onde estiver vazio
+        Object.keys(l).forEach((k) => { if (["status", "importado", "arquivo", "prioridade", "score", "oportunidade", "servicos"].indexOf(k) < 0 && l[k] && !d.lead[k]) { d.lead[k] = l[k]; mudou = true } })
+        const novoTel = String(o.tel || "").trim()
+        if (novoTel && !String(d.tel || "").trim()) { d.tel = novoTel.slice(0, 40); ach.r.set("telefone", d.tel); mudou = true }
+        if (l.contato && d.nome && d.nome === d.negocio && l.contato !== d.negocio) { d.nome = String(l.contato); ach.r.set("nome", d.nome); mudou = true }
+        if (l.insta && !d.usuario) { d.usuario = ig(l.insta); mudou = true }
         if (mudou) { ach.r.set("dados", d); app.save(ach.r); out.atualizados++ } else out.ignorados++
       }
       return

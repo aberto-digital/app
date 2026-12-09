@@ -381,6 +381,7 @@
   .arq-sobe{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:11px;border:1.5px dashed var(--linha);border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
   .arq-sobe:hover{border-color:var(--azul,#2F6FED)}
   .arq-txt{width:100%;margin-top:10px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:var(--branco);color:inherit}
+  .rascunho-ia{margin:10px 14px;padding:10px 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2,rgba(47,111,237,.06))}.rascunho-ia .rr-t{font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:6px}.rascunho-ia .rr-t svg{width:16px;height:16px}.rascunho-ia .rr-txt{white-space:pre-wrap;font-size:14px;line-height:1.45}.rascunho-ia .rr-bt{display:flex;gap:8px;margin-top:8px}.chip.pronta{color:#157347;border-color:rgba(21,115,71,.4)}
   .cab-lead{margin-top:12px;text-align:left;font-size:13px}.cab-lead .dado{padding:5px 0}
   .ed-perigo{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--linha)}.ed-perigo #cExclui{color:#B42318;border-color:rgba(180,35,24,.35)}
   .ed-lead{grid-template-columns:1fr 1fr}
@@ -1440,6 +1441,12 @@
     $('#iaCfgDet').onclick = function(){ abaAt = 'ia'; vai('assistente'); };
   }
   var iaAberto = false; // resumo da IA começa recolhido: uma linha só, abre no toque
+  /* Mensagem que a IA deixou pronta na noite anterior (abertura ou follow-up) para um lead da Prospecção. */
+  function blocoRascunho(c){
+    var r = c.rascunho; if (!r || !r.txt || stDe(c) !== 'prospeccao') return '';
+    return '<div class="rascunho-ia"><div class="rr-t">' + ic('ia') + 'Mensagem pronta · ' + (r.n ? 'follow-up ' + r.n : 'abertura') + '</div><div class="rr-txt" id="rrTxt">' + esc(r.txt) + '</div>' +
+      '<div class="rr-bt"><button type="button" class="btn peq" id="rrUsa">Colocar de novo na caixa</button><button type="button" class="btn peq" id="rrCopia">Copiar</button></div></div>';
+  }
   function resumoIA(c){
     var r = c.ia, pode = window.Nuvem && Nuvem.logado() && iaSt && iaSt.conectada && c.msgs.some(function(m){ return m.de === 'cli'; });
     if (!r && !pode) return '';
@@ -2518,7 +2525,7 @@
     return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + avatar(c) +
       '<span class="mid"><span class="l1"><span class="nome">' + esc(c.nome) + '</span><span class="hora' + (novo ? ' nova' : '') + '">' + quando(u.ts) + '</span></span>' +
       '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span>' +
-      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipLig(c) + chipFollow(c) + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
+      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipLig(c) + chipFollow(c) + (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' ? '<span class="chip etapa pronta">Mensagem pronta</span>' : '') + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
   }
   function desenhaLista(){
     if (!$('#itens')) return;
@@ -2643,7 +2650,7 @@
         '<button type="button" class="conv-quem" id="verDet" aria-label="Ver dados de ' + esc(c.nome) + '">' + avatar(c) +
         '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · ')) + '</span></span></button>' +
         (foneWa(c.tel) ? (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" class="conv-tel" id="cvLigar" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</button>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
-      resumoIA(c) +
+      resumoIA(c) + blocoRascunho(c) +
       '<div class="fio" id="fio">' + html + iaQuietaHtml(c) + '</div>' +
       '<div class="compor">' +
         (anexoPend && anexoPend.cid === c.id ? '<div class="anexo-pend" id="anexoPend"><a href="' + esc(Nuvem.urlArquivo(anexoPend.arq)) + '" target="_blank" rel="noopener">📎 ' + esc(anexoPend.arq.nome) + '</a><button type="button" id="anexoTira" aria-label="Tirar o anexo">✕</button></div>' : '') +
@@ -2720,6 +2727,8 @@
       }).catch(function(err){ tb.disabled = false; tb.textContent = 'Transcrever áudio'; aviso(esc(err.message)); });
     };
     var tog = $('#riaTog'); if (tog) tog.onclick = function(){ iaAberto = !iaAberto; $('#resIA').classList.toggle('aberto', iaAberto); tog.setAttribute('aria-expanded', iaAberto); };
+    var rrU = $('#rrUsa'); if (rrU) rrU.onclick = function(){ var t = $('#texto'); if (t){ t.value = c.rascunho.txt; t.focus(); t.dispatchEvent(new Event('input')); } };
+    var rrC = $('#rrCopia'); if (rrC) rrC.onclick = function(){ try { navigator.clipboard.writeText(c.rascunho.txt); aviso('Mensagem copiada.'); } catch (e) { aviso('Não consegui copiar. Use "Usar na caixa".'); } };
     var ru = $('#iaRetUsa'); if (ru) ru.onclick = function(){ var t = $('#texto'); if (t){ t.value = c.ia.retomada.txt; t.focus(); t.dispatchEvent(new Event('input')); } };
     var atu = $('#iaAtu'); if (atu) atu.onclick = function(){
       var b = this, cid = c.id; b.disabled = true; b.textContent = 'Lendo a conversa…';
@@ -2759,13 +2768,13 @@
           try { navigator.clipboard.writeText(t); } catch (e) {}
           window.open('https://ig.me/m/' + encodeURIComponent(usuIg(c)), '_blank', 'noopener');
         } else window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
-        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); salva(); ta.value = '';
+        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = '';
         desenhaLista(); desenhaConversa(); aviso(igFora ? 'Copiei a mensagem e abri o Instagram. É só colar e enviar lá.' : 'Abri o WhatsApp com a mensagem pronta. É só tocar em enviar lá.');
         return;
       }
       var m = {de:'eq', txt:t, ts:agoraMs()};
       if (via){ m.k = 'k' + m.ts.toString(36) + Math.random().toString(36).slice(2, 7); m.pend = true; }
-      c.msgs.push(m); c.status = stEnvio(c);
+      c.msgs.push(m); c.status = stEnvio(c); agendaFollowDM(c);
       S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1; salva(); aba = abaDe(c); vaiParaAba(aba, false);
       desenhaLista(); desenhaConversa();
       if (via){
@@ -3083,7 +3092,7 @@
     if (popCx.tipo === 'ia') return fechaPopCx();
     var nota = modoCx === 'nota';
     abrePopCx('ia', '<div class="pop-tt">' + icx('brilho') + 'Assistência de IA</div>' +
-      (nota ? '' : '<button type="button" data-ia="sugerir"><b>Sugestão de resposta</b><small>Escreve uma resposta para você revisar</small></button>') +
+      (nota ? '' : (sel && contato(sel) && stDe(contato(sel)) === 'prospeccao' && contato(sel).lead ? '<button type="button" data-ia="sugerir"><b>Escrever a próxima mensagem</b><small>Abertura ou follow-up, com os dados do lead</small></button>' : '<button type="button" data-ia="sugerir"><b>Sugestão de resposta</b><small>Escreve uma resposta para você revisar</small></button>')) +
       '<button type="button" data-ia="resumir"><b>Resumir conversa</b><small>Vai para a nota privada</small></button>' +
       '<button type="button" data-ia="reformular"><b>Reformular</b><small>Deixa o seu texto mais claro</small></button>' +
       '<button type="button" data-ia="formal"><b>Tornar formal</b><small>Mesmo texto, tom profissional</small></button>', bt);
@@ -3341,6 +3350,7 @@
   carregaEquipe();
   function ehAudio(nome){ return /\.(ogg|oga|opus|m4a|mp3|aac|amr|wav)(\?|$)/i.test(String(nome || '')); }
 
+  var rascunhoNaCaixa = {}; // id do contato -> ts da mensagem pronta já colocada na caixa nesta sessão
   /* ---------- liga a caixa (chamado em desenhaConversa) ---------- */
   function ligaCaixa(c, box){
     var ta = $('#texto'), pop = $('#cxPop'), reabre = popCx.tipo;
@@ -3350,6 +3360,10 @@
     $$('.cx-abas [data-modo]', box).forEach(function(b){ b.onclick = function(){ mudaModoCx(b.getAttribute('data-modo')); }; });
     $('#cxNota').onclick = function(e){ e.stopPropagation(); mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota'); };
     ligaChaveIA(c);
+    // lead da Prospecção com mensagem pronta (feita pela IA à noite): já abre escrita na caixa, é só revisar e enviar
+    if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' && modoCx !== 'nota' && !ta.value && rascunhoNaCaixa[c.id] !== c.rascunho.ts){
+      rascunhoNaCaixa[c.id] = c.rascunho.ts; ta.value = c.rascunho.txt; ta.dispatchEvent(new Event('input'));
+    }
     $('#cxEmoji').onclick = function(e){ e.stopPropagation(); popEmoji(this); };
     $$('.cx-vias .cx-v', box).forEach(function(b){ b.onclick = function(e){
       e.stopPropagation(); viaTemp[c.id] = b.getAttribute('data-v');
@@ -3539,6 +3553,7 @@
       '<div class="cab"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.nome) + '</div>' : '') + prioContato(c) + '</div></div>' + viaContato(c) + blocoLead(c) + '</div>' +
       '<div class="det-acoes">' +
         '<button class="btn peq" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar</button>' +
+        (c.lead && stDe(c) === 'prospeccao' ? '<button class="btn peq pri" type="button" id="dEscreve" title="A IA escreve a abertura ou o próximo follow-up na caixa de mensagem">' + ic('ia') + 'Escrever mensagem</button>' : '') +
         (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Prospecção">Voltar à Prospecção</button>' : '') +
       '</div>' +
       blocoLigacao(c) +
@@ -3572,6 +3587,7 @@
     box.querySelectorAll('[data-daud]').forEach(function(b){ b.onclick = function(){ if (window.AudDados) AudDados.modal(c); }; });
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ modalContato(c.id); };
+    var bEsc = $('#dEscreve'); if (bEsc) bEsc.onclick = function(){ $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.add('mostra-conv'); convMovel = true; assisteIA('sugerir', c); };
     window.FidUI.liga(c);
     $('#salvaDet').onclick = function(){
       if (!sujo){ $('#inbox').classList.remove('mostra-det'); return; }
@@ -4059,6 +4075,15 @@
   function semRetornoLead(c){ return c.tipo !== 'Cliente' && !temResposta(c); }
   function stDe(c){ return (c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c) ? 'prospeccao' : c.status; }
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }
+  /* Mensagem enviada a um lead da Prospecção que ainda não respondeu: agenda o próximo follow-up (3, 7 e 14 dias desde a abertura). */
+  function agendaFollowDM(c){
+    if (c.rascunho){ c.rascunhoUsado = Date.now(); c.rascunho = null; } // a mensagem pronta foi usada: a IA prepara a próxima à noite
+    if (!c.lead || !semRetornoLead(c)) return;
+    var n = (c.msgs || []).filter(function(m){ return m.de === 'eq'; }).length;
+    if (c.followup && diffDias(c.followup) > 0) return; // já tem um retorno combinado no futuro
+    c.followup = n === 1 ? proxDiaUtil(3) : n === 2 ? proxDiaUtil(4) : n === 3 ? proxDiaUtil(7) : null;
+    if (c.lig) c.lig.hora = '';
+  }
   function normTxt(t){ return ' ' + String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’'`´]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
   function chaveNome(t){
     return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'`´]/g, '').replace(/[^a-z0-9 ]+/g, ' ')

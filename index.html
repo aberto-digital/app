@@ -242,6 +242,7 @@
   .lig-ligar{width:100%;justify-content:center;margin:4px 0 8px;text-decoration:none}
   .lig-ligar svg{width:18px;height:18px;margin-right:6px}
   .lig-ligar.off{opacity:.55;pointer-events:none}
+  .lig-vias{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lig-vias .lig-ligar{margin:4px 0 4px}.lig-fone{text-align:center;margin:0 0 8px}
   .lig-outros{font-size:12.5px;color:var(--sec);margin:0 0 8px}.lig-outros a{color:var(--ceu);margin-left:6px}
   .lig-vimos{font-size:12.5px;color:var(--sec);background:var(--papel);border-radius:8px;padding:8px 10px;margin:0 0 8px;white-space:pre-wrap}
   .lig-res{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
@@ -2423,7 +2424,8 @@
     var ros = ligRoteiros().filter(function(r){ return r.ativo || r.id === ro.id; });
     M.innerHTML = '<div class="lig-modal" id="lgModal"><div class="lig-topo"><h3>' + esc(c.nome) + '<span class="lig-cont">' + esc(c.negocio) + '</span></h3><button class="btn peq" type="button" id="lgX">Fechar</button></div>' +
       '<div class="lig-cont" style="margin-bottom:8px">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + '</div>' +
-      (fone ? '<a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '">' + ic('tel') + 'Ligar ' + esc(c.tel) + '</a>' : '<a class="btn lig-ligar off">Sem telefone válido</a>') +
+      (fone ? '<div class="lig-vias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Liga pelo celular, como uma chamada comum">' + ic('tel') + 'Celular</a>' +
+        '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa no WhatsApp: toque no ícone de chamada">' + ic('wa') + 'WhatsApp</a></div><div class="lig-cont lig-fone">' + esc(c.tel) + '</div>' : '<a class="btn lig-ligar off">Sem telefone válido</a>') +
       (outros.length ? '<div class="lig-outros">Outros telefones:' + outros.map(function(x){ return '<a href="tel:+' + foneWa(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' : '') +
       (c.nota ? '<div class="lig-vimos"><b>O que vimos:</b>\n' + esc(c.nota) + '</div>' : '') +
       (ros.length > 1 ? '<div class="campo"><label for="lgRo">Roteiro</label><select id="lgRo">' + ros.map(function(r){ return '<option value="' + r.id + '"' + (r.id === ro.id ? ' selected' : '') + '>' + esc(r.nome) + '</option>'; }).join('') + '</select></div>' : '<div class="lig-cont" style="margin-bottom:4px">' + esc(ro.nome) + '</div>') +

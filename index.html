@@ -2216,11 +2216,13 @@
     }
     lis.addEventListener('touchend', solta, {passive:true}); lis.addEventListener('touchcancel', solta, {passive:true});
   }
-  function filtrados(a){
+  // com uma busca escrita, a aba aberta mostra os achados de TODAS as abas (Entrada, Prospecção e Arquivados); o resto das abas fica vazio
+  function filtrados(a, soAba){
     var q = norm(busca.trim());
+    var global = !!q && !soAba && (!a || a === aba);
     return S.contatos.filter(function(c){
       var st = a || aba;
-      var vis = c.ignorado ? st === 'finalizado' : (stDe(c) === st || (st === 'entrada' && stDe(c) === 'esperando'));
+      var vis = global || (c.ignorado ? st === 'finalizado' : (stDe(c) === st || (st === 'entrada' && stDe(c) === 'esperando')));
       return vis && (!canaisSel.length || canaisSel.indexOf(c.canal) >= 0) &&
         (!respSel || (respSel === 'eu' ? c.resp === MEU_ID : respSel === 'sem' ? !c.resp : c.resp === respSel)) &&
         (!etiqSel.length || etiqSel.some(function(x){ return (c.etiquetas || []).indexOf(x) >= 0; })) &&
@@ -2315,7 +2317,7 @@
     '</div>';
   }
   function proximoLigacao(c){
-    var L = filtrados('prospeccao').filter(function(x){ return x.id !== c.id && ligGrupo(x) <= 1; })[0] || filtrados('prospeccao').filter(function(x){ return x.id !== c.id; })[0];
+    var L = filtrados('prospeccao', true).filter(function(x){ return x.id !== c.id && ligGrupo(x) <= 1; })[0] || filtrados('prospeccao', true).filter(function(x){ return x.id !== c.id; })[0];
     if (L) abre(L.id); else { desenhaLista(); desenhaConversa(); desenhaDetalhe(); aviso('Não há mais leads na lista de prospecção.'); }
     return !!L;
   }
@@ -2415,9 +2417,11 @@
       var lim = limLista[a[0]] || PAG, resto = lim, fatia = function(v){ var r = v.slice(0, Math.max(resto, 0)); resto -= r.length; return r; };
       var html = '';
       if (a[0] === 'entrada' && L.length){
-        var resp = L.filter(function(c){ return c.status === 'entrada'; }), esp = L.filter(function(c){ return c.status === 'esperando'; });
+        var resp = L.filter(function(c){ return c.status === 'entrada'; }), esp = L.filter(function(c){ return c.status === 'esperando'; }), outras = L.filter(function(c){ return c.status !== 'entrada' && c.status !== 'esperando'; });
         html = (resp.length ? '<div class="div-lista">Para responder <span>' + resp.length + '</span></div>' + fatia(resp).map(itemContato).join('') : '<div class="div-lista">Para responder <span>0</span></div><div class="vazio peq">Ninguém esperando sua resposta.</div>') +
-          (esp.length ? '<div class="div-lista esp">Aguardando retorno do cliente <span>' + esp.length + '</span></div><div class="grupo-esp">' + fatia(esp).map(itemContato).join('') + '</div>' : '');
+          (esp.length ? '<div class="div-lista esp">Aguardando retorno do cliente <span>' + esp.length + '</span></div><div class="grupo-esp">' + fatia(esp).map(itemContato).join('') + '</div>' : '') +
+          (outras.length ? '<div class="div-lista esp">Em Prospecção ou Arquivados <span>' + outras.length + '</span></div>' + fatia(outras).map(itemContato).join('') : '');
+        if (!resp.length && !esp.length && outras.length) html = html.replace('<div class="div-lista">Para responder <span>0</span></div><div class="vazio peq">Ninguém esperando sua resposta.</div>', '');
       }
       if (a[0] === 'prospeccao' && L.length){
         var rotG = ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados (' + LIG_MAX + ' tentativas)'], grp = [[], [], [], []];

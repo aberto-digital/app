@@ -247,6 +247,8 @@
   .lig-roteiro{font-size:13px;margin:8px 0}.lig-roteiro summary{cursor:pointer;font-weight:700}
   .lig-roteiro p{margin:6px 0;line-height:1.4}.lig-roteiro p b{color:var(--navy)}
   .lig-hist{font-size:12px;color:var(--sec);margin-top:8px}.lig-hist div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--linha)}
+  .lig-modal h3{margin:0 0 4px;display:flex;flex-direction:column;gap:2px}.lig-modal .lig-roteiro{border:1px solid var(--linha);border-radius:10px;padding:8px 12px;margin:8px 0;max-height:34vh;overflow:auto}.lig-modal .bts{display:flex;justify-content:space-between;gap:8px}
+  .ro-item{border-top:1px solid var(--linha);padding:12px 0}.ro-item textarea{width:100%;font:inherit;font-size:13px}.ro-at{display:flex;align-items:center;gap:6px;font-size:13px;align-self:end;padding-bottom:10px}.ro-met{font-size:12px;color:var(--sec);margin:4px 0 8px}
   .lig-resumo{padding:8px 16px;font-size:12.5px;color:var(--sec);border-bottom:1px solid var(--linha);background:var(--branco)}
   html[data-tema="escuro"] .lig-bloco,html[data-tema="escuro"] .lig-resumo,html[data-tema="escuro"] .lig-res button{background:#1A2333}
   html[data-tema="escuro"] .lig-vimos{background:#121A27}
@@ -1850,11 +1852,43 @@
   function secImportLeads(){
     return '<section class="painel" id="ajImport"><h2>Importar leads</h2><p class="nota-bot">Traga uma lista de prospecção em Excel (.xlsx) ou CSV, no formato padrão da planilha de leads. Os novos entram na aba <b>Prospecção</b>, sem repetir quem já está no AbertoCore e sem enviar nenhuma mensagem.</p>' +
         '<label class="imp-drop" id="impDrop">' + ic('mais') + '<b>Escolher arquivo</b><span>ou arraste aqui (.xlsx ou .csv)</span><input type="file" id="impArq" hidden accept=".xlsx,.xls,.ods,.csv"></label>' +
-        '<button class="btn" id="impModelo" type="button" style="margin-top:10px">Baixar modelo de planilha</button></section>';
+        '<button class="btn" id="impModelo" type="button" style="margin-top:10px">Baixar modelo de planilha</button></section>' + secRoteiros();
+  }
+  function secRoteiros(){
+    var st = ligStats(), R = ligRoteiros();
+    return '<section class="painel" id="ajRoteiros"><h2>Roteiros de ligação</h2><p class="nota-bot">Até ' + LIG_MAX_RO + ' roteiros. Cada lead novo recebe o roteiro ativo com menos leads, para comparar qual converte mais; o mesmo lead mantém o roteiro nas tentativas seguintes. Use {nome}, {negocio}, {resp}, {empresa} e {google}. Linhas com **negrito** viram destaque; separe os blocos com uma linha em branco.</p>' +
+      R.map(function(r){ var x = st[r.id] || {n:0, at:0, re:0};
+        return '<div class="ro-item" data-ro="' + r.id + '"><div class="duas"><div class="campo"><label>Nome</label><input class="ro-nome" maxlength="40" value="' + esc(r.nome) + '"></div>' +
+          '<label class="ro-at"><input type="checkbox" class="ro-ativo"' + (r.ativo ? ' checked' : '') + '> Ativo</label></div>' +
+          '<div class="campo"><textarea class="ro-txt" rows="9">' + esc(r.txt) + '</textarea></div>' +
+          '<div class="ro-met">' + x.n + (x.n === 1 ? ' ligação' : ' ligações') + ' · ' + x.at + ' atendidas' + (x.n ? ' (' + Math.round(100 * x.at / x.n) + '%)' : '') + ' · ' + x.re + (x.re === 1 ? ' reunião' : ' reuniões') + (x.at ? ' (' + Math.round(100 * x.re / x.at) + '% das atendidas)' : '') + '</div>' +
+          '<div class="bts"><button class="btn peq ro-salva" type="button">Salvar</button>' + (R.length > 1 ? '<button class="btn peq ro-del" type="button">Excluir</button>' : '') + '</div></div>'; }).join('') +
+      (R.length < LIG_MAX_RO ? '<button class="btn" id="roNovo" type="button">Adicionar roteiro</button>' : '') + '</section>';
+  }
+  function ligaRoteiros(){
+    var sec = $('#ajRoteiros'); if (!sec) return;
+    function redesenha(){ sec.outerHTML = secRoteiros(); ligaRoteiros(); }
+    var nv = $('#roNovo'); if (nv) nv.onclick = function(){
+      var R = ligRoteiros(); if (R.length >= LIG_MAX_RO) return;
+      var n = 1; while (ligRoteiro('r' + n)) n++;
+      R.push({id:'r' + n, nome:'Roteiro ' + (R.length + 1), ativo:true, txt:R[0].txt}); salva(); redesenha();
+    };
+    sec.onclick = function(e){
+      var it = e.target.closest('.ro-item'); if (!it) return; var r = ligRoteiro(it.getAttribute('data-ro')); if (!r) return;
+      if (e.target.closest('.ro-salva')){
+        r.nome = it.querySelector('.ro-nome').value.trim() || r.nome; r.txt = it.querySelector('.ro-txt').value; r.ativo = it.querySelector('.ro-ativo').checked;
+        if (!ligRoteiros().some(function(x){ return x.ativo; })){ r.ativo = true; aviso('Pelo menos um roteiro precisa ficar ativo.'); }
+        salva(); aviso('Roteiro <b>' + esc(r.nome) + '</b> salvo.'); redesenha();
+      } else if (e.target.closest('.ro-del')){
+        var R = ligRoteiros(); if (R.length < 2) return;
+        S.ligRot = R.filter(function(x){ return x !== r; }); if (!S.ligRot.some(function(x){ return x.ativo; })) S.ligRot[0].ativo = true; salva(); redesenha();
+      }
+    };
   }
   function ligaImportLeads(){
     $('#impArq').onchange = function(e){ importaArquivoLeads(e.target.files[0]); e.target.value = ''; };
     $('#impModelo').onclick = baixaModeloLeads;
+    ligaRoteiros();
     var dz = $('#impDrop');
     ['dragenter','dragover'].forEach(function(t){ dz.addEventListener(t, function(e){ e.preventDefault(); dz.classList.add('sobre'); }); });
     ['dragleave','drop'].forEach(function(t){ dz.addEventListener(t, function(e){ e.preventDefault(); dz.classList.remove('sobre'); }); });
@@ -2288,37 +2322,74 @@
     var sem = ligSemAtend(c);
     return '<span class="chip etapa">' + (sem ? sem + '/' + LIG_MAX + ' sem atender' : n + (n === 1 ? ' ligação' : ' ligações')) + '</span>';
   }
+  /* ---- Roteiros de ligação (até 3, editáveis em Configurações > Importar leads) ---- */
+  var LIG_MAX_RO = 3;
+  var RO_PADRAO = '**1. Abrir.** "Olá, aqui é o {resp}, da {empresa}, aqui de Arujá. Falo com {nome}?"\n\n**2. Motivo.** "Eu ajudo negócios daqui a serem encontrados no Google e a atender melhor pelo WhatsApp. Vi a {negocio}{google} e queria te mostrar uma ideia rápida. Tem 1 minuto?"\n\n**3. Pedir 10 minutos.** "Posso te mostrar em 10 minutos, por vídeo ou aí no seu espaço? Hoje à tarde ou amanhã cedo?"\n\n**Pediu pelo WhatsApp.** "Mando sim. Mas é mais fácil ver junto, são só 10 minutos. Amanhã cedo funciona? Confirmo o WhatsApp para te chamar."\n\n**Não é o dono.** "Qual o nome dele e o melhor horário para falar? É só para pedir 10 minutos."\n\n**Já tem site ou agência.** "Que bom, não vou trocar nada. Posso só te mostrar o que vimos no Google, sem compromisso?"\n\n**Sem tempo.** "Sem problema. Qual horário fica melhor para eu ligar de novo?"\n\n**Sem interesse.** "Tudo bem, obrigado pelo tempo." Marque Sem interesse. Se pedirem para não ligar mais, não ligue de novo.\n\n**Regras.** No máximo 3 tentativas sem atender, em horários diferentes. Melhores horários: começo da manhã e de 13h30 às 14h30. Não prometa resultado nem diga que algo já está pronto se não estiver.';
+  function ligRoteiros(){
+    if (!S.ligRot || !S.ligRot.length) S.ligRot = [{id:'r1', nome:'Roteiro 1', ativo:true, txt:RO_PADRAO}];
+    return S.ligRot;
+  }
+  function ligRoteiro(id){ return ligRoteiros().filter(function(r){ return r.id === id; })[0]; }
+  /* O lead mantém o mesmo roteiro nas tentativas seguintes; o primeiro vai para o ativo com menos leads, para comparar de forma justa. */
+  function ligRoteiroDe(c){
+    c.lig = c.lig || {t:[]};
+    var atual = c.lig.ro && ligRoteiro(c.lig.ro);
+    if (atual) return atual;
+    var at = ligRoteiros().filter(function(r){ return r.ativo; }); if (!at.length) at = ligRoteiros();
+    var uso = {}; at.forEach(function(r){ uso[r.id] = 0; });
+    S.contatos.forEach(function(x){ if (x.lig && x.lig.ro && uso[x.lig.ro] != null) uso[x.lig.ro]++; });
+    at.sort(function(a, b){ return uso[a.id] - uso[b.id]; });
+    c.lig.ro = at[0].id; return at[0];
+  }
+  function ligTexto(c, r){
+    var L = c.lead || {}, G = L.notaGoogle ? ' no Google, com nota ' + notaG(L.notaGoogle) : ' no Google';
+    var v = {nome:esc(c.nome), negocio:esc(c.negocio), resp:esc(CONFIG.responsavel), empresa:esc(CONFIG.empresa), google:esc(G)};
+    var h = esc(r.txt).replace(/\{(nome|negocio|resp|empresa|google)\}/g, function(m, k){ return v[k]; });
+    return h.split(/\n{2,}/).map(function(p){ return '<p>' + p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>'; }).join('');
+  }
+  function ligStats(){
+    var o = {}; ligRoteiros().forEach(function(r){ o[r.id] = {n:0, at:0, re:0}; });
+    S.contatos.forEach(function(c){ ligTent(c).forEach(function(x){
+      var k = x.ro; if (!k || !o[k]) return; o[k].n++;
+      if (x.r === 'naodono' || x.r === 'retornar' || x.r === 'sem' || x.r === 'reuniao') o[k].at++;
+      if (x.r === 'reuniao') o[k].re++;
+    }); });
+    return o;
+  }
+  /* Card do contato: só o botão que abre o modal de ligação. */
   function blocoLigacao(c){
     if (!(c.lead && stDe(c) === 'prospeccao')) return '';
-    var fone = foneWa(c.tel), L = c.lead, t = ligTent(c), sem = ligSemAtend(c);
-    var outros = String(L.telefone || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && foneWa(x) && foneWa(x) !== fone; });
-    var G = L.notaGoogle ? ' no Google, com nota ' + notaG(L.notaGoogle) : ' no Google';
-    var vimos = c.nota ? '<div class="lig-vimos"><b>O que vimos:</b>\n' + esc(c.nota) + '</div>' : '';
+    var fone = foneWa(c.tel), t = ligTent(c), sem = ligSemAtend(c);
     return '<div class="lig-bloco" id="lgBloco"><div class="grupo-t">Ligação<span class="lig-cont">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Ainda sem ligação') + '</span></div>' +
+      (fone ? '<button class="btn pri lig-ligar" id="lgAbre" type="button">' + ic('tel') + 'Ligar ' + esc(c.tel) + '</button>' : '<a class="btn lig-ligar off">Sem telefone válido</a>') + '</div>';
+  }
+  function abreLigacao(c){
+    var M = $('#modal'), fone = foneWa(c.tel), L = c.lead || {}, t = ligTent(c), sem = ligSemAtend(c), ro = ligRoteiroDe(c);
+    salva();
+    var outros = String(L.telefone || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && foneWa(x) && foneWa(x) !== fone; });
+    var ros = ligRoteiros().filter(function(r){ return r.ativo || r.id === ro.id; });
+    M.innerHTML = '<div class="lig-modal" id="lgModal"><h3>' + esc(c.nome) + '<span class="lig-cont">' + esc(c.negocio) + '</span></h3>' +
+      '<div class="lig-cont" style="margin-bottom:8px">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + '</div>' +
       (fone ? '<a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '">' + ic('tel') + 'Ligar ' + esc(c.tel) + '</a>' : '<a class="btn lig-ligar off">Sem telefone válido</a>') +
       (outros.length ? '<div class="lig-outros">Outros telefones:' + outros.map(function(x){ return '<a href="tel:+' + foneWa(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' : '') +
-      vimos +
-      '<details class="lig-roteiro"><summary>Roteiro da ligação</summary>' +
-        '<p><b>1. Abrir.</b> “Olá, aqui é o ' + esc(CONFIG.responsavel) + ', da ' + esc(CONFIG.empresa) + ', aqui de Arujá. Falo com ' + esc(c.nome) + '?”</p>' +
-        '<p><b>2. Motivo.</b> “Eu ajudo negócios daqui a serem encontrados no Google e a atender melhor pelo WhatsApp. Vi a ' + esc(c.negocio) + G + ' e queria te mostrar uma ideia rápida. Tem 1 minuto?”</p>' +
-        '<p><b>3. Pedir 10 minutos.</b> “Posso te mostrar em 10 minutos, por vídeo ou aí no seu espaço? Hoje à tarde ou amanhã cedo?”</p>' +
-        '<p><b>Pediu pelo WhatsApp.</b> “Mando sim. Mas é mais fácil ver junto, são só 10 minutos. Amanhã cedo funciona? Confirmo o WhatsApp para te chamar.”</p>' +
-        '<p><b>Não é o dono.</b> “Qual o nome dele e o melhor horário para falar? É só para pedir 10 minutos.”</p>' +
-        '<p><b>Já tem site ou agência.</b> “Que bom, não vou trocar nada. Posso só te mostrar o que vimos no Google, sem compromisso?”</p>' +
-        '<p><b>Sem tempo.</b> “Sem problema. Qual horário fica melhor para eu ligar de novo?”</p>' +
-        '<p><b>Sem interesse.</b> “Tudo bem, obrigado pelo tempo.” Marque <i>Sem interesse</i>. Se pedirem para não ligar mais, não ligue de novo.</p>' +
-        '<p><b>Regras.</b> No máximo ' + LIG_MAX + ' tentativas sem atender, em horários diferentes. Melhores horários: começo da manhã e de 13h30 às 14h30. Não prometa resultado nem diga que algo já está pronto se não estiver.</p>' +
-      '</details>' +
+      (c.nota ? '<div class="lig-vimos"><b>O que vimos:</b>\n' + esc(c.nota) + '</div>' : '') +
+      (ros.length > 1 ? '<div class="campo"><label for="lgRo">Roteiro</label><select id="lgRo">' + ros.map(function(r){ return '<option value="' + r.id + '"' + (r.id === ro.id ? ' selected' : '') + '>' + esc(r.nome) + '</option>'; }).join('') + '</select></div>' : '<div class="lig-cont" style="margin-bottom:4px">' + esc(ro.nome) + '</div>') +
+      '<div class="lig-roteiro" id="lgTxt">' + ligTexto(c, ro) + '</div>' +
       '<div class="campo"><label for="lgNota">Anotação da ligação</label><textarea id="lgNota" rows="2" placeholder="Quem atendeu, o que disse, melhor horário…"></textarea></div>' +
       '<div class="campo"><label for="lgData">Voltar a ligar em (para Retornar depois e Não é o dono)</label><input id="lgData" type="date" value="' + proxDiaUtil(1) + '"></div>' +
       '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '</div>' +
-      '<button class="btn peq" type="button" id="lgPula">Pular para o próximo</button>' +
-      (t.length ? '<div class="lig-hist">' + t.slice(-5).reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 60)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') +
-    '</div>';
+      '<div class="bts"><button class="btn peq" type="button" id="lgPula">Pular para o próximo</button><button class="btn peq" type="button" id="lgFecha">Fechar</button></div>' +
+      (t.length ? '<div class="lig-hist">' + t.slice(-5).reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 60)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
+    M.onclose = null; M.returnValue = '';
+    if (!M.open) M.showModal();
+    $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (b) registraLigacao(c, b.getAttribute('data-r')); };
+    $('#lgPula').onclick = function(){ proximoLigacao(c); };
+    $('#lgFecha').onclick = function(){ M.close(); };
+    var sr = $('#lgRo'); if (sr) sr.onchange = function(){ c.lig.ro = sr.value; salva(); $('#lgTxt').innerHTML = ligTexto(c, ligRoteiro(sr.value)); };
   }
   function proximoLigacao(c){
     var L = filtrados('prospeccao', true).filter(function(x){ return x.id !== c.id && ligGrupo(x) <= 1; })[0] || filtrados('prospeccao', true).filter(function(x){ return x.id !== c.id; })[0];
-    if (L) abre(L.id); else { desenhaLista(); desenhaConversa(); desenhaDetalhe(); aviso('Não há mais leads na lista de prospecção.'); }
+    if (L){ abre(L.id); if (foneWa(L.tel)) abreLigacao(L); else { var mm = $('#modal'); if (mm.open) mm.close(); } } else { var m2 = $('#modal'); if (m2.open) m2.close(); desenhaLista(); desenhaConversa(); desenhaDetalhe(); aviso('Não há mais leads na lista de prospecção.'); }
     return !!L;
   }
   function registraLigacao(c, k){
@@ -2326,7 +2397,7 @@
     var nota = ($('#lgNota') ? $('#lgNota').value : '').trim(), data = ($('#lgData') && $('#lgData').value) || '';
     var agora = agoraMs();
     c.lig = c.lig || {t:[]};
-    c.lig.t = ligTent(c).concat([{ts:agora, r:k, nota:nota}]).slice(-30);
+    c.lig.t = ligTent(c).concat([{ts:agora, r:k, nota:nota, ro:c.lig.ro || ''}]).slice(-30);
     var sem = ligSemAtend(c), txt = 'Ligação: ' + r.t.toLowerCase(), abrirReuniao = false, fim = '';
     if (k === 'nao' || k === 'caixa'){
       txt += ' (' + sem + ' de ' + LIG_MAX + ' sem atender)';
@@ -2348,6 +2419,7 @@
     if (nota) c.msgs.push({de:'sis', nota:true, txt:nota, autor:meuNome(), ts:agora + 1, k:'n' + (agora + 1).toString(36) + Math.random().toString(36).slice(2, 6)});
     salva();
     if (abrirReuniao){
+      var mq = $('#modal'); if (mq.open) mq.close();
       desenhaLista(); desenhaConversa(); desenhaDetalhe();
       aviso('Reunião marcada com <b>' + esc(c.nome) + '</b>. O lead passou para a Entrada. Agende o horário.');
       modalEvento(c.id);
@@ -2357,8 +2429,7 @@
     proximoLigacao(c);
   }
   function ligaLigacao(c){
-    var lr = $('#lgRes'); if (lr) lr.onclick = function(e){ var b = e.target.closest('button[data-r]'); if (b) registraLigacao(c, b.getAttribute('data-r')); };
-    var lp = $('#lgPula'); if (lp) lp.onclick = function(){ proximoLigacao(c); };
+    var la = $('#lgAbre'); if (la) la.onclick = function(){ abreLigacao(c); };
   }
   /* Busca: sem diferença de maiúsculas e acentos, e também dentro do texto das mensagens. */
   function norm(t){ return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }

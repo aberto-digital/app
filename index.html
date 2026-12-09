@@ -2773,6 +2773,7 @@
           try { navigator.clipboard.writeText(t); } catch (e) {}
           window.open('https://ig.me/m/' + encodeURIComponent(usuIg(c)), '_blank', 'noopener');
         } else window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
+        try { localStorage.setItem('abertocore_volta', JSON.stringify({id:c.id, ts:Date.now()})); } catch (e) {} // ao voltar do Instagram/WhatsApp, reabre este contato
         c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = '';
         desenhaLista(); desenhaConversa(); aviso(igFora ? 'Copiei a mensagem e abri o Instagram. É só colar e enviar lá.' : 'Abri o WhatsApp com a mensagem pronta. É só tocar em enviar lá.');
         return;
@@ -5309,8 +5310,22 @@
     }
   });
   window.addEventListener('storage', function(e){ if (e.key === CHAVE) recarrega(); });
-  window.addEventListener('pageshow', function(e){ if (e.persisted) recarrega(); });
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden) recarrega(); });
+  /* Depois de mandar a mensagem pelo Instagram ou WhatsApp, o sistema pode recarregar o app (tela em branco ou lista). Ao voltar, reabre o contato de onde você enviou. */
+  function voltaAoContato(){
+    try {
+      var v = JSON.parse(localStorage.getItem('abertocore_volta') || 'null');
+      if (!v) return;
+      if (Date.now() - v.ts > 30 * 60000){ localStorage.removeItem('abertocore_volta'); return; }
+      var md = $('#modal'); if (md && md.open) return;
+      if (atual !== 'mensagens' || !contato(v.id)) { localStorage.removeItem('abertocore_volta'); return; }
+      localStorage.removeItem('abertocore_volta');
+      if (sel === v.id && convMovel) return;
+      abre(v.id);
+    } catch (e) {}
+  }
+  window.addEventListener('pageshow', function(e){ if (e.persisted) recarrega(); setTimeout(voltaAoContato, 300); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden){ recarrega(); setTimeout(voltaAoContato, 300); } });
+  setTimeout(voltaAoContato, 1200);
   var mq = window.matchMedia('(max-width:760px)');
   (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(function(){ if (atual === 'dashboard') vDash(); });
 

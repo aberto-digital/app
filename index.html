@@ -1163,7 +1163,7 @@
     /* Respostas do assistente: a primeira regra que bater com a mensagem responde.
        {nome} = primeiro nome do contato, {oi} = "Nome, " ou vazio, {resp} = responsável. */
     regrasIA: [
-      {se: /pre[cç]o|valor|quanto|custa|or[cç]amento/, diz: 'Claro{, nome}! Os pacotes são: Start por R$ 650 + R$ 49/mês, Completo por R$ 1.650 + R$ 150/mês e Personalizado (para empresas médias e grandes) por R$ 3.500 + R$ 450/mês. Nos planos de 6 e 12 meses a mensalidade tem 15% e 30% de desconto, e no de 12 meses dá para diluir a implantação nas mensalidades. Se quiser, faço uma auditoria gratuita do seu negócio para indicar o melhor.'},
+      {se: /pre[cç]o|valor|quanto|custa|or[cç]amento/, diz: 'Claro{, nome}! Os pacotes são: Start em 12x de R$ 88,47, Completo em 12x de R$ 242,50 e Personalizado (para empresas médias e grandes) a partir de 12x de R$ 606,67. Nos planos de 6 e 12 meses a mensalidade tem 15% e 30% de desconto, e no de 12 meses dá para diluir a implantação nas mensalidades. Se quiser, faço uma auditoria gratuita do seu negócio para indicar o melhor.'},
       {se: /agend|marcar|hor[aá]rio|reuni|demonstra/, diz: 'Posso marcar uma conversa de 15 minutos. Tenho amanhã às 10h ou às 15h. Qual fica melhor para você?'},
       {se: /automat|chatbot|\bia\b|rob[oô]|responder sozinho|whats/, diz: '{oi}dá sim! O assistente de IA responde preço, horário e endereço na hora, pré-agenda e só chama você quando precisa. O Start já traz o chatbot de menu e o assistente de IA para a sua equipe, e a IA que atende e vende sozinha nos canais vem a partir do Completo.'},
       {se: /crm|sistema|funil|enterprise|equipe|v[aá]rios atendentes/, diz: 'A partir do Completo, WhatsApp, Instagram e Messenger chegam numa caixa só (e o e-mail, no Personalizado), cada contato vira um card no funil, e a agenda e o follow-up ficam no mesmo lugar. Quer ver uma demonstração?'},
@@ -1210,6 +1210,12 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function $(s, r){ return (r || document).querySelector(s); }
   function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  /* Pacote mostrado em 12x: implantação dividida em 12 + mensalidade com 30% de desconto (plano de 12 meses). Personalizado: "a partir de". */
+  function doze(p){
+    if (!p || p.tipo !== 'Pacote' || BELEZA || p.setup == null || p.mensal == null) return '';
+    var v = p.setup / 12 + p.mensal * 0.7;
+    return (Core.nomePacote(p.nome) === 'Personalizado' ? 'a partir de ' : '') + '12x de R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
   function brl(v){ return v == null ? 'Sob consulta' : 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits: v % 1 ? 2 : 0}); }
   function pad(n){ return (n < 10 ? '0' : '') + n; }
   function iso(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -1332,7 +1338,7 @@
     var IA = {
       ativo:true, nome:'Assistente da ' + CONFIG.empresa, tom:'Próximo e direto',
       horario:'Responde 24 horas. Passa para o ' + CONFIG.responsavel + ' de segunda a sexta, das 9h às 18h.',
-      base:'Pacotes: Start R$ 650 + R$ 49/mês; Completo R$ 1.650 + R$ 150/mês; Personalizado R$ 3.500 + R$ 450/mês.\nPlanos: mensal sem fidelidade; 6 meses com 15% de desconto na mensalidade; 12 meses com 30% e implantação que pode ser diluída em 12 parcelas.\nAtendimento presencial em Arujá e região, e remoto.\nAuditoria gratuita: PDF de 1 página com o que falta no Google, site e WhatsApp.\nPassar para humano: preço personalizado, reclamação, pedido de contrato.',
+      base:'Pacotes (mostre sempre em 12x): Start 12x de R$ 88,47; Completo 12x de R$ 242,50; Personalizado a partir de 12x de R$ 606,67 (tabela: R$ 650 + 49/mês; R$ 1.650 + 150/mês; R$ 3.500 + 450/mês).\nPlanos: mensal sem fidelidade; 6 meses com 15% de desconto na mensalidade; 12 meses com 30% e implantação que pode ser diluída em 12 parcelas.\nAtendimento presencial em Arujá e região, e remoto.\nAuditoria gratuita: PDF de 1 página com o que falta no Google, site e WhatsApp.\nPassar para humano: preço personalizado, reclamação, pedido de contrato.',
       humano:true, agendar:true
     };
     return {contatos:C, eventos:E, produtos:P, ia:IA, msgsCanal:{WhatsApp:312, Instagram:128, Facebook:64, 'E-mail':41}, prox:{c:C.length + 1, e:E.length + 1, p:P.length + 1}};
@@ -4552,7 +4558,7 @@
     $('#vista').innerHTML = '<div class="prod"><div class="tb-cab"><h2>' + S.produtos.length + ' produtos e serviços</h2><button class="btn pri" id="novoP">' + ic('mais') + 'Novo produto</button></div>' +
       '<table class="tb-prod' + (BELEZA ? ' so-preco' : '') + '"><thead><tr><th>Nome</th><th>Tipo</th><th>' + (BELEZA ? 'Preço' : 'Implantação') + '</th><th>Mensalidade</th><th>Ativo</th><th><span class="sr">Excluir</span></th></tr></thead><tbody>' +
       S.produtos.map(function(p){
-        return '<tr' + (p.destaque ? ' class="destaque"' : '') + '><td><div class="prod-n">' + (p.foto ? '<img class="prod-mini" src="' + esc(p.foto) + '" alt="">' : '') + '<div><button data-ed="' + p.id + '" style="font-weight:700;text-align:left">' + esc(p.tipo === 'Pacote' ? Core.nomePacote(p.nome) : p.nome) + '</button><div class="ds">' + esc(p.ds) + '</div>' +
+        return '<tr' + (p.destaque ? ' class="destaque"' : '') + '><td><div class="prod-n">' + (p.foto ? '<img class="prod-mini" src="' + esc(p.foto) + '" alt="">' : '') + '<div><button data-ed="' + p.id + '" style="font-weight:700;text-align:left">' + esc(p.tipo === 'Pacote' ? Core.nomePacote(p.nome) : p.nome) + '</button><div class="ds">' + esc(p.ds) + '</div>' + (doze(p) ? '<div class="ds"><b>' + doze(p) + '</b></div>' : '') +
           ((p.orcavel || p.agendavel || p.estoque != null) ? '<div class="prod-sel">' + (p.orcavel ? '<span>Online: orçamento</span>' : '') + (p.agendavel ? '<span>Online: agenda</span>' : '') + (p.estoque != null ? '<span' + (p.estoque === 0 ? ' class="zero"' : '') + '>Estoque ' + p.estoque + '</span>' : '') + '</div>' : '') + '</div></div></td><td>' + p.tipo + '</td>' +
           '<td class="num" data-l="' + (BELEZA ? 'Preço' : 'Implantação') + '">' + (p.setup == null ? (BELEZA ? 'Sob avaliação' : 'Sob consulta') : p.setup === 0 ? 'Grátis' : brl(p.setup)) + '</td><td class="num" data-l="Mensalidade">' + (p.mensal === 0 ? '-' : brl(p.mensal)) + '</td>' +
           '<td><button class="chave" role="switch" aria-checked="' + p.ativo + '" data-at="' + p.id + '" aria-label="Ativar ' + esc(p.nome) + '"></button></td>' +

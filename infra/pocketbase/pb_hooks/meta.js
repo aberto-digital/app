@@ -55,6 +55,32 @@ function nomePerfil(app, canal, tipo, pessoaId) {
   } catch (e) { return { nome: "", usuario: "" } }
 }
 
+function normIg(v) { return String(v || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[\/?#].*$/, "") }
+
+// contato da empresa que já tem este @ do Instagram (no campo usuário ou no @ do lead). Só vale se for um só.
+function acharPorUsuario(app, empresaId, usuario) {
+  const u = normIg(usuario)
+  if (!u) return null
+  let recs = []
+  try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ {:u}", "", 20, 0, { e: empresaId, u: u }) } catch (e) { return null }
+  const certos = recs.filter((r) => { const d = W.lerDados(r); return normIg(d.usuario) === u || normIg(d.lead && d.lead.insta) === u })
+  return certos.length === 1 ? certos[0] : null
+}
+
+// liga uma identidade do Instagram a um contato que já existe (como o e-mail faz)
+function ligaSocial(rec, sid, usuario) {
+  if (rec.getString("social_id") !== sid && (rec.getString("aliases") || "").indexOf(" " + sid + " ") < 0) {
+    if (!rec.getString("social_id")) rec.set("social_id", sid)
+    else rec.set("aliases", " " + (rec.getString("aliases") || "").split(" ").filter(Boolean).concat([sid]).join(" ") + " ")
+  }
+  const d = W.lerDados(rec)
+  const k = sid.slice(0, 2)
+  d.ids = [].concat(d.ids || []).concat(d.ids && d.ids.indexOf(k) >= 0 ? [] : [k])
+  if (!d.usuario && usuario) d.usuario = usuario
+  d.social = d.social || sid
+  rec.set("dados", d)
+}
+
 function contatoSocial(app, canal, tipo, pessoaId) {
   const empresaId = canal.getString("empresa")
   const sid = (tipo === "instagram" ? "ig:" : "fb:") + pessoaId
@@ -62,6 +88,11 @@ function contatoSocial(app, canal, tipo, pessoaId) {
   const S = require(`${__hooks}/site.js`)
   const p = nomePerfil(app, canal, tipo, pessoaId)
   const rotulo = ROTULO[tipo]
+  // o mesmo @ já está em um contato (ex.: lead importado ou conversa do WhatsApp): a conversa cai nele em vez de criar outro
+  if (tipo === "instagram" && p.usuario) {
+    const ja = acharPorUsuario(app, empresaId, p.usuario)
+    if (ja) { ligaSocial(ja, sid, p.usuario); return ja }
+  }
   const rec = S.novoContato(app, empresaId, { nome: p.nome || (rotulo + " " + pessoaId.slice(-4)), canal: rotulo, origem: rotulo,
     nota: p.usuario ? "@" + p.usuario : "" })
   rec.set("social_id", sid)

@@ -4041,7 +4041,8 @@
   function digitos(t){ var d = String(t || '').replace(/\D/g, ''); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2); return d.length >= 10 ? d.slice(-10) : ''; }
   function generico(n){ return !n || /^(Instagram|Facebook|WhatsApp) \d{4}$/.test(n) || /^\+?\d[\d\s()-]+$/.test(n); }
   function sugestoesJuntar(){
-    var nao = S.naoJuntar || [], out = [], L = S.contatos.filter(function(c){ return !c.ignorado; });
+    // contatos arquivados/ignorados também entram, mas só pareiam por dado forte (telefone, e-mail, Instagram, site): é onde a conversa "some" quando a IA encerra
+    var nao = S.naoJuntar || [], out = [], L = S.contatos;
     var info = L.map(function(c){
       var nomes = chaveNome(c.nome).concat(chaveNome(c.negocio));
       return {c:c, tel:digitos(c.tel), mail:String(c.email || '').toLowerCase(), ig:String(c.usuario || (c.lead && c.lead.insta) || '').toLowerCase().replace(/^@/, ''),
@@ -4053,9 +4054,9 @@
     info.forEach(function(x){ x.nome.forEach(function(w){ df[w] = (df[w] || 0) + 1; }); });
     // abordagem enviada pelo Instagram (contato sem nome): a mensagem cita o nome da empresa do lead importado
     var jaPar = {};
-    var leadsC = info.filter(function(x){ return x.c.lead && stDe(x.c) === 'prospeccao' && !(x.c.msgs || []).some(function(m){ return m.de !== 'sis'; }); });
+    var leadsC = info.filter(function(x){ return !x.c.ignorado && x.c.lead && stDe(x.c) === 'prospeccao' && !(x.c.msgs || []).some(function(m){ return m.de !== 'sis'; }); });
     info.forEach(function(a){
-      var c = a.c; if (!generico(c.nome) || leadsC.indexOf(a) >= 0) return;
+      var c = a.c; if (c.ignorado || !generico(c.nome) || leadsC.indexOf(a) >= 0) return;
       var T = normTxt((c.msgs || []).filter(function(m){ return m.de === 'eq'; }).map(function(m){ return m.txt; }).join(' '));
       if (T.length < 8) return;
       var melhor = null, empate = false;
@@ -4079,7 +4080,7 @@
     });
     for (var i = 0; i < info.length; i++) for (var j = i + 1; j < info.length; j++){
       var a = info[i], b = info[j], par = [a.c.id, b.c.id].sort(function(x, y){ return x - y; }).join('-');
-      if (jaPar[par]) continue;
+      if (jaPar[par] || (a.c.ignorado && b.c.ignorado)) continue;
       if (nao.indexOf(par) >= 0 || (a.c.naoJuntar || []).indexOf(b.c.id) >= 0 || (b.c.naoJuntar || []).indexOf(a.c.id) >= 0) continue;
       var por = '';
       if (a.tel && a.tel === b.tel) por = 'mesmo telefone';
@@ -4090,7 +4091,7 @@
         var comum = a.nome.filter(function(w){ return w.length >= 4 && df[w] <= 2 && b.nome.indexOf(w) >= 0; });
         if (comum.length) por = 'nome parecido';
       }
-      if (!por) continue;
+      if (!por || ((a.c.ignorado || b.c.ignorado) && por === 'nome parecido')) continue;
       // mantém a conversa com mais mensagens de verdade (a outra costuma ser o lead importado)
       var na = (a.c.msgs || []).filter(function(m){ return m.de !== 'sis'; }).length, nb = (b.c.msgs || []).filter(function(m){ return m.de !== 'sis'; }).length;
       var manter = na >= nb ? a.c : b.c, outro = manter === a.c ? b.c : a.c;

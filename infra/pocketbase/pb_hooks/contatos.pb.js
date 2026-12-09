@@ -38,6 +38,8 @@ routerAdd("POST", "/api/abertocore/contatos/juntar", (e) => {
   if (db.nota && db.nota !== da.nota) da.nota = [da.nota, db.nota].filter(Boolean).join("\n")
   if ((db.valor || 0) > (da.valor || 0)) da.valor = db.valor
   if (db.tipo === "Cliente") da.tipo = "Cliente"
+  // quem pediu para não receber mensagens continua assim depois de juntar (a IA não volta a falar com a pessoa)
+  if (db.optout || da.optout) { da.optout = true; da.ignorado = true; da.status = "finalizado"; if (db.optout) { da.etapa = db.etapa || da.etapa; da.motivoPerda = db.motivoPerda || da.motivoPerda } }
   da.naoLidas = (da.naoLidas || 0) + (db.naoLidas || 0)
   da.msgs = W.unirMsgs(da.msgs || [], db.msgs || []).sort((x, y) => (x.ts || 0) - (y.ts || 0))
   // ninguém respondeu ainda: o contato juntado continua na Prospecção

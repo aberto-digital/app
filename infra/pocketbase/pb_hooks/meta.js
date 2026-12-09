@@ -67,6 +67,17 @@ function acharPorUsuario(app, empresaId, usuario) {
   return certos.length === 1 ? certos[0] : null
 }
 
+// plano B quando o Instagram não revela o @: o nome do perfil bate com o nome do negócio de UM lead que ainda não tem conversa ligada
+function normNome(v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() }
+function acharLeadPorNome(app, empresaId, nome) {
+  const n = normNome(nome)
+  if (n.length < 4) return null
+  let recs = []
+  try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ {:l} && social_id = ''", "", 500, 0, { e: empresaId, l: '"lead"' }) } catch (e) { return null }
+  const certos = recs.filter((r) => { const d = W.lerDados(r); const L = d.lead || {}; return normNome(d.negocio) === n || normNome(L.negocio) === n || normNome(r.getString("nome")) === n })
+  return certos.length === 1 ? certos[0] : null
+}
+
 // liga uma identidade do Instagram a um contato que já existe (como o e-mail faz)
 function ligaSocial(rec, sid, usuario) {
   if (rec.getString("social_id") !== sid && (rec.getString("aliases") || "").indexOf(" " + sid + " ") < 0) {
@@ -91,6 +102,10 @@ function contatoSocial(app, canal, tipo, pessoaId) {
   // o mesmo @ já está em um contato (ex.: lead importado ou conversa do WhatsApp): a conversa cai nele em vez de criar outro
   if (tipo === "instagram" && p.usuario) {
     const ja = acharPorUsuario(app, empresaId, p.usuario)
+    if (ja) { ligaSocial(ja, sid, p.usuario); return ja }
+  }
+  if (tipo === "instagram" && p.nome) {
+    const ja = acharLeadPorNome(app, empresaId, p.nome)
     if (ja) { ligaSocial(ja, sid, p.usuario); return ja }
   }
   const rec = S.novoContato(app, empresaId, { nome: p.nome || (rotulo + " " + pessoaId.slice(-4)), canal: rotulo, origem: rotulo,

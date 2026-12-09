@@ -2819,7 +2819,8 @@
     if (out.indexOf('wa') < 0 && foneWa(c.tel) && !ehEUA(c)) out.push('wal');
     // tem o @ mas nunca conversou com a gente pelo nosso Instagram: abre o Instagram com a mensagem copiada
     // Instagram ligado, mas sem mensagem do cliente pelo Instagram nas últimas 24 h (ex.: a conversa veio do WhatsApp): a Meta não deixa responder, então oferece abrir o Instagram
-    if (usuIg(c) && (out.indexOf('ig') < 0 || !igAberto(c))) out.push('igl');
+    // janela fechada: o Instagram ligado não consegue enviar, então fica só o Instagram ↗ (um ícone, não dois)
+    if (usuIg(c) && (out.indexOf('ig') < 0 || !igAberto(c))){ var ii = out.indexOf('ig'); if (ii >= 0) out.splice(ii, 1); out.push('igl'); }
     return out;
   }
   /* Número para o link do WhatsApp. Com "+" (ou 00) vale o país digitado (EUA +1, Portugal +351...); sem "+", assume Brasil. */

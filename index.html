@@ -1527,7 +1527,7 @@
   var abaAt = 'ia';
   if (atual === 'chatbot'){ atual = 'assistente'; abaAt = 'chatbot'; }
   if (!VISTAS.some(function(v){ return v.id === atual; })) atual = 'mensagens';
-  var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [];
+  var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], secSel = [];
   /* Lista de conversas: posição de rolagem e quantas conversas aparecem, por aba (sobrevivem a abrir uma conversa e a redesenhar a tela). */
   var PAG = 30, posLista = {entrada:0, prospeccao:0, finalizado:0}, limLista = {entrada:PAG, prospeccao:PAG, finalizado:PAG}, maisCarregando = {}, atualizandoLista = false, travaAba = 0;
   function ehMovel(){ return matchMedia('(max-width:760px)').matches; }
@@ -2218,11 +2218,12 @@
     var bf = $('#btnFiltro'), pf = $('#popFiltro');
     bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
     pf.addEventListener('click', function(e){ e.stopPropagation(); });
-    pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; desenhaLista(); } });
+    pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; desenhaLista(); } });
     pf.addEventListener('change', function(e){
       var v = e.target.value;
       if (e.target.name === 'fResp'){ respSel = v; desenhaLista(); return; }
       if (e.target.hasAttribute('data-tipo')){ tipoSel = $$('input[data-tipo]:checked', pf).map(function(i){ return i.value; }); desenhaLista(); return; }
+      if (e.target.hasAttribute('data-sec')){ secSel = $$('input[data-sec]:checked', pf).map(function(i){ return +i.value; }); desenhaLista(); return; }
       if (e.target.hasAttribute('data-etapa')){ etapaSel = $$('input[data-etapa]:checked', pf).map(function(i){ return i.value; }); desenhaLista(); return; }
       if (e.target.hasAttribute('data-etiq')){ etiqSel = $$('input[data-etiq]:checked', pf).map(function(i){ return i.value; }); desenhaLista(); return; }
       if (v === 'Todos') canaisSel = [];
@@ -2333,6 +2334,7 @@
         (!respSel || (respSel === 'eu' ? c.resp === MEU_ID : respSel === 'sem' ? !c.resp : c.resp === respSel)) &&
         (!etiqSel.length || etiqSel.some(function(x){ return (c.etiquetas || []).indexOf(x) >= 0; })) &&
         (!tipoSel.length || tipoSel.indexOf(c.tipo) >= 0) && (!etapaSel.length || etapaSel.indexOf(c.etapa) >= 0) &&
+        (!secSel.length || (st === 'prospeccao' && !global ? secSel.indexOf(ligGrupo(c)) >= 0 : true)) &&
         (!q || norm(c.nome + ' ' + c.negocio + ' ' + c.tel + (c.lead ? ' ' + [c.lead.insta, c.lead.ramo, c.lead.bairro, c.lead.cidade].join(' ') : '')).indexOf(q) >= 0 || textoMsgs(c).indexOf(q) >= 0);
     }).sort(function(x, y){
       if ((a || aba) === 'prospeccao'){
@@ -2557,13 +2559,14 @@
   function desenhaLista(){
     if (!$('#itens')) return;
     desenhaAbas();
-    var nFil = canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length;
+    var nFil = canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length;
     $('#btnFiltro').innerHTML = ic('filtro') + (nFil ? '<span class="n">' + nFil + '</span>' : '');
     $('#btnFiltro').classList.toggle('ativo', nFil > 0);
     var etqs = todasEtiquetas();
     etiqSel = etiqSel.filter(function(x){ return etqs.indexOf(x) >= 0; });
     $('#popFiltro').innerHTML = '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
       Object.keys(CANAIS).map(function(k){ return '<label><input type="checkbox" data-canal value="' + k + '"' + (canaisSel.indexOf(k) >= 0 ? ' checked' : '') + '>' + chipCanal(k) + '</label>'; }).join('') +
+      '<div class="tt">Seção da Prospecção</div>' + ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados'].map(function(x, i){ return '<label><input type="checkbox" data-sec value="' + i + '"' + (secSel.indexOf(i) >= 0 ? ' checked' : '') + '>' + x + '</label>'; }).join('') +
       '<div class="tt">Tipo</div>' + ['Lead', 'Cliente'].map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') +
       '<div class="tt">Etapa</div>' + ETAPAS.map(function(x){ return '<label><input type="checkbox" data-etapa value="' + esc(x) + '"' + (etapaSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') +
       '<div class="tt">Responsável</div>' + [['', 'Todos'], ['eu', 'Minhas conversas'], ['sem', 'Sem responsável']].concat((EQUIPE || []).filter(function(p){ return p.id !== MEU_ID; }).map(function(p){ return [p.id, p.nome]; })).map(function(o){
@@ -3641,6 +3644,7 @@
       '<div class="campo"><label for="dNota">Anotações</label><textarea id="dNota" rows="3">' + esc(c.nota) + '</textarea></div>' +
       '<button class="btn pri" id="dAgendar" style="width:100%;justify-content:center;margin-bottom:16px">' + ic('agenda') + (BELEZA ? 'Agendar horário' : 'Agendar compromisso') + '</button>' +
       (BELEZA ? blocoFicha(c) : blocoDocs(c)) +
+      ((c.juntados || []).length && window.Nuvem && Nuvem.logado() && Nuvem.separar ? '<button class="btn peq" type="button" id="dSepara" style="margin:0 0 12px" title="Desfaz uma mescla: as conversas voltam a ser dois contatos">Separar conversas juntadas</button>' : '') +
       ((c.canais || []).length > 1 ? '<div class="dado"><span>Canais</span><span>' + c.canais.map(function(k){ return chipCanal(k); }).join(' ') + '</span></div>' : '') +
       (evs.length ? '<div class="grupo-t">Próximos compromissos</div>' + evs.map(function(e){ return '<div class="dado"><span>' + esc(e.titulo) + '</span><span>' + dataCurta(e.data) + ' ' + e.hora + '</span></div>'; }).join('') : '') +
       (window.Nuvem && Nuvem.logado() ? '<div class="dado" id="dCustoIA" hidden style="margin-top:14px"><span>Custo da IA</span><span></span></div>' : '') +
@@ -3656,6 +3660,7 @@
     [['#dIgnora', 'ignorar'], ['#dArquiva', 'arquivar'], ['#dReabre', 'reabrir'], ['#dProsp', 'prospeccao']].forEach(function(x){ var b = $(x[0]); if (b) b.onclick = function(){ if (sel === c.id && ACOES[x[1]]) ACOES[x[1]](); }; });
     box.querySelectorAll('[data-envdoc]').forEach(function(b){ b.onclick = function(){ enviaDoc(b.getAttribute('data-envdoc'), c.id, b); }; });
     box.querySelectorAll('[data-daud]').forEach(function(b){ b.onclick = function(){ if (window.AudDados) AudDados.modal(c); }; });
+    var bSep = $('#dSepara'); if (bSep) bSep.onclick = function(){ modalSeparar(c.id); };
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ modalContato(c.id); };
     var bEsc = $('#dEscreve'); if (bEsc) bEsc.onclick = function(){ $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.add('mostra-conv'); convMovel = true; assisteIA('sugerir', c); };
@@ -4355,6 +4360,33 @@
       juntar(c.id, o.id, M);
     };
     M.returnValue = ''; M.showModal(); setTimeout(function(){ $('#jtB').focus(); }, 30);
+  }
+  /* Desfaz uma mescla feita pelo Juntar: mostra o que foi juntado e separa de volta em dois contatos. */
+  function modalSeparar(cid){
+    var c = contato(cid), M = $('#modal'); if (!c) return;
+    var L = c.juntados || [];
+    M.innerHTML = '<form method="dialog" id="fSep"><h3>Separar conversas</h3>' +
+      '<p class="nota-bot">Em <b>' + esc(c.nome) + '</b> foram juntados os contatos abaixo. Separar recria o contato e leva de volta as mensagens que vieram dele; os dados de <b>' + esc(c.nome) + '</b> voltam a ser os de antes da mescla (o que você mudou depois da mescla pode ser desfeito).</p>' +
+      L.map(function(f, i){
+        var d = f.b.dados || {}, r = f.b.reg || {};
+        return '<div class="dado" style="align-items:center;gap:10px"><span><b>' + esc(d.nome || r.nome || 'Contato') + '</b><br><small>' + esc(d.canal || r.canal || '') + (d.usuario ? ' · @' + esc(d.usuario) : '') + (d.tel ? ' · ' + esc(d.tel) : '') + ' · ' + (d.msgs || []).length + ' mensagens · juntado em ' + new Date(f.ts).toLocaleDateString('pt-BR') + '</small></span>' +
+          '<button type="button" class="btn peq pri" data-sep="' + i + '">Separar</button></div>';
+      }).join('') +
+      '<div class="bts"><button class="btn" value="fechar" formnovalidate>Fechar</button></div></form>';
+    M.querySelectorAll('[data-sep]').forEach(function(b){ b.onclick = function(){
+      var f = L[+b.getAttribute('data-sep')]; if (!f || juntando) return;
+      juntando = true; b.disabled = true; b.textContent = 'Separando…';
+      Nuvem.separar(cid, f.b.local_id).then(function(r){
+        juntando = false;
+        Object.keys(c).forEach(function(k){ delete c[k]; });
+        Object.assign(c, r.a, {id:cid});
+        var novo = Object.assign({}, r.b, {id:f.b.local_id});
+        S.contatos.push(novo);
+        salva(); if (M.open) M.close(); desenha();
+        aviso('Conversas separadas: <b>' + esc(c.nome) + '</b> e <b>' + esc(novo.nome) + '</b>.');
+      }).catch(function(err){ juntando = false; b.disabled = false; b.textContent = 'Separar'; aviso(esc((err && err.message) || 'Não consegui separar agora.')); });
+    }; });
+    M.returnValue = ''; M.showModal();
   }
   var juntando = false; // evita dois cliques seguidos no Juntar
   /* Junta dois contatos (servidor, se logado; senão só aqui) e devolve uma promessa. Não mexe na tela. */

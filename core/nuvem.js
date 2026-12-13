@@ -254,6 +254,13 @@
       .then(function () { travado = true; return api('POST', '/api/abertocore/contatos/juntar', { manter: manter, juntar: juntar }); })
       .then(function (r) { travado = false; agenda(); return r; }, function (e) { travado = false; agenda(); throw e; });
   }
+  // Desfaz uma mescla: o servidor recria o contato juntado a partir da foto guardada na hora de juntar
+  function separarContato(contato, juntado) {
+    return (emCurso || Promise.resolve())
+      .then(function () { return enviarAgora(false); })
+      .then(function () { travado = true; return api('POST', '/api/abertocore/contatos/separar', { contato: contato, juntado: juntado }); })
+      .then(function (r) { travado = false; agenda(); return r; }, function (e) { travado = false; agenda(); throw e; });
+  }
   function agenda() { if (!auth) return; if (!pronto) { esperando = true; return; } clearTimeout(timer); timer = setTimeout(function () { enviarAgora(false); }, 1200); }
 
   // Toda gravação do app no navegador dispara o envio
@@ -513,7 +520,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciaUI); else iniciaUI();
 
-  window.Nuvem = { atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
+  window.Nuvem = { atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, separar: separarContato, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
     waConectado: function () { return !!wa.conectado; }, estado: function () { return estado; }, telaLogin: telaLogin,
     req: req, entrarComResposta: entrarComResposta,
     ia: function (metodo, caminho, corpo) { return api(metodo, '/api/abertocore/ia' + (caminho || ''), corpo); }, waNumero: function () { return wa.numero; }, enviarWhatsApp: enviarWhatsApp,

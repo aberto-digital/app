@@ -30,6 +30,12 @@ routerAdd("POST", "/api/abertocore/contatos/juntar", (e) => {
   } catch (x) { throw new NotFoundError("Contato não encontrado.") }
 
   const da = W.lerDados(A), db = W.lerDados(B)
+  // foto dos dois contatos antes de juntar: é com ela que a mescla pode ser desfeita (rota /separar)
+  const CAMPOS = ["nome", "telefone", "canal", "etapa", "wa_id", "social_id", "aliases", "site_sessao"]
+  const fotoReg = (rec) => { const o = {}; CAMPOS.forEach((k) => { o[k] = rec.getString(k) }); return o }
+  const chaveM = (m) => m.k || m.wa || (m.de + "|" + m.ts + "|" + m.txt)
+  const daAntes = JSON.parse(JSON.stringify(da)); delete daAntes.msgs; delete daAntes.juntados
+  const foto = { ts: Date.now(), a: { reg: fotoReg(A), dados: daAntes, chaves: (da.msgs || []).map(chaveM) }, b: { local_id: idB, reg: fotoReg(B), dados: JSON.parse(JSON.stringify(db)) }, eventos: [] }
   const generico = (n) => !n || /^(Instagram|Facebook) \d{4}$/.test(n) || /@/.test(n)
   // dados: o mantido vale; o que estiver vazio vem do outro
   if (generico(da.nome) && !generico(db.nome)) da.nome = db.nome
@@ -44,7 +50,7 @@ routerAdd("POST", "/api/abertocore/contatos/juntar", (e) => {
   da.msgs = W.unirMsgs(da.msgs || [], db.msgs || []).sort((x, y) => (x.ts || 0) - (y.ts || 0))
   // ninguém respondeu ainda: o contato juntado continua na Prospecção
   if (!da.msgs.some((m) => m.de === "cli") && (da.prospeccao || db.prospeccao || da.status === "prospeccao" || db.status === "prospeccao")) { da.status = "prospeccao"; da.prospeccao = true }
-  da.msgs.push({ de: "sis", txt: "Conversa de " + (db.canal || "outro canal") + " juntada a este contato.", ts: Date.now() })
+  da.msgs.push({ de: "sis", txt: "Conversa de " + (db.canal || "outro canal") + " juntada a este contato.", ts: foto.ts })
   const canais = [].concat(da.canais || [da.canal], db.canais || [db.canal]).filter((v, i, a) => v && a.indexOf(v) === i)
   da.canais = canais
   if ((db.criadoTs || 0) && (db.criadoTs < (da.criadoTs || Infinity))) { da.criadoTs = db.criadoTs; da.criado = db.criado }
@@ -67,13 +73,53 @@ routerAdd("POST", "/api/abertocore/contatos/juntar", (e) => {
   A.set("dados", da)
 
   e.app.runInTransaction((tx) => {
+    // a foto vai dentro do contato mantido (guarda só as últimas 5 mesclagens)
+    da.juntados = (da.juntados || []).concat([foto]).slice(-5); A.set("dados", da)
     tx.save(A)
     // compromissos do contato juntado passam para o mantido
     tx.findRecordsByFilter("eventos", "empresa = {:e}", "", 0, 0, { e: empresaId }).forEach((ev) => {
       const dv = W.lerDados(ev)
-      if (dv.contato === idB) { dv.contato = idA; ev.set("dados", dv); tx.save(ev) }
+      if (dv.contato === idB) { dv.contato = idA; ev.set("dados", dv); tx.save(ev); foto.eventos.push(ev.id) }
     })
     tx.delete(B)
   })
   return e.json(200, { ok: true, contato: da })
+}, $apis.requireAuth("users"))
+
+// Desfaz uma mescla: POST /api/abertocore/contatos/separar { contato: local_id, juntado: local_id }
+// Recria o contato que foi juntado a partir da foto guardada na hora de juntar: as conversas e as identidades
+// (Instagram, WhatsApp, e-mail) voltam para ele; o contato mantido volta aos dados de antes.
+routerAdd("POST", "/api/abertocore/contatos/separar", (e) => {
+  const W = require(`${__hooks}/wa.js`)
+  const empresaId = e.auth.getString("empresa")
+  const b = e.requestInfo().body || {}
+  const idA = parseInt(b.contato, 10) || 0, idB = parseInt(b.juntado, 10) || 0
+  if (!idA || !idB) throw new BadRequestError("Escolha o contato e a conversa a separar.")
+  let A
+  try { A = e.app.findFirstRecordByFilter("contatos", "empresa = {:e} && local_id = {:l}", { e: empresaId, l: idA }) } catch (x) { throw new NotFoundError("Contato não encontrado.") }
+  const da = W.lerDados(A)
+  const lista = da.juntados || []
+  const foto = lista.filter((f) => f.b && f.b.local_id === idB)[0]
+  if (!foto) throw new NotFoundError("Não tenho o registro dessa mescla (ela foi feita antes do botão Separar existir).")
+  let jaExiste = false
+  try { e.app.findFirstRecordByFilter("contatos", "empresa = {:e} && local_id = {:l}", { e: empresaId, l: idB }); jaExiste = true } catch (x) {}
+  if (jaExiste) throw new BadRequestError("Já existe outro contato com esse número interno. Atualize o app e tente de novo.")
+  const chaveM = (m) => m.k || m.wa || (m.de + "|" + m.ts + "|" + m.txt)
+  const chavesB = {}; ;(foto.b.dados.msgs || []).forEach((m) => { chavesB[chaveM(m)] = true })
+  const chavesA = {}; ;(foto.a.chaves || []).forEach((k) => { chavesA[k] = true })
+  // mensagens: as que vieram do contato juntado voltam para ele; o aviso "juntada" some
+  const msgsA = (da.msgs || []).filter((m) => !(m.de === "sis" && m.ts === foto.ts) && !(chavesB[chaveM(m)] && !chavesA[chaveM(m)]))
+  const dadosA = Object.assign({}, foto.a.dados, { msgs: msgsA, juntados: lista.filter((f) => f !== foto) })
+  const dadosB = Object.assign({}, foto.b.dados)
+  const col = e.app.findCollectionByNameOrId("contatos")
+  const B = new Record(col)
+  B.set("empresa", empresaId); B.set("local_id", idB)
+  Object.keys(foto.b.reg).forEach((k) => { B.set(k, foto.b.reg[k]) })
+  B.set("dados", dadosB)
+  Object.keys(foto.a.reg).forEach((k) => { A.set(k, foto.a.reg[k]) })
+  A.set("dados", dadosA)
+  e.app.runInTransaction((tx) => {
+    tx.save(A); tx.save(B)
+  })
+  return e.json(200, { ok: true, a: dadosA, b: dadosB })
 }, $apis.requireAuth("users"))

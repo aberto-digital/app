@@ -262,6 +262,13 @@
   .tl.lig .tl-i{background:rgba(47,111,237,.15);color:var(--ceu)}
   .tl-c{min-width:0;flex:1}.tl-t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.tl-t span{font-size:12px;color:var(--sec);white-space:nowrap}
   .tl-n{font-size:13px;color:var(--sec);margin-top:2px;overflow-wrap:anywhere}
+  .lig-painel{flex:1;min-height:0;overflow-y:auto;padding:0 18px 24px;background:var(--branco)}
+  .lig-painel .lig-modal{padding:0}
+  .lig-painel .lig-abas{top:0;padding-top:6px}
+  .conversa.em-lig .fio,.conversa.em-lig .compor,.conversa.em-lig .res-ia,.conversa.em-lig .rascunho-ia{display:none}
+  .nota-sis.lig-bal{display:flex;align-items:center;gap:6px;margin:6px auto;border:1px solid var(--linha);background:var(--branco);color:var(--sec);font:inherit;font-size:12.5px;padding:5px 12px;border-radius:14px;cursor:pointer;max-width:92%}
+  .nota-sis.lig-bal svg{width:14px;height:14px;color:var(--ceu);flex:none}.nota-sis.lig-bal .h{opacity:.7}
+  .nota-sis.lig-bal:hover{border-color:var(--ceu);color:var(--texto)}
   .lig-modal{padding:16px 18px calc(24px + env(safe-area-inset-bottom))}
   .lig-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:sticky;top:0;background:var(--branco);padding:0 0 8px;z-index:1}.lig-topo h3{margin:0}
   .lig-modal .lig-ligar{margin:0 0 10px}.lig-modal .bts{display:block}.lig-modal .bts .btn{width:100%;justify-content:center}
@@ -2509,13 +2516,12 @@
         (x.n ? '<div class="tl-n">' + esc(x.n) + '</div>' : '') + (x.ro ? '<div class="tl-n">Roteiro: ' + esc(x.ro) + '</div>' : '') + '</div></div>';
     }).join('') + '</div>';
   }
-  function abreLigacao(c){
-    var M = $('#modal'), fone = foneWa(c.tel), L = c.lead || {}, t = ligTent(c), sem = ligSemAtend(c), ro = ligRoteiroDe(c);
-    salva();
+  function ligPainelHtml(c){
+    var fone = foneWa(c.tel), L = c.lead || {}, t = ligTent(c), sem = ligSemAtend(c), ro = ligRoteiroDe(c);
     var outros = String(L.telefone || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && foneWa(x) && foneWa(x) !== fone; });
     var ros = ligRoteiros().filter(function(r){ return r.ativo || r.id === ro.id; });
-    M.innerHTML = '<div class="lig-modal" id="lgModal"><div class="lig-topo"><h3>' + esc(c.nome) + '<span class="lig-cont">' + esc(c.negocio) + '</span></h3><button class="btn peq" type="button" id="lgX">Fechar</button></div>' +
-      '<div class="det-abas lig-abas" role="tablist"><button type="button" role="tab" data-pg="0" aria-selected="true">Ligação</button><button type="button" role="tab" data-pg="1" aria-selected="false">Histórico' + (ligHistN(c) ? ' <span class="n">' + ligHistN(c) + '</span>' : '') + '</button></div>' +
+    return '<div class="lig-modal" id="lgModal">'+
+      '<div class="det-abas lig-abas" role="tablist"><button type="button" role="tab" data-msg="1" aria-selected="false">Mensagens</button><button type="button" role="tab" data-pg="0" aria-selected="true">Ligação</button><button type="button" role="tab" data-pg="1" aria-selected="false">Histórico' + (ligHistN(c) ? ' <span class="n">' + ligHistN(c) + '</span>' : '') + '</button></div>' +
       '<div class="lig-pgs" id="lgPgs"><div class="lig-pg">' +
       '<div class="lig-cont" style="margin-bottom:8px">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + '</div>' +
       (fone ? '<div class="lig-vias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Liga pelo celular, como uma chamada comum">' + ic('tel') + 'Celular</a>' +
@@ -2529,24 +2535,33 @@
       '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '</div>' +
       '<div class="bts"><button class="btn" type="button" id="lgPula">Pular para o próximo</button></div>' +
       '</div><div class="lig-pg" id="lgHist">' + ligHistHtml(c) + '</div></div></div>';
-    M.onclose = null; M.returnValue = '';
-    if (!M.open) M.showModal();
-    M.scrollTop = 0;
+  }
+  function ligaPainel(c){
     $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (b) registraLigacao(c, b.getAttribute('data-r')); };
     $('#lgPula').onclick = function(){ proximoLigacao(c); };
-    $('#lgX').onclick = function(){ M.close(); };
-    var lp = $('#lgPgs'), labs = M.querySelectorAll('.lig-abas button');
+    var lp = $('#lgPgs'), labs = $$('.lig-abas button[data-pg]');
     function lgAba(i){ labs.forEach(function(b){ b.setAttribute('aria-selected', String(+b.getAttribute('data-pg') === i)); }); }
+    var bm = $('.lig-abas button[data-msg]'); if (bm) bm.onclick = fechaLigPainel;
     labs.forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-pg'); lgAba(i); lp.scrollTo({left: i * lp.clientWidth, behavior: 'smooth'}); }; });
     lp.onscroll = function(){ lgAba(Math.round(lp.scrollLeft / Math.max(1, lp.clientWidth))); };
+    lp.scrollLeft = ligAba * lp.clientWidth; lgAba(ligAba);
     var sr = $('#lgRo'); if (sr) sr.onchange = function(){ c.lig.ro = sr.value; salva(); $('#lgTxt').innerHTML = ligTexto(c, ligRoteiro(sr.value)); };
+  }
+  /* A ligação abre no lugar da área de mensagens (sem modal); o balão da ligação na conversa leva ao histórico. */
+  var ligPainelId = null, ligAba = 0;
+  function fechaLigPainel(){ ligPainelId = null; ligAba = 0; desenhaConversa(); }
+  function abreLigacao(c, aba){
+    salva(); ligPainelId = c.id; ligAba = aba || 0;
+    if (sel !== c.id) sel = c.id;
+    var ib = $('#inbox'); if (ib){ ib.classList.add('mostra-conv'); ib.classList.remove('mostra-det'); convMovel = true; }
+    desenhaConversa();
   }
   var ligPulados = {}; /* leads pulados nesta sessão: o Pular não volta a eles (senão dois leads de retorno ficam alternando) */
   function proximoLigacao(c){
     ligPulados[c.id] = 1;
     var fila = filtrados('prospeccao', true).filter(function(x){ return x.id !== c.id && !ligPulados[x.id]; });
     var L = fila.filter(function(x){ return ligGrupo(x) <= 1; })[0];
-    if (L){ abre(L.id); if (foneWa(L.tel)) abreLigacao(L); else { var mm = $('#modal'); if (mm.open) mm.close(); } } else { ligPulados = {}; var m2 = $('#modal'); if (m2.open) m2.close(); desenhaLista(); desenhaConversa(); desenhaDetalhe(); aviso('Não há mais leads para ligar agora. Os pulados voltam na próxima vez.'); }
+    if (L){ abre(L.id); if (foneWa(L.tel)) abreLigacao(L); else fechaLigPainel(); } else { ligPulados = {}; ligPainelId = null; desenhaLista(); desenhaConversa(); desenhaDetalhe(); aviso('Não há mais leads para ligar agora. Os pulados voltam na próxima vez.'); }
     return !!L;
   }
   function registraLigacao(c, k){
@@ -2577,7 +2592,7 @@
     if (nota) c.msgs.push({de:'sis', nota:true, txt:nota, autor:meuNome(), ts:agora + 1, k:'n' + (agora + 1).toString(36) + Math.random().toString(36).slice(2, 6)});
     salva();
     if (abrirReuniao){
-      var mq = $('#modal'); if (mq.open) mq.close();
+      ligPainelId = null;
       desenhaLista(); desenhaConversa(); desenhaDetalhe();
       aviso('Reunião marcada com <b>' + esc(c.nome) + '</b>. O lead passou para a Entrada. Agende o horário.');
       modalEvento(c.id);
@@ -2719,6 +2734,7 @@
     c.msgs.forEach(function(m){
       var d = rotDia(m.ts); if (d !== dAnt){ html += '<div class="dia">' + d + '</div>'; dAnt = d; }
       if (m.de === 'sis' && m.nota){ html += '<div class="msg nota-priv"><span class="quem">' + icx('cadeado') + 'Nota privada' + (m.autor ? ' · ' + esc(m.autor) : '') + '</span>' + esc(m.txt) + '<span class="h">' + hm(m.ts) + '</span></div>'; return; }
+      if (m.de === 'sis' && /^Ligação/.test(m.txt || '')){ html += '<button type="button" class="nota-sis lig-bal" data-lighist="1" title="Abrir o histórico de ligações">' + ic('tel') + esc(m.txt) + '<span class="h">' + hm(m.ts) + '</span></button>'; return; }
       if (m.de === 'sis'){ html += '<div class="nota-sis">' + esc(m.txt) + '</div>'; return; }
       var cls = m.de === 'cli' ? 'cli' : (m.de === 'ia' || m.de === 'bot') ? 'ia' : 'eq';
       var corpo = esc(m.txt).replace(/^Assunto: (.*)\n+/, '<span class="assunto">$1</span>');
@@ -2744,7 +2760,7 @@
         '<button type="button" class="conv-quem" id="verDet" aria-label="Ver dados de ' + esc(c.nome) + '">' + avatar(c) +
         '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + (scoreNum(c.lead) != null ? esc(c.negocio && c.negocio !== c.nome ? c.negocio + ' · ' : '') + '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead (0 a 10)">Score ' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · '))) + '</span></span></button>' +
         (foneWa(c.tel) && !ehEUA(c) ? (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" class="conv-tel" id="cvLigar" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</button>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
-      resumoIA(c) + blocoRascunho(c) +
+      (ligPainelId === c.id ? '<div class="lig-painel">' + ligPainelHtml(c) + '</div>' : '') + resumoIA(c) + blocoRascunho(c) +
       '<div class="fio" id="fio">' + html + iaQuietaHtml(c) + '</div>' +
       '<div class="compor">' +
         (anexoPend && anexoPend.cid === c.id ? '<div class="anexo-pend" id="anexoPend"><a href="' + esc(Nuvem.urlArquivo(anexoPend.arq)) + '" target="_blank" rel="noopener">📎 ' + esc(anexoPend.arq.nome) + '</a><button type="button" id="anexoTira" aria-label="Tirar o anexo">✕</button></div>' : '') +
@@ -2761,12 +2777,15 @@
             '<button type="button" class="cx-bt" id="cxMic" title="Gravar áudio" aria-label="Gravar áudio">' + icx('mic') + '</button>' +
             '<button class="envia" aria-label="Enviar">' + ic('enviar') + '</button>' +
           '</div></form><div class="cx-pop" id="cxPop" hidden></div></div></div>';
+    box.classList.toggle('em-lig', ligPainelId === c.id);
+    if (ligPainelId === c.id) ligaPainel(c);
     var fio = $('#fio'); if (posAnt != null){ fio.scrollTop = posAnt; fio.dataset.leu = '1'; } else fimConversa(fio);
     var appEl = $('#app'); appEl.classList.remove('rolou-conv');
     if (rolar) rolar.el = null;
     fio.addEventListener('scroll', function(){ barraRolagem(fio, 'rolou-conv', {mostraNoFundo:true}); }, {passive:true});
     $('#voltar').onclick = function(){ convMovel = false; appEl.classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); };
     var cvl = $('#cvLigar'); if (cvl) cvl.onclick = function(){ abreLigacao(c); };
+    box.querySelectorAll('[data-lighist]').forEach(function(b){ b.onclick = function(){ abreLigacao(c, 1); }; });
     $('#verDet').onclick = function(){ appEl.classList.remove('rolou-conv', 'rolou'); $('#inbox').classList.add('mostra-det'); };
     ACOES.arquivar = function(){
       c.status = 'finalizado'; salva();

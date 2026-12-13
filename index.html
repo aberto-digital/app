@@ -911,6 +911,29 @@
   .det-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;bottom:0;margin:16px -20px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--branco);border-top:1px solid var(--linha);z-index:2}
   @media (min-width:1181px){.det-barra #salvaDet:not(.pri){display:none}}
   .det-mini{display:none}
+  /* Card do contato em duas páginas: Resumo e Atualizar */
+  .detalhe.det2{display:flex;flex-direction:column;overflow:hidden;padding:0}
+  .det-topo{flex:none;padding:14px 16px 0;border-bottom:1px solid var(--linha);padding-top:calc(14px + env(safe-area-inset-top))}
+  .det-topo .cab-id{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .det-topo .av{width:44px;height:44px;font-size:16px;margin:0;flex:none}
+  .det-topo .cab-tx{min-width:0;flex:1}
+  .det-topo .nm{font-weight:700;font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .det-topo .ng{color:var(--sec);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .det-abas{display:flex;gap:4px}
+  .det-abas button{flex:1;border:0;background:none;padding:9px 6px;font:inherit;font-size:14px;font-weight:600;color:var(--sec);border-bottom:2px solid transparent;cursor:pointer}
+  .det-abas button[aria-selected="true"]{color:var(--azul,#1d4ed8);border-bottom-color:var(--azul,#1d4ed8)}
+  .det-pgs{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+  .det-pgs::-webkit-scrollbar{display:none}
+  .det-pg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:16px 20px;-webkit-overflow-scrolling:touch}
+  .detalhe.det2 .det-barra{flex:none;margin:0;position:static}
+  .detalhe.det2 .cab-via{justify-content:flex-start}
+  .det-pg .det-acoes{justify-content:flex-start;margin:12px 0 16px}
+  .det-resumo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+  .rs-it{background:var(--fundo,#f4f6fa);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .rs-it span{font-size:11.5px;color:var(--sec);text-transform:uppercase;letter-spacing:.03em}
+  .rs-it b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+  .det-etq-ro{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .det-nota-ro{font-size:13.5px;color:var(--sec);background:var(--fundo,#f4f6fa);border-radius:10px;padding:10px 12px;margin-bottom:14px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
   .aviso{position:fixed;right:18px;top:86px;z-index:80;display:flex;flex-direction:column;gap:8px;pointer-events:none}
   .aviso div{background:var(--ink);color:#fff;padding:11px 15px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(16,26,44,.3);animation:sobe .25s ease-out;max-width:340px}
   .aviso div b{color:var(--ambar)}
@@ -922,6 +945,8 @@
     .detalhe{display:none;position:fixed;inset:0 0 0 auto;width:min(380px,100vw);z-index:60;box-shadow:0 0 0 100vmax rgba(16,26,44,.45);padding-top:0;padding-bottom:0}
     .det-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;bottom:0;margin:16px -20px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--branco);border-top:1px solid var(--linha);z-index:2}
     .inbox.mostra-det .detalhe{display:block}
+    .detalhe.det2{display:none}
+    .inbox.mostra-det .detalhe.det2{display:flex}
     .detalhe .cab{padding-top:calc(20px + env(safe-area-inset-top))}
     .det-mini{display:block;position:sticky;top:0;height:0;z-index:3}
     .det-mini-in{position:absolute;left:-20px;right:-20px;top:0;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--branco);border-bottom:1px solid var(--linha);opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .15s,transform .15s}
@@ -1448,7 +1473,7 @@
     }).then(function(){ iaPensando = false; iaMarcaLido(); if (sel === 'ia' && atual === 'mensagens'){ desenhaLista(); desenhaIA(); } });
   }
   function detalheIA(){
-    var box = $('#detalhe'); if (!box) return;
+    var box = $('#detalhe'); if (!box) return; box.classList.remove('det2');
     var st = iaSt || {}, con = st.conectada;
     box.innerHTML = '<div class="cab"><span class="av av-ia grande">' + ic('ia') + '</span><div class="nm">' + esc(nomeIA()) + '</div><div class="ng">' + (con ? 'Conectado ao Gemini' : 'IA não conectada') + '</div></div>' +
       '<div class="campo"><span class="rot">O que ele faz</span><ul class="lista-ia">' +
@@ -3618,19 +3643,39 @@
     var n = scoreNum(c.lead);
     return n == null ? '' : '<div class="cab-prio"><span class="chip pri-lead ' + scoreCls(n) + '" title="Score do lead (0 a 10)">Score ' + esc(String(c.lead.score).replace('.', ',')) + '</span></div>';
   }
+  var detPg = 0, detPgId = null;
+  function resumoDet(c){
+    var r = pessoa(c.resp), d = String(chipDias(c) || '').replace(/<[^>]*>/g, '').replace(/ na etapa/i, '');
+    function it(t, v){ return '<div class="rs-it"><span>' + t + '</span><b>' + v + '</b></div>'; }
+    return '<div class="det-resumo">' +
+      it('Classificação', esc(c.tipo || '-')) + it('Etapa', esc(c.etapa || '-')) +
+      it('Responsável', r ? esc(r.nome) : 'Ninguém') + it('Próximo retorno', c.followup ? dataCurta(c.followup) : '-') +
+      it('Valor', c.valor ? 'R$ ' + esc(String(c.valor)) : '-') + it('Na etapa', d ? d : '-') + '</div>' +
+      ((c.etiquetas || []).length ? '<div class="det-etq-ro">' + c.etiquetas.map(function(e){ return '<span class="chip etq">' + esc(e) + '</span>'; }).join('') + '</div>' : '') +
+      (c.nota ? '<div class="det-nota-ro">' + esc(c.nota) + '</div>' : '');
+  }
   function desenhaDetalhe(){
     if (sel === 'ia') return detalheIA();
     var c = contato(sel), box = $('#detalhe'); if (!box || !c) return;
     var evs = S.eventos.filter(function(e){ return e.contato === c.id && diffDias(e.data) >= 0; });
-    box.classList.remove('rolou');
-    box.innerHTML = '<div class="det-mini" aria-hidden="true"><div class="det-mini-in">' + avatar(c, true) + '<div class="tx"><b>' + esc(c.nome) + '</b><small>' + esc(c.negocio) + '</small></div></div></div>' +
-      '<div class="cab"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.nome) + '</div>' : '') + prioContato(c) + '</div></div>' + viaContato(c) + blocoLead(c) + '</div>' +
+    var pgAnt = box.querySelector('#detPgs'), topos = pgAnt ? [].map.call(pgAnt.children, function(x){ return x.scrollTop; }) : [0, 0];
+    if (detPgId !== c.id){ detPgId = c.id; detPg = 0; topos = [0, 0]; }
+    box.classList.add('det2');
+    box.innerHTML = '<div class="det-topo"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.nome) + '</div>' : '') + '</div>' + prioContato(c) + '</div>' +
+        '<div class="det-abas" role="tablist"><button type="button" role="tab" data-pg="0" aria-selected="' + (detPg === 0) + '">Resumo</button><button type="button" role="tab" data-pg="1" aria-selected="' + (detPg === 1) + '">Atualizar</button></div></div>' +
+      '<div class="det-pgs" id="detPgs">' +
+      '<div class="det-pg" data-pg="0">' + viaContato(c) + blocoLead(c) + '<div id="detResumo">' + resumoDet(c) + '</div>' +
       '<div class="det-acoes">' +
         '<button class="btn peq" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar</button>' +
         (c.lead && stDe(c) === 'prospeccao' ? '<button class="btn peq pri" type="button" id="dEscreve" title="A IA escreve a abertura ou o próximo follow-up na caixa de mensagem">' + ic('ia') + 'Escrever mensagem</button>' : '') +
         (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Prospecção">Voltar à Prospecção</button>' : '') +
       '</div>' +
-      blocoLigacao(c) +
+      (BELEZA ? '' : blocoDocs(c)) +
+      ((c.canais || []).length > 1 ? '<div class="dado"><span>Canais</span><span>' + c.canais.map(function(k){ return chipCanal(k); }).join(' ') + '</span></div>' : '') +
+      (evs.length ? '<div class="grupo-t">Próximos compromissos</div>' + evs.map(function(e){ return '<div class="dado"><span>' + esc(e.titulo) + '</span><span>' + dataCurta(e.data) + ' ' + e.hora + '</span></div>'; }).join('') : '') +
+      (window.Nuvem && Nuvem.logado() ? '<div class="dado" id="dCustoIA" hidden style="margin-top:14px"><span>Custo da IA</span><span></span></div>' : '') +
+      '</div>' +
+      '<div class="det-pg" data-pg="1">' +
       '<div class="campo"><span class="rot">Classificação</span><div class="seg" id="segTipo">' +
         '<button class="lead" data-t="Lead" aria-pressed="' + (c.tipo === 'Lead') + '">Lead</button>' +
         '<button class="cliente" data-t="Cliente" aria-pressed="' + (c.tipo === 'Cliente') + '">Cliente</button></div></div>' +
@@ -3643,16 +3688,19 @@
       '<div class="campo"><label for="dFollow">Próximo retorno</label><input id="dFollow" type="date" value="' + (c.followup || '') + '"></div></div>' +
       '<div class="campo"><label for="dNota">Anotações</label><textarea id="dNota" rows="3">' + esc(c.nota) + '</textarea></div>' +
       '<button class="btn pri" id="dAgendar" style="width:100%;justify-content:center;margin-bottom:16px">' + ic('agenda') + (BELEZA ? 'Agendar horário' : 'Agendar compromisso') + '</button>' +
-      (BELEZA ? blocoFicha(c) : blocoDocs(c)) +
+      (BELEZA ? blocoFicha(c) : '') +
       ((c.juntados || []).length && window.Nuvem && Nuvem.logado() && Nuvem.separar ? '<button class="btn peq" type="button" id="dSepara" style="margin:0 0 12px" title="Desfaz uma mescla: as conversas voltam a ser dois contatos">Separar conversas juntadas</button>' : '') +
-      ((c.canais || []).length > 1 ? '<div class="dado"><span>Canais</span><span>' + c.canais.map(function(k){ return chipCanal(k); }).join(' ') + '</span></div>' : '') +
-      (evs.length ? '<div class="grupo-t">Próximos compromissos</div>' + evs.map(function(e){ return '<div class="dado"><span>' + esc(e.titulo) + '</span><span>' + dataCurta(e.data) + ' ' + e.hora + '</span></div>'; }).join('') : '') +
-      (window.Nuvem && Nuvem.logado() ? '<div class="dado" id="dCustoIA" hidden style="margin-top:14px"><span>Custo da IA</span><span></span></div>' : '') +
+      '</div></div>' +
       '<div class="det-barra"><div class="det-esq">' +
         '<button class="btn peq" type="button" id="dIgnora" title="' + (c.ignorado ? 'Voltar a receber avisos deste contato' : 'Sem avisos e sem resposta automática para este contato') + '">' + (c.ignorado ? 'Parar de ignorar' : ic('x') + 'Ignorar') + '</button>' +
         (c.ignorado ? '' : c.status !== 'finalizado' ? '<button class="btn peq" type="button" id="dArquiva">' + ic('arquivo') + 'Arquivar</button>' : '<button class="btn peq" type="button" id="dReabre">Desarquivar</button>') +
       '</div><button class="btn peq" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div>';
-    box.onscroll = function(){ box.classList.toggle('rolou', box.scrollTop > 100); };
+    var pgs = $('#detPgs');
+    pgs.scrollLeft = detPg * pgs.clientWidth; [].forEach.call(pgs.children, function(x, i){ x.scrollTop = topos[i] || 0; });
+    function marcaAba(i){ detPg = i; box.querySelectorAll('.det-abas button').forEach(function(b){ b.setAttribute('aria-selected', String(+b.getAttribute('data-pg') === i)); }); }
+    box.querySelectorAll('.det-abas button').forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-pg'); marcaAba(i); pgs.scrollTo({left: i * pgs.clientWidth, behavior: 'smooth'}); }; });
+    pgs.onscroll = function(){ var i = Math.round(pgs.scrollLeft / Math.max(1, pgs.clientWidth)); if (i !== detPg) marcaAba(i); };
+    function atualizaResumo(){ var r = $('#detResumo'); if (r) r.innerHTML = resumoDet(c); }
     var sujo = false, bt = $('#salvaDet');
     function marcaSujo(){ if (sujo) return; sujo = true; bt.className = 'btn pri peq'; bt.innerHTML = ic('ok') + 'Salvar'; }
     ['#dValor', '#dFollow', '#dNota'].forEach(function(q){ var el = $(q); if (el){ el.addEventListener('input', marcaSujo); el.addEventListener('change', marcaSujo); } });
@@ -3674,16 +3722,16 @@
     };
     $('#segTipo').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; c.tipo = b.getAttribute('data-t'); salva(); desenhaDetalhe(); desenhaLista(); aviso(esc(c.nome) + ' agora é <b>' + c.tipo + '</b>.'); };
     $('#dEtapa').onchange = function(e){ mudaEtapa(c, e.target.value); desenhaDetalhe(); desenhaLista(); };
-    $('#dResp').onchange = function(e){ c.resp = e.target.value || undefined; salva(); desenhaLista(); var p = pessoa(c.resp); aviso(p ? 'Conversa com <b>' + esc(c.nome) + '</b> agora é de ' + esc(p.nome) + '.' : 'Conversa sem responsável.'); };
+    $('#dResp').onchange = function(e){ c.resp = e.target.value || undefined; salva(); atualizaResumo(); desenhaLista(); var p = pessoa(c.resp); aviso(p ? 'Conversa com <b>' + esc(c.nome) + '</b> agora é de ' + esc(p.nome) + '.' : 'Conversa sem responsável.'); };
     $('#dEtq').onclick = function(e){ var b = e.target.closest('[data-tiraetq]'); if (!b) return; tiraEtiqueta(c, b.getAttribute('data-tiraetq')); desenhaDetalhe(); desenhaLista(); };
     var etqIn = $('#dEtqNova');
     function addEtq(){ var v = etqIn.value.trim(); if (!v) return; poeEtiqueta(c, v); desenhaDetalhe(); desenhaLista(); var n = $('#dEtqNova'); if (n) n.focus(); }
     etqIn.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ','){ e.preventDefault(); addEtq(); } };
     etqIn.onchange = function(){ if (todasEtiquetas().indexOf(etqIn.value.trim()) >= 0) addEtq(); };
     etqIn.onblur = function(){ if (etqIn.value.trim()) addEtq(); };
-    $('#dValor').onchange = function(e){ c.valor = +e.target.value || 0; salva(); };
-    $('#dFollow').onchange = function(e){ c.followup = e.target.value || null; if (c.lig) c.lig.hora = ''; salva(); desenhaLista(); };
-    $('#dNota').onchange = function(e){ c.nota = e.target.value; salva(); };
+    $('#dValor').onchange = function(e){ c.valor = +e.target.value || 0; salva(); atualizaResumo(); };
+    $('#dFollow').onchange = function(e){ c.followup = e.target.value || null; if (c.lig) c.lig.hora = ''; salva(); atualizaResumo(); desenhaLista(); };
+    $('#dNota').onchange = function(e){ c.nota = e.target.value; salva(); atualizaResumo(); };
     $('#dAgendar').onclick = function(){ modalEvento(c.id); };
     if (BELEZA) ligaFicha(c);
   }

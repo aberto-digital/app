@@ -2534,12 +2534,12 @@
       '</div><div class="lig-baixo">' +
         '<textarea id="lgNota" class="lig-nota" rows="2" placeholder="Anotação da ligação: quem atendeu, o que disse, melhor horário…" aria-label="Anotação da ligação"></textarea>' +
         '<div class="lig-quando" title="Vale para Retornar depois e Não é o dono"><span>Voltar a ligar em</span><input id="lgData" type="date" value="' + proxDiaUtil(1) + '" aria-label="Data para voltar a ligar"><input id="lgHora" type="time" aria-label="Horário (opcional)"></div>' +
-        '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '<button type="button" id="lgPula" class="pula">Pular</button></div>' +
+        '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '' + (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" id="lgPula" class="pula">Pular</button>' : '') + '</div>' +
       '</div></div>';
   }
   function ligaPainel(c){
     $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (b) registraLigacao(c, b.getAttribute('data-r')); };
-    $('#lgPula').onclick = function(){ proximoLigacao(c); };
+    var lpu = $('#lgPula'); if (lpu) lpu.onclick = function(){ proximoLigacao(c); };
     var sr = $('#lgRo'); if (sr) sr.onchange = function(){ c.lig.ro = sr.value; salva(); $('#lgTxt').innerHTML = ligTexto(c, ligRoteiro(sr.value)); };
     if (ligAba === 1){ var h = $('#lgHist'); if (h) h.scrollIntoView({block:'start'}); }
   }
@@ -2563,7 +2563,7 @@
   function registraLigacao(c, k){
     var r = LIG_RES.filter(function(x){ return x.k === k; })[0]; if (!r) return;
     var nota = ($('#lgNota') ? $('#lgNota').value : '').trim(), data = ($('#lgData') && $('#lgData').value) || '', hora = ($('#lgHora') && $('#lgHora').value) || '';
-    var agora = agoraMs();
+    var agora = agoraMs(), daFila = !!(c.lead && stDe(c) === 'prospeccao');
     c.lig = c.lig || {t:[]}; c.lig.hora = '';
     c.lig.t = ligTent(c).concat([{ts:agora, r:k, nota:nota, ro:c.lig.ro || ''}]).slice(-30);
     var sem = ligSemAtend(c), txt = 'Ligação' + (ligRoteiro(c.lig.ro || '') ? ' (' + ligRoteiro(c.lig.ro).nome + ')' : '') + ': ' + r.t.toLowerCase(), abrirReuniao = false, fim = '';
@@ -2595,6 +2595,7 @@
       return;
     }
     aviso('<b>' + esc(c.nome) + '</b>: ' + esc(r.t.toLowerCase()) + '.' + (fim ? ' ' + fim : ''));
+    if (!daFila){ ligPainelId = null; desenhaLista(); desenhaConversa(); desenhaDetalhe(); return; } // contato fora da fila de prospecção: volta para as mensagens
     proximoLigacao(c);
   }
   function ligaLigacao(c){
@@ -2762,7 +2763,7 @@
         '<button class="voltar" id="voltar" aria-label="Voltar para a lista">' + ic('voltar') + '</button>' +
         '<button type="button" class="conv-quem" id="verDet" aria-label="Ver dados de ' + esc(c.nome) + '">' + avatar(c) +
         '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + (scoreNum(c.lead) != null ? esc(c.negocio && c.negocio !== c.nome ? c.negocio + ' · ' : '') + '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead (0 a 10)">Score ' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · '))) + '</span></span></button>' +
-        (foneWa(c.tel) && !ehEUA(c) ? (c.lead && stDe(c) === 'prospeccao' ? '<div class="conv-modo" role="group" aria-label="Mensagem ou ligação"><button type="button" id="cvMsg" aria-pressed="' + (ligPainelId !== c.id) + '">' + ic('msg') + '<span>Mensagem</span></button><button type="button" id="cvLigar" aria-pressed="' + (ligPainelId === c.id) + '">' + ic('tel') + '<span>Ligação</span></button></div>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
+        (foneWa(c.tel) && !ehEUA(c) ? (true ? '<div class="conv-modo" role="group" aria-label="Mensagem ou ligação"><button type="button" id="cvMsg" aria-pressed="' + (ligPainelId !== c.id) + '">' + ic('msg') + '<span>Mensagem</span></button><button type="button" id="cvLigar" aria-pressed="' + (ligPainelId === c.id) + '">' + ic('tel') + '<span>Ligação</span></button></div>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
       (ligPainelId === c.id ? '<div class="lig-painel">' + ligPainelHtml(c) + '</div>' : '') + resumoIA(c) + blocoRascunho(c) +
       '<div class="fio" id="fio">' + html + iaQuietaHtml(c) + '</div>' +
       '<div class="compor">' +

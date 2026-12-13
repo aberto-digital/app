@@ -4212,7 +4212,7 @@
     info.forEach(function(x){ x.nome.forEach(function(w){ df[w] = (df[w] || 0) + 1; }); });
     // abordagem enviada pelo Instagram (contato sem nome): a mensagem cita o nome da empresa do lead importado
     var jaPar = {};
-    var leadsC = info.filter(function(x){ return !x.c.ignorado && x.c.lead && stDe(x.c) === 'prospeccao' && !(x.c.msgs || []).some(function(m){ return m.de !== 'sis'; }); });
+    var leadsC = info.filter(function(x){ return !x.c.ignorado && x.c.lead && !generico(x.c.nome) && !(x.c.msgs || []).some(function(m){ return m.de === 'cli'; }); }); // qualquer lead importado que ainda não respondeu (mesmo já com mensagens ou fora da Prospecção)
     info.forEach(function(a){
       var c = a.c; if (c.ignorado || !generico(c.nome) || leadsC.indexOf(a) >= 0) return;
       var T = normTxt((c.msgs || []).filter(function(m){ return m.de === 'eq'; }).map(function(m){ return m.txt; }).join(' '));
@@ -4256,6 +4256,13 @@
       out.push({manter:manter, outro:outro, por:por, par:par, forte:por !== 'nome parecido'});
     }
     return out.sort(function(x, y){ return (y.forte ? 1 : 0) - (x.forte ? 1 : 0); }).slice(0, 30);
+  }
+  /* Contatos sem nome ("Instagram 6657") com mensagem nossa e sem lead que combine: ajuda a achar o que ficou fora da base. */
+  function orfaosSemNome(L){
+    var par = {}; (L || []).forEach(function(p){ par[p.manter.id] = 1; par[p.outro.id] = 1; });
+    return S.contatos.filter(function(c){
+      return !c.ignorado && !c.lead && generico(c.nome) && !par[c.id] && (c.msgs || []).some(function(m){ return m.de === 'eq'; }) && !(c.msgs || []).some(function(m){ return m.de === 'cli'; });
+    });
   }
   /* Janela das sugestões de juntar: no computador fica larga, com os dados de cada contato e seleção de vários pares. */
   function ultimaReal(c){ var L = (c.msgs || []).filter(function(m){ return m.de !== 'sis' && m.txt; }); return L.length ? L[L.length - 1] : null; }
@@ -4315,7 +4322,7 @@
       Object.keys(marc).forEach(function(k){ if (!L.some(function(p){ return p.par === k; })) delete marc[k]; });
       var nForte = L.filter(function(p){ return p.forte; }).length;
       M.innerHTML = '<form method="dialog" id="fSj"><h3>Contatos que parecem a mesma pessoa</h3>' +
-        '<p class="nota-bot">Encontrei pelo telefone, e-mail, Instagram, site, nome parecido ou pelo nome citado na mensagem que você enviou. Juntar une as conversas num contato só e não dá para desfazer.</p>' +
+        '<p class="nota-bot">Encontrei pelo telefone, e-mail, Instagram, site, nome parecido ou pelo nome citado na mensagem que você enviou. Juntar une as conversas num contato só (se errar, use "Separar conversas juntadas" no contato; vale só para mesclagens novas).</p>' +
         (L.length ? '<div class="sj-barra"><span class="sj-sel-bts"><button type="button" class="btn peq" id="sjTodos">Selecionar todos (' + L.length + ')</button>' +
             (nForte && nForte < L.length ? '<button type="button" class="btn peq" id="sjFortes">Só os certeiros (' + nForte + ')</button>' : '') +
             '<button type="button" class="btn peq" id="sjNenhum">Limpar</button></span><span class="sj-barra-d"><small id="sjConta"></small><button type="button" class="btn pri peq" id="sjLote" disabled>Juntar selecionados</button></span></div>' +
@@ -4323,7 +4330,11 @@
             parSj(p) +
             '<div class="sj-rodape"><span class="sj-por' + (p.forte ? ' forte' : '') + '">' + esc(p.por) + '</span><span class="sj-bts"><button type="button" class="btn peq" data-nao="' + i + '">Não é a mesma</button><button type="button" class="btn pri peq" data-sj="' + i + '">Juntar</button></span></div></div></div>'; }).join('') + '</div>'
           : '<p class="vazio peq">Nenhum contato repetido por aqui. 👌</p>') +
+        (function(){ var o = orfaosSemNome(L); if (!o.length) return '';
+          return '<details class="sj-orf" style="margin:12px 0"><summary><b>' + o.length + '</b> contato' + (o.length === 1 ? '' : 's') + ' sem nome e sem lead correspondente (nenhum lead da base é citado nas mensagens)</summary>' +
+            o.slice(0, 40).map(function(c){ var m = (c.msgs || []).filter(function(x){ return x.de === 'eq'; })[0]; return '<div class="dado"><span><b>' + esc(c.nome) + '</b><br><small>' + esc(String(m && m.txt || '').replace(/\s+/g, ' ').slice(0, 110)) + '</small></span><button type="button" class="btn peq" data-abre="' + c.id + '">Abrir</button></div>'; }).join('') + '</details>'; })() +
         '<div class="bts"><button class="btn" value="fechar" formnovalidate>Fechar</button></div></form>';
+      M.querySelectorAll('[data-abre]').forEach(function(b){ b.onclick = function(){ if (M.open) M.close(); abre(+b.getAttribute('data-abre')); }; });
       M.querySelectorAll('[data-sj]').forEach(function(b){ b.onclick = function(){ var p = L[+b.getAttribute('data-sj')]; juntar(p.manter.id, p.outro.id, M, desenhaSug); }; });
       M.querySelectorAll('[data-mk]').forEach(function(c){ c.onchange = function(){ var p = L[+c.getAttribute('data-mk')]; if (c.checked) marc[p.par] = 1; else delete marc[p.par]; atualizaBarra(); }; });
       function marcaTodos(f){ L.forEach(function(p){ if (f(p)) marc[p.par] = 1; else delete marc[p.par]; }); M.querySelectorAll('[data-mk]').forEach(function(c){ c.checked = !!marc[L[+c.getAttribute('data-mk')].par]; }); atualizaBarra(); }

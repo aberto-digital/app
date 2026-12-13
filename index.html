@@ -936,6 +936,10 @@
   .det-pgs::-webkit-scrollbar{display:none}
   .det-pg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:16px 20px;-webkit-overflow-scrolling:touch}
   .detalhe.det2 .det-barra{flex:none;margin:0;position:static}
+  .det-ed-topo{padding-bottom:12px}.det-ed-t{font-weight:700;font-size:16px}
+  .det-ed .duas{grid-template-columns:1fr;gap:0}
+  .det-ed{flex:1;min-height:0;overflow-y:auto;padding:16px 20px}
+  .detalhe.det2 .det-ed .ed-perigo{margin-top:18px}
   .detalhe.det2 .cab-via{justify-content:flex-start}
   .det-pg .det-acoes{justify-content:flex-start;margin:12px 0 16px}
   .det-resumo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
@@ -3692,6 +3696,8 @@
   function desenhaDetalhe(){
     if (sel === 'ia') return detalheIA();
     var c = contato(sel), box = $('#detalhe'); if (!box || !c) return;
+    if (detPgId !== c.id) detEdita = false;
+    if (detEdita) return desenhaEdicaoCard(c, box);
     var evs = S.eventos.filter(function(e){ return e.contato === c.id && diffDias(e.data) >= 0; });
     var pgAnt = box.querySelector('#detPgs'), topos = pgAnt ? [].map.call(pgAnt.children, function(x){ return x.scrollTop; }) : [0, 0];
     if (detPgId !== c.id){ detPgId = c.id; detPg = 0; topos = [0, 0]; }
@@ -3745,7 +3751,7 @@
     box.querySelectorAll('[data-daud]').forEach(function(b){ b.onclick = function(){ if (window.AudDados) AudDados.modal(c); }; });
     var bSep = $('#dSepara'); if (bSep) bSep.onclick = function(){ modalSeparar(c.id); };
     custoIA(c.id);
-    $('#dNomeEd').onclick = function(){ modalContato(c.id); };
+    $('#dNomeEd').onclick = function(){ detEdita = true; desenhaDetalhe(); var f = $('#cNome'); if (f) f.focus(); };
     var bEsc = $('#dEscreve'); if (bEsc) bEsc.onclick = function(){ $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.add('mostra-conv'); convMovel = true; assisteIA('sugerir', c); };
     window.FidUI.liga(c);
     $('#salvaDet').onclick = function(){
@@ -4094,11 +4100,8 @@
   }
   var ORIGENS = ['Indicação','Site','Google','Instagram','Facebook','WhatsApp','Visita','Evento','Outro'];
   function soDigitos(t){ return String(t || '').replace(/\D/g, ''); }
-  function modalContato(id){
-    var c = id ? contato(id) : null, M = $('#modal');
-    var v = c || {nome:'', negocio:'', tel:'', canal:'WhatsApp', origem:'Indicação', tipo:'Lead', etapa:ETAPAS[0], valor:0, followup:addDias(1), nota:''};
-    function opts(lista, atual){ return lista.map(function(o){ return '<option' + (o === atual ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
-    M.innerHTML = '<form method="dialog" id="fCt"><h3>' + (c ? 'Editar contato' : 'Novo contato') + '</h3>' +
+  function camposCt(c, v, opts){
+    return ''+
       '<div class="campo"><label for="cNome">Nome da pessoa</label><input id="cNome" required autocomplete="off" value="' + esc(v.nome) + '" placeholder="Ex.: Maria Silva"></div>' +
       '<div class="campo"><label for="cNeg">' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '</label><input id="cNeg" autocomplete="off" value="' + esc(v.negocio) + '" placeholder="' + esc(CONFIG.exemploNegocio || 'Ex.: Padaria Pão Dourado') + '"></div>' +
       '<div class="campo"><label for="cTel">WhatsApp ou telefone</label><input id="cTel" type="tel" inputmode="tel" autocomplete="off" value="' + esc(v.tel) + '" placeholder="(11) 9 9999-9999"></div>' +
@@ -4110,7 +4113,47 @@
       '<div class="duas"><div class="campo"><label for="cCanal">Fala com você por</label><select id="cCanal">' + opts(Object.keys(CANAIS), v.canal) + '</select></div>' +
       '<div class="campo"><label for="cOrig">Como chegou</label><select id="cOrig">' + opts(ORIGENS.indexOf(v.origem) < 0 && v.origem ? ORIGENS.concat([v.origem]) : ORIGENS, v.origem) + '</select></div></div>' +
       (c && (c.lead || ehAgencia()) ? campoLead(c.lead || {}) : '') +
-      (c ? '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' : '') +
+      (c ? '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' : '') ;
+  }
+  function aplicaCt(c, nome){
+        c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim(); c.canal = $('#cCanal').value; c.origem = $('#cOrig').value;
+        c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
+        if (c.lead) c.lead.insta = c.usuario ? '@' + c.usuario : ''; // o Instagram do lead tem uma cópia no cartão do lead: mantém as duas iguais
+        c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.endereco = $('#cEnd').value.trim() || undefined; c.site = $('#cSite').value.trim() || undefined;
+        if (!c.lead && LEAD_CAMPOS.some(function(k){ var el = $('#cl_' + k[0]); return el && el.value.trim(); })) c.lead = {insta:c.usuario ? '@' + c.usuario : ''};
+        if (c.lead) LEAD_CAMPOS.forEach(function(k){ var el = $('#cl_' + k[0]); if (!el) return; var t = el.value.trim(); if (t) c.lead[k[0]] = t; else delete c.lead[k[0]]; });
+  }
+  /* Editar contato direto no card lateral (sem abrir modal). */
+  var detEdita = false;
+  function opcoesCt(lista, atual){ return lista.map(function(o){ return '<option' + (o === atual ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  function desenhaEdicaoCard(c, box){
+    var v = c;
+    box.classList.add('det2');
+    box.innerHTML = '<div class="det-topo det-ed-topo"><div class="det-ed-t">Editar contato</div></div>' +
+      '<form class="det-ed" id="fCt" onsubmit="return false">' + camposCt(c, v, opcoesCt) + '</form>' +
+      '<div class="det-barra"><button class="btn peq" type="button" id="edCancela">Cancelar</button><button class="btn pri peq" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
+    var dup = null;
+    function confere(){
+      var d = soDigitos($('#cTel').value); dup = null;
+      if (d.length >= 8) dup = S.contatos.filter(function(x){ return x !== c && soDigitos(x.tel).slice(-8) === d.slice(-8); })[0] || null;
+      $('#cDup').innerHTML = dup ? '<div class="aviso-dup">Este número já é de <b>' + esc(dup.nome) + '</b>' + (dup.negocio ? ' (' + esc(dup.negocio) + ')' : '') + '. <a href="#" id="cAbreDup">Abrir esse contato</a></div>' : '';
+      var a = $('#cAbreDup'); if (a) a.onclick = function(e){ e.preventDefault(); detEdita = false; vai('mensagens'); abre(dup.id); };
+    }
+    $('#cTel').addEventListener('input', confere); confere();
+    $('#cJunta').onclick = function(){ detEdita = false; modalJuntar(c.id); };
+    $('#cExclui').onclick = function(){ detEdita = false; excluiConversa(c); };
+    $('#edCancela').onclick = function(){ detEdita = false; desenhaDetalhe(); };
+    $('#edSalva').onclick = function(){
+      var nome = $('#cNome').value.trim(); if (!nome){ aviso('Escreva o nome da pessoa.'); $('#cNome').focus(); return; }
+      aplicaCt(c, nome); salva(); detEdita = false; aviso('Dados de <b>' + esc(c.nome) + '</b> atualizados.'); desenha();
+    };
+  }
+  function modalContato(id){
+    var c = id ? contato(id) : null, M = $('#modal');
+    var v = c || {nome:'', negocio:'', tel:'', canal:'WhatsApp', origem:'Indicação', tipo:'Lead', etapa:ETAPAS[0], valor:0, followup:addDias(1), nota:''};
+    function opts(lista, atual){ return lista.map(function(o){ return '<option' + (o === atual ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+    M.innerHTML = '<form method="dialog" id="fCt"><h3>' + (c ? 'Editar contato' : 'Novo contato') + '</h3>' +
+      camposCt(c, v, opts) +
       (c ? '' :
       '<div class="duas"><div class="campo"><label for="cTipo">Classificação</label><select id="cTipo">' + opts(['Lead','Cliente'], v.tipo) + '</select></div>' +
       '<div class="campo"><label for="cEt">Etapa do funil</label><select id="cEt">' + opts(ETAPAS, v.etapa) + '</select></div></div>' +
@@ -4136,12 +4179,7 @@
       if (M.returnValue !== 'ok') return;
       var nome = $('#cNome').value.trim(); if (!nome) return;
       if (c){
-        c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim(); c.canal = $('#cCanal').value; c.origem = $('#cOrig').value;
-        c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
-        if (c.lead) c.lead.insta = c.usuario ? '@' + c.usuario : ''; // o Instagram do lead tem uma cópia no cartão do lead: mantém as duas iguais
-        c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.endereco = $('#cEnd').value.trim() || undefined; c.site = $('#cSite').value.trim() || undefined;
-        if (!c.lead && LEAD_CAMPOS.some(function(k){ var el = $('#cl_' + k[0]); return el && el.value.trim(); })) c.lead = {insta:c.usuario ? '@' + c.usuario : ''};
-        if (c.lead) LEAD_CAMPOS.forEach(function(k){ var el = $('#cl_' + k[0]); if (!el) return; var t = el.value.trim(); if (t) c.lead[k[0]] = t; else delete c.lead[k[0]]; });
+        aplicaCt(c, nome);
         salva(); aviso('Dados de <b>' + esc(c.nome) + '</b> atualizados.'); desenha(); return;
       }
       var maxId = S.contatos.reduce(function(m, x){ return Math.max(m, x.id); }, 0);

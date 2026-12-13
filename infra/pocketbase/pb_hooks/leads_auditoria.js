@@ -204,9 +204,10 @@ function importaLeads(app, leads) {
     const d = {
       id: maior, nome: String(o.contato || empresa), negocio: empresa, canal: canal, tipo: "Lead", etapa: "Novo contato", valor: 0, followup: null,
       status: "prospeccao", tel: telTxt, origem: String(o.origem || "Outro"), nota: String(o.nota || ""), naoLidas: 0, criado: hoje, criadoTs: Date.now(),
-      lead: l, msgs: [{ de: "sis", txt: "Lead trazido da planilha em " + hoje.split("-").reverse().join("/") + (l.fonte ? " (fonte: " + l.fonte + ")" : "") + ".", ts: Date.now() }],
+      lead: l, msgs: [{ de: "sis", txt: "Lead trazido da planilha em " + hoje.split("-").reverse().join("/") + (l.fonte ? " (fonte: " + l.fonte + ")" : "") + ".", ts: Date.now() }].concat(l.status === "Contatado" ? [{ de: "sis", txt: "Já abordado" + (l.primeiroContato ? " em " + l.primeiroContato : "") + ", segundo a planilha (a mensagem foi enviada fora do app), sem resposta. Confira a conversa antes de mandar de novo.", ts: Date.now() + 1 }] : []),
     }
     if (g) d.usuario = g
+    if (l.status === "Contatado") d.abordado = true
     const rec = new Record(col)
     rec.set("empresa", emp.id)
     rec.set("local_id", maior)

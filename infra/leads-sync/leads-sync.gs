@@ -331,6 +331,7 @@ function garanteColuna_(aba, nome) {
 function leadParaApp_(l, hoje) {
   var st = String(l['Status'] || '').trim(), lead = {};
   for (var k in MAPA_LEAD_APP_) { var v = String(l[MAPA_LEAD_APP_[k]] || '').trim(); if (v) lead[k] = v; }
+  var pc = String(l['Data 1º contato'] || '').trim(); if (pc) lead.primeiroContato = pc;
   lead.status = st; lead.importado = hoje; lead.arquivo = 'Planilha de leads';
   var sc = numero_(lead.score); if (lead.score) lead.prioridade = sc >= 8 ? 'A' : sc >= 5 ? 'B' : 'C';
   var eua = String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0;
@@ -363,9 +364,11 @@ function enviarLeadsNovos_(seco) {
   var pend = [];
   L.linhas.forEach(function (l) {
     var st = String(l['Status'] || '').trim();
-    if (!String(l['ID'] || '').trim() || (st !== 'Novo' && st !== 'Novo (EUA)')) return;
+    // Contatado sem resposta também vai (uma vez): é o lead já abordado cuja conversa ficou sem nome no app ("Instagram 1234"); com os dados dele o app consegue parear
+    var abordado = st === 'Contatado' && !String(l['Respondeu em'] || '').trim() && !String(l['Motivo de perda'] || '').trim();
+    if (!String(l['ID'] || '').trim() || (st !== 'Novo' && st !== 'Novo (EUA)' && !abordado)) return;
     if (!String(l['Empresa'] || '').trim() || String(l[COL_ENVIADO_APP_] || '').trim()) return;
-    if (st === 'Novo (EUA)' && !String(l['Instagram'] || '').trim()) return; // EUA: o primeiro contato é pelo Instagram, então sem @ o lead espera até alguém achar o perfil
+    if ((st === 'Novo (EUA)' || (abordado && String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0)) && !String(l['Instagram'] || '').trim()) return; // EUA: o primeiro contato é pelo Instagram, então sem @ o lead espera até alguém achar o perfil
     var o = leadParaApp_(l, hoje); o._linha = l._linha; pend.push(o);
   });
   if (!pend.length) return 0;

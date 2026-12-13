@@ -281,8 +281,10 @@
   .lig-painel .lig-modal{padding:0}
   .lig-painel .lig-abas{top:0;padding-top:6px}
   .conversa.em-lig .fio,.conversa.em-lig .compor,.conversa.em-lig .res-ia,.conversa.em-lig .rascunho-ia{display:none}
-  .nota-sis.lig-bal{display:flex;align-items:center;gap:6px;margin:6px auto;border:1px solid var(--linha);background:var(--branco);color:var(--sec);font:inherit;font-size:12.5px;padding:5px 12px;border-radius:14px;cursor:pointer;max-width:92%}
-  .nota-sis.lig-bal svg{width:14px;height:14px;color:var(--ceu);flex:none}.nota-sis.lig-bal .h{opacity:.7}
+  .nota-sis.lig-bal{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:8px auto;border:1px solid var(--linha);background:var(--branco);color:var(--sec);font:inherit;font-size:13px;padding:8px 12px;border-radius:12px;cursor:pointer;max-width:min(92%,460px);text-align:left}
+  .nota-sis.lig-bal .lb-t{display:flex;gap:6px;align-items:flex-start;color:var(--texto);font-weight:600}
+  .nota-sis.lig-bal .lb-n{color:var(--texto);white-space:pre-wrap;overflow-wrap:anywhere;padding-left:20px}
+  .nota-sis.lig-bal svg{width:14px;height:14px;color:var(--ceu);flex:none;margin-top:3px}.nota-sis.lig-bal .h{opacity:.7;font-size:11.5px;padding-left:20px}
   .nota-sis.lig-bal:hover{border-color:var(--ceu);color:var(--texto)}
   .lig-modal{padding:16px 18px calc(24px + env(safe-area-inset-bottom))}
   .lig-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:sticky;top:0;background:var(--branco);padding:0 0 8px;z-index:1}.lig-topo h3{margin:0}
@@ -2723,10 +2725,17 @@
     box.dataset.c = String(sel);
     if (!c){ box.innerHTML = '<div class="vazio" style="margin:auto">Selecione ou cadastre um contato.</div>'; return; }
     var html = '', dAnt = '';
-    c.msgs.forEach(function(m){
+    c.msgs.forEach(function(m, mi){
+      var mp = c.msgs[mi - 1];
+      if (m.de === 'sis' && m.nota && mp && mp.de === 'sis' && /^Ligação/.test(mp.txt || '') && m.ts === mp.ts + 1) return; // a anotação da ligação aparece dentro do balão da ligação
       var d = rotDia(m.ts); if (d !== dAnt){ html += '<div class="dia">' + d + '</div>'; dAnt = d; }
       if (m.de === 'sis' && m.nota){ html += '<div class="msg nota-priv"><span class="quem">' + icx('cadeado') + 'Nota privada' + (m.autor ? ' · ' + esc(m.autor) : '') + '</span>' + esc(m.txt) + '<span class="h">' + hm(m.ts) + '</span></div>'; return; }
-      if (m.de === 'sis' && /^Ligação/.test(m.txt || '')){ html += '<button type="button" class="nota-sis lig-bal" data-lighist="1" title="Abrir o histórico de ligações">' + ic('tel') + esc(m.txt) + '<span class="h">' + hm(m.ts) + '</span></button>'; return; }
+      if (m.de === 'sis' && /^Ligação/.test(m.txt || '')){
+        var mn = c.msgs[mi + 1], lnota = mn && mn.de === 'sis' && mn.nota && mn.ts === m.ts + 1 ? mn : null;
+        html += '<button type="button" class="nota-sis lig-bal" data-lighist="1" title="Abrir a ligação e o histórico"><span class="lb-t">' + ic('tel') + '<span>' + esc(m.txt) + '</span></span>' +
+          (lnota ? '<span class="lb-n">' + esc(lnota.txt) + '</span>' : '') +
+          '<span class="h">' + dataCurta(iso(new Date(m.ts))) + ' · ' + hm(m.ts) + (lnota && lnota.autor ? ' · ' + esc(lnota.autor) : '') + '</span></button>'; return;
+      }
       if (m.de === 'sis'){ html += '<div class="nota-sis">' + esc(m.txt) + '</div>'; return; }
       var cls = m.de === 'cli' ? 'cli' : (m.de === 'ia' || m.de === 'bot') ? 'ia' : 'eq';
       var corpo = esc(m.txt).replace(/^Assunto: (.*)\n+/, '<span class="assunto">$1</span>');

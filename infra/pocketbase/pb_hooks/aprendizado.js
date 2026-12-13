@@ -124,9 +124,13 @@ function aprende(app, cfg, janelaMs) {
 // Aprendizados não entram nas respostas: a junção é automática e os antigos ficam pausados (recuperáveis).
 const RECICLA_MIN = { argumento: 12, afirmacao: 20, aprendizado: 15 }
 const RECICLA_GRUPOS = 4
+const REAV_GRUPOS = 8
 const PREFIXO = "Recicla:"
 
-function sisRecicla(ctx, tipo) {
+function sisRecicla(ctx, tipo, forca) {
+  if (forca) return "Você reavalia o conhecimento da IA de atendimento de " + ctx.nome + ". Leia a lista inteira e pense de forma AMPLA: a IA deve guiar a conversa por princípios, e não responder cada pergunta com uma resposta pronta. Faça duas coisas: (1) junte 2 a 5 itens que tratam do mesmo assunto em UM texto melhor; (2) reescreva sozinho (grupo de 1 item) o item que está específico demais, preso a uma pergunta ou a um caso, como um princípio mais amplo (a ideia, o porquê e como conduzir). Deixe de fora o que já está bom e amplo. Não copie frases de clientes nem nomes. Mantenha todos os fatos, números e condições; não invente nada. " +
+    "Responda só com JSON: {\"grupos\":[{\"itens\":[números dos itens], \"quando\": string (situação, curta), \"texto\": string (até 450 caracteres, tom de conversa), \"exemplo\": string (resposta curta de exemplo, ou vazio)}]}. No máximo " + REAV_GRUPOS + " grupos; um item em um grupo só. " +
+    (tipo === "afirmacao" ? "Nunca junte uma afirmação PROIBIDA com uma permitida; uma afirmação PROIBIDA continua proibida. " : "") + "Nunca escreva dado de uma pessoa. Português do Brasil."
   return "Você organiza o conhecimento da IA de atendimento de " + ctx.nome + ". A lista abaixo está longa e tem itens que dizem quase a mesma coisa. " +
     "Encontre grupos de 2 ou 3 itens que tratam do MESMO assunto e escreva UM texto melhor que substitui o grupo. O texto deve ser um PRINCÍPIO geral (a ideia, o porquê e como conduzir a conversa), que valha para vários casos parecidos, e não uma pergunta específica com uma resposta pronta. Não copie frases de clientes nem de exemplos; o campo \"quando\" descreve o TIPO de situação, não uma frase exata. " +
     "Responda só com JSON: {\"grupos\":[{\"itens\":[números dos itens do grupo], \"quando\": string (situação, curta), \"texto\": string (até 350 caracteres, tom de conversa), \"exemplo\": string (resposta curta de exemplo, ou vazio)}]}.\n" +
@@ -136,7 +140,8 @@ function sisRecicla(ctx, tipo) {
     "Nunca escreva nome, telefone, e-mail ou dado de uma pessoa. Português do Brasil."
 }
 
-function recicla(app, cfg) {
+function recicla(app, cfg, opts) {
+  const forca = !!(opts && opts.forca), soTipo = opts && opts.tipo
   const IA = require(`${__hooks}/ia.js`)
   const K = require(`${__hooks}/conhecimento.js`)
   const empresaId = cfg.getString("empresa")
@@ -155,21 +160,23 @@ function recicla(app, cfg) {
   })
   const res = { propostos: 0, juntados: 0 }
   Object.keys(RECICLA_MIN).forEach((tipo) => {
+    if (soTipo && tipo !== soTipo) return
     const itens = todos.filter((r) => r.getString("tipo") === tipo && r.getString("status") === "ativo" && !emProposta[r.id])
-    if (itens.length < RECICLA_MIN[tipo]) return
+    if (itens.length < (forca ? 2 : RECICLA_MIN[tipo])) return
     const lote = itens.slice(0, 60)
     const lista = lote.map((r, i) => (i + 1) + ") " + (tipo === "afirmacao" && !r.getBool("pode_usar") ? "PROIBIDA: " : "") + (r.getString("quando") ? r.getString("quando") + " | " : "") + r.getString("texto").slice(0, 400)).join("\n")
     let out
-    try { out = IA.chama(app, cfg, "aprendizado", sisRecicla(ctx, tipo), lista, true, 1500) } catch (e) { return }
+    try { out = IA.chama(app, cfg, "aprendizado", sisRecicla(ctx, tipo, forca), lista, true, forca ? 2500 : 1500) } catch (e) { return }
     const usados = {}
-    ;((out && out.grupos) || []).slice(0, RECICLA_GRUPOS).forEach((g) => {
+    ;((out && out.grupos) || []).slice(0, forca ? REAV_GRUPOS : RECICLA_GRUPOS).forEach((g) => {
       const nums = (Array.isArray(g && g.itens) ? g.itens : []).map((n) => parseInt(n, 10) - 1)
       const uniq = nums.filter((n, i) => n >= 0 && n < lote.length && nums.indexOf(n) === i && !usados[n])
-      if (uniq.length < 2 || uniq.length > 3 || uniq.length !== nums.length) return
+      if (uniq.length < (forca ? 1 : 2) || uniq.length > (forca ? 5 : 3) || uniq.length !== nums.length) return
       const rs = uniq.map((n) => lote[n])
       if (tipo === "afirmacao" && rs.some((r) => r.getBool("pode_usar") !== rs[0].getBool("pode_usar"))) return
       const texto = anonimiza(String(g.texto || "")).replace(/\s+/g, " ").trim().slice(0, 600)
       if (!texto) return
+      if (uniq.length === 1 && norm(texto) === norm(lote[uniq[0]].getString("texto"))) return // reescrita igual: nada a propor
       const quando = anonimiza(String(g.quando || "")).replace(/\s+/g, " ").trim().slice(0, 400)
       const exemplo = anonimiza(String(g.exemplo || "")).replace(/\s+/g, " ").trim().slice(0, 600)
       const ids = rs.map((r) => r.id)

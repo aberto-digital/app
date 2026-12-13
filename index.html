@@ -4786,7 +4786,7 @@
       }).join('');
       el.innerHTML = (totProp ? '<div class="ck-aviso"><b>' + totProp + '</b> ' + (totProp === 1 ? 'sugestão espera' : 'sugestões esperam') + ' a sua decisão.' + (nProp(tipoSel) ? '' : ' <button class="btn" data-tipo="' + (nProp('argumento') ? 'argumento' : 'afirmacao') + '" type="button">Ver propostos</button>') + '</div>' : '') +
         '<div class="ck-topo"><div class="ck-abas" role="tablist"><button class="ck-aba" role="tab" data-tipo="config" aria-selected="' + emCfg + '">Como a IA atende</button>' + COLS.map(function(x){ var n = doTipo(x[0]).length, pr = nProp(x[0]); return '<button class="ck-aba" role="tab" data-tipo="' + x[0] + '" aria-selected="' + (tipoSel === x[0]) + '">' + x[1] + ' (' + n + ')' + (pr ? ' <span class="ck-bolha">' + pr + ' nova' + (pr > 1 ? 's' : '') + '</span>' : '') + '</button>'; }).join('') + '</div>' +
-        (emCfg ? '' : '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">Importar da planilha</button></div>') + '</div>' +
+        (emCfg ? '' : '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">Importar da planilha</button><button class="btn" id="ckReav" title="A IA relê todos os itens desta aba e sugere juntar os parecidos ou reescrever os específicos demais como princípios mais amplos. Nada muda sem a sua aprovação.">Reavaliar com a IA</button></div>') + '</div>' +
         (emCfg ? '<div class="ck-col-d" style="margin:0 2px 12px">Como a IA se apresenta e atende. Vale junto com as afirmações, argumentos e aprendizados abaixo.</div>' : '<div class="ck-col-d" style="margin:0 2px 12px">' + c[2] + '</div>') +
         '<div id="ckImpBox" hidden><div class="campo"><label for="ckUrl">Links das abas publicadas em CSV (um por linha)</label><textarea id="ckUrl" rows="3" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv"></textarea><div class="dica">Aceita as abas Afirmações, Argumentos e Aprendizados. Não duplica: o código (A01, G01...) identifica cada linha. Depois de importar, a planilha deixa de ser lida e vale o que está aqui.</div></div><button class="btn pri" id="ckImpOk">Importar</button></div>' +
         (edit ? form(edit === 'novo' ? {tipo: tipoSel === 'aprendizado' ? 'argumento' : tipoSel, pode_usar:true} : itens.filter(function(x){ return x.id === edit; })[0]) : '') +
@@ -4809,6 +4809,14 @@
         api('POST', '/apagar', {id:b.getAttribute('data-ap')}).then(recarrega).catch(erro);
       }; });
       var n = $('#ckNovo'); if (n) n.onclick = function(){ edit = 'novo'; desenha(); };
+      var rv = $('#ckReav'); if (rv) rv.onclick = function(){
+        if (ocupado) return; ocupado = true; var t0 = rv.textContent; rv.disabled = true; rv.textContent = 'Reavaliando…';
+        Nuvem.ia('POST', '/reavaliar', {tipo:tipoSel}).then(function(j){
+          ocupado = false; var n = (j && (j.propostos || 0)) + (j && (j.juntados || 0));
+          aviso(n ? (tipoSel === 'aprendizado' ? '<b>' + j.juntados + '</b> aprendizado(s) juntado(s); os antigos ficaram pausados.' : 'A IA fez <b>' + j.propostos + '</b> sugestão(ões). Veja em <b>Propostos</b>: ao aprovar, os itens antigos ficam pausados.') : 'A IA não viu o que juntar ou ampliar nesta aba.');
+          return recarrega();
+        }).catch(function(err){ ocupado = false; rv.disabled = false; rv.textContent = t0; aviso(esc(String((err && err.message) || err || 'Não foi possível reavaliar agora.'))); });
+      };
       var im = $('#ckImp'); if (im) im.onclick = function(){ var bx = $('#ckImpBox'); bx.hidden = !bx.hidden; };
       var ok = $('#ckImpOk'); if (ok) ok.onclick = function(){
         var urls = $('#ckUrl').value.split(/\s+/).filter(Boolean); if (!urls.length){ aviso('Cole o link de pelo menos uma aba.'); return; }

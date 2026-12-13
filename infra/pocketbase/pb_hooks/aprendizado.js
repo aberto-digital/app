@@ -127,8 +127,8 @@ const RECICLA_GRUPOS = 4
 const REAV_GRUPOS = 8
 const PREFIXO = "Recicla:"
 
-function sisRecicla(ctx, tipo, forca) {
-  if (forca) return "Você reavalia o conhecimento da IA de atendimento de " + ctx.nome + ". Leia a lista inteira e pense de forma AMPLA: a IA deve guiar a conversa por princípios, e não responder cada pergunta com uma resposta pronta. Faça duas coisas: (1) junte 2 a 5 itens que tratam do mesmo assunto em UM texto melhor; (2) reescreva sozinho (grupo de 1 item) o item que está específico demais, preso a uma pergunta ou a um caso, como um princípio mais amplo (a ideia, o porquê e como conduzir). Deixe de fora o que já está bom e amplo. Não copie frases de clientes nem nomes. Mantenha todos os fatos, números e condições; não invente nada. " +
+function sisRecicla(ctx, tipo, forca, objetivo) {
+  if (forca) return "Você reavalia o conhecimento da IA de atendimento de " + ctx.nome + ". Leia a lista inteira e pense de forma AMPLA: a IA deve guiar a conversa por princípios, e não responder cada pergunta com uma resposta pronta. Faça duas coisas: (1) junte 2 a 5 itens que tratam do mesmo assunto em UM texto melhor; (2) reescreva sozinho (grupo de 1 item) o item que está específico demais, preso a uma pergunta ou a um caso, como um princípio mais amplo (a ideia, o porquê e como conduzir). Cada texto novo deve ser um PRINCÍPIO: comece por uma frase curta que nomeia o princípio (ex.: \"Antes de oferecer, mostrar que entendeu o negócio dele\"), diga como ele serve ao objetivo da empresa nas conversas (\" + objetivo + \") e como conduzir a conversa nesse espírito, sem script nem resposta decorada; o campo quando traz o princípio em poucas palavras. Deixe de fora o que já está bom e amplo. Não copie frases de clientes nem nomes. Mantenha todos os fatos, números e condições; não invente nada. " +
     "Responda só com JSON: {\"grupos\":[{\"itens\":[números dos itens], \"quando\": string (situação, curta), \"texto\": string (até 450 caracteres, tom de conversa), \"exemplo\": string (resposta curta de exemplo, ou vazio)}]}. No máximo " + REAV_GRUPOS + " grupos; um item em um grupo só. " +
     (tipo === "afirmacao" ? "Nunca junte uma afirmação PROIBIDA com uma permitida; uma afirmação PROIBIDA continua proibida. " : "") + "Nunca escreva dado de uma pessoa. Português do Brasil."
   return "Você organiza o conhecimento da IA de atendimento de " + ctx.nome + ". A lista abaixo está longa e tem itens que dizem quase a mesma coisa. " +
@@ -138,6 +138,10 @@ function sisRecicla(ctx, tipo, forca) {
     "Mantenha todos os fatos, números e condições dos itens do grupo; não invente nada. " +
     (tipo === "afirmacao" ? "Nunca junte uma afirmação PROIBIDA com uma permitida. " : "") +
     "Nunca escreva nome, telefone, e-mail ou dado de uma pessoa. Português do Brasil."
+}
+
+function objetivoDe(app, empresaId) {
+  try { const A = require(`${__hooks}/atende.js`); return String(A.cfgAtendimento(app, empresaId).objetivo || A.PADRAO.objetivo).slice(0, 400) } catch (e) { return "" }
 }
 
 function recicla(app, cfg, opts) {
@@ -166,7 +170,7 @@ function recicla(app, cfg, opts) {
     const lote = itens.slice(0, 60)
     const lista = lote.map((r, i) => (i + 1) + ") " + (tipo === "afirmacao" && !r.getBool("pode_usar") ? "PROIBIDA: " : "") + (r.getString("quando") ? r.getString("quando") + " | " : "") + r.getString("texto").slice(0, 400)).join("\n")
     let out
-    try { out = IA.chama(app, cfg, "aprendizado", sisRecicla(ctx, tipo, forca), lista, true, forca ? 2500 : 1500) } catch (e) { return }
+    try { out = IA.chama(app, cfg, "aprendizado", sisRecicla(ctx, tipo, forca, objetivoDe(app, empresaId)), lista, true, forca ? 2500 : 1500) } catch (e) { return }
     const usados = {}
     ;((out && out.grupos) || []).slice(0, forca ? REAV_GRUPOS : RECICLA_GRUPOS).forEach((g) => {
       const nums = (Array.isArray(g && g.itens) ? g.itens : []).map((n) => parseInt(n, 10) - 1)

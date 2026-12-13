@@ -151,6 +151,13 @@ function conversa(d, n) {
     .join("\n")
 }
 
+// as primeiras mensagens do contato (só quando a conversa é longa o bastante para elas não estarem na parte recente)
+function conversaInicio(d, n) {
+  const todas = (d.msgs || []).filter((m) => m.de !== "sis")
+  if (todas.length <= 40) return "(estão na conversa abaixo)"
+  return todas.slice(0, n || 4).map((m) => "[" + dataHoraBR(m.ts || 0) + "] " + quem(m.de) + ": " + textoMsg(m).replace(/\s+/g, " ").slice(0, 400)).join("\n")
+}
+
 // notas privadas da equipe e resultados de ligação (ficam como mensagens "sis"): contexto para não sugerir contato que já foi feito
 function notasEquipe(d, n) {
   const l = (d.msgs || []).filter((m) => m.de === "sis" && (m.nota || /^Ligação/.test(String(m.txt || "")))).slice(-(n || 8))
@@ -209,7 +216,7 @@ function chatDaEmpresa(app, empresaId, limite) {
 const SIS_ANALISE = (ctx, hoje) =>
   "Você organiza o CRM de " + ctx.nome + ". Leia a conversa (WhatsApp, Instagram, Messenger, e-mail ou chat do site) entre a empresa e um contato e extraia o que importa para a equipe. " +
   "Hoje é " + hoje + " (horário de Brasília). Responda só com JSON neste formato:\n" +
-  "{\"resumo\": string (até 2 frases curtas: o que o cliente quer e em que pé está), " +
+  "{\"resumo\": string (até 4 frases curtas, visão do CONTATO INTEIRO e não só das últimas mensagens: quem é e o que quer, o que já foi combinado ou dito desde o início, o que a equipe já fez (mensagens, ligações, notas) e em que pé está agora. Se vier um resumo anterior, atualize-o com as mensagens novas em vez de começar do zero), " +
   "\"interesse\": string (produto ou serviço, curto; vazio se não souber), " +
   "\"valor\": number ou null (valor em reais combinado ou orçado na conversa; null se não houver número claro), " +
   "\"proximo_retorno\": string AAAA-MM-DD ou null (quando a equipe deve voltar a falar com o cliente, se a conversa indicar; se a situação for adiado e ele não disse quando, use 30 dias a partir de hoje), " +
@@ -231,8 +238,13 @@ function analisaContato(app, cfg, rec) {
   const hoje = diaBR()
   const texto = "Contato: " + (d.nome || "Sem nome") + (d.negocio ? " (" + d.negocio + ")" : "") +
     "\nEtapa atual no funil: " + (d.etapa || ctx.etapas[0]) + "\nValor atual no card: " + brl(d.valor) +
-    "\nPróximo retorno atual: " + (d.followup || "nenhum") + "\n\nConversa (mais antiga primeiro):\n" + conversa(d, 16)
-  const r = chama(app, cfg, "crm", SIS_ANALISE(ctx, hoje), texto, true, 700, rec.id)
+    "\nPróximo retorno atual: " + (d.followup || "nenhum") +
+    (d.ia && d.ia.resumo ? "\nResumo anterior: " + d.ia.resumo : "") +
+    (d.lead ? "\nDados do lead (planilha): " + [d.lead.ramo, d.lead.cidade, d.lead.fonte ? "fonte " + d.lead.fonte : "", d.lead.oportunidade].filter(Boolean).join("; ") : "") +
+    "\n" + notasEquipe(d, 8) +
+    "\n\nPrimeiras mensagens (para o contexto de como a conversa começou):\n" + conversaInicio(d, 4) +
+    "\n\nConversa recente (mais antiga primeiro):\n" + conversa(d, 40)
+  const r = chama(app, cfg, "crm", SIS_ANALISE(ctx, hoje), texto, true, 900, rec.id)
 
   // grava de novo em cima da versão mais recente do registro
   const atual = app.findRecordById("contatos", rec.id)
@@ -249,7 +261,7 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
   const mudou = []
   const alertado = dd.ia && dd.ia.alertado
   dd.ia = {
-    resumo: String(r.resumo || "").slice(0, 400),
+    resumo: String(r.resumo || "").slice(0, 700),
     interesse: String(r.interesse || "").slice(0, 120),
     atencao: !!r.atencao,
     motivo: r.atencao ? String(r.motivo || "").slice(0, 200) : "",

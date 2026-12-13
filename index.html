@@ -4149,6 +4149,11 @@
   function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
   function esgota(c){ c.esgotado = true; c.followup = proxDiaUtil(30); if (c.lig) c.lig.hora = ''; } // todas as tentativas feitas: fica em Esgotados e volta em 30 dias para uma nova tentativa
   function envSemResposta(c){ var n = 0, m = c.msgs || []; for (var i = m.length - 1; i >= 0; i--){ if (m[i].de === 'cli') break; if (m[i].de === 'eq' && !m[i].erro) n++; } return n; }
+  function limpaDuplicadas(){
+    var mudou = false;
+    S.contatos.forEach(function(c){ var n = (c.msgs || []).length; if (n < 2) return; var L = semDuplicadas(c.msgs); if (L.length !== n){ c.msgs = L; mudou = true; } });
+    if (mudou) salva();
+  }
   function retomaEsperando(){
     var mudou = false;
     (S.contatos || []).forEach(function(c){
@@ -4160,7 +4165,7 @@
     });
     if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
   }
-  setTimeout(function(){ try { retomaEsperando(); } catch (e) {} }, 2500);
+  setTimeout(function(){ try { limpaDuplicadas(); retomaEsperando(); } catch (e) {} }, 2500);
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }
   /* Mensagem enviada a um lead da Prospecção que ainda não respondeu: agenda o próximo follow-up (3, 7 e 14 dias desde a abertura). */
   function ligEnvios(c){ return (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).length; } // mensagens nossas que saíram (as que falharam não contam)
@@ -4356,6 +4361,20 @@
     };
     M.returnValue = ''; M.showModal(); setTimeout(function(){ $('#jtB').focus(); }, 30);
   }
+  /* Mesma mensagem enviada pelo app (tem k) e lida de volta do Instagram/WhatsApp (sem k), com o mesmo texto em até 20 min: fica uma só. */
+  function semDuplicadas(L){
+    var out = [], t = function(x){ return String(x || '').replace(/\s+/g, ' ').trim(); };
+    L.forEach(function(m){
+      if (m.de === 'eq' && t(m.txt)){
+        for (var j = out.length - 1; j >= 0; j--){
+          var o = out[j];
+          if (o.de === 'eq' && t(o.txt) === t(m.txt) && Math.abs((o.ts || 0) - (m.ts || 0)) <= 20 * 60000 && !!o.k !== !!m.k){ out[j] = Object.assign({}, o, m, {k:o.k || m.k}); return; }
+        }
+      }
+      out.push(m);
+    });
+    return out;
+  }
   var juntando = false; // evita dois cliques seguidos no Juntar
   /* Junta dois contatos (servidor, se logado; senão só aqui) e devolve uma promessa. Não mexe na tela. */
   function juntaUm(idA, idB){
@@ -4369,7 +4388,7 @@
     }
     var N = window.Nuvem;
     if (N && N.logado && N.logado() && N.juntar) return N.juntar(idA, idB).then(function(r){ aplica(r.contato || {}); });
-    var m = (A.msgs || []).concat(B.msgs || []).sort(function(x, y){ return (x.ts || 0) - (y.ts || 0); });
+    var m = semDuplicadas((A.msgs || []).concat(B.msgs || []).sort(function(x, y){ return (x.ts || 0) - (y.ts || 0); }));
     m.push({de:'sis', txt:'Conversa de ' + (B.canal || 'outro canal') + ' juntada a este contato.', ts:agoraMs()});
     var novo = {msgs:m, canais:[A.canal, B.canal].filter(function(v, i, a){ return v && a.indexOf(v) === i; })};
     ['negocio','tel','email','usuario','lead','lig'].forEach(function(k){ if (!A[k] && B[k]) novo[k] = B[k]; });

@@ -3724,6 +3724,9 @@
     return n == null ? '' : '<div class="cab-prio"><span class="chip pri-lead ' + scoreCls(n) + '" title="Score do lead (0 a 10)">Score ' + esc(String(c.lead.score).replace('.', ',')) + '</span></div>';
   }
   var detPg = 0, detPgId = null;
+  function canalOrigem(c){
+    return '<div class="dado"><span>Fala com você por</span><span>' + esc(c.canal || '-') + '</span></div><div class="dado"><span>Como chegou</span><span>' + esc(c.origem || '-') + '</span></div>';
+  }
   function resumoDet(c){
     var r = pessoa(c.resp), d = String(chipDias(c) || '').replace(/<[^>]*>/g, '').replace(/ na etapa/i, '');
     function it(t, v){ return '<div class="rs-it"><span>' + t + '</span><b>' + v + '</b></div>'; }
@@ -3743,10 +3746,10 @@
     var pgAnt = box.querySelector('#detPgs'), topos = pgAnt ? [].map.call(pgAnt.children, function(x){ return x.scrollTop; }) : [0, 0];
     if (detPgId !== c.id){ detPgId = c.id; detPg = 0; topos = [0, 0]; }
     box.classList.add('det2');
-    box.innerHTML = '<div class="det-topo"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.negocio && c.negocio !== c.nome ? c.negocio : c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.nome) + '</div>' : '') + '</div>' + prioContato(c) + '</div>' +
+    box.innerHTML = '<div class="det-topo"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.negocio) + '</div>' : '') + '</div>' + prioContato(c) + '</div>' +
         '<div class="det-abas" role="tablist"><button type="button" role="tab" data-pg="0" aria-selected="' + (detPg === 0) + '">Resumo</button><button type="button" role="tab" data-pg="1" aria-selected="' + (detPg === 1) + '">Atualizar</button></div></div>' +
       '<div class="det-pgs" id="detPgs">' +
-      '<div class="det-pg" data-pg="0">' + viaContato(c) + blocoLead(c) + '<div id="detResumo">' + resumoDet(c) + '</div>' +
+      '<div class="det-pg" data-pg="0">' + viaContato(c) + canalOrigem(c) + blocoLead(c) + '<div id="detResumo">' + resumoDet(c) + '</div>' +
       '<div class="det-acoes">' +
         (c.lead && stDe(c) === 'prospeccao' ? '<button class="btn peq pri" type="button" id="dEscreve" title="A IA escreve a abertura ou o próximo follow-up na caixa de mensagem">' + ic('ia') + 'Escrever mensagem</button>' : '') +
       '</div>' +
@@ -4191,10 +4194,10 @@
           vi('info', 'ig', 'cl_seguidores', ld.seguidores, 'seguid.', 7) +
           '<span class="via-quebra"></span>' + vi('info', '', 'cl_ramo', ld.ramo, 'ramo', 24) + vi('info', '', 'cl_servicoProduto', ld.servicoProduto, 'serviço', 10) : '') +
       '</div><div id="cDup"></div>' +
-      (ehLead ? '<div class="lead-opo"><b>Oportunidade</b><textarea id="cl_oportunidade" rows="3" placeholder="O que falta no digital deste lead">' + V(ld.oportunidade) + '</textarea></div>' : '') +
-      '<div id="detResumo">' + resumoDet(c) + '</div>' +
       '<div class="dado"><span>Fala com você por</span><span><select id="cCanal">' + opcoesCt(Object.keys(CANAIS), c.canal) + '</select></span></div>' +
       '<div class="dado"><span>Como chegou</span><span><select id="cOrig">' + opcoesCt(ORIGENS.indexOf(c.origem) < 0 && c.origem ? ORIGENS.concat([c.origem]) : ORIGENS, c.origem) + '</select></span></div>' +
+      (ehLead ? '<div class="lead-opo"><b>Oportunidade</b><textarea id="cl_oportunidade" rows="3" placeholder="O que falta no digital deste lead">' + V(ld.oportunidade) + '</textarea></div>' : '') +
+      '<div id="detResumo">' + resumoDet(c) + '</div>' +
       (ehLead ? '<div class="dado"><span>Fonte</span><span><input id="cl_fonte" class="fonte-ed" autocomplete="off" value="' + V(ld.fonte) + '" placeholder="de onde veio"></span></div>' : '') +
       '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' +
       '</div></form>' +

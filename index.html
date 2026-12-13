@@ -253,6 +253,15 @@
   .lig-roteiro{font-size:13px;margin:8px 0}.lig-roteiro summary{cursor:pointer;font-weight:700}
   .lig-roteiro p{margin:6px 0;line-height:1.4}.lig-roteiro p b{color:var(--navy)}
   .lig-hist{font-size:12px;color:var(--sec);margin-top:8px}.lig-hist div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--linha)}
+  .lig-abas{position:sticky;top:34px;background:var(--branco);z-index:1;margin-bottom:10px;border-bottom:1px solid var(--linha)}
+  .lig-abas .n{font-size:11px;background:var(--sup2,#eef1f6);border-radius:9px;padding:1px 6px;margin-left:3px}
+  .lig-pgs{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}.lig-pgs::-webkit-scrollbar{display:none}
+  .lig-pg{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+  .lig-tl{display:flex;flex-direction:column}.lig-tl .tl{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--linha)}
+  .tl-i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--sup2,#eef1f6);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--sec)}.tl-i svg{width:14px;height:14px}
+  .tl.lig .tl-i{background:rgba(47,111,237,.15);color:var(--ceu)}
+  .tl-c{min-width:0;flex:1}.tl-t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.tl-t span{font-size:12px;color:var(--sec);white-space:nowrap}
+  .tl-n{font-size:13px;color:var(--sec);margin-top:2px;overflow-wrap:anywhere}
   .lig-modal{padding:16px 18px calc(24px + env(safe-area-inset-bottom))}
   .lig-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:sticky;top:0;background:var(--branco);padding:0 0 8px;z-index:1}.lig-topo h3{margin:0}
   .lig-modal .lig-ligar{margin:0 0 10px}.lig-modal .bts{display:block}.lig-modal .bts .btn{width:100%;justify-content:center}
@@ -920,20 +929,25 @@
   .det-topo .nm{font-weight:700;font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .det-topo .ng{color:var(--sec);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .det-abas{display:flex;gap:4px}
+  @media (min-width:1181px){.det-topo{padding-top:0;border-bottom:0}.det-topo .cab-id{display:none}.det-abas{border-bottom:1px solid var(--linha)}.det-abas button{padding:14px 6px 12px}}
   .det-abas button{flex:1;border:0;background:none;padding:9px 6px;font:inherit;font-size:14px;font-weight:600;color:var(--sec);border-bottom:2px solid transparent;cursor:pointer}
-  .det-abas button[aria-selected="true"]{color:var(--azul,#1d4ed8);border-bottom-color:var(--azul,#1d4ed8)}
+  .det-abas button[aria-selected="true"]{color:var(--ceu);border-bottom-color:var(--ceu)}
   .det-pgs{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
   .det-pgs::-webkit-scrollbar{display:none}
   .det-pg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:16px 20px;-webkit-overflow-scrolling:touch}
   .detalhe.det2 .det-barra{flex:none;margin:0;position:static}
+  .det-ed-topo{padding-bottom:12px}.det-ed-t{font-weight:700;font-size:16px}
+  .det-ed .duas{grid-template-columns:1fr;gap:0}
+  .det-ed{flex:1;min-height:0;overflow-y:auto;padding:16px 20px}
+  .detalhe.det2 .det-ed .ed-perigo{margin-top:18px}
   .detalhe.det2 .cab-via{justify-content:flex-start}
   .det-pg .det-acoes{justify-content:flex-start;margin:12px 0 16px}
   .det-resumo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-  .rs-it{background:var(--fundo,#f4f6fa);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .rs-it{background:var(--sup2,#f4f6fa);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
   .rs-it span{font-size:11.5px;color:var(--sec);text-transform:uppercase;letter-spacing:.03em}
   .rs-it b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
   .det-etq-ro{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-  .det-nota-ro{font-size:13.5px;color:var(--sec);background:var(--fundo,#f4f6fa);border-radius:10px;padding:10px 12px;margin-bottom:14px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .det-nota-ro{font-size:13.5px;color:var(--sec);background:var(--sup2,#f4f6fa);border-radius:10px;padding:10px 12px;margin-bottom:14px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
   .aviso{position:fixed;right:18px;top:86px;z-index:80;display:flex;flex-direction:column;gap:8px;pointer-events:none}
   .aviso div{background:var(--ink);color:#fff;padding:11px 15px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(16,26,44,.3);animation:sobe .25s ease-out;max-width:340px}
   .aviso div b{color:var(--ambar)}
@@ -2476,12 +2490,33 @@
   }
   /* Card do contato: só o botão que abre o modal de ligação. */
   function blocoLigacao(c){ return ''; }
+  /* Histórico do contato: ligações e mensagens numa linha do tempo só, da mais recente para a mais antiga. */
+  function ligHistItens(c){
+    var it = ligTent(c).map(function(x){ return {ts:x.ts, tipo:'lig', t:ligRotulo(x.r), n:x.nota || '', ro:x.ro ? (ligRoteiro(x.ro) || {}).nome : ''}; });
+    (c.msgs || []).forEach(function(m){
+      if (m.de === 'sis' && !m.nota) return;
+      var q = m.de === 'cli' ? 'Cliente' : m.de === 'ia' || m.de === 'bot' ? 'IA' : m.de === 'sis' ? 'Nota' : (m.autor || 'Equipe');
+      it.push({ts:m.ts, tipo:m.de === 'sis' ? 'nota' : m.de === 'cli' ? 'cli' : 'eq', t:q, n:String(m.txt || (m.audio ? 'Áudio' : m.img ? 'Imagem' : '')).replace(/\s+/g, ' ').slice(0, 160)});
+    });
+    return it.filter(function(x){ return x.ts; }).sort(function(a, b){ return b.ts - a.ts; });
+  }
+  function ligHistN(c){ return ligHistItens(c).length; }
+  function ligHistHtml(c){
+    var it = ligHistItens(c).slice(0, 80), n = ligTent(c).length;
+    if (!it.length) return '<div class="lig-cont" style="padding:18px 0">Ainda não há ligações nem mensagens com este contato.</div>';
+    return '<div class="lig-cont" style="margin-bottom:8px">' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + it.length + ' no histórico</div><div class="lig-tl">' + it.map(function(x){
+      return '<div class="tl ' + x.tipo + '"><span class="tl-i">' + (x.tipo === 'lig' ? ic('tel') : x.tipo === 'cli' ? '←' : x.tipo === 'nota' ? '✎' : '→') + '</span><div class="tl-c"><div class="tl-t"><b>' + (x.tipo === 'lig' ? 'Ligação · ' : '') + esc(x.t) + '</b><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>' +
+        (x.n ? '<div class="tl-n">' + esc(x.n) + '</div>' : '') + (x.ro ? '<div class="tl-n">Roteiro: ' + esc(x.ro) + '</div>' : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
   function abreLigacao(c){
     var M = $('#modal'), fone = foneWa(c.tel), L = c.lead || {}, t = ligTent(c), sem = ligSemAtend(c), ro = ligRoteiroDe(c);
     salva();
     var outros = String(L.telefone || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && foneWa(x) && foneWa(x) !== fone; });
     var ros = ligRoteiros().filter(function(r){ return r.ativo || r.id === ro.id; });
     M.innerHTML = '<div class="lig-modal" id="lgModal"><div class="lig-topo"><h3>' + esc(c.nome) + '<span class="lig-cont">' + esc(c.negocio) + '</span></h3><button class="btn peq" type="button" id="lgX">Fechar</button></div>' +
+      '<div class="det-abas lig-abas" role="tablist"><button type="button" role="tab" data-pg="0" aria-selected="true">Ligação</button><button type="button" role="tab" data-pg="1" aria-selected="false">Histórico' + (ligHistN(c) ? ' <span class="n">' + ligHistN(c) + '</span>' : '') + '</button></div>' +
+      '<div class="lig-pgs" id="lgPgs"><div class="lig-pg">' +
       '<div class="lig-cont" style="margin-bottom:8px">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + '</div>' +
       (fone ? '<div class="lig-vias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Liga pelo celular, como uma chamada comum">' + ic('tel') + 'Celular</a>' +
         '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa no WhatsApp: toque no ícone de chamada">' + ic('wa') + 'WhatsApp</a></div><div class="lig-cont lig-fone">' + esc(c.tel) + '</div>' : '<a class="btn lig-ligar off">Sem telefone válido</a>') +
@@ -2493,13 +2528,17 @@
       '<div class="duas"><div class="campo"><label for="lgData">Voltar a ligar em (Retornar depois e Não é o dono)</label><input id="lgData" type="date" value="' + proxDiaUtil(1) + '"></div><div class="campo"><label for="lgHora">Horário (opcional)</label><input id="lgHora" type="time"></div></div>' +
       '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '</div>' +
       '<div class="bts"><button class="btn" type="button" id="lgPula">Pular para o próximo</button></div>' +
-      (t.length ? '<div class="lig-hist">' + t.slice(-5).reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 60)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
+      '</div><div class="lig-pg" id="lgHist">' + ligHistHtml(c) + '</div></div></div>';
     M.onclose = null; M.returnValue = '';
     if (!M.open) M.showModal();
     M.scrollTop = 0;
     $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (b) registraLigacao(c, b.getAttribute('data-r')); };
     $('#lgPula').onclick = function(){ proximoLigacao(c); };
     $('#lgX').onclick = function(){ M.close(); };
+    var lp = $('#lgPgs'), labs = M.querySelectorAll('.lig-abas button');
+    function lgAba(i){ labs.forEach(function(b){ b.setAttribute('aria-selected', String(+b.getAttribute('data-pg') === i)); }); }
+    labs.forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-pg'); lgAba(i); lp.scrollTo({left: i * lp.clientWidth, behavior: 'smooth'}); }; });
+    lp.onscroll = function(){ lgAba(Math.round(lp.scrollLeft / Math.max(1, lp.clientWidth))); };
     var sr = $('#lgRo'); if (sr) sr.onchange = function(){ c.lig.ro = sr.value; salva(); $('#lgTxt').innerHTML = ligTexto(c, ligRoteiro(sr.value)); };
   }
   var ligPulados = {}; /* leads pulados nesta sessão: o Pular não volta a eles (senão dois leads de retorno ficam alternando) */
@@ -2703,7 +2742,7 @@
     box.innerHTML = '<div class="conv-topo">' +
         '<button class="voltar" id="voltar" aria-label="Voltar para a lista">' + ic('voltar') + '</button>' +
         '<button type="button" class="conv-quem" id="verDet" aria-label="Ver dados de ' + esc(c.nome) + '">' + avatar(c) +
-        '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · ')) + '</span></span></button>' +
+        '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + (scoreNum(c.lead) != null ? esc(c.negocio && c.negocio !== c.nome ? c.negocio + ' · ' : '') + '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead (0 a 10)">Score ' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · '))) + '</span></span></button>' +
         (foneWa(c.tel) && !ehEUA(c) ? (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" class="conv-tel" id="cvLigar" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</button>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
       resumoIA(c) + blocoRascunho(c) +
       '<div class="fio" id="fio">' + html + iaQuietaHtml(c) + '</div>' +
@@ -3657,6 +3696,8 @@
   function desenhaDetalhe(){
     if (sel === 'ia') return detalheIA();
     var c = contato(sel), box = $('#detalhe'); if (!box || !c) return;
+    if (detPgId !== c.id) detEdita = false;
+    if (detEdita) return desenhaEdicaoCard(c, box);
     var evs = S.eventos.filter(function(e){ return e.contato === c.id && diffDias(e.data) >= 0; });
     var pgAnt = box.querySelector('#detPgs'), topos = pgAnt ? [].map.call(pgAnt.children, function(x){ return x.scrollTop; }) : [0, 0];
     if (detPgId !== c.id){ detPgId = c.id; detPg = 0; topos = [0, 0]; }
@@ -3710,7 +3751,7 @@
     box.querySelectorAll('[data-daud]').forEach(function(b){ b.onclick = function(){ if (window.AudDados) AudDados.modal(c); }; });
     var bSep = $('#dSepara'); if (bSep) bSep.onclick = function(){ modalSeparar(c.id); };
     custoIA(c.id);
-    $('#dNomeEd').onclick = function(){ modalContato(c.id); };
+    $('#dNomeEd').onclick = function(){ detEdita = true; desenhaDetalhe(); var f = $('#cNome'); if (f) f.focus(); };
     var bEsc = $('#dEscreve'); if (bEsc) bEsc.onclick = function(){ $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.add('mostra-conv'); convMovel = true; assisteIA('sugerir', c); };
     window.FidUI.liga(c);
     $('#salvaDet').onclick = function(){
@@ -4059,11 +4100,8 @@
   }
   var ORIGENS = ['Indicação','Site','Google','Instagram','Facebook','WhatsApp','Visita','Evento','Outro'];
   function soDigitos(t){ return String(t || '').replace(/\D/g, ''); }
-  function modalContato(id){
-    var c = id ? contato(id) : null, M = $('#modal');
-    var v = c || {nome:'', negocio:'', tel:'', canal:'WhatsApp', origem:'Indicação', tipo:'Lead', etapa:ETAPAS[0], valor:0, followup:addDias(1), nota:''};
-    function opts(lista, atual){ return lista.map(function(o){ return '<option' + (o === atual ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
-    M.innerHTML = '<form method="dialog" id="fCt"><h3>' + (c ? 'Editar contato' : 'Novo contato') + '</h3>' +
+  function camposCt(c, v, opts){
+    return ''+
       '<div class="campo"><label for="cNome">Nome da pessoa</label><input id="cNome" required autocomplete="off" value="' + esc(v.nome) + '" placeholder="Ex.: Maria Silva"></div>' +
       '<div class="campo"><label for="cNeg">' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '</label><input id="cNeg" autocomplete="off" value="' + esc(v.negocio) + '" placeholder="' + esc(CONFIG.exemploNegocio || 'Ex.: Padaria Pão Dourado') + '"></div>' +
       '<div class="campo"><label for="cTel">WhatsApp ou telefone</label><input id="cTel" type="tel" inputmode="tel" autocomplete="off" value="' + esc(v.tel) + '" placeholder="(11) 9 9999-9999"></div>' +
@@ -4075,7 +4113,47 @@
       '<div class="duas"><div class="campo"><label for="cCanal">Fala com você por</label><select id="cCanal">' + opts(Object.keys(CANAIS), v.canal) + '</select></div>' +
       '<div class="campo"><label for="cOrig">Como chegou</label><select id="cOrig">' + opts(ORIGENS.indexOf(v.origem) < 0 && v.origem ? ORIGENS.concat([v.origem]) : ORIGENS, v.origem) + '</select></div></div>' +
       (c && (c.lead || ehAgencia()) ? campoLead(c.lead || {}) : '') +
-      (c ? '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' : '') +
+      (c ? '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' : '') ;
+  }
+  function aplicaCt(c, nome){
+        c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim(); c.canal = $('#cCanal').value; c.origem = $('#cOrig').value;
+        c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
+        if (c.lead) c.lead.insta = c.usuario ? '@' + c.usuario : ''; // o Instagram do lead tem uma cópia no cartão do lead: mantém as duas iguais
+        c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.endereco = $('#cEnd').value.trim() || undefined; c.site = $('#cSite').value.trim() || undefined;
+        if (!c.lead && LEAD_CAMPOS.some(function(k){ var el = $('#cl_' + k[0]); return el && el.value.trim(); })) c.lead = {insta:c.usuario ? '@' + c.usuario : ''};
+        if (c.lead) LEAD_CAMPOS.forEach(function(k){ var el = $('#cl_' + k[0]); if (!el) return; var t = el.value.trim(); if (t) c.lead[k[0]] = t; else delete c.lead[k[0]]; });
+  }
+  /* Editar contato direto no card lateral (sem abrir modal). */
+  var detEdita = false;
+  function opcoesCt(lista, atual){ return lista.map(function(o){ return '<option' + (o === atual ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  function desenhaEdicaoCard(c, box){
+    var v = c;
+    box.classList.add('det2');
+    box.innerHTML = '<div class="det-topo det-ed-topo"><div class="det-ed-t">Editar contato</div></div>' +
+      '<form class="det-ed" id="fCt" onsubmit="return false">' + camposCt(c, v, opcoesCt) + '</form>' +
+      '<div class="det-barra"><button class="btn peq" type="button" id="edCancela">Cancelar</button><button class="btn pri peq" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
+    var dup = null;
+    function confere(){
+      var d = soDigitos($('#cTel').value); dup = null;
+      if (d.length >= 8) dup = S.contatos.filter(function(x){ return x !== c && soDigitos(x.tel).slice(-8) === d.slice(-8); })[0] || null;
+      $('#cDup').innerHTML = dup ? '<div class="aviso-dup">Este número já é de <b>' + esc(dup.nome) + '</b>' + (dup.negocio ? ' (' + esc(dup.negocio) + ')' : '') + '. <a href="#" id="cAbreDup">Abrir esse contato</a></div>' : '';
+      var a = $('#cAbreDup'); if (a) a.onclick = function(e){ e.preventDefault(); detEdita = false; vai('mensagens'); abre(dup.id); };
+    }
+    $('#cTel').addEventListener('input', confere); confere();
+    $('#cJunta').onclick = function(){ detEdita = false; modalJuntar(c.id); };
+    $('#cExclui').onclick = function(){ detEdita = false; excluiConversa(c); };
+    $('#edCancela').onclick = function(){ detEdita = false; desenhaDetalhe(); };
+    $('#edSalva').onclick = function(){
+      var nome = $('#cNome').value.trim(); if (!nome){ aviso('Escreva o nome da pessoa.'); $('#cNome').focus(); return; }
+      aplicaCt(c, nome); salva(); detEdita = false; aviso('Dados de <b>' + esc(c.nome) + '</b> atualizados.'); desenha();
+    };
+  }
+  function modalContato(id){
+    var c = id ? contato(id) : null, M = $('#modal');
+    var v = c || {nome:'', negocio:'', tel:'', canal:'WhatsApp', origem:'Indicação', tipo:'Lead', etapa:ETAPAS[0], valor:0, followup:addDias(1), nota:''};
+    function opts(lista, atual){ return lista.map(function(o){ return '<option' + (o === atual ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+    M.innerHTML = '<form method="dialog" id="fCt"><h3>' + (c ? 'Editar contato' : 'Novo contato') + '</h3>' +
+      camposCt(c, v, opts) +
       (c ? '' :
       '<div class="duas"><div class="campo"><label for="cTipo">Classificação</label><select id="cTipo">' + opts(['Lead','Cliente'], v.tipo) + '</select></div>' +
       '<div class="campo"><label for="cEt">Etapa do funil</label><select id="cEt">' + opts(ETAPAS, v.etapa) + '</select></div></div>' +
@@ -4101,12 +4179,7 @@
       if (M.returnValue !== 'ok') return;
       var nome = $('#cNome').value.trim(); if (!nome) return;
       if (c){
-        c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim(); c.canal = $('#cCanal').value; c.origem = $('#cOrig').value;
-        c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
-        if (c.lead) c.lead.insta = c.usuario ? '@' + c.usuario : ''; // o Instagram do lead tem uma cópia no cartão do lead: mantém as duas iguais
-        c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.endereco = $('#cEnd').value.trim() || undefined; c.site = $('#cSite').value.trim() || undefined;
-        if (!c.lead && LEAD_CAMPOS.some(function(k){ var el = $('#cl_' + k[0]); return el && el.value.trim(); })) c.lead = {insta:c.usuario ? '@' + c.usuario : ''};
-        if (c.lead) LEAD_CAMPOS.forEach(function(k){ var el = $('#cl_' + k[0]); if (!el) return; var t = el.value.trim(); if (t) c.lead[k[0]] = t; else delete c.lead[k[0]]; });
+        aplicaCt(c, nome);
         salva(); aviso('Dados de <b>' + esc(c.nome) + '</b> atualizados.'); desenha(); return;
       }
       var maxId = S.contatos.reduce(function(m, x){ return Math.max(m, x.id); }, 0);

@@ -158,6 +158,21 @@ routerAdd("POST", "/api/abertocore/ia/aprender", (e) => {
   catch (err) { throw new BadRequestError(String(err.message || err)) }
 }, $apis.requireAuth("users"))
 
+// Reavaliar: a IA relê todos os itens de uma aba do Conhecimento e SUGERE juntar os parecidos ou reescrever os específicos demais como princípios mais amplos.
+// Nada muda sozinho: cada sugestão espera a decisão do dono (aprendizados são juntados na hora e os antigos ficam pausados).
+routerAdd("POST", "/api/abertocore/ia/reavaliar", (e) => {
+  const I = require(`${__hooks}/ia.js`)
+  const A = require(`${__hooks}/aprendizado.js`)
+  if (!I.podeConfigurar(e.auth)) throw new ForbiddenError("Só o dono da conta pode pedir a reavaliação.")
+  const tipo = String((e.requestInfo().body || {}).tipo || "")
+  if (["afirmacao", "argumento", "aprendizado"].indexOf(tipo) < 0) throw new BadRequestError("Escolha a aba a reavaliar.")
+  const empresaId = e.auth.getString("empresa")
+  const cfg = I.precisaCfg(empresaId)
+  if (I.iaPausada($app, empresaId)) throw new BadRequestError("A franquia de IA do mês acabou. Aumente o pacote ou aguarde o dia 1º.")
+  try { return e.json(200, A.recicla($app, cfg, { tipo: tipo, forca: true })) }
+  catch (err) { throw new BadRequestError(String(err.message || err)) }
+}, $apis.requireAuth("users"))
+
 // 22h de Brasília (1h UTC): deixa pronta a mensagem dos leads da Prospecção que serão trabalhados amanhã
 cronAdd("ia-rascunhos-prospeccao", "0 1 * * *", () => {
   const I = require(`${__hooks}/ia.js`)

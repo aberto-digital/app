@@ -4154,6 +4154,11 @@
   function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
   function esgota(c){ c.esgotado = true; c.followup = proxDiaUtil(30); if (c.lig) c.lig.hora = ''; } // todas as tentativas feitas: fica em Esgotados e volta em 30 dias para uma nova tentativa
   function envSemResposta(c){ var n = 0, m = c.msgs || []; for (var i = m.length - 1; i >= 0; i--){ if (m[i].de === 'cli') break; if (m[i].de === 'eq' && !m[i].erro) n++; } return n; }
+  function limpaDuplicadas(){
+    var mudou = false;
+    S.contatos.forEach(function(c){ var n = (c.msgs || []).length; if (n < 2) return; var L = semDuplicadas(c.msgs); if (L.length !== n){ c.msgs = L; mudou = true; } });
+    if (mudou) salva();
+  }
   function retomaEsperando(){
     var mudou = false;
     (S.contatos || []).forEach(function(c){
@@ -4165,7 +4170,7 @@
     });
     if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
   }
-  setTimeout(function(){ try { retomaEsperando(); } catch (e) {} }, 2500);
+  setTimeout(function(){ try { limpaDuplicadas(); retomaEsperando(); } catch (e) {} }, 2500);
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }
   /* Mensagem enviada a um lead da Prospecção que ainda não respondeu: agenda o próximo follow-up (3, 7 e 14 dias desde a abertura). */
   function ligEnvios(c){ return (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).length; } // mensagens nossas que saíram (as que falharam não contam)
@@ -4361,6 +4366,20 @@
     };
     M.returnValue = ''; M.showModal(); setTimeout(function(){ $('#jtB').focus(); }, 30);
   }
+  /* Mesma mensagem enviada pelo app (tem k) e lida de volta do Instagram/WhatsApp (sem k), com o mesmo texto em até 20 min: fica uma só. */
+  function semDuplicadas(L){
+    var out = [], t = function(x){ return String(x || '').replace(/\s+/g, ' ').trim(); };
+    L.forEach(function(m){
+      if (m.de === 'eq' && t(m.txt)){
+        for (var j = out.length - 1; j >= 0; j--){
+          var o = out[j];
+          if (o.de === 'eq' && t(o.txt) === t(m.txt) && Math.abs((o.ts || 0) - (m.ts || 0)) <= 20 * 60000 && !!o.k !== !!m.k){ out[j] = Object.assign({}, o, m, {k:o.k || m.k}); return; }
+        }
+      }
+      out.push(m);
+    });
+    return out;
+  }
   /* Desfaz uma mescla feita pelo Juntar: mostra o que foi juntado e separa de volta em dois contatos. */
   function modalSeparar(cid){
     var c = contato(cid), M = $('#modal'); if (!c) return;
@@ -4401,7 +4420,7 @@
     }
     var N = window.Nuvem;
     if (N && N.logado && N.logado() && N.juntar) return N.juntar(idA, idB).then(function(r){ aplica(r.contato || {}); });
-    var m = (A.msgs || []).concat(B.msgs || []).sort(function(x, y){ return (x.ts || 0) - (y.ts || 0); });
+    var m = semDuplicadas((A.msgs || []).concat(B.msgs || []).sort(function(x, y){ return (x.ts || 0) - (y.ts || 0); }));
     m.push({de:'sis', txt:'Conversa de ' + (B.canal || 'outro canal') + ' juntada a este contato.', ts:agoraMs()});
     var novo = {msgs:m, canais:[A.canal, B.canal].filter(function(v, i, a){ return v && a.indexOf(v) === i; })};
     ['negocio','tel','email','usuario','lead','lig'].forEach(function(k){ if (!A[k] && B[k]) novo[k] = B[k]; });
@@ -4799,7 +4818,7 @@
       }).join('');
       el.innerHTML = (totProp ? '<div class="ck-aviso"><b>' + totProp + '</b> ' + (totProp === 1 ? 'sugestão espera' : 'sugestões esperam') + ' a sua decisão.' + (nProp(tipoSel) ? '' : ' <button class="btn" data-tipo="' + (nProp('argumento') ? 'argumento' : 'afirmacao') + '" type="button">Ver propostos</button>') + '</div>' : '') +
         '<div class="ck-topo"><div class="ck-abas" role="tablist"><button class="ck-aba" role="tab" data-tipo="config" aria-selected="' + emCfg + '">Como a IA atende</button>' + COLS.map(function(x){ var n = doTipo(x[0]).length, pr = nProp(x[0]); return '<button class="ck-aba" role="tab" data-tipo="' + x[0] + '" aria-selected="' + (tipoSel === x[0]) + '">' + x[1] + ' (' + n + ')' + (pr ? ' <span class="ck-bolha">' + pr + ' nova' + (pr > 1 ? 's' : '') + '</span>' : '') + '</button>'; }).join('') + '</div>' +
-        (emCfg ? '' : '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">Importar da planilha</button></div>') + '</div>' +
+        (emCfg ? '' : '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">Importar da planilha</button><button class="btn" id="ckReav" title="A IA relê todos os itens desta aba e sugere juntar os parecidos ou reescrever os específicos demais como princípios mais amplos. Nada muda sem a sua aprovação.">Reavaliar com a IA</button></div>') + '</div>' +
         (emCfg ? '<div class="ck-col-d" style="margin:0 2px 12px">Como a IA se apresenta e atende. Vale junto com as afirmações, argumentos e aprendizados abaixo.</div>' : '<div class="ck-col-d" style="margin:0 2px 12px">' + c[2] + '</div>') +
         '<div id="ckImpBox" hidden><div class="campo"><label for="ckUrl">Links das abas publicadas em CSV (um por linha)</label><textarea id="ckUrl" rows="3" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv"></textarea><div class="dica">Aceita as abas Afirmações, Argumentos e Aprendizados. Não duplica: o código (A01, G01...) identifica cada linha. Depois de importar, a planilha deixa de ser lida e vale o que está aqui.</div></div><button class="btn pri" id="ckImpOk">Importar</button></div>' +
         (edit ? form(edit === 'novo' ? {tipo: tipoSel === 'aprendizado' ? 'argumento' : tipoSel, pode_usar:true} : itens.filter(function(x){ return x.id === edit; })[0]) : '') +
@@ -4822,6 +4841,14 @@
         api('POST', '/apagar', {id:b.getAttribute('data-ap')}).then(recarrega).catch(erro);
       }; });
       var n = $('#ckNovo'); if (n) n.onclick = function(){ edit = 'novo'; desenha(); };
+      var rv = $('#ckReav'); if (rv) rv.onclick = function(){
+        if (ocupado) return; ocupado = true; var t0 = rv.textContent; rv.disabled = true; rv.textContent = 'Reavaliando…';
+        Nuvem.ia('POST', '/reavaliar', {tipo:tipoSel}).then(function(j){
+          ocupado = false; var n = (j && (j.propostos || 0)) + (j && (j.juntados || 0));
+          aviso(n ? (tipoSel === 'aprendizado' ? '<b>' + j.juntados + '</b> aprendizado(s) juntado(s); os antigos ficaram pausados.' : 'A IA fez <b>' + j.propostos + '</b> sugestão(ões). Veja em <b>Propostos</b>: ao aprovar, os itens antigos ficam pausados.') : 'A IA não viu o que juntar ou ampliar nesta aba.');
+          return recarrega();
+        }).catch(function(err){ ocupado = false; rv.disabled = false; rv.textContent = t0; aviso(esc(String((err && err.message) || err || 'Não foi possível reavaliar agora.'))); });
+      };
       var im = $('#ckImp'); if (im) im.onclick = function(){ var bx = $('#ckImpBox'); bx.hidden = !bx.hidden; };
       var ok = $('#ckImpOk'); if (ok) ok.onclick = function(){
         var urls = $('#ckUrl').value.split(/\s+/).filter(Boolean); if (!urls.length){ aviso('Cole o link de pelo menos uma aba.'); return; }

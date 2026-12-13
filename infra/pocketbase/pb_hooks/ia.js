@@ -151,6 +151,24 @@ function conversa(d, n) {
     .join("\n")
 }
 
+// as primeiras mensagens do contato (só quando a conversa é longa o bastante para elas não estarem na parte recente)
+function conversaInicio(d, n) {
+  const todas = (d.msgs || []).filter((m) => m.de !== "sis")
+  if (todas.length <= 40) return "(estão na conversa abaixo)"
+  return todas.slice(0, n || 4).map((m) => "[" + dataHoraBR(m.ts || 0) + "] " + quem(m.de) + ": " + textoMsg(m).replace(/\s+/g, " ").slice(0, 400)).join("\n")
+}
+
+// resumo curto das tentativas já enviadas a um lead que não respondeu: data, número e o começo do texto
+function tentativasTxt(d) {
+  return (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).map((m, i) => (i + 1) + ") " + dataCurta(new Date((m.ts || 0) - 3 * 3600000).toISOString().slice(0, 10)) + ": " + textoMsg(m).replace(/\s+/g, " ").slice(0, 140)).join("\n")
+}
+
+// o que já foi feito rumo ao objetivo (leitura da IA sobre o contato todo): a sugestão não repete oferta nem pergunta
+function jaFeitoTxt(d) {
+  if (!d.ia || (!d.ia.jaFeito && !d.ia.proximo)) return ""
+  return "JÁ FEITO nesta conversa (não repita oferta, pedido nem pergunta; continue dali): " + (d.ia.jaFeito || "—") + (d.ia.proximo ? "\nPróximo passo sugerido: " + d.ia.proximo : "")
+}
+
 // notas privadas da equipe e resultados de ligação (ficam como mensagens "sis"): contexto para não sugerir contato que já foi feito
 function notasEquipe(d, n) {
   const l = (d.msgs || []).filter((m) => m.de === "sis" && (m.nota || /^Ligação/.test(String(m.txt || "")))).slice(-(n || 8))
@@ -206,10 +224,12 @@ function chatDaEmpresa(app, empresaId, limite) {
 }
 
 // ---------- 1) CRM preenchido sozinho ----------
-const SIS_ANALISE = (ctx, hoje) =>
-  "Você organiza o CRM de " + ctx.nome + ". Leia a conversa (WhatsApp, Instagram, Messenger, e-mail ou chat do site) entre a empresa e um contato e extraia o que importa para a equipe. " +
+const SIS_ANALISE = (ctx, hoje, objetivo) =>
+  (objetivo ? "Objetivo da empresa nas conversas (tudo que você registrar deve ser lido à luz dele): " + objetivo + "\n" : "") + "Você organiza o CRM de " + ctx.nome + ". Leia a conversa (WhatsApp, Instagram, Messenger, e-mail ou chat do site) entre a empresa e um contato e extraia o que importa para a equipe. " +
   "Hoje é " + hoje + " (horário de Brasília). Responda só com JSON neste formato:\n" +
-  "{\"resumo\": string (até 2 frases curtas: o que o cliente quer e em que pé está), " +
+  "{\"resumo\": string (até 4 frases curtas, visão do CONTATO INTEIRO e não só das últimas mensagens: quem é e o que quer, o que já foi combinado ou dito desde o início, o que a equipe já fez (mensagens, ligações, notas) e em que pé está agora. Se vier um resumo anterior, atualize-o com as mensagens novas em vez de começar do zero), " +
+  "\"ja_feito\": string (até 4 itens curtos separados por \"; \": o que a EMPRESA (equipe ou assistente) JÁ fez rumo ao objetivo da conversa, como ofertas e materiais já oferecidos ou enviados, perguntas já feitas e o que o cliente JÁ respondeu a elas; a IA usa isto para não repetir pedidos nem perguntas), " +
+  "\"proximo_passo\": string (uma frase: o próximo passo que leva ao objetivo, sem repetir o que já foi feito; vazio se não houver), " +
   "\"interesse\": string (produto ou serviço, curto; vazio se não souber), " +
   "\"valor\": number ou null (valor em reais combinado ou orçado na conversa; null se não houver número claro), " +
   "\"proximo_retorno\": string AAAA-MM-DD ou null (quando a equipe deve voltar a falar com o cliente, se a conversa indicar; se a situação for adiado e ele não disse quando, use 30 dias a partir de hoje), " +
@@ -231,8 +251,15 @@ function analisaContato(app, cfg, rec) {
   const hoje = diaBR()
   const texto = "Contato: " + (d.nome || "Sem nome") + (d.negocio ? " (" + d.negocio + ")" : "") +
     "\nEtapa atual no funil: " + (d.etapa || ctx.etapas[0]) + "\nValor atual no card: " + brl(d.valor) +
-    "\nPróximo retorno atual: " + (d.followup || "nenhum") + "\n\nConversa (mais antiga primeiro):\n" + conversa(d, 16)
-  const r = chama(app, cfg, "crm", SIS_ANALISE(ctx, hoje), texto, true, 700, rec.id)
+    "\nPróximo retorno atual: " + (d.followup || "nenhum") +
+    (d.ia && d.ia.resumo ? "\nResumo anterior: " + d.ia.resumo : "") +
+    (d.lead ? "\nDados do lead (planilha): " + [d.lead.ramo, d.lead.cidade, d.lead.fonte ? "fonte " + d.lead.fonte : "", d.lead.oportunidade].filter(Boolean).join("; ") : "") +
+    "\n" + notasEquipe(d, 8) +
+    "\n\nPrimeiras mensagens (para o contexto de como a conversa começou):\n" + conversaInicio(d, 4) +
+    "\n\nConversa recente (mais antiga primeiro):\n" + conversa(d, 40)
+  let objetivo = ""
+  try { const A = require(`${__hooks}/atende.js`); objetivo = String(A.cfgAtendimento(app, empresaId).objetivo || A.PADRAO.objetivo).slice(0, 400) } catch (e) {}
+  const r = chama(app, cfg, "crm", SIS_ANALISE(ctx, hoje, objetivo), texto, true, 1100, rec.id)
 
   // grava de novo em cima da versão mais recente do registro
   const atual = app.findRecordById("contatos", rec.id)
@@ -249,8 +276,10 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
   const mudou = []
   const alertado = dd.ia && dd.ia.alertado
   dd.ia = {
-    resumo: String(r.resumo || "").slice(0, 400),
+    resumo: String(r.resumo || "").slice(0, 700),
     interesse: String(r.interesse || "").slice(0, 120),
+    jaFeito: String(r.ja_feito || "").replace(/\s+/g, " ").trim().slice(0, 500),
+    proximo: String(r.proximo_passo || "").replace(/\s+/g, " ").trim().slice(0, 200),
     atencao: !!r.atencao,
     motivo: r.atencao ? String(r.motivo || "").slice(0, 200) : "",
     ts: Date.now(),
@@ -692,14 +721,14 @@ function assistir(app, cfg, rec, acao, rascunho) {
       "Devolva só o texto da mensagem, sem aspas e sem explicações." + REGRA_NOTAS + "\n\n" + negocio
     txt = "Dados do lead:\n" + dado("Empresa", L.empresa || d.negocio) + dado("Ramo", [L.ramo, L.servicoProduto].filter(Boolean).join(" / ")) + dado("Cidade", [L.bairro, L.cidade, L.uf].filter(Boolean).join(", ")) +
       dado("Instagram", L.insta) + dado("Seguidores", L.seguidores) + dado("Nota no Google", L.notaGoogle) + dado("Avaliações no Google", L.avalGoogle) + dado("Oportunidade verificada", L.oportunidade) + dado("Serviços indicados", L.servicos) + dado("Nome da pessoa", L.contato || d.nome) +
-      (nEnv ? "\nMensagens já enviadas (mais antiga primeiro):\n" + conversa(d, 12) : "") + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
+      (nEnv ? "\nHISTÓRICO DAS TENTATIVAS (abordagens já usadas; a nova mensagem precisa de um ÂNGULO DIFERENTE: outro benefício, outro dado do negócio ou outra pergunta; não repita frases, ofertas nem a pergunta final destas):\n" + tentativasTxt(d) + "\n\nMensagens já enviadas, na íntegra (mais antiga primeiro):\n" + conversa(d, 12) : "") + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
     max = 400
   } else if (acao === "sugerir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para a IA sugerir uma resposta.")
     sis = "Você ajuda a equipe de " + ctx.nome + " a responder clientes por mensagem. Escreva UMA resposta pronta para a equipe enviar agora, " +
       "como se fosse a própria equipe (não diga que é IA). Curta, natural, educada e útil, no tom de WhatsApp. Não invente preços, prazos ou fatos que não estejam nas informações do negócio ou na conversa; " +
       "se faltar informação, faça uma pergunta. Sem saudação repetida se a conversa já está em andamento. Devolva só o texto da mensagem, sem aspas e sem explicações. " + idioma + REGRA_NOTAS + "\n\n" + negocio
-    txt = "Conversa (mais antiga primeiro):\n" + conversa(d, 24) + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção e complete:\n" + rasc : "")
+    txt = (jaFeitoTxt(d) ? jaFeitoTxt(d) + "\n\n" : "") + "Conversa (mais antiga primeiro):\n" + conversa(d, 24) + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção e complete:\n" + rasc : "")
   } else if (acao === "resumir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para resumir.")
     sis = "Resuma a conversa para a equipe interna de " + ctx.nome + ", em português do Brasil. Até 5 linhas curtas começando com \"• \": o que o cliente quer, o que já foi combinado, o que está pendente e o próximo passo. Só fatos da conversa. Devolva só o resumo."
@@ -750,5 +779,5 @@ module.exports = {
   podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa,
   ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, ultimaDoCliente, rodaCrm,
   perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, rodaRetomadas, usoDoMes, contextoEmpresa, conversa, registraUso,
-  validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir, rodaRascunhosProspeccao,
+  validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir, rodaRascunhosProspeccao, jaFeitoTxt,
 }

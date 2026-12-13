@@ -1365,6 +1365,8 @@
   }
   function chipCanal(c){ return '<span class="canal"><b style="background:' + (CANAIS[c] || {cor:'#5B6678'}).cor + '"></b>' + c + '</span>'; }
   function chipTipo(t){ return '<span class="chip ' + (t === 'Cliente' ? 'cliente' : 'lead') + '">' + t + '</span>'; }
+  /* Na lista de contatos só aparece o retorno quando está atrasado (data e tentativas de ligação ficam no card e na ligação). */
+  function chipAtraso(c){ return c.followup && diffDias(c.followup) < 0 ? '<span class="chip atraso">Retorno atrasado</span>' : ''; }
   function chipFollow(c){
     if (!c.followup) return '';
     var d = diffDias(c.followup);
@@ -2630,7 +2632,7 @@
     return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + avatar(c) +
       '<span class="mid"><span class="l1"><span class="nome">' + esc(c.nome) + '</span><span class="hora' + (novo ? ' nova' : '') + '">' + quando(u.ts) + '</span></span>' +
       '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span>' +
-      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipLig(c) + chipFollow(c) + (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' ? '<span class="chip etapa pronta">Mensagem pronta</span>' : '') + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
+      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipAtraso(c) + (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' ? '<span class="chip etapa pronta">Mensagem pronta</span>' : '') + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
   }
   function desenhaLista(){
     if (!$('#itens')) return;

@@ -38,6 +38,8 @@ function fatosDoContato(d, canalNome) {
     d.email ? "E-mail: " + limpa(d.email, 80) : "",
     d.ia && d.ia.resumo ? "Resumo da conversa até aqui: " + limpa(d.ia.resumo, 300) : "",
     d.ia && d.ia.interesse ? "Interesse: " + limpa(d.ia.interesse, 120) : "",
+    d.ia && d.ia.jaFeito ? "JÁ FEITO nesta conversa (NÃO repita oferta, pedido nem pergunta; se já ofereceu a auditoria ou já perguntou algo, não ofereça nem pergunte de novo, continue a partir da resposta do cliente): " + limpa(d.ia.jaFeito, 500) : "",
+    d.ia && d.ia.proximo ? "Próximo passo sugerido rumo ao objetivo: " + limpa(d.ia.proximo, 200) : "",
   ].filter(Boolean)
   const regra = "Esta conversa está acontecendo pelo " + canalNome + (canalNome === "Instagram" ? ", direto no perfil da própria pessoa: nunca pergunte o @ nem o perfil de quem está falando" : "") +
     ". Nunca pergunte de novo nem peça para confirmar nome, @ do Instagram, site, telefone, e-mail ou negócio que já estejam nos dados do contato ou na conversa. Use esses dados naturalmente (por exemplo, cite o negócio ou o @ quando ajudar). Se faltar algo de que você precisa, pergunte só o que falta."
@@ -163,7 +165,7 @@ function decide(app, empresaId, rec, canalNome) {
     "Mensagens marcadas como [áudio transcrito] são áudios do cliente já transcritos: responda ao que ele falou, como se tivesse ouvido.",
     at.humano === false ? "" : "Marque chamar_equipe = true quando: " + campo(at, "chamar", 1000) + ". Mesmo assim, responda na mesma mensagem tudo o que as informações abaixo permitem.",
     (d.iaChamou && agora - d.iaChamou < 12 * 3600000) ? "A equipe JÁ foi avisada nesta conversa. Continue respondendo as dúvidas objetivas (preço, opções, prazos, como funciona) com as informações abaixo; não ofereça de novo falar com a equipe e não repita que vai chamar alguém. Se não souber, diga que a equipe responde em breve." : "",
-    'Devolva só JSON: {"resposta":"...","chamar_equipe":false,"parar":false,"pessoal":false,"motivo":"","crm":{"resumo":"até 2 frases: o que o cliente quer e em que pé está","interesse":"produto/serviço ou vazio","valor":null,"proximo_retorno":null,"etapa":"uma de ' + JSON.stringify(ctx.etapas || []) + '"}}. Em crm não invente valores nem datas (null se não houver).',
+    'Devolva só JSON: {"resposta":"...","chamar_equipe":false,"parar":false,"pessoal":false,"motivo":"","crm":{"resumo":"até 4 frases: quem é, o que quer, o que já foi combinado e em que pé está, atualizando o resumo anterior","ja_feito":"até 4 itens curtos: o que já oferecemos ou perguntamos e o que o cliente já respondeu","proximo_passo":"uma frase rumo ao objetivo, sem repetir o que já foi feito","interesse":"produto/serviço ou vazio","valor":null,"proximo_retorno":null,"etapa":"uma de ' + JSON.stringify(ctx.etapas || []) + '"}}. Em crm não invente valores nem datas (null se não houver).',
     "", fatosDoContato(d, canalNome),
     "", "Informações do negócio:", limpa(at.base || ctx.base, 3000),
     ctx.playbook ? "\nPlaybook comercial (use quando o assunto for iFood, apps de entrega, Cardápio Web ou concorrentes; argumente com estes fatos, sem despejar tudo de uma vez):\n" + ctx.playbook : "",

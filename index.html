@@ -4154,6 +4154,32 @@
   function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
   function esgota(c){ c.esgotado = true; c.followup = proxDiaUtil(30); if (c.lig) c.lig.hora = ''; } // todas as tentativas feitas: fica em Esgotados e volta em 30 dias para uma nova tentativa
   function envSemResposta(c){ var n = 0, m = c.msgs || []; for (var i = m.length - 1; i >= 0; i--){ if (m[i].de === 'cli') break; if (m[i].de === 'eq' && !m[i].erro) n++; } return n; }
+  /* Junta sozinho os pares certeiros: mesmo telefone, e-mail ou Instagram, ou a mensagem enviada cita o lead, ou nome parecido quando cada um só tem esse par.
+     Trava: cada contato precisa estar em um único par (se houver dúvida, fica para você decidir na janela de pares). Dá para desfazer em "Separar conversas juntadas". */
+  var juntaAutoRodando = false;
+  function juntaAutomatica(){
+    if (juntaAutoRodando || juntando || !(window.Nuvem && Nuvem.logado && Nuvem.logado() && Nuvem.juntar)) return;
+    var L = sugestoesJuntar(), cont = {};
+    L.forEach(function(p){ cont[p.manter.id] = (cont[p.manter.id] || 0) + 1; cont[p.outro.id] = (cont[p.outro.id] || 0) + 1; });
+    var certos = L.filter(function(p){
+      if (cont[p.manter.id] !== 1 || cont[p.outro.id] !== 1) return false;
+      if (p.manter.ignorado || p.outro.ignorado || p.manter.tipo === 'Cliente' || p.outro.tipo === 'Cliente') return false;
+      return true;
+    }).slice(0, 5);
+    if (!certos.length) return;
+    juntaAutoRodando = true;
+    var feitos = [];
+    (function prox(i){
+      if (i >= certos.length){
+        juntaAutoRodando = false;
+        if (feitos.length){ desenha(); aviso('Juntei sozinho ' + feitos.length + (feitos.length === 1 ? ' contato que era a mesma pessoa' : ' contatos que eram a mesma pessoa') + ': ' + feitos.map(function(n){ return '<b>' + esc(n) + '</b>'; }).join(', ') + '. Se errei, abra o contato e use "Separar conversas juntadas".'); }
+        return;
+      }
+      var p = certos[i], nome = p.manter.nome;
+      juntando = true;
+      juntaUm(p.manter.id, p.outro.id).then(function(){ juntando = false; feitos.push(nome); prox(i + 1); }).catch(function(){ juntando = false; juntaAutoRodando = false; });
+    })(0);
+  }
   function limpaDuplicadas(){
     var mudou = false;
     S.contatos.forEach(function(c){ var n = (c.msgs || []).length; if (n < 2) return; var L = semDuplicadas(c.msgs); if (L.length !== n){ c.msgs = L; mudou = true; } });
@@ -4171,6 +4197,8 @@
     if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
   }
   setTimeout(function(){ try { limpaDuplicadas(); retomaEsperando(); } catch (e) {} }, 2500);
+  setTimeout(function(){ try { juntaAutomatica(); } catch (e) {} }, 8000);
+  setInterval(function(){ try { juntaAutomatica(); } catch (e) {} }, 180000);
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }
   /* Mensagem enviada a um lead da Prospecção que ainda não respondeu: agenda o próximo follow-up (3, 7 e 14 dias desde a abertura). */
   function ligEnvios(c){ return (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).length; } // mensagens nossas que saíram (as que falharam não contam)

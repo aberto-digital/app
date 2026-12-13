@@ -966,6 +966,7 @@
   .detalhe.det2 .det-barra{flex:none;margin:0;position:static}
   .lead-opo{background:var(--sup2,#f4f6fa);border-radius:10px;padding:10px 12px;margin:0 0 12px}
   .lead-opo b{display:block;font-size:11.5px;color:var(--sec);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}.lead-opo p{font-size:14px;line-height:1.45}
+  .cab-via .via-quebra{flex-basis:100%;height:0}
   .cab-via .via.info{color:var(--sec);cursor:default}.cab-via .via.info small{opacity:.8}
   .detalhe.det2 .det-esq{display:flex;flex-wrap:wrap;gap:8px}
   .det-pgs-ed{overflow-y:auto;display:block;flex:1;min-height:0}.det-pgs-ed .det-pg{width:auto;padding:0 20px 16px}
@@ -3712,8 +3713,8 @@
     var end = c.endereco || [ld.endereco, ld.bairro, ld.cidade && ld.uf ? ld.cidade + '/' + ld.uf : ld.cidade].filter(Boolean).join(', ');
     if (end) via('end', 'pin', endCurto(end) || end, 'https://www.google.com/maps/search/' + encodeURIComponent((c.negocio || '') + ' ' + end));
     if (ld.notaGoogle) L.push('<span class="via goo" title="Nota no Google">\u2605 ' + esc(notaG(ld.notaGoogle)) + (ld.avalGoogle ? ' <small>(' + esc(ld.avalGoogle) + ')</small>' : '') + '</span>');
-    if (ld.ramo) L.push('<span class="via info" title="Ramo">' + esc([ld.ramo, ld.servicoProduto].filter(Boolean).join(' \u00b7 ')) + '</span>');
     if (ld.seguidores) L.push('<span class="via info" title="Seguidores no Instagram">' + ic('ig') + esc(String(ld.seguidores)) + ' <small>seguidores</small></span>');
+    if (ld.ramo) L.push('<span class="via-quebra"></span><span class="via info" title="Ramo">' + esc([ld.ramo, ld.servicoProduto].filter(Boolean).join(' \u00b7 ')) + '</span>');
     return L.length ? '<div class="cab-via">' + L.join('') + '</div>' : '';
   }
   function scoreNum(L){ var n = parseFloat(String((L || {}).score == null ? '' : L.score).replace(',', '.')); return isNaN(n) ? null : n; }
@@ -4187,8 +4188,8 @@
         vi('site', 'globo', 'cSite', c.site || ld.site, 'site', 12) +
         vi('end', 'pin', 'cEnd', endAtual, 'endereço', 22) +
         (ehLead ? '<label class="via via-ed goo">★ <input id="cl_notaGoogle" autocomplete="off" value="' + V(ld.notaGoogle) + '" placeholder="nota" style="width:4ch"></label><label class="via via-ed goo">(<input id="cl_avalGoogle" autocomplete="off" value="' + V(ld.avalGoogle) + '" placeholder="aval." style="width:5ch">)</label>' +
-          vi('info', '', 'cl_ramo', ld.ramo, 'ramo', 24) + vi('info', '', 'cl_servicoProduto', ld.servicoProduto, 'serviço', 10) +
-          vi('info', 'ig', 'cl_seguidores', ld.seguidores, 'seguid.', 7) : '') +
+          vi('info', 'ig', 'cl_seguidores', ld.seguidores, 'seguid.', 7) +
+          '<span class="via-quebra"></span>' + vi('info', '', 'cl_ramo', ld.ramo, 'ramo', 24) + vi('info', '', 'cl_servicoProduto', ld.servicoProduto, 'serviço', 10) : '') +
       '</div><div id="cDup"></div>' +
       (ehLead ? '<div class="lead-opo"><b>Oportunidade</b><textarea id="cl_oportunidade" rows="3" placeholder="O que falta no digital deste lead">' + V(ld.oportunidade) + '</textarea></div>' : '') +
       '<div id="detResumo">' + resumoDet(c) + '</div>' +

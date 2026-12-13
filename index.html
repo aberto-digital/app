@@ -253,6 +253,15 @@
   .lig-roteiro{font-size:13px;margin:8px 0}.lig-roteiro summary{cursor:pointer;font-weight:700}
   .lig-roteiro p{margin:6px 0;line-height:1.4}.lig-roteiro p b{color:var(--navy)}
   .lig-hist{font-size:12px;color:var(--sec);margin-top:8px}.lig-hist div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--linha)}
+  .lig-abas{position:sticky;top:34px;background:var(--branco);z-index:1;margin-bottom:10px;border-bottom:1px solid var(--linha)}
+  .lig-abas .n{font-size:11px;background:var(--sup2,#eef1f6);border-radius:9px;padding:1px 6px;margin-left:3px}
+  .lig-pgs{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}.lig-pgs::-webkit-scrollbar{display:none}
+  .lig-pg{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+  .lig-tl{display:flex;flex-direction:column}.lig-tl .tl{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--linha)}
+  .tl-i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--sup2,#eef1f6);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--sec)}.tl-i svg{width:14px;height:14px}
+  .tl.lig .tl-i{background:rgba(47,111,237,.15);color:var(--ceu)}
+  .tl-c{min-width:0;flex:1}.tl-t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.tl-t span{font-size:12px;color:var(--sec);white-space:nowrap}
+  .tl-n{font-size:13px;color:var(--sec);margin-top:2px;overflow-wrap:anywhere}
   .lig-modal{padding:16px 18px calc(24px + env(safe-area-inset-bottom))}
   .lig-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:sticky;top:0;background:var(--branco);padding:0 0 8px;z-index:1}.lig-topo h3{margin:0}
   .lig-modal .lig-ligar{margin:0 0 10px}.lig-modal .bts{display:block}.lig-modal .bts .btn{width:100%;justify-content:center}
@@ -2477,12 +2486,33 @@
   }
   /* Card do contato: só o botão que abre o modal de ligação. */
   function blocoLigacao(c){ return ''; }
+  /* Histórico do contato: ligações e mensagens numa linha do tempo só, da mais recente para a mais antiga. */
+  function ligHistItens(c){
+    var it = ligTent(c).map(function(x){ return {ts:x.ts, tipo:'lig', t:ligRotulo(x.r), n:x.nota || '', ro:x.ro ? (ligRoteiro(x.ro) || {}).nome : ''}; });
+    (c.msgs || []).forEach(function(m){
+      if (m.de === 'sis' && !m.nota) return;
+      var q = m.de === 'cli' ? 'Cliente' : m.de === 'ia' || m.de === 'bot' ? 'IA' : m.de === 'sis' ? 'Nota' : (m.autor || 'Equipe');
+      it.push({ts:m.ts, tipo:m.de === 'sis' ? 'nota' : m.de === 'cli' ? 'cli' : 'eq', t:q, n:String(m.txt || (m.audio ? 'Áudio' : m.img ? 'Imagem' : '')).replace(/\s+/g, ' ').slice(0, 160)});
+    });
+    return it.filter(function(x){ return x.ts; }).sort(function(a, b){ return b.ts - a.ts; });
+  }
+  function ligHistN(c){ return ligHistItens(c).length; }
+  function ligHistHtml(c){
+    var it = ligHistItens(c).slice(0, 80), n = ligTent(c).length;
+    if (!it.length) return '<div class="lig-cont" style="padding:18px 0">Ainda não há ligações nem mensagens com este contato.</div>';
+    return '<div class="lig-cont" style="margin-bottom:8px">' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + it.length + ' no histórico</div><div class="lig-tl">' + it.map(function(x){
+      return '<div class="tl ' + x.tipo + '"><span class="tl-i">' + (x.tipo === 'lig' ? ic('tel') : x.tipo === 'cli' ? '←' : x.tipo === 'nota' ? '✎' : '→') + '</span><div class="tl-c"><div class="tl-t"><b>' + (x.tipo === 'lig' ? 'Ligação · ' : '') + esc(x.t) + '</b><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>' +
+        (x.n ? '<div class="tl-n">' + esc(x.n) + '</div>' : '') + (x.ro ? '<div class="tl-n">Roteiro: ' + esc(x.ro) + '</div>' : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
   function abreLigacao(c){
     var M = $('#modal'), fone = foneWa(c.tel), L = c.lead || {}, t = ligTent(c), sem = ligSemAtend(c), ro = ligRoteiroDe(c);
     salva();
     var outros = String(L.telefone || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && foneWa(x) && foneWa(x) !== fone; });
     var ros = ligRoteiros().filter(function(r){ return r.ativo || r.id === ro.id; });
     M.innerHTML = '<div class="lig-modal" id="lgModal"><div class="lig-topo"><h3>' + esc(c.nome) + '<span class="lig-cont">' + esc(c.negocio) + '</span></h3><button class="btn peq" type="button" id="lgX">Fechar</button></div>' +
+      '<div class="det-abas lig-abas" role="tablist"><button type="button" role="tab" data-pg="0" aria-selected="true">Ligação</button><button type="button" role="tab" data-pg="1" aria-selected="false">Histórico' + (ligHistN(c) ? ' <span class="n">' + ligHistN(c) + '</span>' : '') + '</button></div>' +
+      '<div class="lig-pgs" id="lgPgs"><div class="lig-pg">' +
       '<div class="lig-cont" style="margin-bottom:8px">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + '</div>' +
       (fone ? '<div class="lig-vias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Liga pelo celular, como uma chamada comum">' + ic('tel') + 'Celular</a>' +
         '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa no WhatsApp: toque no ícone de chamada">' + ic('wa') + 'WhatsApp</a></div><div class="lig-cont lig-fone">' + esc(c.tel) + '</div>' : '<a class="btn lig-ligar off">Sem telefone válido</a>') +
@@ -2494,13 +2524,17 @@
       '<div class="duas"><div class="campo"><label for="lgData">Voltar a ligar em (Retornar depois e Não é o dono)</label><input id="lgData" type="date" value="' + proxDiaUtil(1) + '"></div><div class="campo"><label for="lgHora">Horário (opcional)</label><input id="lgHora" type="time"></div></div>' +
       '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '</div>' +
       '<div class="bts"><button class="btn" type="button" id="lgPula">Pular para o próximo</button></div>' +
-      (t.length ? '<div class="lig-hist">' + t.slice(-5).reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 60)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
+      '</div><div class="lig-pg" id="lgHist">' + ligHistHtml(c) + '</div></div></div>';
     M.onclose = null; M.returnValue = '';
     if (!M.open) M.showModal();
     M.scrollTop = 0;
     $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (b) registraLigacao(c, b.getAttribute('data-r')); };
     $('#lgPula').onclick = function(){ proximoLigacao(c); };
     $('#lgX').onclick = function(){ M.close(); };
+    var lp = $('#lgPgs'), labs = M.querySelectorAll('.lig-abas button');
+    function lgAba(i){ labs.forEach(function(b){ b.setAttribute('aria-selected', String(+b.getAttribute('data-pg') === i)); }); }
+    labs.forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-pg'); lgAba(i); lp.scrollTo({left: i * lp.clientWidth, behavior: 'smooth'}); }; });
+    lp.onscroll = function(){ lgAba(Math.round(lp.scrollLeft / Math.max(1, lp.clientWidth))); };
     var sr = $('#lgRo'); if (sr) sr.onchange = function(){ c.lig.ro = sr.value; salva(); $('#lgTxt').innerHTML = ligTexto(c, ligRoteiro(sr.value)); };
   }
   var ligPulados = {}; /* leads pulados nesta sessão: o Pular não volta a eles (senão dois leads de retorno ficam alternando) */

@@ -444,6 +444,7 @@ function rodaRascunhosProspeccao(app) {
       if (!d.lead || d.ignorado || d.optout || d.status === "finalizado" || d.tipo === "Cliente") return
       if ((d.msgs || []).some((m) => m.de === "cli")) return
       const nEq = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
+      if (d.abordado && nEq === 0) return // já abordado fora do app: não escreve uma abertura nova; a equipe confere a conversa primeiro
       if (nEq >= 4) return
       if (d.followup && d.followup > amanha) return // retorno combinado ainda no futuro (ex.: ligação "retornar depois"): não sugere contato agora
       if (nEq > 0 && !(d.followup && d.followup <= amanha)) return // follow-up só quando vence até amanhã

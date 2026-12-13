@@ -1364,7 +1364,7 @@
     return '<span class="selo-c" title="' + esc(c.canal || '') + '" aria-label="' + esc(c.canal || '') + '">' + k.l + '</span>';
   }
   function chipCanal(c){ return '<span class="canal"><b style="background:' + (CANAIS[c] || {cor:'#5B6678'}).cor + '"></b>' + c + '</span>'; }
-  function chipTipo(t){ return '<span class="chip ' + (t === 'Cliente' ? 'cliente' : 'lead') + '">' + t + '</span>'; }
+  function chipTipo(t){ if (t !== 'Cliente') return ''; /* na lista só aparece quando é Cliente (o resto é lead) */ return '<span class="chip ' + (t === 'Cliente' ? 'cliente' : 'lead') + '">' + t + '</span>'; }
   /* Na lista de contatos só aparece o retorno quando está atrasado (data e tentativas de ligação ficam no card e na ligação). */
   function chipAtraso(c){ return c.followup && diffDias(c.followup) < 0 ? '<span class="chip atraso">Retorno atrasado</span>' : ''; }
   function chipFollow(c){

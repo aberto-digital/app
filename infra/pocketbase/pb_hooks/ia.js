@@ -158,6 +158,11 @@ function conversaInicio(d, n) {
   return todas.slice(0, n || 4).map((m) => "[" + dataHoraBR(m.ts || 0) + "] " + quem(m.de) + ": " + textoMsg(m).replace(/\s+/g, " ").slice(0, 400)).join("\n")
 }
 
+// resumo curto das tentativas já enviadas a um lead que não respondeu: data, número e o começo do texto
+function tentativasTxt(d) {
+  return (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).map((m, i) => (i + 1) + ") " + dataCurta(new Date((m.ts || 0) - 3 * 3600000).toISOString().slice(0, 10)) + ": " + textoMsg(m).replace(/\s+/g, " ").slice(0, 140)).join("\n")
+}
+
 // o que já foi feito rumo ao objetivo (leitura da IA sobre o contato todo): a sugestão não repete oferta nem pergunta
 function jaFeitoTxt(d) {
   if (!d.ia || (!d.ia.jaFeito && !d.ia.proximo)) return ""
@@ -716,7 +721,7 @@ function assistir(app, cfg, rec, acao, rascunho) {
       "Devolva só o texto da mensagem, sem aspas e sem explicações." + REGRA_NOTAS + "\n\n" + negocio
     txt = "Dados do lead:\n" + dado("Empresa", L.empresa || d.negocio) + dado("Ramo", [L.ramo, L.servicoProduto].filter(Boolean).join(" / ")) + dado("Cidade", [L.bairro, L.cidade, L.uf].filter(Boolean).join(", ")) +
       dado("Instagram", L.insta) + dado("Seguidores", L.seguidores) + dado("Nota no Google", L.notaGoogle) + dado("Avaliações no Google", L.avalGoogle) + dado("Oportunidade verificada", L.oportunidade) + dado("Serviços indicados", L.servicos) + dado("Nome da pessoa", L.contato || d.nome) +
-      (nEnv ? "\nMensagens já enviadas (mais antiga primeiro):\n" + conversa(d, 12) : "") + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
+      (nEnv ? "\nHISTÓRICO DAS TENTATIVAS (abordagens já usadas; a nova mensagem precisa de um ÂNGULO DIFERENTE: outro benefício, outro dado do negócio ou outra pergunta; não repita frases, ofertas nem a pergunta final destas):\n" + tentativasTxt(d) + "\n\nMensagens já enviadas, na íntegra (mais antiga primeiro):\n" + conversa(d, 12) : "") + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
     max = 400
   } else if (acao === "sugerir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para a IA sugerir uma resposta.")

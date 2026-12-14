@@ -1290,14 +1290,25 @@
     .trilho #nav button.tem-novo::after{content:"";position:absolute;top:8px;left:28px;width:9px;height:9px;border-radius:50%;background:#FF5A36;border:2px solid var(--branco);box-sizing:content-box;animation:trFade .3s both}
     .trilho.aberta #nav button.tem-novo::after{left:auto;right:12px;top:50%;margin-top:-6px}
     html[data-tema="escuro"] .trilho #nav button.tem-novo::after{border-color:#121B2A}
+    /* bordas concêntricas: a curva da barra acompanha o círculo do logo (em cima) e o da conta (embaixo) */
+    .trilho{padding-top:4px;padding-bottom:6px;border-radius:28px}
+    .trilho .marca-ia{margin-bottom:8px}
+    .trilho .tr-rodape{padding-bottom:0}
+    .trilho:not(.aberta) .tr-rodape .tr-user{width:42px;height:42px;padding:0}
+    .trilho:not(.aberta) .tr-av{width:42px;height:42px;font-size:16px}
+    .trilho.aberta{padding:8px;border-radius:32px}
+    .trilho.aberta .marca-ia{height:48px;border-radius:24px}
+    .trilho.aberta .tr-user{height:48px;border-radius:24px}
+    .trilho.aberta .tr-av{width:40px;height:40px}
+    .trilho.aberta .marca-ia,.trilho.aberta .tr-user{padding-left:4px;padding-right:4px}
     html[data-tema="escuro"] .trilho{background:rgba(24,32,48,.6);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
     html[data-tema="escuro"] .trilho button{color:#B8C1D1}
     html[data-tema="escuro"] .trilho button:hover{background:rgba(255,255,255,.08);color:#fff}
     html[data-tema="escuro"] .trilho button[aria-current="page"]{background:var(--ceu);color:#fff}
     html[data-tema="escuro"] .trilho .tr-user[aria-current="page"],html[data-tema="escuro"] .trilho .tr-user:hover{background:none;box-shadow:none}
     html[data-tema="escuro"] .trilho .tr-user[aria-current="page"] .tr-av{box-shadow:0 0 0 3px var(--ceu)}
-    html[data-tema="escuro"] .trilho .marca-ia svg{border-radius:50%}
-    html[data-tema="escuro"] .trilho:not(.aberta) .marca-ia{border-radius:50%}
+    .trilho .marca-ia svg{border-radius:50%}
+    .trilho:not(.aberta) .marca-ia{border-radius:50%}
     html[data-tema="escuro"] .tr-tg{background:#1E2940;color:#fff;border-color:rgba(255,255,255,.18)}
     html[data-tema="escuro"] .trilho .tr-it{color:#B8C1D1}html[data-tema="escuro"] .trilho .tr-it:hover{background:rgba(255,255,255,.08);color:#fff}html[data-tema="escuro"] .trilho .tr-cat{background:rgba(255,255,255,.16)}html[data-tema="escuro"] .trilho.aberta .tr-cat{background:none}
     html[data-tema="escuro"] .tr-rodape{border-top-color:rgba(255,255,255,.12)}

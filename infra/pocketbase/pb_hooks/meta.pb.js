@@ -37,6 +37,13 @@ routerAdd("POST", "/api/meta/webhook", (e) => {
   try {
     const n = M.processaWebhook($app, corpo)
     if (n) $app.logger().info("meta: mensagens recebidas", "n", n, "objeto", corpo.object)
+    // webhook que não gravou nenhuma mensagem: registra só o formato (tipos de evento), sem o texto, para descobrir por que uma resposta não entrou
+    else {
+      const forma = (corpo.entry || []).map((en) => ((en.messaging || []).concat(en.standby || []).map((ev) =>
+        ev.read ? "read" : ev.delivery ? "delivery" : ev.message ? ("message" + (ev.message.is_echo ? ":eco" : "") + (ev.message.mid ? "" : ":sem_mid") + (ev.message.text ? ":texto" : "") + ((ev.message.attachments || [])[0] ? ":" + ev.message.attachments[0].type : "") + (ev.message.is_deleted ? ":apagada" : "")) : "outro:" + Object.keys(ev).join("+")
+      ).concat((en.changes || []).map((ch) => "change:" + ch.field))).join(",")).join(" | ")
+      $app.logger().info("meta: webhook sem mensagem nova", "objeto", String(corpo.object), "forma", forma)
+    }
   } catch (err) { $app.logger().error("meta: erro ao processar webhook", "erro", String(err)) }
   return e.string(200, "ok")
 })

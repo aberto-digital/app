@@ -969,6 +969,7 @@
   .cab-via .via-quebra{flex-basis:100%;height:0}
   .cab-via .via.info{color:var(--sec);cursor:default}.cab-via .via.info small{opacity:.8}
   .detalhe.det2 .det-esq{display:flex;flex-wrap:wrap;gap:8px}
+  #ajCanais .canais{padding:0;margin:0}
   .det-pgs-ed{overflow-y:auto;display:block;flex:1;min-height:0}.det-pgs-ed .det-pg{width:auto;padding:0 20px 16px}
   .cab-via .via-ed{border:0}.cab-via .via-ed input,.nm-ed,.ng-ed,.sc-ed,.fonte-ed,.lead-opo textarea,.dado select{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--linha);padding:2px 0;min-width:0;max-width:100%;border-radius:0}
   .cab-via .via-ed input:focus,.nm-ed:focus,.ng-ed:focus,.sc-ed:focus,.fonte-ed:focus,.lead-opo textarea:focus{outline:0;border-bottom:1px solid var(--ceu)}
@@ -1594,8 +1595,6 @@
     {id:'agendamento', grupo:'config', cat:'Negócio', curto:'Agendamento', nome:'Agendamento online', ic:'agenda', sub:'Página para o cliente marcar horário, com lembretes'},
     {id:'assistente', grupo:'config', cat:'Atendimento', curto:'Atendimento', nome:'Atendimento automático', ic:'ia', sub:'Assistente de IA (clientes e equipe) e chatbot de menu'},
     {id:'conhecimento', grupo:'config', cat:'Atendimento', curto:'Conhecimento', nome:'Conhecimento da IA', ic:'ia', sub:'O que a IA de atendimento sabe e usa nas respostas'},
-    {id:'canais', grupo:'config', cat:'Atendimento', curto:'Canais', nome:'Canais', ic:'canais', sub:'WhatsApp, Instagram, Messenger, e-mail e chat do site', fim:true},
-    {id:'leads', grupo:'config', cat:'Vendas', curto:'Leads', nome:'Importar leads', ic:'funil', sub:'Listas de prospecção em Excel ou CSV'},
     {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes no AbertoCore', ic:'dash', sub:'Acesso das empresas clientes ao app', agencia:true},
     {id:'demos', grupo:'config', cat:'Agência', curto:'Demos', nome:'Links de demonstração', ic:'canais', sub:'Sites modelo para abrir ou mandar ao cliente', agencia:true, suporte:true},
     {id:'paginas', grupo:'config', cat:'Agência', curto:'Páginas', nome:'Páginas de clientes', ic:'canais', sub:'Link da landing page de cada cliente', agencia:true, suporte:true},
@@ -1607,6 +1606,7 @@
   var atual = (location.hash || '#mensagens').slice(1);
   var abaAt = 'ia';
   if (atual === 'chatbot'){ atual = 'assistente'; abaAt = 'chatbot'; }
+  if (atual === 'canais' || atual === 'leads'){ atual = 'ajustes'; history.replaceState(null, '', '#ajustes'); }
   if (!VISTAS.some(function(v){ return v.id === atual; })) atual = 'mensagens';
   var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], secSel = [];
   /* Lista de conversas: posição de rolagem e quantas conversas aparecem, por aba (sobrevivem a abrir uma conversa e a redesenhar a tela). */
@@ -1712,7 +1712,7 @@
   }
   function itensCfg(){
     var L = VISTAS.filter(function(v){ return v.grupo === 'config' && (!v.agencia || ehAgencia()) && (!v.suporte || ehSuporte()); });
-    if (!BELEZA && ehAgencia()) L.splice(L.map(function(v){ return v.id; }).indexOf('leads') + 1, 0, {id:'auditoria', link:'auditoria/', cat:'Vendas', curto:'Auditoria', nome:'Auditoria de presença digital', ic:'dash', sub:'Score, gráficos e relatório em PDF por empresa'});
+    if (!BELEZA && ehAgencia()) L.splice(L.map(function(v){ return v.id; }).indexOf('conhecimento') + 1, 0, {id:'auditoria', link:'auditoria/', cat:'Vendas', curto:'Auditoria', nome:'Auditoria de presença digital', ic:'dash', sub:'Score, gráficos e relatório em PDF por empresa'});
     var cats = []; L.forEach(function(v){ if (cats.indexOf(v.cat) < 0) cats.push(v.cat); });
     return cats.map(function(c){ return {cat:c, itens:L.filter(function(v){ return v.cat === c; })}; });
   }
@@ -2062,8 +2062,12 @@
         '<div class="linha-ch"><div><div class="t">' + esc(u.email) + '</div><div class="d"><span class="pt-st ' + st + '"></span>' + stTxt + '. A bolinha ao lado do nome AbertoCore mostra isso: verde salvo, amarela salvando, vermelha sem conexão.</div></div></div>' +
         '<button class="btn" id="ajSair" style="margin-top:12px">Sair da conta</button>' :
         '<p class="nota-bot">Você está vendo a demonstração, com dados só neste navegador.</p><button class="btn pri" id="ajEntrar">Entrar</button>') +
-      '</section>' + (u ? '<section class="painel" id="ajPush"><h2>Notificações</h2><div id="pushBox"><p class="nota-bot">Verificando…</p></div></section>' : '') + '</div>';
+      '</section>' + (u ? '<section class="painel" id="ajPush"><h2>Notificações</h2><div id="pushBox"><p class="nota-bot">Verificando…</p></div></section>' : '') +
+      '<section class="painel" id="ajCanaisSec"><h2>Canais</h2><p class="nota-bot">WhatsApp, Instagram, Messenger, e-mail e chat do site.</p><div id="ajCanais"></div></section>' +
+      secImportLeads() + '</div>';
     if (u) painelPush();
+    vistaAlvo = $('#ajCanais'); try { vCanais(); } finally { vistaAlvo = null; }
+    ligaImportLeads();
 
     $('#segIdioma').onclick = function(e){
       var b = e.target.closest('[data-l]'); if (!b || b.getAttribute('data-l') === I18n.idioma()) return;
@@ -5487,6 +5491,8 @@
       d('#e0a526', 'Amarelo com seta ↗', '(fora do prazo): faz mais de 24 horas que o cliente escreveu e a Meta não entrega mais. Ao enviar, o app abre o WhatsApp com a mensagem pronta, ou o Instagram com a mensagem copiada para você colar. Messenger e contatos sem @ ficam sem essa opção.') +
       d('var(--muted)', 'Cinza', 'canal disponível, mas não escolhido para esta mensagem.') + '</div>';
   }
+  var vistaAlvo = null;
+  function VA(){ return vistaAlvo || $('#vista'); }
   function vCanaisReal(){
     var st = Nuvem.canais(), lig = st.canais || [], meta = st.meta || {}, pode = st.pode;
     function de(t){ var T = [].concat(t); return lig.filter(function(c){ return T.indexOf(c.tipo) >= 0; }); }
@@ -5509,7 +5515,7 @@
         (pode ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (acao ? '<button class="btn peq ' + (ls.length ? '' : 'pri') + '" data-con="' + acao + '">' + (ls.length ? 'Conectar outra conta' : botao) + '</button>' : '') +
           ls.map(function(c){ return '<button class="btn peq" data-des="' + c.id + '" data-nm="' + esc(c.nome || c.conta || '') + '">Desligar ' + esc(c.nome || c.conta || '') + '</button>'; }).join('') + '</div>' : '') + '</div>';
     }
-    $('#vista').innerHTML = '<div class="canais">' + legendaCanais() +
+    VA().innerHTML = '<div class="canais">' + legendaCanais() +
       bloco('whatsapp', 'W', 'var(--wa)', 'WhatsApp Business', 'Mensagens chegam na central e a IA ou o menu respondem. O número continua funcionando no app WhatsApp Business do celular.', 'Conectar WhatsApp', meta.config_whatsapp ? 'whatsapp' : '') +
       (pode ? '<div class="canal-card"><div class="tt"><span class="ic" style="background:var(--wa)">W</span>Número de teste da Meta</div>' +
         '<div class="ds">Para gravar o vídeo da revisão da Meta. No painel do app, em WhatsApp, Etapa 1, copie o ID do número, o ID da conta e gere o token (vale cerca de 24 horas). O token fica só no servidor.</div>' +
@@ -5526,7 +5532,7 @@
       '<div class="canal-card"><div class="tt"><span class="ic" style="background:#2F6FED">S</span>Chat do site</div><div class="st ok">Ativo: ' + esc(CONFIG.site || 'site da empresa') + '</div><div class="ds">Conversas da janela do site e do formulário caem aqui. A IA atende 24h quando ligada.</div></div>' +
       (!meta.config_social || !meta.config_whatsapp ? '<div class="canal-card"><div class="tt">Conexão com a Meta</div><div class="ds">A abertodigital está concluindo a configuração do app na Meta. Assim que terminar, os botões de conectar aparecem aqui.</div></div>' : '') +
       '</div>';
-    $('#vista').onclick = function(e){
+    VA().onclick = function(e){
       if (e.target.closest('#emAssSalva')){
         S.email = Object.assign({}, S.email || {}, {assinatura: $('#emAss').value.trim().slice(0, 1500)});
         salva(); aviso('Assinatura salva. Ela vai nos próximos e-mails respondidos.');
@@ -5605,11 +5611,11 @@
       ['T','#101A2C','TikTok','br','Em breve','Mensagens diretas do TikTok.'],
       ['S','#2F6FED','Chat do site','ok','Ativo: ' + (CONFIG.site || 'abertodigital.com'),'Conversas da janela do site e do formulário caem aqui. Responda pela conversa, o visitante vê na hora.']
     ];
-    $('#vista').innerHTML = '<div class="canais">' + L.map(function(c){
+    VA().innerHTML = '<div class="canais">' + L.map(function(c){
       return '<div class="canal-card"><div class="tt"><span class="ic" style="background:' + c[1] + '">' + c[0] + '</span>' + c[2] + '</div><div class="st ' + c[3] + '">' + c[4] + '</div><div class="ds">' + c[5] + '</div>' +
         '<button class="btn peq" data-cn="' + c[3] + '" style="align-self:flex-start">' + (c[3] === 'ok' ? 'Gerenciar' : 'Conectar') + '</button></div>';
     }).join('') + '<div class="canal-card"><div class="tt">Dados da demonstração</div><div class="ds">As mudanças ficam salvas só neste navegador. Volte aos dados de exemplo quando quiser.</div><button class="btn peq" id="reset" style="align-self:flex-start">Restaurar dados de exemplo</button></div></div>';
-    $('#vista').onclick = function(e){
+    VA().onclick = function(e){
       if (e.target.closest('[data-cn]')) aviso('Na demonstração os canais são simulados. A conexão real entra na versão com integrações.');
       if (e.target.closest('#reset')){ S = Core.garante(semente()); sel = null; salva(); aviso('Dados de exemplo restaurados.'); desenha(); }
     };
@@ -5678,7 +5684,7 @@
     var d = e.detail || {};
     if (d.novas && d.nome) aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.');
   });
-  window.addEventListener('nuvem:canais', function(){ if (atual === 'canais') desenha(); });
+  window.addEventListener('nuvem:canais', function(){ if (atual === 'ajustes') vAjustes(); });
   window.addEventListener('nuvem:pronto', function(){
     carregaEquipe();
     if (!iaLogado() || iaSt) return;

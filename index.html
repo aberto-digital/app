@@ -4643,17 +4643,17 @@
     if (!c || c.ignorado || c.optout || c.tipo === 'Cliente') return 0;
     var m = c.msgs || [], pedida = c.auditoriaPedida || 0;
     if (!pedida) m.forEach(function(x){ if (x.de === 'ia' && /prepar\w*\s+a\s+auditoria/i.test(String(x.txt || ''))) pedida = x.ts || 0; });
-    if (pedida && m.some(function(x){ return x.de === 'eq' && (x.ts || 0) > pedida && /auditoria|audit/i.test(String(x.txt || '')); })) return 0; // a equipe já mandou
+    if (pedida && m.some(function(x){ return x.de === 'eq' && (x.ts || 0) > pedida && /auditoria|audit/i.test(String(x.txt || '')) && !/^Auditoria de presença digital: nota/i.test(String(x.txt || '')); })) return 0; // a equipe já mandou (a nota interna do editor não conta)
     return pedida;
   }
   function auditoriaProntaPend(c){
-    var a = c && c.auditoriaPronta; if (!a || !a.texto) return false;
+    var a = c && c.auditoriaPronta; if (!a || !a.texto || a.v !== 2) return false; // v1 saiu com o PDF vazio: refaz
     return !(c.msgs || []).some(function(x){ return x.de === 'eq' && (x.ts || 0) > a.ts && !x.erro; }); // depois que a equipe manda qualquer mensagem, o aviso sai
   }
   var preparandoAud = false;
   function preparaAuditorias(){
     if (preparandoAud || !(window.Nuvem && Nuvem.logado && Nuvem.logado() && Nuvem.urlArquivo) || !window.AudDados || !AudDados.carrega) return;
-    var fila = S.contatos.filter(function(c){ return auditoriaPedidaDe(c) && !auditoriaProntaPend(c) && !(c.auditoriaFalhou && Date.now() - c.auditoriaFalhou < 6 * 3600000) && !(c.auditoriaSemCaptura && Date.now() - c.auditoriaSemCaptura < 30 * 60000) && viaDe(c); }).slice(0, 3);
+    var fila = S.contatos.filter(function(c){ return auditoriaPedidaDe(c) && !auditoriaProntaPend(c) && !(c.auditoriaFalhou && Date.now() - c.auditoriaFalhou < 6 * 3600000) && !(c.auditoriaSemCaptura && Date.now() - c.auditoriaSemCaptura < 30 * 60000) && !ehEUA(c) && viaDe(c); }).slice(0, 3);
     if (!fila.length) return;
     preparandoAud = true;
     (function prox(i){
@@ -4664,7 +4664,8 @@
         if (!cap){ c.auditoriaSemCaptura = Date.now(); return; } // a captura ainda não chegou: sai da vez por 30 min para não travar os próximos da fila (não grava: é só desta sessão)
         return geraPdfDoc('auditoria', c).then(function(arq){
           var via = viaDe(c), link = Nuvem.urlArquivo(arq);
-          c.auditoriaPronta = {ts:Date.now(), arq:arq, anexa:via === 'wa' || via === 'em', texto:via === 'em' ? textoDoc('auditoria', c) : link};
+          try { var salvo = JSON.parse(localStorage.getItem('abertocore-demo-v1') || '{}'), cc = (salvo.contatos || []).filter(function(x){ return x.id === c.id; })[0]; if (cc && cc.auditoria){ c.auditoria = cc.auditoria; c.auditorias = cc.auditorias; } } catch (e) {}
+          c.auditoriaPronta = {v:2, ts:Date.now(), arq:arq, anexa:via === 'wa' || via === 'em', texto:via === 'em' ? textoDoc('auditoria', c) : link};
           c.auditoriaFalhou = null; salva(); try { desenhaLista(); } catch (e) {}
           aviso('Auditoria de <b>' + esc(c.negocio || c.nome) + '</b> pronta: abra a conversa e envie.');
         });

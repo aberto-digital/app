@@ -141,7 +141,7 @@ function statusContatos(app) {
     // auditoria que a equipe prometeu e ainda não foi enviada: marca da IA (auditoriaPedida) ou, nas conversas antigas, a promessa da IA no texto
     let pedida = d.auditoriaPedida || 0
     if (!pedida) msgs.forEach((m) => { if (m.de === "ia" && /prepar\w*\s+a\s+auditoria/i.test(String(m.txt || ""))) pedida = m.ts || 0 })
-    if (pedida && msgs.some((m) => m.de === "eq" && (m.ts || 0) > pedida && /auditoria|audit/i.test(String(m.txt || "")))) pedida = 0
+    if (pedida && msgs.some((m) => m.de === "eq" && (m.ts || 0) > pedida && /auditoria|audit/i.test(String(m.txt || "")) && !/^Auditoria de presença digital: nota/i.test(String(m.txt || "")))) pedida = 0
     out.push({
       auditoriaPedida: pedida,
       id: rec.getInt("local_id"),

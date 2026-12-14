@@ -2887,7 +2887,7 @@
     return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + avatar(c) +
       '<span class="mid"><span class="l1"><span class="nome">' + esc(c.nome) + '</span><span class="hora' + (novo ? ' nova' : '') + '">' + quando(u.ts) + '</span></span>' +
       '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span>' +
-      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipAtraso(c) + (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' ? '<span class="chip etapa pronta">Mensagem pronta</span>' : '') + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
+      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipAtraso(c) + (auditoriaProntaPend(c) ? '<span class="chip" title="O PDF da auditoria já foi gerado: abra a conversa e envie">📄 Auditoria pronta</span>' : '') + (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' ? '<span class="chip etapa pronta">Mensagem pronta</span>' : '') + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
   }
   function desenhaLista(){
     if (!$('#itens')) return;
@@ -3783,6 +3783,11 @@
     if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' && modoCx !== 'nota' && !ta.value && rascunhoNaCaixa[c.id] !== c.rascunho.ts){
       rascunhoNaCaixa[c.id] = c.rascunho.ts; ta.value = c.rascunho.txt; ta.dispatchEvent(new Event('input')); setTimeout(function(){ cresceCx(ta); }, 60);
     }
+    // auditoria pedida que o app já gerou em PDF: o link (e o PDF, no WhatsApp e e-mail) já vêm na caixa, é só revisar e enviar
+    if (auditoriaProntaPend(c) && modoCx !== 'nota' && !ta.value && rascunhoNaCaixa['a' + c.id] !== c.auditoriaPronta.ts){
+      rascunhoNaCaixa['a' + c.id] = c.auditoriaPronta.ts; var ap = c.auditoriaPronta;
+      setTimeout(function(){ if (sel === c.id) poeNaCaixa(c.id, ap.texto, ap.anexa ? ap.arq : null); }, 80);
+    }
     $('#cxEmoji').onclick = function(e){ e.stopPropagation(); popEmoji(this); };
     $$('.cx-vias .cx-v', box).forEach(function(b){ b.onclick = function(e){
       e.stopPropagation(); viaTemp[c.id] = b.getAttribute('data-v');
@@ -4633,6 +4638,42 @@
     if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
   }
   setTimeout(function(){ try { limpaEmails(); limpaDuplicadas(); retomaEsperando(); } catch (e) {} }, 2500);
+  /* Auditoria que o lead aceitou receber: assim que a captura chega ao app, gera o PDF sozinho (o gerador roda aqui no navegador) e deixa o link pronto na caixa da conversa. */
+  function auditoriaPedidaDe(c){
+    if (!c || c.ignorado || c.optout || c.tipo === 'Cliente') return 0;
+    var m = c.msgs || [], pedida = c.auditoriaPedida || 0;
+    if (!pedida) m.forEach(function(x){ if (x.de === 'ia' && /prepar\w*\s+a\s+auditoria/i.test(String(x.txt || ''))) pedida = x.ts || 0; });
+    if (pedida && m.some(function(x){ return x.de === 'eq' && (x.ts || 0) > pedida && /auditoria|audit/i.test(String(x.txt || '')); })) return 0; // a equipe já mandou
+    return pedida;
+  }
+  function auditoriaProntaPend(c){
+    var a = c && c.auditoriaPronta; if (!a || !a.texto) return false;
+    return !(c.msgs || []).some(function(x){ return x.de === 'eq' && (x.ts || 0) > a.ts && !x.erro; }); // depois que a equipe manda qualquer mensagem, o aviso sai
+  }
+  var preparandoAud = false;
+  function preparaAuditorias(){
+    if (preparandoAud || !(window.Nuvem && Nuvem.logado && Nuvem.logado() && Nuvem.urlArquivo) || !window.AudDados || !AudDados.carrega) return;
+    var fila = S.contatos.filter(function(c){ return auditoriaPedidaDe(c) && !auditoriaProntaPend(c) && !(c.auditoriaFalhou && Date.now() - c.auditoriaFalhou < 6 * 3600000) && viaDe(c); }).slice(0, 3);
+    if (!fila.length) return;
+    preparandoAud = true;
+    (function prox(i){
+      if (i >= fila.length){ preparandoAud = false; return; }
+      var c = fila[i];
+      AudDados.carrega(c).then(function(l){
+        var cap = l && l.dados && String(l.dados['Data da captura (auditoria)'] || '').trim();
+        if (!cap) return; // a captura ainda não chegou: tenta de novo na próxima rodada
+        return geraPdfDoc('auditoria', c).then(function(arq){
+          var via = viaDe(c), link = Nuvem.urlArquivo(arq);
+          c.auditoriaPronta = {ts:Date.now(), arq:arq, anexa:via === 'wa' || via === 'em', texto:via === 'em' ? textoDoc('auditoria', c) : link};
+          c.auditoriaFalhou = null; salva(); try { desenhaLista(); } catch (e) {}
+          aviso('Auditoria de <b>' + esc(c.negocio || c.nome) + '</b> pronta: abra a conversa e envie.');
+        });
+      }).catch(function(){ c.auditoriaFalhou = Date.now(); }).then(function(){ prox(i + 1); });
+    })(0);
+  }
+  setTimeout(function(){ try { preparaAuditorias(); } catch (e) {} }, 15000);
+  setInterval(function(){ try { preparaAuditorias(); } catch (e) {} }, 300000);
+
   setTimeout(function(){ try { juntaAutomatica(); } catch (e) {} }, 8000);
   setInterval(function(){ try { juntaAutomatica(); } catch (e) {} }, 180000);
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }

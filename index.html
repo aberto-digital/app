@@ -1256,6 +1256,29 @@
     .trilho.aberta .tr-user .tx{display:block}
     .trilho.aberta .tr-noite .tr-sw{display:block}
     .trilho .tr-noite{gap:12px}
+    /* a barra aberta empurra o conteúdo para a direita; o topo segue o tom do fundo */
+    .app{transition:grid-template-columns .26s cubic-bezier(.2,.8,.2,1)}
+    .app.tr-aberta{grid-template-columns:252px 1fr}
+    .principal{background:var(--papel)}
+    .topo{background:transparent;border-bottom:0}
+    .trilho.aberta{z-index:40}
+    /* movimento: passar o mouse, clicar, abrir */
+    .trilho button,.trilho .tr-it{transition:background .18s,color .18s,transform .16s,box-shadow .18s}
+    .trilho button svg,.trilho .tr-it svg{transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+    .trilho button:hover:not([aria-current="page"]),.trilho .tr-it:hover{box-shadow:inset 0 0 0 1px rgba(16,26,44,.1)}
+    .trilho button:hover svg,.trilho .tr-it:hover svg{transform:scale(1.12)}
+    .trilho button:active,.trilho .tr-it:active{transform:scale(.96)}
+    .trilho .tr-tg:hover svg{transform:scale(1.15)}
+    .trilho.aberta .tr-tg:hover svg{transform:rotate(180deg) scale(1.15)}
+    .trilho.aberta button:hover .rot,.trilho.aberta .tr-it:hover .rot{transform:translateX(2px)}
+    .trilho .rot{transition:transform .18s}
+    .trilho.aberta .rot,.trilho.aberta .tr-cat,.trilho.aberta .tr-nome,.trilho.aberta .tr-user .tx,.trilho.aberta .tr-sw{animation:trFade .26s .04s both cubic-bezier(.2,.8,.2,1)}
+    @keyframes trFade{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+    .trilho button[aria-current="page"]{box-shadow:0 4px 14px rgba(47,111,237,.38),inset 0 1px 0 rgba(255,255,255,.25)}
+    .trilho .nv-ponto,.trilho.aberta .nv-ponto{position:absolute;width:11px;height:11px;min-width:0;padding:0;display:block;border-radius:50%}
+    .trilho.aberta .marca-ia .nv-ponto{left:36px;right:auto;bottom:2px}
+    html[data-tema="escuro"] .trilho button:hover:not([aria-current="page"]),html[data-tema="escuro"] .trilho .tr-it:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+    @media (prefers-reduced-motion:reduce){.app,.trilho,.trilho *{transition:none!important;animation:none!important}}
     html[data-tema="escuro"] .trilho{background:rgba(24,32,48,.6);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
     html[data-tema="escuro"] .trilho button{color:#B8C1D1}
     html[data-tema="escuro"] .trilho button:hover{background:rgba(255,255,255,.08);color:#fff}
@@ -5810,7 +5833,7 @@
   /* barra lateral de vidro (computador): abre e fecha, modo noturno e quem está logado */
   (function(){
     var tr = document.querySelector('.trilho'), tg = $('#trTg'); if (!tr || !tg) return;
-    function abre(v, grava){ tr.classList.toggle('aberta', v); tg.setAttribute('aria-expanded', String(v)); tg.setAttribute('aria-label', v ? 'Recolher menu' : 'Expandir menu'); if (grava){ try { localStorage.setItem('abertocore-trilho', v ? '1' : '0'); } catch (e){} } }
+    function abre(v, grava){ tr.classList.toggle('aberta', v); $('#app').classList.toggle('tr-aberta', v); tg.setAttribute('aria-expanded', String(v)); tg.setAttribute('aria-label', v ? 'Recolher menu' : 'Expandir menu'); if (grava){ try { localStorage.setItem('abertocore-trilho', v ? '1' : '0'); } catch (e){} } }
     var ini = false; try { ini = localStorage.getItem('abertocore-trilho') === '1'; } catch (e){}
     abre(ini && !ehMovel(), false);
     tg.onclick = function(){ abre(!tr.classList.contains('aberta'), true); };

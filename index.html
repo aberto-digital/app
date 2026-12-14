@@ -3707,7 +3707,8 @@
     if (ld.telefone && ld.telefone !== c.tel){
       if (ehCelWa(ld.telefone) && foneWa(ld.telefone)) via('wa', 'wa', ld.telefone, 'https://wa.me/' + foneWa(ld.telefone)); else via('tel', 'tel', ld.telefone, 'tel:' + String(ld.telefone).replace(/[^\d+]/g, ''));
     }
-    var em = c.email || ld.email; if (em) via('em', 'mail', em, 'mailto:' + em);
+    var emOk = function(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim()); };
+    var em = emOk(c.email) ? c.email : emOk(ld.email) ? ld.email : ''; if (em) via('em', 'mail', em, 'mailto:' + em);
     var st = siteValido(c.site) || siteValido(ld.site);
     if (st) via('site', 'globo', st.replace(/^https?:\/\//, '').replace(/\/$/, ''), st);
     var end = c.endereco || [ld.endereco, ld.bairro, ld.cidade && ld.uf ? ld.cidade + '/' + ld.uf : ld.cidade].filter(Boolean).join(', ');
@@ -4379,6 +4380,19 @@
       juntaUm(p.manter.id, p.outro.id).then(function(){ juntando = false; feitos.push(nome); prox(i + 1); }).catch(function(){ juntando = false; juntaAutoRodando = false; });
     })(0);
   }
+  /* E-mail que na verdade é telefone (vem de planilha ou importação): sai do e-mail e, se o contato não tem telefone, vira o telefone. */
+  function limpaEmails(){
+    var mudou = false, ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    S.contatos.forEach(function(c){
+      [c, c.lead].forEach(function(o, i){
+        if (!o || !o.email || ok.test(String(o.email).trim())) return;
+        var v = String(o.email).trim(), dig = v.replace(/\D/g, '');
+        if (dig.length >= 8 && dig.length <= 15 && !c.tel){ c.tel = v; }
+        delete o.email; mudou = true;
+      });
+    });
+    if (mudou) salva();
+  }
   function limpaDuplicadas(){
     var mudou = false;
     S.contatos.forEach(function(c){ var n = (c.msgs || []).length; if (n < 2) return; var L = semDuplicadas(c.msgs); if (L.length !== n){ c.msgs = L; mudou = true; } });
@@ -4395,7 +4409,7 @@
     });
     if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
   }
-  setTimeout(function(){ try { limpaDuplicadas(); retomaEsperando(); } catch (e) {} }, 2500);
+  setTimeout(function(){ try { limpaEmails(); limpaDuplicadas(); retomaEsperando(); } catch (e) {} }, 2500);
   setTimeout(function(){ try { juntaAutomatica(); } catch (e) {} }, 8000);
   setInterval(function(){ try { juntaAutomatica(); } catch (e) {} }, 180000);
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }

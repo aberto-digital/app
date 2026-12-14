@@ -193,6 +193,8 @@
 
   function carrega(c){
     var N = window.Nuvem;
+    /* PDF gerado em iframe escondido (?pdf=1): o Nuvem fica desligado ali, então a central entrega a linha da captura já buscada */
+    try { if (c && window.parent !== window && window.parent.__audLeads && window.parent.__audLeads[c.id]) return Promise.resolve(window.parent.__audLeads[c.id]); } catch (e) {}
     if (!N || !N.api || !c) return Promise.resolve(null);
     var q = '?tel=' + encodeURIComponent(c.tel || '') + '&ig=' + encodeURIComponent(c.usuario || (c.lead && c.lead.insta) || '') + '&nome=' + encodeURIComponent(c.negocio || '');
     return N.api('GET', '/api/abertocore/leads-auditoria' + q).then(function(j){ return j && j.lead ? j.lead : null; });

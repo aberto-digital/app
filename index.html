@@ -1316,6 +1316,10 @@
     .trilho.aberta .tr-user{height:48px;border-radius:24px}
     .trilho.aberta .tr-av{width:40px;height:40px}
     .trilho.aberta .marca-ia,.trilho.aberta .tr-user{padding-left:4px;padding-right:4px}
+    .trilho .dica{display:none!important}
+    .tr-dica{position:fixed;z-index:95;padding:7px 12px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transform:translateX(-4px);transition:opacity .14s,transform .14s cubic-bezier(.2,.8,.2,1);box-shadow:0 8px 20px rgba(16,26,44,.25)}
+    .tr-dica.on{opacity:1;transform:none}
+    html[data-tema="escuro"] .tr-dica{background:#E7EBF2;color:#101A2C;box-shadow:0 8px 20px rgba(0,0,0,.5)}
     html[data-tema="escuro"] .trilho{background:rgba(24,32,48,.6);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
     html[data-tema="escuro"] .trilho button{color:#B8C1D1}
     html[data-tema="escuro"] .trilho button:hover{background:rgba(255,255,255,.08);color:#fff}
@@ -5953,6 +5957,20 @@
     tg.onclick = function(){ abre(!tr.classList.contains('aberta'), true); };
     $('#trUser').onclick = function(){ var u = window.Nuvem && Nuvem.usuario && Nuvem.usuario(); if (!u && window.Nuvem && Nuvem.telaLogin) Nuvem.telaLogin(); else vai('ajustes'); };
     try { matchMedia('(min-width:761px)').addEventListener('change', function(){ desenhaNav(); desenhaMenuCfg(); }); } catch (e){}
+    /* nome do ícone ao passar o mouse com a barra fechada (fora da rolagem do menu, para não ser cortado) */
+    var dc = document.createElement('div'); dc.className = 'tr-dica'; dc.setAttribute('aria-hidden', 'true'); document.body.appendChild(dc);
+    function mostraDica(b){
+      if (tr.classList.contains('aberta') || !matchMedia('(min-width:761px)').matches) return;
+      var d = b.querySelector('.dica'), t = (d && d.textContent) || b.getAttribute('aria-label') || ''; if (!t) return;
+      dc.textContent = t; var r = b.getBoundingClientRect(), tb = tr.getBoundingClientRect();
+      dc.style.left = (tb.right + 10) + 'px'; dc.style.top = (r.top + r.height / 2 - 17) + 'px'; dc.classList.add('on');
+    }
+    tr.addEventListener('mouseover', function(e){ var b = e.target.closest('button'); if (b && tr.contains(b) && b.id !== 'trTg') mostraDica(b); else dc.classList.remove('on'); });
+    tr.addEventListener('mouseleave', function(){ dc.classList.remove('on'); });
+    tr.addEventListener('focusin', function(e){ var b = e.target.closest('button'); if (b && b.matches(':focus-visible')) mostraDica(b); });
+    tr.addEventListener('focusout', function(){ dc.classList.remove('on'); });
+    tr.addEventListener('click', function(){ dc.classList.remove('on'); });
+    tr.addEventListener('scroll', function(){ dc.classList.remove('on'); }, true);
     $('#trNoite').onclick = function(){ aplicaTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro'); };
     window.atualizaTrUser = function(){
       var u = window.Nuvem && Nuvem.usuario && Nuvem.usuario(), nm = (u && (u.nome || u.email)) || 'Demonstração', emp = window.Nuvem && Nuvem.empresaNome ? Nuvem.empresaNome() : '';

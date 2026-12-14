@@ -336,7 +336,7 @@ function leadParaApp_(l, hoje) {
   lead.status = st; lead.importado = hoje; lead.arquivo = 'Planilha de leads';
   var sc = numero_(lead.score); if (lead.score) lead.prioridade = sc >= 8 ? 'A' : sc >= 5 ? 'B' : 'C';
   var eua = String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0;
-  return { id: l['ID'], empresa: l['Empresa'], tel: l['WhatsApp'] || l['Telefone'] || '', ig: l['Instagram'] || '', canal: l['Instagram'] ? 'Instagram' : 'WhatsApp', origem: eua ? 'Instagram' : 'Outro', nota: String(l['Próximo passo'] || ''), lead: lead };
+  return { id: l['ID'], empresa: l['Empresa'], tel: [l['WhatsApp'], l['Telefone']].filter(function (v) { return /\d{8}/.test(String(v || '').replace(/\D/g, '')); })[0] || '', ig: l['Instagram'] || '', canal: l['Instagram'] ? 'Instagram' : 'WhatsApp', origem: eua ? 'Instagram' : 'Outro', nota: String(l['Próximo passo'] || ''), lead: lead };
 }
 
 /** Depois da captura da auditoria: telefone, dono, endereço, notas e site descobertos vão para o contato do app (só preenche o que estiver vazio lá). */

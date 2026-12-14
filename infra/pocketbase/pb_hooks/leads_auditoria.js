@@ -201,7 +201,7 @@ function importaLeads(app, leads) {
     maior++
     const eua = /\b(eua|usa|united states|estados unidos)\b/i.test(String(l.pais || ""))
     const canal = o.canal === "Instagram" || o.canal === "WhatsApp" || o.canal === "E-mail" ? o.canal : (g || eua ? "Instagram" : "WhatsApp") // EUA: quase sem WhatsApp, o caminho é o Instagram
-    const telTxt = String(o.tel || "").slice(0, 40)
+    const telTxt = /\d{8}/.test(String(o.tel || "").replace(/\D/g, "")) ? String(o.tel).slice(0, 40) : "" // "#ERROR!" da planilha não é telefone
     const d = {
       id: maior, nome: String(o.contato || empresa), negocio: empresa, canal: canal, tipo: "Lead", etapa: "Novo contato", valor: 0, followup: null,
       status: o.historico ? "finalizado" : "prospeccao", tel: telTxt, origem: String(o.origem || "Outro"), nota: String(o.nota || ""), naoLidas: 0, criado: hoje, criadoTs: Date.now(),

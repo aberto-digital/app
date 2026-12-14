@@ -4582,7 +4582,8 @@
     var certos = L.filter(function(p){
       if (cont[p.manter.id] !== 1 || cont[p.outro.id] !== 1) return false;
       if (p.manter.ignorado || p.outro.ignorado || p.manter.tipo === 'Cliente' || p.outro.tipo === 'Cliente') return false;
-      return true;
+      return !!p.forte; // nome parecido nunca junta sozinho ("manicure" ligou duas pessoas diferentes): fica na janela de pares para você decidir
+    
     }).slice(0, 5);
     if (!certos.length) return;
     juntaAutoRodando = true;
@@ -4609,6 +4610,7 @@
         delete o.email; mudou = true;
       });
     });
+    S.contatos.forEach(function(c){ [c, c.lead].forEach(function(o){ if (!o) return; ['tel', 'telefone', 'whatsapp'].forEach(function(k){ if (o[k] && !/\d{8}/.test(String(o[k]).replace(/\D/g, '').replace(/^(\d)\1+$/, ''))){ delete o[k]; mudou = true; } }); }); }); // "#ERROR!" da planilha não é telefone
     if (mudou) salva();
   }
   function limpaDuplicadas(){
@@ -4851,12 +4853,13 @@
   }
   /* Mesma mensagem enviada pelo app (tem k) e lida de volta do Instagram/WhatsApp (sem k), com o mesmo texto em até 20 min: fica uma só. */
   function semDuplicadas(L){
-    var out = [], t = function(x){ return String(x || '').replace(/\s+/g, ' ').trim(); };
+    var out = [], t = function(x){ return String(x || '').replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim(); };
     L.forEach(function(m){
       if (m.de === 'eq' && t(m.txt)){
         for (var j = out.length - 1; j >= 0; j--){
           var o = out[j];
-          if (o.de === 'eq' && t(o.txt) === t(m.txt) && Math.abs((o.ts || 0) - (m.ts || 0)) <= 20 * 60000 && !!o.k !== !!m.k){ out[j] = Object.assign({}, o, m, {k:o.k || m.k}); return; }
+          // o app grava a mensagem e o Instagram devolve a mesma (com outro id, às vezes com aspas trocadas): se um dos dois não tem o id de envio do outro, é a mesma
+          if (o.de === 'eq' && t(o.txt) === t(m.txt) && Math.abs((o.ts || 0) - (m.ts || 0)) <= 20 * 60000 && (!!o.k !== !!m.k || !!o.wa !== !!m.wa)){ out[j] = Object.assign({}, o, m, {k:o.k || m.k}); return; }
         }
       }
       out.push(m);

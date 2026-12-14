@@ -4454,12 +4454,25 @@
     // abordagem enviada pelo Instagram (contato sem nome): a mensagem cita o nome da empresa do lead importado
     var jaPar = {};
     var leadsC = info.filter(function(x){ return !x.c.ignorado && x.c.lead && !generico(x.c.nome) && !(x.c.msgs || []).some(function(m){ return m.de === 'cli'; }); }); // qualquer lead importado que ainda não respondeu (mesmo já com mensagens ou fora da Prospecção)
+    var nomeUnico = {}; info.filter(function(x){ return x.c.lead; }).forEach(function(b){ var n1 = chaveNome(b.c.lead && b.c.lead.contato)[0]; if (n1) nomeUnico[n1] = (nomeUnico[n1] || 0) + 1; });
     info.forEach(function(a){
       var c = a.c; if (c.ignorado || !generico(c.nome) || leadsC.indexOf(a) >= 0) return;
       var T = normTxt((c.msgs || []).filter(function(m){ return m.de === 'eq'; }).map(function(m){ return m.txt; }).join(' '));
       if (T.length < 8) return;
       var melhor = null, empate = false;
+      var tCru = String(' ' + (c.msgs || []).filter(function(m){ return m.de === 'eq'; }).map(function(m){ return m.txt; }).join(' ') + ' ').toLowerCase();
+      var marca = function(b, forca){ if (!melhor || forca > melhor.len){ melhor = {b:b, len:forca}; empate = false; } else if (forca === melhor.len && melhor.b !== b) empate = true; };
       leadsC.forEach(function(b){
+        // 1) @ do lead citado na mensagem, ou a mensagem é a que o app deixou pronta para ele (texto da Fila): identificação exata
+        if (b.ig && b.ig.length >= 4 && tCru.indexOf('@' + b.ig) >= 0){ marca(b, 1000); return; }
+        var rt = b.c.rascunho && b.c.rascunho.txt ? normTxt(b.c.rascunho.txt).trim() : '';
+        if (rt.length >= 40 && T.indexOf(rt.slice(0, 60)) >= 0){ marca(b, 900); return; }
+        // 2) nome completo da empresa, com as palavras de ligação ("Delícias da Jana"): a busca por palavras soltas perdia esses
+        var inteiro = normTxt(b.c.negocio || b.c.nome).trim();
+        if (inteiro.length >= 6 && T.indexOf(' ' + inteiro + ' ') >= 0){ marca(b, 500 + inteiro.length); return; }
+        // 3) saudação com o primeiro nome da pessoa ("Oi Raquel", "Hi Taly"), só quando esse nome é de um único lead
+        var pn = chaveNome(b.c.lead && b.c.lead.contato)[0];
+        if (pn && pn.length >= 4 && nomeUnico[pn] === 1 && new RegExp('(^|[^a-z])(oi|ola|hi|hello|hey|e ai)[ ,!]+' + pn + '([^a-z]|$)').test(normTxt(tCru).replace(/ +/g, ' '))){ marca(b, 300); return; }
         var toks = chaveNome(b.c.negocio || b.c.nome);
         for (var k = toks.length; k >= 1; k--){
           var fr = toks.slice(0, k).join(' ');

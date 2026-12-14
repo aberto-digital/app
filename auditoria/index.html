@@ -1170,14 +1170,16 @@
   var P = preenche();
   /* PDF pedido pela central (?pdf=1) de um contato que ainda não tem auditoria salva: usa os dados da captura da planilha, salva e só então gera */
   if (window.PDF_ESPERA){
+    /* core/pdf.js carrega depois deste script (e o P pode resolver na hora): só chama quando a página terminou de carregar */
+    var quando = function(fn){ if (document.readyState === 'complete') fn(); else window.addEventListener('load', fn); };
     P.then(function(ok){
       var c = A.cid ? Core.contato(Core.carrega(), A.cid) : null;
       if (c && !c.auditoria){
-        if (!ok){ if (window.pdfErro) window.pdfErro('A captura da auditoria ainda não chegou ao app.'); return; }
+        if (!ok){ quando(function(){ if (window.pdfErro) window.pdfErro('A captura da auditoria ainda não chegou ao app.'); }); return; }
         salvar(true);
       }
       desenhaRel();
-      if (window.pdfGera) window.pdfGera();
+      quando(function(){ if (window.pdfGera) window.pdfGera(); });
     });
   }
 })();

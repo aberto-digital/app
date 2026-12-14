@@ -367,10 +367,12 @@ function enviarLeadsNovos_(seco) {
     var st = String(l['Status'] || '').trim();
     // Contatado sem resposta também vai (uma vez): é o lead já abordado cuja conversa ficou sem nome no app ("Instagram 1234"); com os dados dele o app consegue parear
     var abordado = st === 'Contatado' && !String(l['Respondeu em'] || '').trim() && !String(l['Motivo de perda'] || '').trim();
-    if (!String(l['ID'] || '').trim() || (st !== 'Novo' && st !== 'Novo (EUA)' && !abordado)) return;
+    // Sem resposta, Interessado e Respondeu vão como "histórico": ficam em Arquivados só para o app reconhecer conversas soltas ("Instagram 1234") e guardar o que a planilha sabe
+    var historico = st === STATUS_SEM_RESPOSTA || st === 'Interessado' || st === 'Respondeu';
+    if (!String(l['ID'] || '').trim() || (st !== 'Novo' && st !== 'Novo (EUA)' && !abordado && !historico)) return;
     if (!String(l['Empresa'] || '').trim() || String(l[COL_ENVIADO_APP_] || '').trim()) return;
-    if ((st === 'Novo (EUA)' || (abordado && String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0)) && !String(l['Instagram'] || '').trim()) return; // EUA: o primeiro contato é pelo Instagram, então sem @ o lead espera até alguém achar o perfil
-    var o = leadParaApp_(l, hoje); o._linha = l._linha; pend.push(o);
+    if ((st === 'Novo (EUA)' || (abordado && String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0)) && !historico && !String(l['Instagram'] || '').trim()) return; // EUA: o primeiro contato é pelo Instagram, então sem @ o lead espera até alguém achar o perfil
+    var o = leadParaApp_(l, hoje); o._linha = l._linha; if (historico) o.historico = true; pend.push(o);
   });
   if (!pend.length) return 0;
   if (seco) { Logger.log('[teste] ' + pend.length + ' lead(s) novo(s) iriam para o AbertoCore'); return pend.length; }

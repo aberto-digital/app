@@ -50,6 +50,11 @@ routerAdd("POST", "/api/abertocore/contatos/juntar", (e) => {
   da.msgs = W.unirMsgs(da.msgs || [], db.msgs || []).sort((x, y) => (x.ts || 0) - (y.ts || 0))
   // ninguém respondeu ainda: o contato juntado continua na Prospecção
   if (!da.msgs.some((m) => m.de === "cli") && (da.prospeccao || db.prospeccao || da.status === "prospeccao" || db.status === "prospeccao")) { da.status = "prospeccao"; da.prospeccao = true }
+  // lead que só veio da planilha para parear (Sem resposta, Interessado, Respondeu) volta a ser conversa ativa: com resposta na Entrada, sem resposta na Prospecção
+  if ((da.historico || db.historico) && !da.optout) {
+    delete da.historico
+    if (da.msgs.some((m) => m.de === "cli")) { if (da.status === "finalizado" || da.status === "prospeccao") da.status = "esperando" } else { da.status = "prospeccao"; da.prospeccao = true }
+  }
   da.msgs.push({ de: "sis", txt: "Conversa de " + (db.canal || "outro canal") + " juntada a este contato.", ts: foto.ts })
   const canais = [].concat(da.canais || [da.canal], db.canais || [db.canal]).filter((v, i, a) => v && a.indexOf(v) === i)
   da.canais = canais

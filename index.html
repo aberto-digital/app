@@ -969,6 +969,7 @@
   .cab-via .via-quebra{flex-basis:100%;height:0}
   .cab-via .via.info{color:var(--sec);cursor:default}.cab-via .via.info small{opacity:.8}
   .detalhe.det2 .det-esq{display:flex;flex-wrap:wrap;gap:8px}
+  #ajCanais .canais{padding:0;margin:0}
   .det-pgs-ed{overflow-y:auto;display:block;flex:1;min-height:0}.det-pgs-ed .det-pg{width:auto;padding:0 20px 16px}
   .cab-via .via-ed{border:0}.cab-via .via-ed input,.nm-ed,.ng-ed,.sc-ed,.fonte-ed,.lead-opo textarea,.dado select{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--linha);padding:2px 0;min-width:0;max-width:100%;border-radius:0}
   .cab-via .via-ed input:focus,.nm-ed:focus,.ng-ed:focus,.sc-ed:focus,.fonte-ed:focus,.lead-opo textarea:focus{outline:0;border-bottom:1px solid var(--ceu)}
@@ -1492,7 +1493,7 @@
     if (iaPensando) html += '<div class="digitando">pensando...</div>';
     var intro = '<div class="msg cli resp-ia"><span class="quem">' + ic('ia') + 'Assistente</span><div class="txt-ia">' +
       (con ? 'Oi! Sou o assistente interno do AbertoCore. Respondo sobre seus contatos, o funil e a agenda, mando o resumo do dia às 18h e aviso quando um cliente fica sem resposta. Esta conversa é da equipe toda.' :
-        'Para eu funcionar, conecte a IA em Atendimento automático → Assistente de IA.') + '</div>' +
+        'Para eu funcionar, conecte a IA em Atendimento da IA → Assistente de IA.') + '</div>' +
       (con ? '<div class="sug-ia">' + SUGESTOES_IA.map(function(q){ return '<button type="button" class="chip-ia">' + esc(q) + '</button>'; }).join('') +
         (function(){ var n = sugestoesJuntar().length; return n ? '<button type="button" class="chip-ia" data-sugj>🔗 ' + n + (n === 1 ? ' contato repetido para juntar' : ' contatos repetidos para juntar') + '</button>' : ''; })() + '</div>' : '<button class="btn pri peq" id="iaIrCfg">Conectar a IA</button>') + '</div>';
     box.innerHTML = '<div class="conv-topo">' +
@@ -1592,13 +1593,9 @@
     {id:'estoque', grupo:'config', cat:'Negócio', curto:'Estoque', nome:'Estoque', ic:'prod', sub:'Saldo dos produtos, entradas e aviso de estoque baixo'},
     {id:'notas', grupo:'config', cat:'Negócio', curto:'Notas', nome:'Notas fiscais', ic:'arquivo', sub:'Rascunho, espelho e emissão das notas'},
     {id:'agendamento', grupo:'config', cat:'Negócio', curto:'Agendamento', nome:'Agendamento online', ic:'agenda', sub:'Página para o cliente marcar horário, com lembretes'},
-    {id:'assistente', grupo:'config', cat:'Atendimento', curto:'Atendimento', nome:'Atendimento automático', ic:'ia', sub:'Assistente de IA (clientes e equipe) e chatbot de menu'},
-    {id:'conhecimento', grupo:'config', cat:'Atendimento', curto:'Conhecimento', nome:'Conhecimento da IA', ic:'ia', sub:'O que a IA de atendimento sabe e usa nas respostas'},
-    {id:'canais', grupo:'config', cat:'Atendimento', curto:'Canais', nome:'Canais', ic:'canais', sub:'WhatsApp, Instagram, Messenger, e-mail e chat do site', fim:true},
-    {id:'leads', grupo:'config', cat:'Vendas', curto:'Leads', nome:'Importar leads', ic:'funil', sub:'Listas de prospecção em Excel ou CSV'},
-    {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes no AbertoCore', ic:'dash', sub:'Acesso das empresas clientes ao app', agencia:true},
-    {id:'demos', grupo:'config', cat:'Agência', curto:'Demos', nome:'Links de demonstração', ic:'canais', sub:'Sites modelo para abrir ou mandar ao cliente', agencia:true, suporte:true},
-    {id:'paginas', grupo:'config', cat:'Agência', curto:'Páginas', nome:'Páginas de clientes', ic:'canais', sub:'Link da landing page de cada cliente', agencia:true, suporte:true},
+    {id:'leads', grupo:'config', cat:'Negócio', curto:'Leads', nome:'Importar leads', ic:'funil', sub:'Listas de prospecção em Excel ou CSV'},
+    {id:'assistente', grupo:'config', cat:'Atendimento', curto:'Atendimento IA', nome:'Atendimento da IA', ic:'ia', sub:'Configurações gerais, chatbot e o que a IA sabe e usa nas respostas'},
+    {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes', ic:'dash', sub:'Acesso ao app, páginas de cada cliente e links de demonstração', agencia:true},
     {id:'config', curto:'Ajustes', nome:'Configurações', ic:'prod', sub:'Produtos, atendimento automático e canais', oculta:true}
   ];
   if (BELEZA) VISTAS.forEach(function(v){ if (v.id === 'agenda'){ v.nome = 'Agenda'; v.sub = 'Horários da semana, manutenções e retornos'; } if (v.id === 'produtos'){ v.nome = 'Serviços e preços'; v.curto = 'Serviços'; v.sub = 'O que você faz e por quanto'; } });
@@ -1607,6 +1604,10 @@
   var atual = (location.hash || '#mensagens').slice(1);
   var abaAt = 'ia';
   if (atual === 'chatbot'){ atual = 'assistente'; abaAt = 'chatbot'; }
+  var iaAbaSel = 'geral', clAbaIni = null;
+  if (atual === 'conhecimento'){ atual = 'assistente'; iaAbaSel = 'config'; history.replaceState(null, '', '#assistente'); }
+  if (atual === 'demos' || atual === 'paginas'){ clAbaIni = atual; atual = 'clientes'; history.replaceState(null, '', '#clientes'); }
+  if (atual === 'canais'){ atual = 'ajustes'; history.replaceState(null, '', '#ajustes'); }
   if (!VISTAS.some(function(v){ return v.id === atual; })) atual = 'mensagens';
   var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], secSel = [];
   /* Lista de conversas: posição de rolagem e quantas conversas aparecem, por aba (sobrevivem a abrir uma conversa e a redesenhar a tela). */
@@ -1650,7 +1651,7 @@
     var app = $('#app'), emCfg = atual === 'config' || v.grupo === 'config';
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
-    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos, paginas:vPaginas})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vAtendimento, conhecimento:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos, paginas:vPaginas})[atual]() : window.FidUI.vistas[atual]();
+    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual]() : window.FidUI.vistas[atual]();
     desenhaMenuCfg();
   }
 
@@ -1712,7 +1713,7 @@
   }
   function itensCfg(){
     var L = VISTAS.filter(function(v){ return v.grupo === 'config' && (!v.agencia || ehAgencia()) && (!v.suporte || ehSuporte()); });
-    if (!BELEZA && ehAgencia()) L.splice(L.map(function(v){ return v.id; }).indexOf('leads') + 1, 0, {id:'auditoria', link:'auditoria/', cat:'Vendas', curto:'Auditoria', nome:'Auditoria de presença digital', ic:'dash', sub:'Score, gráficos e relatório em PDF por empresa'});
+    if (!BELEZA && ehAgencia()) L.splice(L.map(function(v){ return v.id; }).indexOf('clientes') + 1, 0, {id:'auditoria', link:'auditoria/', cat:'Agência', curto:'Auditoria', nome:'Auditoria de presença digital', ic:'dash', sub:'Score, gráficos e relatório em PDF por empresa'});
     var cats = []; L.forEach(function(v){ if (cats.indexOf(v.cat) < 0) cats.push(v.cat); });
     return cats.map(function(c){ return {cat:c, itens:L.filter(function(v){ return v.cat === c; })}; });
   }
@@ -1745,9 +1746,19 @@
     $('#vista').innerHTML = '<div class="ajustes">' + secImportLeads() + '</div>';
     ligaImportLeads();
   }
+  var clAba = clAbaIni || 'clientes';
+  function vClientesPag(){
+    var sup = ehSuporte();
+    if (!sup && clAba !== 'clientes') clAba = 'clientes';
+    var T = [['clientes','Clientes no AbertoCore']].concat(sup ? [['paginas','Páginas de clientes'], ['demos','Links de demonstração']] : []);
+    $('#vista').innerHTML = (T.length > 1 ? '<div class="ck-topo" style="padding:18px 22px 0;max-width:680px;box-sizing:content-box;flex-wrap:wrap"><div class="ck-abas" role="tablist">' + T.map(function(t){ return '<button class="ck-aba" role="tab" data-cl="' + t[0] + '" aria-selected="' + (clAba === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div></div>' : '') + '<div id="clCorpo"></div>';
+    $$('#vista [data-cl]').forEach(function(b){ b.onclick = function(){ clAba = b.getAttribute('data-cl'); vClientesPag(); }; });
+    vistaAlvo = $('#clCorpo');
+    try { ({clientes:vClientes, paginas:vPaginas, demos:vDemos})[clAba](); } finally { vistaAlvo = null; }
+  }
   function vClientes(){
     var N = window.Nuvem;
-    $('#vista').innerHTML = '<div class="ajustes"></div>';
+    VA().innerHTML = '<div class="ajustes"></div>';
     if (N && N.req && ehAgencia()) painelClientes(N);
     else $('.ajustes').innerHTML = '<section class="painel"><p class="nota-bot">Disponível só para a equipe da abertodigital.</p></section>';
   }
@@ -1755,12 +1766,12 @@
   /* ---------- Links de demonstração (experiencia/): só a conta de suporte da agência ---------- */
   function vDemos(){
     var L = window.LinkExperiencia;
-    if (!ehSuporte() || !L){ $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
+    if (!ehSuporte() || !L){ VA().innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
     var d = { nome: '', cidade: '', l: 'pt', r: 'br' };
     var base = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'experiencia/';
     function url(n){ var x = L.NICHOS.filter(function(k){ return k.n === n; })[0]; return L.monta(base, { m: x.m, n: x.n, nome: d.nome, cidade: d.cidade, l: d.l === 'en' ? 'en' : '' }); }
     var grupos = [['pedido', 'Pedido', 'Cardápio, carrinho e checkout'], ['agendamento', 'Agendamento', 'Serviço, profissional, dia e horário'], ['orcamento', 'Orçamento', 'Perguntas, fotos e proposta']];
-    $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><h2>Links de demonstração</h2>' +
+    VA().innerHTML = '<div class="ajustes"><section class="painel"><h2>Links de demonstração</h2>' +
       '<p class="nota-bot">Site modelo com chat de IA de verdade e, depois do envio, a vitrine do AbertoCore do lado da empresa. Abra para mostrar ou copie o link para mandar ao cliente. Para usar a marca de um lead (logo e cor), use o botão na ficha dele.</p>' +
       '<div class="duas"><div class="campo"><label for="dmN">Nome do negócio (opcional)</label><input id="dmN" maxlength="40" placeholder="Seu negócio"></div>' +
       '<div class="campo"><label for="dmC">Cidade (opcional)</label><input id="dmC" maxlength="40" placeholder="Ex.: Arujá"></div></div>' +
@@ -1779,7 +1790,7 @@
     function resumo(){ le(); $('#dmRes').textContent = 'Apresentação em ' + (d.l === 'en' ? 'inglês' : 'português') + ', com a tabela de preços ' + (d.r === 'us' ? 'dos Estados Unidos (US$)' : 'do Brasil (R$)') + '.'; }
     $('#dmQ').onchange = function(){ var us = this.value === 'us'; $('#dmL').value = us ? 'en' : 'pt'; $('#dmR').value = us ? 'us' : 'br'; resumo(); };
     $('#dmL').onchange = $('#dmR').onchange = resumo; resumo();
-    $('#vista').onclick = function(e){
+    VA().onclick = function(e){
       var a = e.target.closest('[data-dabre]'), c = e.target.closest('[data-dcopia]');
       if (a){ le(); window.open(url(a.getAttribute('data-dabre')), '_blank', 'noopener'); }
       if (c){ le(); var u = url(c.getAttribute('data-dcopia')); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', u); }); }
@@ -1807,9 +1818,9 @@
   }
   function paginasSalva(l){ try { localStorage.setItem(CH_PAGINAS, JSON.stringify(l)); } catch (e) {} }
   function vPaginas(){
-    if (!ehSuporte()){ $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
+    if (!ehSuporte()){ VA().innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
     var lista = paginasLe();
-    $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><h2>Páginas de clientes</h2>' +
+    VA().innerHTML = '<div class="ajustes"><section class="painel"><h2>Páginas de clientes</h2>' +
       '<p class="nota-bot">Link da landing page ou apresentação de cada cliente (a proposta abre dentro da própria página). Abra para mostrar, copie para mandar, ou marque e exclua quando a página não servir mais.</p>' +
       (lista.length ? '<div class="docs">' + lista.map(function(c, i){
         return '<div class="doc-l"><label style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer"><input type="checkbox" data-psel="' + i + '"><span style="min-width:0"><b>' + esc(c.cliente) + '</b><small style="display:block;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis">' + esc(c.url.replace(/^https:\/\//, '')) + '</small></span></label>' +
@@ -1817,7 +1828,7 @@
       }).join('') + '</div><p style="margin-top:12px"><button type="button" class="btn peq" id="pExcluir" disabled>Excluir selecionadas</button></p>'
         : '<p class="nota-bot">Nenhuma página na lista.</p>') +
       '<div class="grupo-t" style="margin-top:18px">Adicionar página</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="pNome" placeholder="Nome do cliente" style="flex:1;min-width:160px"><input id="pUrl" placeholder="https://abertodigital.com/…" style="flex:2;min-width:220px"><button type="button" class="btn peq pri" id="pAdd">Adicionar</button></div></section></div>';
-    var v = $('#vista');
+    var v = VA();
     function marcadas(){ return [].slice.call(v.querySelectorAll('[data-psel]:checked')).map(function(x){ return +x.getAttribute('data-psel'); }); }
     v.onchange = function(e){ if (e.target.matches('[data-psel]')){ var bt = $('#pExcluir'); if (bt){ var n = marcadas().length; bt.disabled = !n; bt.textContent = n ? 'Excluir selecionadas (' + n + ')' : 'Excluir selecionadas'; } } };
     v.onclick = function(e){
@@ -2062,8 +2073,10 @@
         '<div class="linha-ch"><div><div class="t">' + esc(u.email) + '</div><div class="d"><span class="pt-st ' + st + '"></span>' + stTxt + '. A bolinha ao lado do nome AbertoCore mostra isso: verde salvo, amarela salvando, vermelha sem conexão.</div></div></div>' +
         '<button class="btn" id="ajSair" style="margin-top:12px">Sair da conta</button>' :
         '<p class="nota-bot">Você está vendo a demonstração, com dados só neste navegador.</p><button class="btn pri" id="ajEntrar">Entrar</button>') +
-      '</section>' + (u ? '<section class="painel" id="ajPush"><h2>Notificações</h2><div id="pushBox"><p class="nota-bot">Verificando…</p></div></section>' : '') + '</div>';
+      '</section>' + (u ? '<section class="painel" id="ajPush"><h2>Notificações</h2><div id="pushBox"><p class="nota-bot">Verificando…</p></div></section>' : '') +
+      '<section class="painel" id="ajCanaisSec"><h2>Canais</h2><p class="nota-bot">WhatsApp, Instagram, Messenger, e-mail e chat do site.</p><div id="ajCanais"></div></section>' + '</div>';
     if (u) painelPush();
+    vistaAlvo = $('#ajCanais'); try { vCanais(); } finally { vistaAlvo = null; }
 
     $('#segIdioma').onclick = function(e){
       var b = e.target.closest('[data-l]'); if (!b || b.getAttribute('data-l') === I18n.idioma()) return;
@@ -2155,7 +2168,7 @@
         '<div class="campo"><label for="admP">Acesso</label><select id="admP"><option value="dono">Dono</option><option value="equipe">Equipe</option></select></div></div>' +
         '<div class="campo"><label for="admM">E-mail da pessoa</label><input id="admM" type="email" required autocomplete="off" placeholder="nome@exemplo.com"></div>' +
         '<button class="btn pri" type="submit">Criar acesso e gerar link</button></form><div id="admR"></div>' +
-        '<h2 style="margin-top:26px">Página de agendamento do cliente</h2><p class="nota-bot">Endereço e aparência ficam por nossa conta: a empresa cliente só vê o link pronto. Monte junto com o site dela, mesmo que o plano ainda não use.</p>' +
+        '<h2 style="margin-top:26px">Página de agendamento do cliente</h2><p class="nota-bot">O visual segue o site que montamos para cada cliente. Aqui ficam só o endereço e o link da página, que a empresa cliente vê pronto. Monte junto com o site dela, mesmo que o plano ainda não use.</p>' +
         '<div class="campo"><label for="amE">Empresa</label><select id="amE">' + L.filter(function(e){ return !/^abertodigital$/i.test(e.nome); }).map(function(e){ return '<option value="' + e.id + '">' + esc(e.nome) + '</option>'; }).join('') + '</select></div>' +
         '<div id="amBox"><p class="nota-bot">Carregando…</p></div>';
       var alvo = $('.ajustes'); if (!alvo || $('#admCli')) return; alvo.appendChild(box);
@@ -2169,16 +2182,9 @@
           bx.innerHTML = '<div class="duas"><div class="campo"><label for="amD">Endereço da página</label><input id="amD" value="' + esc(ag.dominio || '') + '" placeholder="' + esc(sug || 'agendar.dominiodela.com.br') + '" autocomplete="off" inputmode="url"></div>' +
             '<div class="campo"><label for="amS">Link reserva (sem domínio)</label><input id="amS" value="' + esc(ag.slug || '') + '" placeholder="nome-da-empresa" autocomplete="off"></div></div>' +
             '<p class="nota-bot">Português: <b>agendar.</b>dominio.com.br · Inglês: <b>book.</b>company.com. No DNS do cliente, um CNAME com esse nome apontando para <b>api.abertodigital.com</b>. O HTTPS liga sozinho no primeiro acesso.</p>' +
-            '<div class="ag-marca"><div class="ag-logo" id="amLogoBox">' + (logo ? '<img src="' + esc(logo) + '" alt="Logo">' : '<span>Sem logo</span>') + '</div>' +
-            '<div class="bts-l" style="margin:0"><label class="btn" for="amLogo">Enviar logo</label><input type="file" id="amLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><button class="btn" type="button" id="amLogoTira"' + (logo ? '' : ' hidden') + '>Remover</button></div></div>' +
-            '<div class="ag-cores">' + [['topo','Topo da página','#1E3050'],['cor','Botões e destaques','#2F6FED'],['fundo','Fundo','#F4F6FA']].map(function(c){ return '<label class="ag-cor"><input type="color" data-amcor="' + c[0] + '" value="' + esc(m[c[0]] || c[2]) + '"><span>' + c[1] + '</span></label>'; }).join('') + '</div>' +
-            '<div class="campo"><label for="amF">Estilo das letras</label><select id="amF">' + AG_FONTES.map(function(f){ return '<option value="' + f[0] + '"' + ((m.fonte || 'moderna') === f[0] ? ' selected' : '') + '>' + f[1] + ' (' + f[2] + ')</option>'; }).join('') + '</select></div>' +
             '<button class="btn pri" type="button" id="amSalva">Salvar página do cliente</button>';
-          $('#amLogo').onchange = function(){ lerLogo(this.files[0]).then(function(u){ logo = u; $('#amLogoBox').innerHTML = '<img src="' + u + '" alt="Logo">'; $('#amLogoTira').hidden = false; }, function(e){ aviso(esc(e.message)); }); };
-          $('#amLogoTira').onclick = function(){ logo = ''; $('#amLogoBox').innerHTML = '<span>Sem logo</span>'; this.hidden = true; };
           $('#amSalva').onclick = function(){
-            var bt = this, marca = {fonte:$('#amF').value, logo:logo}, pad = {topo:'#1e3050', cor:'#2f6fed', fundo:'#f4f6fa'};
-            $$('[data-amcor]').forEach(function(x){ var k = x.getAttribute('data-amcor'); if (x.value.toLowerCase() !== pad[k]) marca[k] = x.value; });
+            var bt = this, marca = m;
             bt.disabled = true;
             N.req('POST', '/api/abertocore/admin/agenda-marca', {empresa:id, dominio:limpaDominio($('#amD').value), slug:slugify($('#amS').value), marca:marca})
               .then(function(){ aviso('Página de agendamento salva.'); }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ bt.disabled = false; });
@@ -3356,7 +3362,7 @@
   /* IA atendendo esta conversa? Espelha as regras do servidor (atende.js decide). iaModo: 'on' força ligada, 'off' força desligada. */
   function iaStatus(c){
     var A = S.ia || {};
-    if (!A.ativo) return {on:false, bloq:true, motivo:'A IA de atendimento está desligada em Configurações → Atendimento automático.'};
+    if (!A.ativo) return {on:false, bloq:true, motivo:'A IA de atendimento está desligada em Configurações → Atendimento da IA.'};
     if (c.ignorado) return {on:false, bloq:true, motivo:'Contato ignorado: a IA não responde.'};
     if (c.iaModo === 'off') return {on:false, motivo:'IA desligada nesta conversa. Ligue para ela responder o cliente.'};
     if (c.iaModo === 'on') return {on:true, motivo:'IA ligada nesta conversa: responde o cliente e continua o atendimento.'};
@@ -3366,7 +3372,7 @@
     if (A.esperaEquipe !== false && pri >= 0 && msgs.some(function(m, j){ return j > pri && m.de === 'eq' && !daIa[m.txt] && agora - (m.ts || 0) < 30 * 60000; })) return {on:false, motivo:'A equipe respondeu há menos de 30 minutos: a IA espera. Ligue a chave para ela voltar a responder.'};
     if (c.bot && c.bot.modo === 'humano' && agora < (c.bot.ate || 0)) return {on:false, motivo:'A conversa está com a equipe (modo humano). Ligue a chave para a IA voltar.'};
     if (c.iaPausa && agora < c.iaPausa) return {on:false, motivo:'IA pausada nesta conversa.'};
-    if (c.prospeccao && A.prospeccao === false) return {on:false, motivo:'A IA não continua conversas de prospecção (Configurações → Atendimento automático). Ligue a chave só para esta conversa.'};
+    if (c.prospeccao && A.prospeccao === false) return {on:false, motivo:'A IA não continua conversas de prospecção (Configurações → Atendimento da IA). Ligue a chave só para esta conversa.'};
     return {on:true, motivo:'IA ligada: responde o cliente sozinha. Desligue para só a equipe responder.'};
   }
   function botaoIA(c){
@@ -3421,7 +3427,7 @@
       else aviso('Na sua conta, a IA ' + {resumir:'resume a conversa', reformular:'reescreve o texto', formal:'deixa o texto formal'}[acao] + '. Esta é a demonstração.');
       return;
     }
-    if (!(iaSt && iaSt.conectada)){ aviso('Conecte a IA em Atendimento automático para usar a assistência.'); return; }
+    if (!(iaSt && iaSt.conectada)){ aviso('Conecte a IA em Atendimento da IA para usar a assistência.'); return; }
     iaCxOcupada = true;
     var cx = $('#cx'), bt = $('#cxIA'), ph = ta.placeholder, cid = c.id;
     if (cx) cx.classList.add('pensando'); if (bt) bt.disabled = true;
@@ -3682,7 +3688,7 @@
     return '<section class="painel uso-ia' + est + '"><div class="uso-l"><h2>' + icx('brilho') + 'IA e uso em ' + MESES[new Date().getMonth()] + '</h2>' +
       '<b class="uso-n">' + u.toLocaleString('pt-BR') + (f ? ' <small>de ' + f.toLocaleString('pt-BR') + ' ações</small>' : ' <small>ações · sem limite</small>') + '</b></div>' +
       (f ? '<div class="uso-trilho" role="progressbar" aria-valuemin="0" aria-valuemax="' + f + '" aria-valuenow="' + u + '" aria-label="Uso da franquia de IA"><span style="width:' + p + '%"></span></div>' : '') +
-      '<p class="nota-bot">' + (iaSt.pausada ? '<b>Atendimento automático pausado:</b> o uso passou de 120% da franquia. Ele volta no dia 1º ou com um pacote extra; fale com a abertodigital. '
+      '<p class="nota-bot">' + (iaSt.pausada ? '<b>Atendimento da IA pausado:</b> o uso passou de 120% da franquia. Ele volta no dia 1º ou com um pacote extra; fale com a abertodigital. '
         : f && u >= f ? '<b>Franquia do mês atingida.</b> A IA continua até 120%; depois o atendimento automático pausa. '
         : f && p >= 80 ? '<b>Mais de 80% da franquia usada.</b> ' : '') +
       'Cada resposta automática, sugestão, resumo, reescrita ou leitura de card conta como 1 ação. A franquia renova todo dia 1º.' +
@@ -4000,18 +4006,6 @@
         '<div class="bts-l"><button class="btn" id="agCopia" type="button">Copiar link</button><a class="btn" id="agAbre" target="_blank" rel="noopener" href="' + esc(linkAgenda(a)) + '">Abrir página</a></div>' +
         (logado ? '' : '<p class="aviso-dup" style="margin-top:12px">Na demonstração a página não recebe agendamentos. Entre na sua conta para ativar.</p>') +
       '</section>' +
-      '<section class="painel"><h2>Aparência da página</h2><p class="nota-bot">Use a cara da sua marca: o cliente agenda sem sentir que saiu do seu site.</p>' +
-        '<div class="ag-marca"><div class="ag-logo" id="agLogoBox">' + (a.marca && a.marca.logo ? '<img src="' + esc(a.marca.logo) + '" alt="Logo">' : '<span>Sem logo</span>') + '</div>' +
-          '<div class="bts-l" style="margin:0"><label class="btn" for="agLogo">Enviar logo</label><input type="file" id="agLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>' +
-          '<button class="btn" type="button" id="agLogoTira"' + (a.marca && a.marca.logo ? '' : ' hidden') + '>Remover</button></div></div>' +
-        '<div class="campo"><label>Capa <span class="nota-bot">(faixa no topo da página, de preferência larga: 1400 x 400)</span></label><div class="ag-capa" id="agCapaBox">' + (a.marca && a.marca.capa ? '<img src="' + esc(a.marca.capa) + '" alt="Capa">' : '<span>Sem capa: usamos as cores e as fotos dos seus produtos</span>') + '</div>' +
-          '<div class="bts-l"><label class="btn" for="agCapa">Enviar capa</label><input type="file" id="agCapa" accept="image/png,image/jpeg,image/webp" hidden><button class="btn" type="button" id="agCapaTira"' + (a.marca && a.marca.capa ? '' : ' hidden') + '>Remover</button></div></div>' +
-        (tec ? '<div class="ag-cores">' + [['topo','Topo da página','#1E3050'],['cor','Botões e destaques','#2F6FED'],['fundo','Fundo','#F4F6FA']].map(function(c){
-          var v = (a.marca && a.marca[c[0]]) || c[2];
-          return '<label class="ag-cor"><input type="color" data-cor="' + c[0] + '" value="' + esc(v) + '"><span>' + c[1] + '</span></label>';
-        }).join('') + '</div>' +
-        '<div class="campo"><label for="agFonte">Estilo das letras</label><select id="agFonte">' + AG_FONTES.map(function(f){ return '<option value="' + f[0] + '"' + (((a.marca && a.marca.fonte) || 'moderna') === f[0] ? ' selected' : '') + '>' + f[1] + ' (' + f[2] + ')</option>'; }).join('') + '</select></div>' +
-        '<button class="btn" type="button" id="agMarcaPadrao">Voltar às cores do AbertoCore</button>' : '') + '</section>' +
       '<section class="painel"><h2>Confirmação</h2><div class="seg" id="agConf">' +
         '<button type="button" data-c="auto" aria-pressed="' + (a.confirmacao !== 'manual') + '">Automática</button><button type="button" data-c="manual" aria-pressed="' + (a.confirmacao === 'manual') + '">Eu aprovo cada pedido</button></div>' +
         '<p class="nota-bot" style="margin-top:8px">' + (a.confirmacao === 'manual' ? 'O pedido fica pendente na sua Agenda até você confirmar. O cliente recebe a resposta por e-mail.' : 'O horário livre escolhido pelo cliente já fica confirmado.') + '</p></section>' +
@@ -4038,16 +4032,11 @@
     $$('[data-ago]').forEach(function(x){ x.onchange = function(){ $('[data-agd="' + x.getAttribute('data-ago') + '"]').hidden = x.value !== 'agenda'; }; });
     $('#agAtivo').onclick = function(){ this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true'); };
     $$('[data-dia]').forEach(function(cb){ cb.onchange = function(){ var d = cb.getAttribute('data-dia'); $('[data-ini="' + d + '"]').disabled = $('[data-fim="' + d + '"]').disabled = !cb.checked; }; });
-    var logoNovo = a.marca && a.marca.logo || '', capaNovo = a.marca && a.marca.capa || '', propria = Object.assign({}, (S.agenda && S.agenda.marca) || {});
+    var propria = Object.assign({}, (S.agenda && S.agenda.marca) || {});
     function linkAtual(){ return tec ? linkAgenda({slug:slugify($('#agSlug').value), dominio:$('#agDom').value}) : linkAgenda(a); }
     $('#agCopia').onclick = function(){ var l = linkAtual(); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', l); }); };
-    $('#agLogo').onchange = function(){ lerLogo(this.files[0]).then(function(u){ logoNovo = propria.logo = u; $('#agLogoBox').innerHTML = '<img src="' + u + '" alt="Logo">'; $('#agLogoTira').hidden = false; }, function(e){ aviso(esc(e.message)); }); };
-    $('#agLogoTira').onclick = function(){ logoNovo = propria.logo = ''; $('#agLogoBox').innerHTML = '<span>Sem logo</span>'; this.hidden = true; };
-    $('#agCapa').onchange = function(){ lerCapa(this.files[0]).then(function(u){ capaNovo = propria.capa = u; $('#agCapaBox').innerHTML = '<img src="' + u + '" alt="Capa">'; $('#agCapaTira').hidden = false; }, function(e){ aviso(esc(e.message)); }); };
-    $('#agCapaTira').onclick = function(){ capaNovo = propria.capa = ''; $('#agCapaBox').innerHTML = '<span>Sem capa: usamos as cores e as fotos dos seus produtos</span>'; this.hidden = true; };
     if (tec){
     $('#agSlug').oninput = $('#agDom').oninput = function(){ $('#agAbre').href = linkAtual(); };
-    $('#agMarcaPadrao').onclick = function(){ $$('[data-cor]').forEach(function(x){ x.value = {topo:'#1E3050', cor:'#2F6FED', fundo:'#F4F6FA'}[x.getAttribute('data-cor')]; }); $('#agFonte').value = 'moderna'; };
     }
     $('#agSalva').onclick = function(){
       var n = Object.assign({}, a);
@@ -4056,10 +4045,6 @@
       n.slug = slugify($('#agSlug').value) || a.slug;
       n.dominio = limpaDominio($('#agDom').value);
       if (n.dominio && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(n.dominio)){ aviso('Endereço próprio inválido. Exemplo: agendar.seusite.com.br'); return; }
-      n.marca = {fonte:$('#agFonte').value, logo:logoNovo, capa:capaNovo};
-      $$('[data-cor]').forEach(function(x){ n.marca[x.getAttribute('data-cor')] = x.value; });
-      var pad = {topo:'#1e3050', cor:'#2f6fed', fundo:'#f4f6fa'};
-      Object.keys(pad).forEach(function(k){ if (String(n.marca[k]).toLowerCase() === pad[k]) delete n.marca[k]; });
       } else { n.marca = propria; }
       n.confirmacao = $('#agConf [aria-pressed="true"]').getAttribute('data-c');
       n.dias = {}; $$('[data-dia]').forEach(function(cb){ var d = cb.getAttribute('data-dia'); if (cb.checked){ var i = $('[data-ini="' + d + '"]').value, f = $('[data-fim="' + d + '"]').value; if (i && f && i < f) n.dias[d] = [{ini:i, fim:f}]; } });
@@ -4815,12 +4800,12 @@
     var u, f;
     if (iaSt && iaSt.uso){ u = iaSt.uso.chamadas || 0; f = iaSt.franquia || 0; }
     else if (!dadosReais()){ u = 312; f = 3000; }
-    else return kpi('Uso da IA no mês', '—', 'Conecte a IA em Atendimento automático', 'k4');
+    else return kpi('Uso da IA no mês', '—', 'Conecte a IA em Atendimento da IA', 'k4');
     var pc = f ? Math.min(100, Math.round(u / f * 100)) : 0, est = !f ? '' : u >= f ? ' cheio' : pc >= 80 ? ' quase' : '';
     return '<div class="kpi kpi-ia' + est + '" id="k4"><div class="r">Uso da IA em ' + MESES[new Date().getMonth()] + '</div><div class="n">' + u.toLocaleString('pt-BR') +
       '<small>' + (f ? ' de ' + f.toLocaleString('pt-BR') : ' ações') + '</small></div>' +
       (f ? '<div class="uso-trilho" role="progressbar" aria-valuemin="0" aria-valuemax="' + f + '" aria-valuenow="' + u + '" aria-label="Uso da franquia de IA"><span style="width:' + pc + '%"></span></div>' : '') +
-      '<div class="s">' + (!f ? 'Sem limite no plano' : iaSt && iaSt.pausada ? 'Atendimento automático pausado (acima de 120%)' : u >= f ? 'Franquia atingida; pausa acima de 120%' : pc + '% da franquia do plano') + '</div></div>';
+      '<div class="s">' + (!f ? 'Sem limite no plano' : iaSt && iaSt.pausada ? 'Atendimento da IA pausado (acima de 120%)' : u >= f ? 'Franquia atingida; pausa acima de 120%' : pc + '% da franquia do plano') + '</div></div>';
   }
   function vDash(){
     var P = periodoDash, ini = addDias(-(P - 1)), iniAnt = addDias(-(2 * P - 1)), fimAnt = addDias(-P), tsIni = new Date(ini + 'T00:00:00').getTime();
@@ -4995,7 +4980,7 @@
   var IA_PADRAO = {"objetivo": "tirar dúvidas, entender o que a pessoa precisa e levar ao próximo passo do negócio (por exemplo, marcar uma conversa ou uma avaliação)", "comportamento": "1. Responda primeiro exatamente o que foi perguntado, com os dados das informações do negócio (preço, prazo, como funciona). Depois faça no máximo UMA pergunta que avance a venda (ex.: qual o negócio, o que já tem hoje, quando quer começar).\n2. Não repita saudação nem apresentação se a conversa já começou. Não use frases vazias como \"Como podemos ajudar?\" depois que o cliente já disse o que quer.\n3. Só diga que é o assistente virtual se for a primeira resposta da conversa ou se perguntarem; a equipe acompanha a conversa.\n4. Se não souber algo, diga que a equipe confirma em seguida.\n5. Conversa pessoal: se a pessoa fala de assunto pessoal ou claramente alheio ao negócio (amigo ou familiar conversando, brincadeira, futebol, saudade, notícia, assunto de outra pessoa) e não demonstrou interesse nos serviços, não ofereça nada, não avance etapa e não faça perguntas de venda: deixe a resposta vazia e marque pessoal = true, para a equipe responder pessoalmente. Só trate como negócio se a pessoa falar do negócio dela, perguntar sobre nossos serviços ou responder a uma oferta nossa de forma clara.", "chamar": "o cliente quiser fechar, negociar, pedir algo fora das informações, reclamar ou falar com uma pessoa", "nunca": "inventar preços, prazos, descontos ou promessas; prometer resultados; dizer que não consegue ouvir áudio"};
   function iaCampo(k){ var v = S.ia && S.ia[k]; return (v == null || String(v).trim() === '') ? IA_PADRAO[k] : v; }
   function recOn(k){ return !S.ia || S.ia[k] !== false; }
-  /* Como a IA atende (campos de texto) e aprendizado: ficam na página Conhecimento da IA */
+  /* Como a IA atende (campos de texto) e aprendizado: ficam na página Atendimento da IA */
   function htmlConfigIA(A, logado){
     return '<div class="ck-cfg">' +
       '<div class="duas" style="margin-top:16px"><div class="campo"><label for="iaN">Nome do assistente<button type="button" class="tip" data-tip="Como a IA se chama quando conversa com o cliente. Ela usa esse nome ao se apresentar na primeira resposta." aria-label="O que é este campo?">?</button></label><input id="iaN" value="' + esc(A.nome) + '"></div>' +
@@ -5007,7 +4992,7 @@
         '<div class="duas"><div class="campo"><label for="iaCham">Quando chamar a equipe<button type="button" class="tip" data-tip="Situações em que a IA para e avisa a equipe, além de quando o cliente pede uma pessoa. Ex.: desconto acima de 10%, prazo curto, reclamação. Ela ainda responde o que puder antes de chamar." aria-label="O que é este campo?">?</button></label><textarea id="iaCham" rows="4" maxlength="1000" placeholder="Ex.: cliente quer desconto acima de 10%; pedido com prazo menor que 3 dias; reclamação">' + esc(iaCampo('chamar')) + '</textarea><div class="dica">Além do que já está em "Passar para humano". A IA para e avisa a equipe.</div></div>' +
         '<div class="campo"><label for="iaNunca">O que nunca fazer<button type="button" class="tip" data-tip="Limites que a IA não ultrapassa de jeito nenhum. Ex.: prometer prazo, dar desconto, falar de concorrente. Se o cliente pedir algo dessa lista, ela não faz e chama a equipe." aria-label="O que é este campo?">?</button></label><textarea id="iaNunca" rows="4" maxlength="1000" placeholder="Ex.: prometer prazo; dar desconto; falar de concorrente; falar de assunto pessoal">' + esc(iaCampo('nunca')) + '</textarea><div class="dica">Limites que a IA não ultrapassa. Se a conversa pedir, ela chama a equipe.</div></div></div>' +
         '<div class="campo"><label for="iaH">Horário de atendimento<button type="button" class="tip" data-tip="Horário em que a equipe atende. A IA usa para dizer ao cliente quando uma pessoa responde. Ela continua atendendo 24 horas." aria-label="O que é este campo?">?</button></label><input id="iaH" value="' + esc(A.horario) + '"></div>' +
-        '<div class="campo"><label for="iaB">Informações do negócio<button type="button" class="tip" data-tip="Os fatos do negócio: preços, serviços, endereço, regras e perguntas frequentes. A IA só afirma o que está aqui ou em Conhecimento da IA; o que não estiver, ela diz que a equipe confirma." aria-label="O que é este campo?">?</button></label><textarea id="iaB" rows="7">' + esc(A.base) + '</textarea><div class="dica">Preços, serviços, horário, endereço, regras ("orçamento só presencial") e perguntas frequentes.</div></div>' +
+        '<div class="campo"><label for="iaB">Informações do negócio<button type="button" class="tip" data-tip="Os fatos do negócio: preços, serviços, endereço, regras e perguntas frequentes. A IA só afirma o que está aqui ou em Atendimento da IA; o que não estiver, ela diz que a equipe confirma." aria-label="O que é este campo?">?</button></label><textarea id="iaB" rows="7">' + esc(A.base) + '</textarea><div class="dica">Preços, serviços, horário, endereço, regras ("orçamento só presencial") e perguntas frequentes.</div></div>' +
         '<button class="btn pri" id="iaSalva">Salvar atendimento</button> <button class="btn" id="iaPadrao" type="button">Restaurar textos padrão</button>'  +
       '<div class="linha-ch" style="margin-top:18px"><div><div class="t">Aprender com as conversas</div><div class="d">Toda noite a IA lê as conversas do dia (o que o cliente disse e o que a equipe e a IA responderam) e sugere argumentos novos. Nada entra nas respostas sem a sua aprovação.</div></div><button class="chave" role="switch" id="iaApr" aria-checked="' + !!(A && A.aprendizado) + '" aria-label="Aprender com as conversas"' + (logado ? '' : ' disabled') + '></button></div>' +
       '<div class="botoes-ia"><button class="btn" id="iaAprender" type="button"' + (logado ? '' : ' disabled') + '>Aprender agora com as conversas dos últimos 3 dias</button></div></div>';
@@ -5020,7 +5005,7 @@
       var b = e.currentTarget; if (b.disabled) return; b.disabled = true; var t0 = b.textContent; b.textContent = 'Lendo as conversas…';
       Nuvem.ia('POST', '/aprender', {}).then(function(j){
         b.disabled = false; b.textContent = t0;
-        aviso(j.analisadas ? ('Li <b>' + j.analisadas + '</b> conversas: <b>' + j.propostos + '</b> sugestão(ões) de argumento e <b>' + j.aprendizados + '</b> aprendizado(s)' + (j.reciclagem || j.juntados ? ', e juntei itens parecidos (' + (j.reciclagem || 0) + ' sugestão(ões), ' + (j.juntados || 0) + ' aprendizado(s) unido(s))' : '') + '. Veja em Conhecimento da IA.') : 'Não achei conversas recentes com resposta do cliente para aprender.');
+        aviso(j.analisadas ? ('Li <b>' + j.analisadas + '</b> conversas: <b>' + j.propostos + '</b> sugestão(ões) de argumento e <b>' + j.aprendizados + '</b> aprendizado(s)' + (j.reciclagem || j.juntados ? ', e juntei itens parecidos (' + (j.reciclagem || 0) + ' sugestão(ões), ' + (j.juntados || 0) + ' aprendizado(s) unido(s))' : '') + '. Veja em Atendimento da IA.') : 'Não achei conversas recentes com resposta do cliente para aprender.');
       }).catch(function(err){ b.disabled = false; b.textContent = t0; aviso(esc(String((err && err.message) || err || 'Não foi possível aprender agora.'))); });
     };
   }
@@ -5028,9 +5013,10 @@
   function vConhecimento(){
     // já desenhada (a sincronização com a nuvem pede para redesenhar a tela): não pisca nem perde o que está sendo digitado
     var ja = document.getElementById('conhecBloco');
-    if (ja && ja.getAttribute('data-ok') === '1' && atual === 'conhecimento') return;
-    $('#vista').innerHTML = '<div class="ck-pag"><section class="painel"><div id="conhecBloco"><p class="nota-bot">' + (iaLogado() ? 'Carregando…' : 'Entre na sua conta (botão Entrar, no topo) para ver o conhecimento da IA.') + '</p></div></section></div>';
-    var el = $('#conhecBloco'); if (!el || !iaLogado()) return;
+    if (ja && ja.getAttribute('data-ok') === '1' && atual === 'assistente') return;
+    if (!iaLogado()){ $('#vista').innerHTML = '<div id="iaGeral"></div>'; vAtendimento(); return; }
+    $('#vista').innerHTML = '<div class="ck-pag"><section class="painel"><div id="conhecBloco"><p class="nota-bot">Carregando…</p></div></section></div>';
+    var el = $('#conhecBloco'); if (!el) return;
     var itens = [], tipoSel = null, edit = null, ocupado = false;
     var TIPO = {afirmacao:'Afirmação', argumento:'Argumento', aprendizado:'Aprendizado'};
     var COLS = [['afirmacao','Afirmações','Fatos que a IA pode dizer. As marcadas como Proibida ela nunca diz.'], ['argumento','Argumentos','O que dizer em cada situação ou objeção.'], ['aprendizado','Aprendizados','O que se aprendeu das conversas. Dão origem aos argumentos propostos.']];
@@ -5072,8 +5058,8 @@
       var nProp = function(t){ return doStatus(t, 'proposto').length; };
       var totProp = nProp('afirmacao') + nProp('argumento');
       // a página abre em "Como a IA atende" (configuração); depois vêm os botões de conhecimento
-      if (!tipoSel) tipoSel = 'config';
-      var emCfg = tipoSel === 'config';
+      if (!tipoSel) tipoSel = iaAbaSel;
+      var emGeral = tipoSel === 'geral', emCfg = tipoSel === 'config';
       var c = COLS.filter(function(x){ return x[0] === tipoSel; })[0] || ['', '', ''];
       var SEC = tipoSel === 'aprendizado' ? [['ativo','Registrados']] : [['proposto','Propostos'], ['ativo','Ativos'], ['pausado','Pausados']];
       var secoes = SEC.map(function(sc){
@@ -5082,20 +5068,21 @@
           (v.length ? v.map(linha).join('') : '<div class="ck-vazio">' + (sc[0] === 'proposto' ? 'Nenhuma sugestão esperando você.' : 'Nada em ' + sc[1].toLowerCase() + '.') + '</div>') + '</section>';
       }).join('');
       el.innerHTML = (totProp ? '<div class="ck-aviso"><b>' + totProp + '</b> ' + (totProp === 1 ? 'sugestão espera' : 'sugestões esperam') + ' a sua decisão.' + (nProp(tipoSel) ? '' : ' <button class="btn" data-tipo="' + (nProp('argumento') ? 'argumento' : 'afirmacao') + '" type="button">Ver propostos</button>') + '</div>' : '') +
-        '<div class="ck-topo"><div class="ck-abas" role="tablist"><button class="ck-aba" role="tab" data-tipo="config" aria-selected="' + emCfg + '">Como a IA atende</button>' + COLS.map(function(x){ var n = doTipo(x[0]).length, pr = nProp(x[0]); return '<button class="ck-aba" role="tab" data-tipo="' + x[0] + '" aria-selected="' + (tipoSel === x[0]) + '">' + x[1] + ' (' + n + ')' + (pr ? ' <span class="ck-bolha">' + pr + ' nova' + (pr > 1 ? 's' : '') + '</span>' : '') + '</button>'; }).join('') + '</div>' +
-        (emCfg ? '' : '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">Importar da planilha</button><button class="btn" id="ckReav" title="A IA relê todos os itens desta aba e sugere juntar os parecidos ou reescrever os específicos demais como princípios mais amplos. Nada muda sem a sua aprovação.">Reavaliar com a IA</button></div>') + '</div>' +
-        (emCfg ? '<div class="ck-col-d" style="margin:0 2px 12px">Como a IA se apresenta e atende. Vale junto com as afirmações, argumentos e aprendizados abaixo.</div>' : '<div class="ck-col-d" style="margin:0 2px 12px">' + c[2] + '</div>') +
+        '<div class="ck-topo"><div class="ck-abas" role="tablist"><button class="ck-aba" role="tab" data-tipo="geral" aria-selected="' + emGeral + '">Configurações gerais</button><button class="ck-aba" role="tab" data-tipo="config" aria-selected="' + emCfg + '">Como a IA atende</button>' + COLS.map(function(x){ var n = doTipo(x[0]).length, pr = nProp(x[0]); return '<button class="ck-aba" role="tab" data-tipo="' + x[0] + '" aria-selected="' + (tipoSel === x[0]) + '">' + x[1] + ' (' + n + ')' + (pr ? ' <span class="ck-bolha">' + pr + ' nova' + (pr > 1 ? 's' : '') + '</span>' : '') + '</button>'; }).join('') + '</div>' +
+        ((emCfg || emGeral) ? '' : '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">Importar da planilha</button><button class="btn" id="ckReav" title="A IA relê todos os itens desta aba e sugere juntar os parecidos ou reescrever os específicos demais como princípios mais amplos. Nada muda sem a sua aprovação.">Reavaliar com a IA</button></div>') + '</div>' +
+        (emGeral ? '' : emCfg ? '<div class="ck-col-d" style="margin:0 2px 12px">Como a IA se apresenta e atende. Vale junto com as afirmações, argumentos e aprendizados abaixo.</div>' : '<div class="ck-col-d" style="margin:0 2px 12px">' + c[2] + '</div>') +
         '<div id="ckImpBox" hidden><div class="campo"><label for="ckUrl">Links das abas publicadas em CSV (um por linha)</label><textarea id="ckUrl" rows="3" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv"></textarea><div class="dica">Aceita as abas Afirmações, Argumentos e Aprendizados. Não duplica: o código (A01, G01...) identifica cada linha. Depois de importar, a planilha deixa de ser lida e vale o que está aqui.</div></div><button class="btn pri" id="ckImpOk">Importar</button></div>' +
         (edit ? form(edit === 'novo' ? {tipo: tipoSel === 'aprendizado' ? 'argumento' : tipoSel, pode_usar:true} : itens.filter(function(x){ return x.id === edit; })[0]) : '') +
-        (emCfg ? htmlConfigIA(S.ia, iaLogado()) : '<div class="ck-lista">' + secoes + '</div>');
+        (emGeral ? '<div id="iaGeral"></div>' : emCfg ? htmlConfigIA(S.ia, iaLogado()) : '<div class="ck-lista">' + secoes + '</div>');
       el.setAttribute('data-ok', '1');
       liga();
       if (emCfg) ligaConfigIA(S.ia);
+      if (emGeral) vAtendimento();
     }
     function recarrega(){ return api('GET', '').then(function(j){ itens = j.itens || []; desenha(); }); }
     function erro(err){ ocupado = false; aviso(esc(err.message)); }
     function liga(){
-      el.querySelectorAll('[data-tipo]').forEach(function(b){ b.onclick = function(){ tipoSel = b.getAttribute('data-tipo'); edit = null; desenha(); }; });
+      el.querySelectorAll('[data-tipo]').forEach(function(b){ b.onclick = function(){ tipoSel = iaAbaSel = b.getAttribute('data-tipo'); edit = null; desenha(); }; });
       el.querySelectorAll('[data-st]').forEach(function(b){ b.onclick = function(){
         if (ocupado) return; ocupado = true; var x = b.getAttribute('data-st');
         api('POST', '/status', {id:b.getAttribute('data-id'), status:x}).then(function(){ ocupado = false; aviso({ativo:'Ativo. A IA já usa nas próximas respostas.', pausado:'Pausado. A IA deixa de usar.', recusado:'Recusado.'}[x]); return recarrega(); }).catch(erro);
@@ -5151,7 +5138,7 @@
         '<div class="linha-ch"><div><div class="t">' + RC['esperaEquipe'][0] + '</div><div class="d">' + RC['esperaEquipe'][1] + '</div></div><button class="chave" role="switch" data-rec="esperaEquipe" aria-checked="' + recOn('esperaEquipe') + '" aria-label="' + RC['esperaEquipe'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['site'][0] + '</div><div class="d">' + RC['site'][1] + '</div></div><button class="chave" role="switch" data-rec="site" aria-checked="' + recOn('site') + '" aria-label="' + RC['site'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['transcrever'][0] + '</div><div class="d">' + RC['transcrever'][1] + '</div></div><button class="chave" role="switch" data-rec="transcrever" aria-checked="' + recOn('transcrever') + '" aria-label="' + RC['transcrever'][0] + '"></button></div>' +
-        '<div class="botoes-ia" style="margin-top:14px"><span class="nota-bot" style="margin:0 10px 0 0">Nome, tom, regras de atendimento, informações do negócio e o aprendizado da IA ficam em Conhecimento da IA.</span><button class="btn pri" id="abreConhecimento" type="button">Abrir Conhecimento da IA</button></div>' +
+        '<div class="botoes-ia" style="margin-top:14px"><span class="nota-bot" style="margin:0 10px 0 0">Nome, tom, regras de atendimento, informações do negócio e o aprendizado da IA ficam na aba Como a IA atende, ao lado.</span><button class="btn pri" id="abreConhecimento" type="button">Ir para Como a IA atende</button></div>' +
       '</section></div>' +
       cabBloco(ic('ia'), 'IA interna', ' <span class="ia-tag int">só para a equipe</span>', mestreBtn('interna', 'IA interna'), 'Não fala com o cliente. Lê as conversas, organiza o CRM, avisa o que precisa de atenção e responde às perguntas da equipe na conversa <b>Assistente AbertoCore</b>.') +
       '<div class="at-corpo" data-corpo="interna"' + (mestreOn('interna') ? '' : ' hidden') + '><section class="painel">' +
@@ -5164,7 +5151,7 @@
         '<div class="botoes-ia"><button class="btn" id="iaAbreChat">' + ic('msg') + 'Abrir a conversa com o assistente</button></div>' +
       '</section></div></div>';
 
-    $('#abreConhecimento').onclick = function(){ vai('conhecimento'); };
+    $('#abreConhecimento').onclick = function(){ var t = document.querySelector('.ck-aba[data-tipo="config"]'); if (t) t.click(); };
     ['iaHum','iaAg'].forEach(function(k){ $('#' + k).onclick = function(e){ var b = e.currentTarget, v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); A[{iaHum:'humano', iaAg:'agendar'}[k]] = v; salva(); }; });
     V.querySelectorAll('[data-mestre]').forEach(function(b){ b.onclick = function(){ mestreLiga(b); }; });
     V.querySelectorAll('[data-rec]').forEach(function(b){ b.onclick = function(){ var v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); A[b.getAttribute('data-rec')] = v; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso(esc(RC[b.getAttribute('data-rec')][0]) + ' ' + (v ? '<b>ligado</b>' : '<b>desligado</b>') + '.'); }; });
@@ -5244,7 +5231,8 @@
   }
   function stAt(t, on){ var e = document.querySelector('.abas-at [data-t="' + t + '"] .st-at'); if (e){ e.textContent = on ? 'ligado' : 'desligado'; e.classList.toggle('on', !!on); } }
   function vAtendimento(){
-    $('#vista').innerHTML = '<div class="at-pag"><div id="usoIA">' + blocoUsoIA() + '</div><div id="vistaSub"></div>' +
+    var GV = $('#iaGeral'); if (!GV) return;
+    GV.innerHTML = '<div class="at-pag"><div id="usoIA">' + blocoUsoIA() + '</div><div id="vistaSub"></div>' +
       cabBloco(ic('raio'), 'Automações do Instagram', '', mestreBtn('automacoes', 'Automações do Instagram'), 'Estilo ManyChat: quem comenta uma palavra num post, responde um story ou manda uma palavra na DM recebe sua mensagem na hora, e o contato entra no CRM com etiqueta.') +
       '<div id="vistaAuto" data-corpo="automacoes"' + (mestreOn('automacoes') ? '' : ' hidden') + '></div>' +
       cabBloco(ic('msg'), 'Chatbot de menu', '', mestreBtn('bot', 'Chatbot de menu'), 'Sem IA: manda um menu de opções na primeira mensagem do WhatsApp. Se a IA de atendimento estiver ligada, ela é quem responde.') +
@@ -5487,6 +5475,8 @@
       d('#e0a526', 'Amarelo com seta ↗', '(fora do prazo): faz mais de 24 horas que o cliente escreveu e a Meta não entrega mais. Ao enviar, o app abre o WhatsApp com a mensagem pronta, ou o Instagram com a mensagem copiada para você colar. Messenger e contatos sem @ ficam sem essa opção.') +
       d('var(--muted)', 'Cinza', 'canal disponível, mas não escolhido para esta mensagem.') + '</div>';
   }
+  var vistaAlvo = null;
+  function VA(){ return vistaAlvo || $('#vista'); }
   function vCanaisReal(){
     var st = Nuvem.canais(), lig = st.canais || [], meta = st.meta || {}, pode = st.pode;
     function de(t){ var T = [].concat(t); return lig.filter(function(c){ return T.indexOf(c.tipo) >= 0; }); }
@@ -5509,7 +5499,7 @@
         (pode ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (acao ? '<button class="btn peq ' + (ls.length ? '' : 'pri') + '" data-con="' + acao + '">' + (ls.length ? 'Conectar outra conta' : botao) + '</button>' : '') +
           ls.map(function(c){ return '<button class="btn peq" data-des="' + c.id + '" data-nm="' + esc(c.nome || c.conta || '') + '">Desligar ' + esc(c.nome || c.conta || '') + '</button>'; }).join('') + '</div>' : '') + '</div>';
     }
-    $('#vista').innerHTML = '<div class="canais">' + legendaCanais() +
+    VA().innerHTML = '<div class="canais">' + legendaCanais() +
       bloco('whatsapp', 'W', 'var(--wa)', 'WhatsApp Business', 'Mensagens chegam na central e a IA ou o menu respondem. O número continua funcionando no app WhatsApp Business do celular.', 'Conectar WhatsApp', meta.config_whatsapp ? 'whatsapp' : '') +
       (pode ? '<div class="canal-card"><div class="tt"><span class="ic" style="background:var(--wa)">W</span>Número de teste da Meta</div>' +
         '<div class="ds">Para gravar o vídeo da revisão da Meta. No painel do app, em WhatsApp, Etapa 1, copie o ID do número, o ID da conta e gere o token (vale cerca de 24 horas). O token fica só no servidor.</div>' +
@@ -5526,7 +5516,7 @@
       '<div class="canal-card"><div class="tt"><span class="ic" style="background:#2F6FED">S</span>Chat do site</div><div class="st ok">Ativo: ' + esc(CONFIG.site || 'site da empresa') + '</div><div class="ds">Conversas da janela do site e do formulário caem aqui. A IA atende 24h quando ligada.</div></div>' +
       (!meta.config_social || !meta.config_whatsapp ? '<div class="canal-card"><div class="tt">Conexão com a Meta</div><div class="ds">A abertodigital está concluindo a configuração do app na Meta. Assim que terminar, os botões de conectar aparecem aqui.</div></div>' : '') +
       '</div>';
-    $('#vista').onclick = function(e){
+    VA().onclick = function(e){
       if (e.target.closest('#emAssSalva')){
         S.email = Object.assign({}, S.email || {}, {assinatura: $('#emAss').value.trim().slice(0, 1500)});
         salva(); aviso('Assinatura salva. Ela vai nos próximos e-mails respondidos.');
@@ -5605,11 +5595,11 @@
       ['T','#101A2C','TikTok','br','Em breve','Mensagens diretas do TikTok.'],
       ['S','#2F6FED','Chat do site','ok','Ativo: ' + (CONFIG.site || 'abertodigital.com'),'Conversas da janela do site e do formulário caem aqui. Responda pela conversa, o visitante vê na hora.']
     ];
-    $('#vista').innerHTML = '<div class="canais">' + L.map(function(c){
+    VA().innerHTML = '<div class="canais">' + L.map(function(c){
       return '<div class="canal-card"><div class="tt"><span class="ic" style="background:' + c[1] + '">' + c[0] + '</span>' + c[2] + '</div><div class="st ' + c[3] + '">' + c[4] + '</div><div class="ds">' + c[5] + '</div>' +
         '<button class="btn peq" data-cn="' + c[3] + '" style="align-self:flex-start">' + (c[3] === 'ok' ? 'Gerenciar' : 'Conectar') + '</button></div>';
     }).join('') + '<div class="canal-card"><div class="tt">Dados da demonstração</div><div class="ds">As mudanças ficam salvas só neste navegador. Volte aos dados de exemplo quando quiser.</div><button class="btn peq" id="reset" style="align-self:flex-start">Restaurar dados de exemplo</button></div></div>';
-    $('#vista').onclick = function(e){
+    VA().onclick = function(e){
       if (e.target.closest('[data-cn]')) aviso('Na demonstração os canais são simulados. A conexão real entra na versão com integrações.');
       if (e.target.closest('#reset')){ S = Core.garante(semente()); sel = null; salva(); aviso('Dados de exemplo restaurados.'); desenha(); }
     };
@@ -5654,7 +5644,7 @@
   function ligaVivo(){ clearInterval(timer); if (vivo) timer = setInterval(chega, CONFIG.intervaloAoVivo); }
   if (!vivo){ $('#aovivo').setAttribute('aria-pressed', 'false'); $('#aovivo').style.display = 'none'; var dm = document.querySelector('.demo'); if (dm) dm.style.display = 'none'; }
   $('#aovivo').onclick = function(){ vivo = !vivo; this.setAttribute('aria-pressed', vivo); aviso(vivo ? 'Simulação ao vivo <b>ligada</b>.' : 'Simulação ao vivo pausada.'); ligaVivo(); };
-  window.addEventListener('hashchange', function(){ var h = location.hash.slice(1); if (h === 'chatbot'){ abaAt = 'chatbot'; h = 'assistente'; if (atual === 'assistente'){ vAtendimento(); return; } } if (h && h !== atual && VISTAS.some(function(v){ return v.id === h; })) vai(h); });
+  window.addEventListener('hashchange', function(){ var h = location.hash.slice(1); if (h === 'conhecimento'){ iaAbaSel = 'config'; h = 'assistente'; history.replaceState(null, '', '#assistente'); } if (h === 'chatbot'){ abaAt = 'chatbot'; h = 'assistente'; if (atual === 'assistente'){ iaAbaSel = 'geral'; var jb = $('#conhecBloco'); if (jb) jb.removeAttribute('data-ok'); vConhecimento(); return; } } if (h && h !== atual && VISTAS.some(function(v){ return v.id === h; })) vai(h); });
 
   document.addEventListener('focusin', function(e){ if (e.target.matches('textarea, input:not([type=checkbox]):not([type=date]):not([type=time]), select')) document.body.classList.add('teclado'); });
   document.addEventListener('focusout', function(){ setTimeout(function(){ if (!document.activeElement || !document.activeElement.matches('textarea, input, select')) document.body.classList.remove('teclado'); }, 50); });
@@ -5678,7 +5668,7 @@
     var d = e.detail || {};
     if (d.novas && d.nome) aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.');
   });
-  window.addEventListener('nuvem:canais', function(){ if (atual === 'canais') desenha(); });
+  window.addEventListener('nuvem:canais', function(){ if (atual === 'ajustes') vAjustes(); });
   window.addEventListener('nuvem:pronto', function(){
     carregaEquipe();
     if (!iaLogado() || iaSt) return;

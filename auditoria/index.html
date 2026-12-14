@@ -598,12 +598,12 @@
 
   /* Preenche a auditoria nova com os dados que a planilha de leads trouxe (só o que está verificado). */
   function preenche(){
-    var D = window.AudDados; LEAD = null; desenhaForm(); if (!D || !A.cid || en()) return;
+    var D = window.AudDados; LEAD = null; desenhaForm(); if (!D || !A.cid || en()) return Promise.resolve(false);
     var cid = A.cid, S = Core.carrega(), c = Core.contato(S, cid);
-    if (!c) return;
-    D.carrega(c).then(function(lead){
-      if (A.cid !== cid) return;
-      if (!lead){ LEAD = {nao:true}; desenhaForm(); return; }
+    if (!c) return Promise.resolve(false);
+    return D.carrega(c).then(function(lead){
+      if (A.cid !== cid) return false;
+      if (!lead){ LEAD = {nao:true}; desenhaForm(); return false; }
       var d = lead.dados || {};
       var x = D.respostas(d, c), n = 0;
       LEAD = {d:d, x:x, id:lead.id, por:lead.por};
@@ -620,7 +620,8 @@
       if (d['Data da captura (auditoria)']) A.captura = String(d['Data da captura (auditoria)']).slice(0, 10);
       if (n) aviso(n + ' itens preenchidos com os dados da planilha de leads.');
       desenhaForm(); desenhaRel();
-    }).catch(function(){});
+      return true;
+    }).catch(function(){ return false; });
   }
 
   /* ---------- coluna do meio: dados do lead (planilha) para comparar e usar ---------- */
@@ -1081,7 +1082,7 @@
     }).join('');
     $('#voltarCrm').href = '../' + (A.cid ? '?c=' + A.cid : '') + '#mensagens';
   }
-  function salvar(){
+  function salvar(semMsg){
     var S = Core.carrega(), c = A.cid ? Core.contato(S, A.cid) : null, calc = calcula(), L = perdas(), rec = recomenda(L), novo = false;
     if (!c){
       if (!A.empresa && !A.resp){ aviso('Preencha o nome da empresa antes de salvar.'); return false; }
@@ -1101,7 +1102,7 @@
     c.auditorias = (c.auditorias || []).filter(function(x){ return x.data !== A.data; }).concat([{data:A.data, geral:calc.geral}]);
     var pac = rec.pacote && Core.produto(S, rec.pacote);
     if (!c.valor && pac && pac.setup) c.valor = pac.setup;
-    if (primeira) c.msgs.push({de:'eq', txt:'Auditoria de presença digital: nota ' + (calc.geral == null ? '-' : calc.geral) + '/100.' + (rec.pacote ? ' Sugestão: pacote ' + Core.nomePacote(rec.pacote) + '.' : ''), ts:Date.now()});
+    if (primeira && !semMsg) c.msgs.push({de:'eq', txt:'Auditoria de presença digital: nota ' + (calc.geral == null ? '-' : calc.geral) + '/100.' + (rec.pacote ? ' Sugestão: pacote ' + Core.nomePacote(rec.pacote) + '.' : ''), ts:Date.now()});
     Core.salva(S);
     history.replaceState(null, '', '?c=' + c.id);
     desenhaContatos();
@@ -1164,9 +1165,23 @@
   }
   refazAntigas();
   if (Core.param('c')) A = deContato(Core.param('c'));
-  desenhaForm(); desenhaRel(); desenhaContatos(); preenche();
+  desenhaForm(); desenhaRel(); desenhaContatos();
+  var P = preenche();
+  /* PDF pedido pela central (?pdf=1) de um contato que ainda não tem auditoria salva: usa os dados da captura da planilha, salva e só então gera */
+  if (window.PDF_ESPERA){
+    P.then(function(ok){
+      var c = A.cid ? Core.contato(Core.carrega(), A.cid) : null;
+      if (c && !c.auditoria){
+        if (!ok){ if (window.pdfErro) window.pdfErro('A captura da auditoria ainda não chegou ao app.'); return; }
+        salvar(true);
+      }
+      desenhaRel();
+      if (window.pdfGera) window.pdfGera();
+    });
+  }
 })();
 </script>
-<script src="../core/pdf.js?v=4"></script>
+<script>if (new URLSearchParams(location.search).get('pdf') === '1') window.PDF_ESPERA = true;</script>
+<script src="../core/pdf.js?v=5"></script>
 </body>
 </html>

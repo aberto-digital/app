@@ -1154,6 +1154,7 @@
   .sino-btn{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--ink);background:var(--papel);border:1px solid var(--linha2);cursor:pointer;flex:none}
   .sino-btn svg{width:21px;height:21px}.sino-btn:hover,.sino-btn[aria-expanded="true"]{background:var(--linha)}
   .sino-n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#D92D20;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;box-sizing:border-box;border:2px solid var(--papel)}
+  .sino-n[hidden]{display:none}
   .sino-pn{position:fixed;top:72px;right:18px;z-index:85;width:380px;max-width:calc(100vw - 20px);max-height:min(72vh,560px);display:flex;flex-direction:column;background:var(--branco);color:var(--texto);border:1px solid var(--linha2);border-radius:16px;box-shadow:0 18px 48px rgba(16,26,44,.22);overflow:hidden}
   .sino-pn[hidden]{display:none}
   .sino-top{display:flex;align-items:center;justify-content:space-between;padding:13px 14px 11px 16px;border-bottom:1px solid var(--linha)}
@@ -1167,6 +1168,9 @@
   .sino-vazio{padding:30px 16px;text-align:center;color:var(--sec);font-size:13.5px}
   @media (max-width:760px){.sino-pn{top:calc(64px + env(safe-area-inset-top));right:10px;left:10px;width:auto;max-width:none}}
   html[data-tema="escuro"] body{background:var(--papel)}
+  html[data-tema="escuro"] .sino-btn{color:#E7EBF2;background:#1C2636;border-color:#3A486A}
+  html[data-tema="escuro"] .sino-btn:hover,html[data-tema="escuro"] .sino-btn[aria-expanded="true"]{background:#2A3850}
+  html[data-tema="escuro"] .sino-n{border-color:#0D131D}
     html[data-tema="escuro"] input,html[data-tema="escuro"] select,html[data-tema="escuro"] textarea{color:var(--texto);color-scheme:dark}
     html[data-tema="escuro"] .aviso div{background:#223047;color:var(--texto);border:1px solid var(--linha2);box-shadow:0 8px 24px rgba(0,0,0,.45)}
     html[data-tema="escuro"] .msg .quem{color:#E3B04B}

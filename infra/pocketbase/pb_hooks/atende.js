@@ -168,7 +168,7 @@ function decide(app, empresaId, rec, canalNome) {
     "Mensagens marcadas como [áudio transcrito] são áudios do cliente já transcritos: responda ao que ele falou, como se tivesse ouvido.",
     at.humano === false ? "" : "Marque chamar_equipe = true quando: " + campo(at, "chamar", 1000) + ". Mesmo assim, responda na mesma mensagem tudo o que as informações abaixo permitem.",
     (d.iaChamou && agora - d.iaChamou < 12 * 3600000) ? "A equipe JÁ foi avisada nesta conversa. Continue respondendo as dúvidas objetivas (preço, opções, prazos, como funciona) com as informações abaixo; não ofereça de novo falar com a equipe e não repita que vai chamar alguém. Se não souber, diga que a equipe responde em breve." : "",
-    'Devolva só JSON: {"resposta":"...","chamar_equipe":false,"parar":false,"pessoal":false,"motivo":"","crm":{"resumo":"até 4 frases: quem é, o que quer, o que já foi combinado e em que pé está, atualizando o resumo anterior","ja_feito":"até 4 itens curtos: o que já oferecemos ou perguntamos e o que o cliente já respondeu","proximo_passo":"uma frase rumo ao objetivo, sem repetir o que já foi feito","interesse":"produto/serviço ou vazio","valor":null,"proximo_retorno":null,"etapa":"uma de ' + JSON.stringify(ctx.etapas || []) + '"}}. Em crm não invente valores; proximo_retorno (AAAA-MM-DD) só quando o cliente combinou uma época para voltarmos a falar (ex.: "segunda semana de janeiro" = a segunda segunda-feira desse mês, contando a partir de HOJE), senão null.',
+    'Marque auditoria_aceita = true só na resposta em que o cliente aceita receber a auditoria gratuita (\"pode\", \"quero\", \"claro\"); nas outras, false. ' + 'Devolva só JSON: {"resposta":"...","chamar_equipe":false,"auditoria_aceita":false,"parar":false,"pessoal":false,"motivo":"","crm":{"resumo":"até 4 frases: quem é, o que quer, o que já foi combinado e em que pé está, atualizando o resumo anterior","ja_feito":"até 4 itens curtos: o que já oferecemos ou perguntamos e o que o cliente já respondeu","proximo_passo":"uma frase rumo ao objetivo, sem repetir o que já foi feito","interesse":"produto/serviço ou vazio","valor":null,"proximo_retorno":null,"etapa":"uma de ' + JSON.stringify(ctx.etapas || []) + '"}}. Em crm não invente valores; proximo_retorno (AAAA-MM-DD) só quando o cliente combinou uma época para voltarmos a falar (ex.: "segunda semana de janeiro" = a segunda segunda-feira desse mês, contando a partir de HOJE), senão null.',
     "", fatosDoContato(d, canalNome),
     "", "Informações do negócio:", limpa(at.base || ctx.base, 3000),
     ctx.playbook ? "\nPlaybook comercial (use quando o assunto for iFood, apps de entrega, Cardápio Web ou concorrentes; argumente com estes fatos, sem despejar tudo de uma vez):\n" + ctx.playbook : "",
@@ -179,7 +179,7 @@ function decide(app, empresaId, rec, canalNome) {
   if (r && r.pessoal) return quieta(app, rec, "A IA entendeu que é uma conversa pessoal, sem relação com o negócio, e deixou para a equipe responder.")
   const texto = limpa(r && r.resposta, canalNome === "E-mail" ? 4000 : 1000)
   if (!texto) return quieta(app, rec, "A IA leu a mensagem e preferiu não responder (parece resposta automática ou não havia o que responder).")
-  return { texto: texto, chamar: !!r.chamar_equipe, parar: !!r.parar, motivo: limpa(r.motivo, 160), crm: (r.crm && typeof r.crm === "object") ? r.crm : null, ctx: ctx }
+  return { texto: texto, chamar: !!r.chamar_equipe, auditoria: !!r.auditoria_aceita, parar: !!r.parar, motivo: limpa(r.motivo, 160), crm: (r.crm && typeof r.crm === "object") ? r.crm : null, ctx: ctx }
 }
 
 // Grava a resposta da IA na conversa (e o aviso para a equipe, se for o caso).
@@ -201,6 +201,7 @@ function registra(app, rec, r, extra) {
   // a IA continua atendendo depois de chamar a equipe; quem pausa a IA é a equipe ao escrever na conversa
   const jaAvisou = d.iaChamou && Date.now() - d.iaChamou < 6 * 3600000
   if (r.chamar && !jaAvisou) d.iaChamou = Date.now()
+  if (r.auditoria && !d.auditoriaPedida) d.auditoriaPedida = Date.now() // a equipe prometeu a auditoria: a planilha e a Tarefa 2 passam a tratar como prioridade
   if (r.chamar) d.status = "entrada"
   if (r.parar) { // pediu para não receber mensagens: perdido e ignorado (sem avisos, sem IA)
     d.optout = true; d.ignorado = true; d.etapa = "Perdido"; d.motivoPerda = "Pediu para não receber mensagens"; d.status = "finalizado"

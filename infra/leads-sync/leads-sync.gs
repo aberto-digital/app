@@ -199,6 +199,14 @@ function atualizacoes_(leads, contatos, varianteFila, hoje) {
         poe('Status', 'Cliente');
       }
     }
+    // auditoria prometida pela IA e ainda não enviada: a Tarefa 2 captura esses primeiro; o lead vira Interessado
+    if (L['Auditoria pedida em'] !== undefined) {
+      if (c.auditoriaPedida) {
+        poeVazio('Auditoria pedida em', diaBR_(c.auditoriaPedida));
+        var stP = String(L['Status'] || '').trim();
+        if (!statusFinal_(stP) && (STATUS_RANK[stP] || 0) < STATUS_RANK['Interessado']) poe('Status', 'Interessado');
+      } else if (String(L['Auditoria pedida em'] || '').trim() && /auditoria|audit/i.test(String((c.ultimas || []).filter(function (m) { return m.de === 'eq'; }).map(function (m) { return m.txt; }).join(' ')))) poe('Auditoria pedida em', 'enviada');
+    }
     if (L['Último contato'] !== undefined) poe('Último contato', ultimoContato_(L));
   });
   return { ups: ups, semLead: sem };
@@ -418,7 +426,7 @@ function puxarStatus_(seco) {
   if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
   var contatos = JSON.parse(res.getContentText()).contatos || [];
   var ss = planilha_(), aba = ss.getSheetByName(ABA);
-  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); garanteColuna_(aba, 'Mensagens enviadas'); garanteColuna_(aba, 'Últimas mensagens'); garanteColuna_(aba, 'Último contato'); }
+  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); garanteColuna_(aba, 'Mensagens enviadas'); garanteColuna_(aba, 'Últimas mensagens'); garanteColuna_(aba, 'Último contato'); garanteColuna_(aba, 'Auditoria pedida em'); }
   var L = lerAba_(aba);
   ['ID', 'Empresa', 'Status', 'Último contato', 'Data 1º contato', 'Score (0-10)', 'Motivo de perda', 'Última mensagem do lead', 'Follow-up 1 (dia 3)'].forEach(function (n) { if (L.h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
   // variante do texto usada ontem (aba Fila do dia): coluna H, só das aberturas

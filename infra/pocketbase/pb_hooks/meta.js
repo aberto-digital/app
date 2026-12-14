@@ -164,7 +164,7 @@ function telefoneNoTexto(txt) {
 // Confirmação de entrega/leitura (Messenger: watermark; Instagram: mid da mensagem vista).
 // Marca as nossas mensagens até aquele ponto como entregues/lidas (os dois tiques).
 const NIVEL = { sent: 1, delivered: 2, read: 3 }
-function marcaStatus(app, canal, tipo, pessoaId, st, info) {
+function marcaStatus(app, canal, tipo, pessoaId, st, info, tsEvento) {
   if (!pessoaId || pessoaId === "undefined") return
   const sid = (tipo === "instagram" ? "ig:" : "fb:") + pessoaId
   let rec
@@ -177,7 +177,12 @@ function marcaStatus(app, canal, tipo, pessoaId, st, info) {
   let mudou = false
   msgs.forEach((m) => {
     if (m.de === "cli" || m.de === "sis" || m.erro || (m.ts || 0) > corte) return
-    if ((NIVEL[m.st] || 0) < NIVEL[st]) { m.st = st; mudou = true }
+    if ((NIVEL[m.st] || 0) < NIVEL[st]) {
+      m.st = st; mudou = true
+      // horário real em que a Meta avisou (em ms)
+      const t = parseInt(tsEvento, 10) || 0
+      if (t) { if (st === "read") { m.lidoTs = t; if (!m.entregueTs) m.entregueTs = t } else if (st === "delivered") m.entregueTs = t }
+    }
   })
   if (!mudou) return
   rec.set("dados", d)
@@ -198,7 +203,7 @@ function processaWebhook(app, corpo) {
       try { if (comentario(app, canal, String(entry.id), ch.value)) n++ } catch (e) { app.logger().error("automação: erro no comentário", "erro", String(e)) }
     })
     ;(entry.messaging || []).concat(entry.standby || []).forEach((ev) => {
-      if (ev.read || ev.delivery) { try { marcaStatus(app, canal, tipo, String(ev.sender && ev.sender.id), ev.read ? "read" : "delivered", ev.read || ev.delivery) } catch (e) {} return }
+      if (ev.read || ev.delivery) { try { marcaStatus(app, canal, tipo, String(ev.sender && ev.sender.id), ev.read ? "read" : "delivered", ev.read || ev.delivery, ev.timestamp) } catch (e) {} return }
       const msg = ev.message
       if (!msg || !msg.mid) return
       const eco = !!msg.is_echo

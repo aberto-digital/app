@@ -355,6 +355,7 @@
   .msg.cli{align-self:flex-start;border-top-left-radius:4px}
   .msg.eq{align-self:flex-end;background:var(--navy);color:#fff;border-top-right-radius:4px}
   .msg.eq .h{color:#AEB6C6}
+  .msg .st-h{font-size:10.5px;opacity:.85;margin-left:2px}
   .msg .st{margin-left:4px;letter-spacing:-2px}.msg .st.lida{color:#7CC4FF}.msg .st.erro{letter-spacing:0;color:#FFB4B4;font-weight:600}
   .msg.falhou{opacity:.85;outline:2px solid #d64545;outline-offset:1px}.msg .erro-msg{display:block;margin-top:6px;font-size:12px;color:#FFD2D2}
   .msg.ia{align-self:flex-end;background:#FFF8E6;border:1px solid #F5D98F;border-top-right-radius:4px}
@@ -1473,6 +1474,8 @@
     if (d.toDateString() === o.toDateString()) return 'ontem';
     return pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
   }
+  /* horário de entrega/leitura: só a hora se for no mesmo dia da mensagem, senão com a data */
+  function horaTique(t, base){ var d = new Date(t), b = new Date(base || t); return (d.toDateString() === b.toDateString() ? '' : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function hm(ts){ var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function rotDia(ts){
     var d = new Date(ts), h = new Date();
@@ -3007,8 +3010,8 @@
         if (m.erro) st = ' <span class="st erro" title="' + esc(m.erro) + '">não enviada</span>';
         else if (m.pend) st = ' <span class="st">enviando…</span>';
         else if (m.fora) st = ' <span class="st" style="letter-spacing:0">pelo ' + esc(m.fora) + ' ↗</span>';
-        else if (m.st === 'read') st = ' <span class="st lida" aria-label="lida">✓✓</span>';
-        else if (m.st === 'delivered') st = ' <span class="st" aria-label="entregue">✓✓</span>';
+        else if (m.st === 'read' || m.lidoTs) st = ' <span class="st lida" aria-label="lida">✓✓</span>' + (m.lidoTs ? ' <span class="st-h" title="Horário em que o cliente leu">lida ' + horaTique(m.lidoTs, m.ts) + '</span>' : '');
+        else if (m.st === 'delivered') st = ' <span class="st" aria-label="entregue">✓✓</span>' + (m.entregueTs ? ' <span class="st-h" title="Horário de entrega">entregue ' + horaTique(m.entregueTs, m.ts) + '</span>' : '');
         else if (m.st === 'sent' || m.wa) st = ' <span class="st" aria-label="enviada">✓</span>';
       }
       html += '<div class="msg ' + cls + (m.erro ? ' falhou' : '') + '">' + (m.de === 'ia' ? '<span class="quem">' + ic('ia') + 'Assistente de IA</span>' : m.de === 'bot' ? '<span class="quem">' + ic('msg') + (m.auto ? 'Automação · ' + esc(m.auto) : 'Chatbot') + '</span>' : '') + corpo + '<span class="h">' + hm(m.ts) + st + '</span>' + (m.botoes ? '<span class="wa-bts fixos">' + (m.lista ? '<span class="wa-bt">☰ Ver opções</span>' : '') + m.botoes.map(function(b){ return '<span class="wa-bt">' + esc(b) + '</span>'; }).join('') + '</span>' : '') + (m.erro ? '<span class="erro-msg">' + esc(m.erro) + '</span>' : '') + '</div>';

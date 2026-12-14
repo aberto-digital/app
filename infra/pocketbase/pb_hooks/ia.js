@@ -714,7 +714,7 @@ function assistir(app, cfg, rec, acao, rascunho) {
     const nEnv = (d.msgs || []).filter((m) => m.de === "eq").length
     const fase = nEnv === 0 ? "ABERTURA (primeira mensagem, o lead ainda não recebeu nada nosso)" : "FOLLOW-UP número " + nEnv + " (o lead não respondeu às mensagens anteriores; retome o assunto sem repetir a abertura nem argumentos já usados)"
     const dado = (r, v) => (v ? r + ": " + v + "\n" : "")
-    sis = "Você escreve UMA mensagem de prospecção por Instagram/WhatsApp para a equipe de " + ctx.nome + " enviar agora. Fase: " + fase + ". " +
+    sis = "Hoje é " + diaBR() + " (Brasília): não suponha outra data nem que um mês futuro já chegou. " + "Você escreve UMA mensagem de prospecção por Instagram/WhatsApp para a equipe de " + ctx.nome + " enviar agora. Fase: " + fase + ". " +
       "Regras: até 300 caracteres, tom de conversa, sem link, no máximo 1 emoji, sem saudação longa. Abra citando algo REAL e verificável do negócio (veja os dados do lead; use a oportunidade se houver, senão faça uma pergunta simples). " +
       "Só afirme o que estiver nas informações e afirmações aprovadas abaixo; nunca invente fato, nunca cite preço, nunca prometa resultado, posição no Google, desconto ou prazo. Não critique ferramenta ou agência do lead. " +
       "Feche com UMA pergunta ou oferta leve (auditoria gratuita ou 15 minutos de conversa). " +
@@ -726,7 +726,7 @@ function assistir(app, cfg, rec, acao, rascunho) {
     max = 400
   } else if (acao === "sugerir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para a IA sugerir uma resposta.")
-    sis = "Você ajuda a equipe de " + ctx.nome + " a responder clientes por mensagem. Escreva UMA resposta pronta para a equipe enviar agora, " +
+    sis = "Hoje é " + diaBR() + " (Brasília): não suponha outra data nem que um mês futuro já chegou. " + "Você ajuda a equipe de " + ctx.nome + " a responder clientes por mensagem. Escreva UMA resposta pronta para a equipe enviar agora, " +
       "como se fosse a própria equipe (não diga que é IA). Curta, natural, educada e útil, no tom de WhatsApp. Não invente preços, prazos ou fatos que não estejam nas informações do negócio ou na conversa; " +
       "se faltar informação, faça uma pergunta. Sem saudação repetida se a conversa já está em andamento. Devolva só o texto da mensagem, sem aspas e sem explicações. " + idioma + REGRA_NOTAS + "\n\n" + negocio
     txt = (jaFeitoTxt(d) ? jaFeitoTxt(d) + "\n\n" : "") + "Conversa (mais antiga primeiro):\n" + conversa(d, 24) + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção e complete:\n" + rasc : "")

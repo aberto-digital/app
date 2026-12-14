@@ -243,6 +243,10 @@ function processaWebhook(app, corpo) {
         ;(d.msgs || []).forEach((m) => {
           if (m.wa === s.id && m.st !== "read") {
             m.st = s.status
+            // horário real que a Meta informou (segundos): aparece ao lado dos tiques
+            const tsS = (parseInt(s.timestamp, 10) || 0) * 1000
+            if (tsS && s.status === "read") { m.lidoTs = tsS; if (!m.entregueTs) m.entregueTs = tsS }
+            else if (tsS && s.status === "delivered") m.entregueTs = tsS
             if (s.status === "failed") m.erro = (s.errors && s.errors[0] && (s.errors[0].title || s.errors[0].message)) || "Não entregue"
             mudou = true
           }

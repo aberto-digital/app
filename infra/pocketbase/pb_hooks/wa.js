@@ -31,11 +31,11 @@ function unirMsgs(a, b) {
     let k = chaveMsg(m)
     if (vistos[k] === undefined) {
       // a mesma mensagem enviada pelo app (chave k) e lida de volta do Instagram/WhatsApp (outro id e outro horário): conta uma vez só
-      const tn = String(m.txt || "").replace(/\s+/g, " ").trim()
+      const tn = String(m.txt || "").replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim()
       if (tn && m.de === "eq") {
         for (let j = 0; j < out.length; j++) {
           const o = out[j]
-          if (o.de === "eq" && String(o.txt || "").replace(/\s+/g, " ").trim() === tn && Math.abs((o.ts || 0) - (m.ts || 0)) <= 20 * 60000 && !!o.k !== !!m.k) { k = chaveMsg(o); break }
+          if (o.de === "eq" && String(o.txt || "").replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim() === tn && Math.abs((o.ts || 0) - (m.ts || 0)) <= 20 * 60000 && (!!o.k !== !!m.k || !!o.wa !== !!m.wa)) { k = chaveMsg(o); break }
         }
       }
     }

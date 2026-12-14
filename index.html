@@ -2168,7 +2168,7 @@
         '<div class="campo"><label for="admP">Acesso</label><select id="admP"><option value="dono">Dono</option><option value="equipe">Equipe</option></select></div></div>' +
         '<div class="campo"><label for="admM">E-mail da pessoa</label><input id="admM" type="email" required autocomplete="off" placeholder="nome@exemplo.com"></div>' +
         '<button class="btn pri" type="submit">Criar acesso e gerar link</button></form><div id="admR"></div>' +
-        '<h2 style="margin-top:26px">Página de agendamento do cliente</h2><p class="nota-bot">Endereço e aparência ficam por nossa conta: a empresa cliente só vê o link pronto. Monte junto com o site dela, mesmo que o plano ainda não use.</p>' +
+        '<h2 style="margin-top:26px">Página de agendamento do cliente</h2><p class="nota-bot">O visual segue o site que montamos para cada cliente. Aqui ficam só o endereço e o link da página, que a empresa cliente vê pronto. Monte junto com o site dela, mesmo que o plano ainda não use.</p>' +
         '<div class="campo"><label for="amE">Empresa</label><select id="amE">' + L.filter(function(e){ return !/^abertodigital$/i.test(e.nome); }).map(function(e){ return '<option value="' + e.id + '">' + esc(e.nome) + '</option>'; }).join('') + '</select></div>' +
         '<div id="amBox"><p class="nota-bot">Carregando…</p></div>';
       var alvo = $('.ajustes'); if (!alvo || $('#admCli')) return; alvo.appendChild(box);
@@ -2182,16 +2182,9 @@
           bx.innerHTML = '<div class="duas"><div class="campo"><label for="amD">Endereço da página</label><input id="amD" value="' + esc(ag.dominio || '') + '" placeholder="' + esc(sug || 'agendar.dominiodela.com.br') + '" autocomplete="off" inputmode="url"></div>' +
             '<div class="campo"><label for="amS">Link reserva (sem domínio)</label><input id="amS" value="' + esc(ag.slug || '') + '" placeholder="nome-da-empresa" autocomplete="off"></div></div>' +
             '<p class="nota-bot">Português: <b>agendar.</b>dominio.com.br · Inglês: <b>book.</b>company.com. No DNS do cliente, um CNAME com esse nome apontando para <b>api.abertodigital.com</b>. O HTTPS liga sozinho no primeiro acesso.</p>' +
-            '<div class="ag-marca"><div class="ag-logo" id="amLogoBox">' + (logo ? '<img src="' + esc(logo) + '" alt="Logo">' : '<span>Sem logo</span>') + '</div>' +
-            '<div class="bts-l" style="margin:0"><label class="btn" for="amLogo">Enviar logo</label><input type="file" id="amLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><button class="btn" type="button" id="amLogoTira"' + (logo ? '' : ' hidden') + '>Remover</button></div></div>' +
-            '<div class="ag-cores">' + [['topo','Topo da página','#1E3050'],['cor','Botões e destaques','#2F6FED'],['fundo','Fundo','#F4F6FA']].map(function(c){ return '<label class="ag-cor"><input type="color" data-amcor="' + c[0] + '" value="' + esc(m[c[0]] || c[2]) + '"><span>' + c[1] + '</span></label>'; }).join('') + '</div>' +
-            '<div class="campo"><label for="amF">Estilo das letras</label><select id="amF">' + AG_FONTES.map(function(f){ return '<option value="' + f[0] + '"' + ((m.fonte || 'moderna') === f[0] ? ' selected' : '') + '>' + f[1] + ' (' + f[2] + ')</option>'; }).join('') + '</select></div>' +
             '<button class="btn pri" type="button" id="amSalva">Salvar página do cliente</button>';
-          $('#amLogo').onchange = function(){ lerLogo(this.files[0]).then(function(u){ logo = u; $('#amLogoBox').innerHTML = '<img src="' + u + '" alt="Logo">'; $('#amLogoTira').hidden = false; }, function(e){ aviso(esc(e.message)); }); };
-          $('#amLogoTira').onclick = function(){ logo = ''; $('#amLogoBox').innerHTML = '<span>Sem logo</span>'; this.hidden = true; };
           $('#amSalva').onclick = function(){
-            var bt = this, marca = {fonte:$('#amF').value, logo:logo}, pad = {topo:'#1e3050', cor:'#2f6fed', fundo:'#f4f6fa'};
-            $$('[data-amcor]').forEach(function(x){ var k = x.getAttribute('data-amcor'); if (x.value.toLowerCase() !== pad[k]) marca[k] = x.value; });
+            var bt = this, marca = m;
             bt.disabled = true;
             N.req('POST', '/api/abertocore/admin/agenda-marca', {empresa:id, dominio:limpaDominio($('#amD').value), slug:slugify($('#amS').value), marca:marca})
               .then(function(){ aviso('Página de agendamento salva.'); }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ bt.disabled = false; });
@@ -4013,18 +4006,6 @@
         '<div class="bts-l"><button class="btn" id="agCopia" type="button">Copiar link</button><a class="btn" id="agAbre" target="_blank" rel="noopener" href="' + esc(linkAgenda(a)) + '">Abrir página</a></div>' +
         (logado ? '' : '<p class="aviso-dup" style="margin-top:12px">Na demonstração a página não recebe agendamentos. Entre na sua conta para ativar.</p>') +
       '</section>' +
-      '<section class="painel"><h2>Aparência da página</h2><p class="nota-bot">Use a cara da sua marca: o cliente agenda sem sentir que saiu do seu site.</p>' +
-        '<div class="ag-marca"><div class="ag-logo" id="agLogoBox">' + (a.marca && a.marca.logo ? '<img src="' + esc(a.marca.logo) + '" alt="Logo">' : '<span>Sem logo</span>') + '</div>' +
-          '<div class="bts-l" style="margin:0"><label class="btn" for="agLogo">Enviar logo</label><input type="file" id="agLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>' +
-          '<button class="btn" type="button" id="agLogoTira"' + (a.marca && a.marca.logo ? '' : ' hidden') + '>Remover</button></div></div>' +
-        '<div class="campo"><label>Capa <span class="nota-bot">(faixa no topo da página, de preferência larga: 1400 x 400)</span></label><div class="ag-capa" id="agCapaBox">' + (a.marca && a.marca.capa ? '<img src="' + esc(a.marca.capa) + '" alt="Capa">' : '<span>Sem capa: usamos as cores e as fotos dos seus produtos</span>') + '</div>' +
-          '<div class="bts-l"><label class="btn" for="agCapa">Enviar capa</label><input type="file" id="agCapa" accept="image/png,image/jpeg,image/webp" hidden><button class="btn" type="button" id="agCapaTira"' + (a.marca && a.marca.capa ? '' : ' hidden') + '>Remover</button></div></div>' +
-        (tec ? '<div class="ag-cores">' + [['topo','Topo da página','#1E3050'],['cor','Botões e destaques','#2F6FED'],['fundo','Fundo','#F4F6FA']].map(function(c){
-          var v = (a.marca && a.marca[c[0]]) || c[2];
-          return '<label class="ag-cor"><input type="color" data-cor="' + c[0] + '" value="' + esc(v) + '"><span>' + c[1] + '</span></label>';
-        }).join('') + '</div>' +
-        '<div class="campo"><label for="agFonte">Estilo das letras</label><select id="agFonte">' + AG_FONTES.map(function(f){ return '<option value="' + f[0] + '"' + (((a.marca && a.marca.fonte) || 'moderna') === f[0] ? ' selected' : '') + '>' + f[1] + ' (' + f[2] + ')</option>'; }).join('') + '</select></div>' +
-        '<button class="btn" type="button" id="agMarcaPadrao">Voltar às cores do AbertoCore</button>' : '') + '</section>' +
       '<section class="painel"><h2>Confirmação</h2><div class="seg" id="agConf">' +
         '<button type="button" data-c="auto" aria-pressed="' + (a.confirmacao !== 'manual') + '">Automática</button><button type="button" data-c="manual" aria-pressed="' + (a.confirmacao === 'manual') + '">Eu aprovo cada pedido</button></div>' +
         '<p class="nota-bot" style="margin-top:8px">' + (a.confirmacao === 'manual' ? 'O pedido fica pendente na sua Agenda até você confirmar. O cliente recebe a resposta por e-mail.' : 'O horário livre escolhido pelo cliente já fica confirmado.') + '</p></section>' +
@@ -4051,16 +4032,11 @@
     $$('[data-ago]').forEach(function(x){ x.onchange = function(){ $('[data-agd="' + x.getAttribute('data-ago') + '"]').hidden = x.value !== 'agenda'; }; });
     $('#agAtivo').onclick = function(){ this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true'); };
     $$('[data-dia]').forEach(function(cb){ cb.onchange = function(){ var d = cb.getAttribute('data-dia'); $('[data-ini="' + d + '"]').disabled = $('[data-fim="' + d + '"]').disabled = !cb.checked; }; });
-    var logoNovo = a.marca && a.marca.logo || '', capaNovo = a.marca && a.marca.capa || '', propria = Object.assign({}, (S.agenda && S.agenda.marca) || {});
+    var propria = Object.assign({}, (S.agenda && S.agenda.marca) || {});
     function linkAtual(){ return tec ? linkAgenda({slug:slugify($('#agSlug').value), dominio:$('#agDom').value}) : linkAgenda(a); }
     $('#agCopia').onclick = function(){ var l = linkAtual(); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', l); }); };
-    $('#agLogo').onchange = function(){ lerLogo(this.files[0]).then(function(u){ logoNovo = propria.logo = u; $('#agLogoBox').innerHTML = '<img src="' + u + '" alt="Logo">'; $('#agLogoTira').hidden = false; }, function(e){ aviso(esc(e.message)); }); };
-    $('#agLogoTira').onclick = function(){ logoNovo = propria.logo = ''; $('#agLogoBox').innerHTML = '<span>Sem logo</span>'; this.hidden = true; };
-    $('#agCapa').onchange = function(){ lerCapa(this.files[0]).then(function(u){ capaNovo = propria.capa = u; $('#agCapaBox').innerHTML = '<img src="' + u + '" alt="Capa">'; $('#agCapaTira').hidden = false; }, function(e){ aviso(esc(e.message)); }); };
-    $('#agCapaTira').onclick = function(){ capaNovo = propria.capa = ''; $('#agCapaBox').innerHTML = '<span>Sem capa: usamos as cores e as fotos dos seus produtos</span>'; this.hidden = true; };
     if (tec){
     $('#agSlug').oninput = $('#agDom').oninput = function(){ $('#agAbre').href = linkAtual(); };
-    $('#agMarcaPadrao').onclick = function(){ $$('[data-cor]').forEach(function(x){ x.value = {topo:'#1E3050', cor:'#2F6FED', fundo:'#F4F6FA'}[x.getAttribute('data-cor')]; }); $('#agFonte').value = 'moderna'; };
     }
     $('#agSalva').onclick = function(){
       var n = Object.assign({}, a);
@@ -4069,10 +4045,6 @@
       n.slug = slugify($('#agSlug').value) || a.slug;
       n.dominio = limpaDominio($('#agDom').value);
       if (n.dominio && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(n.dominio)){ aviso('Endereço próprio inválido. Exemplo: agendar.seusite.com.br'); return; }
-      n.marca = {fonte:$('#agFonte').value, logo:logoNovo, capa:capaNovo};
-      $$('[data-cor]').forEach(function(x){ n.marca[x.getAttribute('data-cor')] = x.value; });
-      var pad = {topo:'#1e3050', cor:'#2f6fed', fundo:'#f4f6fa'};
-      Object.keys(pad).forEach(function(k){ if (String(n.marca[k]).toLowerCase() === pad[k]) delete n.marca[k]; });
       } else { n.marca = propria; }
       n.confirmacao = $('#agConf [aria-pressed="true"]').getAttribute('data-c');
       n.dias = {}; $$('[data-dia]').forEach(function(cb){ var d = cb.getAttribute('data-dia'); if (cb.checked){ var i = $('[data-ini="' + d + '"]').value, f = $('[data-fim="' + d + '"]').value; if (i && f && i < f) n.dias[d] = [{ini:i, fim:f}]; } });

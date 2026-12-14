@@ -1202,13 +1202,63 @@
     html[data-tema="escuro"] .trilho button[aria-current="page"] svg{color:#fff}
   }
 @keyframes docgira{to{transform:rotate(360deg)}}
+  /* barra lateral de vidro (computador): pílula flutuante que expande com rótulos */
+  .trilho .tr-tg,.trilho .tr-rodape,.trilho .tr-nome{display:none}
+  @media (min-width:761px){
+    .trilho{position:relative;z-index:40;width:56px;margin:12px 6px 12px 10px;padding:14px 0;border-radius:30px;background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgba(16,26,44,.09);box-shadow:0 12px 32px rgba(16,26,44,.14),inset 0 1px 0 rgba(255,255,255,.85);transition:width .22s cubic-bezier(.2,.8,.2,1);overflow:visible}
+    .trilho .marca-ia{margin-bottom:10px}
+    .trilho button{width:44px;height:44px;color:#4A5568}
+    .trilho button:hover{background:rgba(16,26,44,.07);color:var(--ink)}
+    .trilho button[aria-current="page"]{background:var(--ceu);color:#fff;box-shadow:0 4px 12px rgba(47,111,237,.35)}
+    .trilho .bolha{top:3px;right:3px}
+    .tr-tg{display:grid;place-items:center;position:absolute;top:22px;right:-11px;width:22px;height:22px;padding:0;border-radius:50%;background:var(--branco);color:var(--ink);border:1px solid var(--linha2);box-shadow:0 2px 8px rgba(16,26,44,.18);z-index:2}
+    .trilho .tr-tg,.trilho.aberta .tr-tg{position:absolute;top:22px;right:-11px;width:22px;height:22px;padding:0;display:grid;place-items:center;gap:0}
+    .trilho.aberta .cfg-rail{display:none}
+    .tr-tg svg{width:12px!important;height:12px!important;transition:transform .2s}
+    .trilho .tr-rodape{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:auto;padding-top:10px;border-top:1px solid rgba(16,26,44,.1);width:calc(100% - 16px)}
+    .tr-av{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:14px;flex:none}
+    .tr-user{display:flex;align-items:center;gap:10px;min-width:0;width:100%;padding:4px;border-radius:14px}
+    .tr-user .tx{display:none;min-width:0;line-height:1.2}.tr-user .tx b{display:block;font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tr-user .tx small{display:block;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tr-noite .tr-sw{display:none;margin-left:auto;width:34px;height:20px;border-radius:10px;background:rgba(16,26,44,.2);position:relative;transition:background .2s;flex:none}
+    .tr-noite .tr-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+    html[data-tema="escuro"] .tr-noite .tr-sw{background:var(--ceu)}html[data-tema="escuro"] .tr-noite .tr-sw::after{transform:translateX(14px)}
+    /* aberta: cobre um pedaço do conteúdo, sem empurrar a tela */
+    .trilho.aberta{width:232px;padding:14px 10px;align-items:stretch;z-index:60}
+    .trilho.aberta .tr-tg svg{transform:rotate(180deg)}
+    .trilho.aberta button{width:auto;height:44px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding:0 11px;white-space:nowrap}
+    .trilho.aberta .rot{display:inline;font-size:14px;font-weight:600}
+    .trilho.aberta .dica{display:none}
+    .trilho.aberta .marca-ia{padding:2px 4px;height:auto;gap:10px;margin-bottom:10px}
+    .trilho.aberta .marca-ia svg{width:38px;height:38px;flex:none}
+    .trilho.aberta .tr-nome{display:block;text-align:left;line-height:1.15}
+    .trilho.aberta .tr-nome b{display:block;font-size:15px;color:var(--ink);font-family:var(--display)}
+    .trilho.aberta .tr-nome small{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
+    .trilho.aberta .bolha{position:static;margin-left:auto}
+    .trilho.aberta .tr-rodape{align-items:stretch;width:100%}
+    .trilho.aberta .tr-user .tx{display:block}
+    .trilho.aberta .tr-noite .tr-sw{display:block}
+    .trilho .tr-noite{gap:12px}
+    html[data-tema="escuro"] .trilho{background:rgba(24,32,48,.6);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+    html[data-tema="escuro"] .trilho button{color:#B8C1D1}
+    html[data-tema="escuro"] .trilho button:hover{background:rgba(255,255,255,.08);color:#fff}
+    html[data-tema="escuro"] .trilho button[aria-current="page"]{background:var(--ceu);color:#fff}
+    html[data-tema="escuro"] .tr-tg{background:#1E2940;color:#fff;border-color:rgba(255,255,255,.18)}
+    html[data-tema="escuro"] .tr-rodape{border-top-color:rgba(255,255,255,.12)}
+    html[data-tema="escuro"] .tr-av{background:#2F6FED}
+    html[data-tema="escuro"] .trilho.aberta .tr-nome b,html[data-tema="escuro"] .tr-user .tx b{color:#fff}
+  }
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <nav class="trilho" aria-label="Menu principal">
-    <button class="marca marca-ia" id="iaRail" aria-label="Assistente AbertoCore" aria-pressed="false"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050" stroke="rgba(255,255,255,.12)"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span class="brilho" aria-hidden="true"></span><span class="bolha" id="iaRailBolha" hidden></span><span class="dica">Assistente AbertoCore</span></button>
+    <button class="marca marca-ia" id="iaRail" aria-label="Assistente AbertoCore" aria-pressed="false"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050" stroke="rgba(255,255,255,.12)"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span class="brilho" aria-hidden="true"></span><span class="bolha" id="iaRailBolha" hidden></span><span class="tr-nome"><b>AbertoCore</b><small>Assistente</small></span><span class="dica">Assistente AbertoCore</span></button>
+    <button class="tr-tg" id="trTg" type="button" aria-label="Expandir menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <div id="nav" style="display:contents"></div>
+    <div class="tr-rodape">
+      <button class="tr-noite" id="trNoite" type="button" aria-label="Modo noturno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span class="rot">Modo noturno</span><span class="tr-sw" aria-hidden="true"></span></button>
+      <div class="tr-user" id="trUser"><span class="tr-av" id="trAv">A</span><span class="tx"><b id="trNome">AbertoCore</b><small id="trSub"></small></span></div>
+    </div>
   </nav>
   <main class="principal">
     <div class="topo">
@@ -5718,8 +5768,22 @@
   aplicaTema();
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ if (temaEscolhido() === 'sistema'){ aplicaTema(); if (atual === 'dashboard') vDash(); } }); } catch (e){}
   window.addEventListener('nuvem:status', function(e){ e.preventDefault(); aviso(esc(e.detail.texto)); });
-  window.addEventListener('nuvem:estado', function(){ if (atual === 'ajustes') vAjustes(); });
+  window.addEventListener('nuvem:estado', function(){ if (atual === 'ajustes') vAjustes(); if (window.atualizaTrUser) atualizaTrUser(); });
 
+  /* barra lateral de vidro (computador): abre e fecha, modo noturno e quem está logado */
+  (function(){
+    var tr = document.querySelector('.trilho'), tg = $('#trTg'); if (!tr || !tg) return;
+    function abre(v, grava){ tr.classList.toggle('aberta', v); tg.setAttribute('aria-expanded', String(v)); tg.setAttribute('aria-label', v ? 'Recolher menu' : 'Expandir menu'); if (grava){ try { localStorage.setItem('abertocore-trilho', v ? '1' : '0'); } catch (e){} } }
+    var ini = false; try { ini = localStorage.getItem('abertocore-trilho') === '1'; } catch (e){}
+    abre(ini && !ehMovel(), false);
+    tg.onclick = function(){ abre(!tr.classList.contains('aberta'), true); };
+    $('#trNoite').onclick = function(){ aplicaTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro'); };
+    window.atualizaTrUser = function(){
+      var u = window.Nuvem && Nuvem.usuario && Nuvem.usuario(), nm = (u && (u.nome || u.email)) || 'Demonstração', emp = window.Nuvem && Nuvem.empresaNome ? Nuvem.empresaNome() : '';
+      $('#trAv').textContent = String(nm).trim().charAt(0).toUpperCase() || 'A'; $('#trNome').textContent = nm; $('#trSub').textContent = u ? (emp || u.email || '') : 'Entre para salvar seus dados';
+    };
+    atualizaTrUser();
+  })();
   desenha();
   ligaVivo();
   if (CONVITE) telaConvite(CONVITE);

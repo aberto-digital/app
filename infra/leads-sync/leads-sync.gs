@@ -331,6 +331,7 @@ function garanteColuna_(aba, nome) {
 function leadParaApp_(l, hoje) {
   var st = String(l['Status'] || '').trim(), lead = {};
   for (var k in MAPA_LEAD_APP_) { var v = String(l[MAPA_LEAD_APP_[k]] || '').trim(); if (v) lead[k] = v; }
+  if (lead.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) delete lead.email; // telefone digitado na coluna E-mail não vira e-mail no app
   var pc = String(l['Data 1º contato'] || '').trim(); if (pc) lead.primeiroContato = pc;
   lead.status = st; lead.importado = hoje; lead.arquivo = 'Planilha de leads';
   var sc = numero_(lead.score); if (lead.score) lead.prioridade = sc >= 8 ? 'A' : sc >= 5 ? 'B' : 'C';

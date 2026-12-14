@@ -179,6 +179,7 @@ function importaLeads(app, leads) {
     const l = o && o.lead && typeof o.lead === "object" ? o.lead : null
     const empresa = String((o && o.empresa) || "").trim()
     if (!l || !empresa) { out.ignorados++; return }
+    if (l.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(l.email).trim())) delete l.email // telefone na coluna E-mail da planilha
     const t = tel(o.tel), g = ig(o.ig), n = nome(empresa)
     const ach = ind.filter((x) => (t && x.t === t) || (g && x.g === g) || (n.length > 3 && x.n === n))[0]
     if (ach) {

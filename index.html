@@ -4653,7 +4653,7 @@
   var preparandoAud = false;
   function preparaAuditorias(){
     if (preparandoAud || !(window.Nuvem && Nuvem.logado && Nuvem.logado() && Nuvem.urlArquivo) || !window.AudDados || !AudDados.carrega) return;
-    var fila = S.contatos.filter(function(c){ return auditoriaPedidaDe(c) && !auditoriaProntaPend(c) && !(c.auditoriaFalhou && Date.now() - c.auditoriaFalhou < 6 * 3600000) && viaDe(c); }).slice(0, 3);
+    var fila = S.contatos.filter(function(c){ return auditoriaPedidaDe(c) && !auditoriaProntaPend(c) && !(c.auditoriaFalhou && Date.now() - c.auditoriaFalhou < 6 * 3600000) && !(c.auditoriaSemCaptura && Date.now() - c.auditoriaSemCaptura < 30 * 60000) && viaDe(c); }).slice(0, 3);
     if (!fila.length) return;
     preparandoAud = true;
     (function prox(i){
@@ -4661,7 +4661,7 @@
       var c = fila[i];
       AudDados.carrega(c).then(function(l){
         var cap = l && l.dados && String(l.dados['Data da captura (auditoria)'] || '').trim();
-        if (!cap) return; // a captura ainda não chegou: tenta de novo na próxima rodada
+        if (!cap){ c.auditoriaSemCaptura = Date.now(); return; } // a captura ainda não chegou: sai da vez por 30 min para não travar os próximos da fila (não grava: é só desta sessão)
         return geraPdfDoc('auditoria', c).then(function(arq){
           var via = viaDe(c), link = Nuvem.urlArquivo(arq);
           c.auditoriaPronta = {ts:Date.now(), arq:arq, anexa:via === 'wa' || via === 'em', texto:via === 'em' ? textoDoc('auditoria', c) : link};

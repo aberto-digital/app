@@ -1151,6 +1151,9 @@
     --sup2:#1C2636; --sup3:#223047;
   }
   html[data-tema="escuro"] body{background:var(--papel)}
+    html[data-tema="escuro"] input,html[data-tema="escuro"] select,html[data-tema="escuro"] textarea{color:var(--texto);color-scheme:dark}
+    html[data-tema="escuro"] .aviso div{background:#223047;color:var(--texto);border:1px solid var(--linha2);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+    html[data-tema="escuro"] .msg .quem{color:#E3B04B}
   html[data-tema="escuro"] .cfg-menu{background:#0F1624;border-color:var(--linha)}
     html[data-tema="escuro"] .cfg-op,html[data-tema="escuro"] .cfg-menu-t{color:var(--texto)}
     html[data-tema="escuro"] .cfg-op:hover{background:rgba(255,255,255,.05)}
@@ -1256,10 +1259,56 @@
     .trilho.aberta .tr-user .tx{display:block}
     .trilho.aberta .tr-noite .tr-sw{display:block}
     .trilho .tr-noite{gap:12px}
+    /* a barra aberta empurra o conteúdo para a direita; o topo segue o tom do fundo */
+    .app{transition:grid-template-columns .26s cubic-bezier(.2,.8,.2,1)}
+    .app.tr-aberta{grid-template-columns:252px 1fr}
+    .principal{background:var(--papel)}
+    .topo{background:transparent;border-bottom:0}
+    .trilho.aberta{z-index:40}
+    /* movimento: passar o mouse, clicar, abrir */
+    .trilho button,.trilho .tr-it{transition:background .18s,color .18s,transform .16s,box-shadow .18s}
+    .trilho button svg,.trilho .tr-it svg{transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+    .trilho button:hover:not([aria-current="page"]),.trilho .tr-it:hover{box-shadow:inset 0 0 0 1px rgba(16,26,44,.1)}
+    .trilho button:hover svg,.trilho .tr-it:hover svg{transform:scale(1.12)}
+    .trilho button:active,.trilho .tr-it:active{transform:scale(.96)}
+    .trilho .tr-tg:hover svg{transform:scale(1.15)}
+    .trilho.aberta .tr-tg:hover svg{transform:rotate(180deg) scale(1.15)}
+    .trilho.aberta button:hover .rot,.trilho.aberta .tr-it:hover .rot{transform:translateX(2px)}
+    .trilho .rot{transition:transform .18s}
+    .trilho.aberta .rot,.trilho.aberta .tr-cat,.trilho.aberta .tr-nome,.trilho.aberta .tr-user .tx,.trilho.aberta .tr-sw{animation:trFade .26s .04s both cubic-bezier(.2,.8,.2,1)}
+    @keyframes trFade{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+    .trilho button[aria-current="page"]{box-shadow:0 4px 14px rgba(47,111,237,.38),inset 0 1px 0 rgba(255,255,255,.25)}
+    .trilho .nv-ponto,.trilho.aberta .nv-ponto{position:absolute;width:11px;height:11px;min-width:0;padding:0;display:block;border-radius:50%}
+    .trilho.aberta .marca-ia .nv-ponto{left:36px;right:auto;bottom:2px}
+    html[data-tema="escuro"] .trilho button:hover:not([aria-current="page"]),html[data-tema="escuro"] .trilho .tr-it:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+    @media (prefers-reduced-motion:reduce){.app,.trilho,.trilho *{transition:none!important;animation:none!important}}
+    .topo .cfg-btn,.topo .nv-chip{display:none}
+    .tr-av{position:relative}.tr-av i{font-style:normal}
+    .tr-av .nv-ponto{position:absolute;right:-3px;bottom:-3px;left:auto;margin:0;width:10px;height:10px;box-sizing:content-box;border:2px solid var(--branco);box-shadow:none}
+    html[data-tema="escuro"] .tr-av .nv-ponto{border-color:#121B2A}
+    .trilho #nav button{position:relative}
+    .trilho #nav button.tem-novo::after{content:"";position:absolute;top:8px;left:28px;width:9px;height:9px;border-radius:50%;background:#FF5A36;border:2px solid var(--branco);box-sizing:content-box;animation:trFade .3s both}
+    .trilho.aberta #nav button.tem-novo::after{left:auto;right:12px;top:50%;margin-top:-6px}
+    html[data-tema="escuro"] .trilho #nav button.tem-novo::after{border-color:#121B2A}
+    /* bordas concêntricas: a curva da barra acompanha o círculo do logo (em cima) e o da conta (embaixo) */
+    .trilho{padding-top:4px;padding-bottom:6px;border-radius:28px}
+    .trilho .marca-ia{margin-bottom:8px}
+    .trilho .tr-rodape{padding-bottom:0}
+    .trilho:not(.aberta) .tr-rodape .tr-user{width:42px;height:42px;padding:0}
+    .trilho:not(.aberta) .tr-av{width:42px;height:42px;font-size:16px}
+    .trilho.aberta{padding:8px;border-radius:32px}
+    .trilho.aberta .marca-ia{height:48px;border-radius:24px}
+    .trilho.aberta .tr-user{height:48px;border-radius:24px}
+    .trilho.aberta .tr-av{width:40px;height:40px}
+    .trilho.aberta .marca-ia,.trilho.aberta .tr-user{padding-left:4px;padding-right:4px}
     html[data-tema="escuro"] .trilho{background:rgba(24,32,48,.6);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
     html[data-tema="escuro"] .trilho button{color:#B8C1D1}
     html[data-tema="escuro"] .trilho button:hover{background:rgba(255,255,255,.08);color:#fff}
     html[data-tema="escuro"] .trilho button[aria-current="page"]{background:var(--ceu);color:#fff}
+    html[data-tema="escuro"] .trilho .tr-user[aria-current="page"],html[data-tema="escuro"] .trilho .tr-user:hover{background:none;box-shadow:none}
+    html[data-tema="escuro"] .trilho .tr-user[aria-current="page"] .tr-av{box-shadow:0 0 0 3px var(--ceu)}
+    .trilho .marca-ia svg{border-radius:50%}
+    .trilho:not(.aberta) .marca-ia{border-radius:50%}
     html[data-tema="escuro"] .tr-tg{background:#1E2940;color:#fff;border-color:rgba(255,255,255,.18)}
     html[data-tema="escuro"] .trilho .tr-it{color:#B8C1D1}html[data-tema="escuro"] .trilho .tr-it:hover{background:rgba(255,255,255,.08);color:#fff}html[data-tema="escuro"] .trilho .tr-cat{background:rgba(255,255,255,.16)}html[data-tema="escuro"] .trilho.aberta .tr-cat{background:none}
     html[data-tema="escuro"] .tr-rodape{border-top-color:rgba(255,255,255,.12)}
@@ -1276,7 +1325,7 @@
     <div id="nav"></div>
     <div class="tr-rodape">
       <button class="tr-noite" id="trNoite" type="button" aria-label="Modo noturno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span class="rot">Modo noturno</span><span class="tr-sw" aria-hidden="true"></span></button>
-      <button class="tr-user" id="trUser" type="button" aria-label="Conta e aparência"><span class="tr-av" id="trAv">A</span><span class="tx"><b id="trNome">AbertoCore</b><small id="trSub"></small></span><span class="dica">Conta e aparência</span></button>
+      <button class="tr-user" id="trUser" type="button" aria-label="Conta e aparência"><span class="tr-av" id="trAv"><i id="trAvT">A</i></span><span class="tx"><b id="trNome">AbertoCore</b><small id="trSub"></small></span><span class="dica">Conta e aparência</span></button>
     </div>
   </nav>
   <main class="principal">
@@ -1701,6 +1750,28 @@
       }).join('');
     }).join('');
   }
+  /* bolinha laranja na barra lateral: novo card no funil, novo agendamento, nova sugestão da IA (some ao abrir a página) */
+  var iaPropostos = 0;
+  function novosAtuais(){ return {funil: (S.contatos || []).length, agenda: (S.eventos || []).length, assistente: iaPropostos}; }
+  function marcaNovos(){
+    if (matchMedia('(max-width:760px)').matches) return;
+    var vis = {}; try { vis = JSON.parse(localStorage.getItem('abertocore-vistos') || '{}'); } catch (e){}
+    var cur = novosAtuais(), mudou = false;
+    Object.keys(cur).forEach(function(k){
+      if (vis[k] == null || atual === k || cur[k] < vis[k]){ if (vis[k] !== cur[k]){ vis[k] = cur[k]; mudou = true; } }
+      var b = document.querySelector('#nav button[data-v="' + k + '"]'); if (b) b.classList.toggle('tem-novo', cur[k] > vis[k]);
+    });
+    if (mudou) try { localStorage.setItem('abertocore-vistos', JSON.stringify(vis)); } catch (e){}
+  }
+  function buscaIaPropostos(){
+    if (!window.Nuvem || !Nuvem.usuario || !Nuvem.usuario() || !Nuvem.api) return;
+    Nuvem.api('GET', '/api/abertocore/conhecimento').then(function(j){
+      var n = ((j && j.itens) || []).filter(function(i){ return i.status === 'proposto'; }).length;
+      if (n !== iaPropostos){ iaPropostos = n; desenhaNav(); }
+    }).catch(function(){});
+  }
+  window.addEventListener('nuvem:estado', function(e){ if (e.detail && e.detail.estado === 'ok') buscaIaPropostos(); });
+  setInterval(buscaIaPropostos, 300000);
   function desenhaNav(){
     var vAt = VISTAS.filter(function(x){ return x.id === atual; })[0] || {};
     var naCfg = atual === 'config' || vAt.grupo === 'config';
@@ -1710,6 +1781,7 @@
     }).join('') +
       itensTrilhoCfg() +
       '<button data-v="config" class="fim cfg-rail"' + (naCfg ? ' aria-current="page"' : '') + ' aria-label="Configurações">' + ic('config') + '<span class="rot">Ajustes</span><span class="dica">Configurações</span></button>';
+    marcaNovos();
     var tu = $('#trUser'); if (tu){ if (atual === 'ajustes') tu.setAttribute('aria-current', 'page'); else tu.removeAttribute('aria-current'); }
     var ib = $('#iaBtn');
     if (ib){
@@ -1773,7 +1845,7 @@
   /* bolinha de conectado (criada pelo core/nuvem.js) no canto do logo visível: barra lateral no computador, topo no celular */
   function poePonto(){
     var p = document.querySelector('.nv-ponto'); if (!p) return;
-    var alvo = matchMedia('(max-width:760px)').matches ? $('#iaTopo') : $('#iaRail');
+    var alvo = matchMedia('(max-width:760px)').matches ? $('#iaTopo') : $('#trAv');
     if (alvo && p.parentNode !== alvo) alvo.appendChild(p);
     if (!p._sop){ p._sop = 1; p.addEventListener('click', function(e){ e.stopPropagation(); }); }
   }
@@ -5810,16 +5882,16 @@
   /* barra lateral de vidro (computador): abre e fecha, modo noturno e quem está logado */
   (function(){
     var tr = document.querySelector('.trilho'), tg = $('#trTg'); if (!tr || !tg) return;
-    function abre(v, grava){ tr.classList.toggle('aberta', v); tg.setAttribute('aria-expanded', String(v)); tg.setAttribute('aria-label', v ? 'Recolher menu' : 'Expandir menu'); if (grava){ try { localStorage.setItem('abertocore-trilho', v ? '1' : '0'); } catch (e){} } }
+    function abre(v, grava){ tr.classList.toggle('aberta', v); $('#app').classList.toggle('tr-aberta', v); tg.setAttribute('aria-expanded', String(v)); tg.setAttribute('aria-label', v ? 'Recolher menu' : 'Expandir menu'); if (grava){ try { localStorage.setItem('abertocore-trilho', v ? '1' : '0'); } catch (e){} } }
     var ini = false; try { ini = localStorage.getItem('abertocore-trilho') === '1'; } catch (e){}
     abre(ini && !ehMovel(), false);
     tg.onclick = function(){ abre(!tr.classList.contains('aberta'), true); };
-    $('#trUser').onclick = function(){ vai('ajustes'); };
+    $('#trUser').onclick = function(){ var u = window.Nuvem && Nuvem.usuario && Nuvem.usuario(); if (!u && window.Nuvem && Nuvem.telaLogin) Nuvem.telaLogin(); else vai('ajustes'); };
     try { matchMedia('(min-width:761px)').addEventListener('change', function(){ desenhaNav(); desenhaMenuCfg(); }); } catch (e){}
     $('#trNoite').onclick = function(){ aplicaTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro'); };
     window.atualizaTrUser = function(){
       var u = window.Nuvem && Nuvem.usuario && Nuvem.usuario(), nm = (u && (u.nome || u.email)) || 'Demonstração', emp = window.Nuvem && Nuvem.empresaNome ? Nuvem.empresaNome() : '';
-      $('#trAv').textContent = String(nm).trim().charAt(0).toUpperCase() || 'A'; $('#trNome').textContent = nm; $('#trSub').textContent = u ? (emp || u.email || '') : 'Entre para salvar seus dados';
+      $('#trAvT').textContent = String(nm).trim().charAt(0).toUpperCase() || 'A'; $('#trNome').textContent = nm; $('#trSub').textContent = u ? (emp || u.email || '') : 'Entre para salvar seus dados';
     };
     atualizaTrUser();
   })();

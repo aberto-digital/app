@@ -1105,7 +1105,7 @@
     if (!c.valor && pac && pac.setup) c.valor = pac.setup;
     if (primeira && !semMsg) c.msgs.push({de:'eq', txt:'Auditoria de presença digital: nota ' + (calc.geral == null ? '-' : calc.geral) + '/100.' + (rec.pacote ? ' Sugestão: pacote ' + Core.nomePacote(rec.pacote) + '.' : ''), ts:Date.now()});
     Core.salva(S);
-    history.replaceState(null, '', '?c=' + c.id);
+    if (!window.PDF_ESPERA) history.replaceState(null, '', '?c=' + c.id);
     desenhaContatos();
     aviso(novo ? (c.negocio || c.nome) + ' criado no CRM e auditoria salva.' : 'Auditoria salva no contato ' + (c.negocio || c.nome) + '.');
     return true;
@@ -1184,6 +1184,6 @@
   }
 })();
 </script>
-<script src="../core/pdf.js?v=5"></script>
+<script src="../core/pdf.js?v=6"></script>
 </body>
 </html>

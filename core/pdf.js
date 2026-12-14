@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var q = new URLSearchParams(location.search);
-  if (q.get('pdf') !== '1') return;
+  if (q.get('pdf') !== '1' && !window.PDF_ESPERA) return; // a página da auditoria pode tirar o ?pdf=1 da URL ao salvar: vale a flag
   document.documentElement.removeAttribute('data-tema'); // sempre claro no PDF
   var css = 'body.modo-pdf{background:#fff!important;width:auto!important;margin:0;font-size:12.5px}' +
     /* largura útil do A4 com margem de 12 mm (186 mm ≈ 700 px): o html2canvas corta o que passar disso */

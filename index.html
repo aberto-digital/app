@@ -1593,10 +1593,9 @@
     {id:'estoque', grupo:'config', cat:'Negócio', curto:'Estoque', nome:'Estoque', ic:'prod', sub:'Saldo dos produtos, entradas e aviso de estoque baixo'},
     {id:'notas', grupo:'config', cat:'Negócio', curto:'Notas', nome:'Notas fiscais', ic:'arquivo', sub:'Rascunho, espelho e emissão das notas'},
     {id:'agendamento', grupo:'config', cat:'Negócio', curto:'Agendamento', nome:'Agendamento online', ic:'agenda', sub:'Página para o cliente marcar horário, com lembretes'},
+    {id:'leads', grupo:'config', cat:'Negócio', curto:'Leads', nome:'Importar leads', ic:'funil', sub:'Listas de prospecção em Excel ou CSV'},
     {id:'assistente', grupo:'config', cat:'Atendimento', curto:'Atendimento IA', nome:'Atendimento da IA', ic:'ia', sub:'Configurações gerais, chatbot e o que a IA sabe e usa nas respostas'},
-    {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes no AbertoCore', ic:'dash', sub:'Acesso das empresas clientes ao app', agencia:true},
-    {id:'demos', grupo:'config', cat:'Agência', curto:'Demos', nome:'Links de demonstração', ic:'canais', sub:'Sites modelo para abrir ou mandar ao cliente', agencia:true, suporte:true},
-    {id:'paginas', grupo:'config', cat:'Agência', curto:'Páginas', nome:'Páginas de clientes', ic:'canais', sub:'Link da landing page de cada cliente', agencia:true, suporte:true},
+    {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes', ic:'dash', sub:'Acesso ao app, páginas de cada cliente e links de demonstração', agencia:true},
     {id:'config', curto:'Ajustes', nome:'Configurações', ic:'prod', sub:'Produtos, atendimento automático e canais', oculta:true}
   ];
   if (BELEZA) VISTAS.forEach(function(v){ if (v.id === 'agenda'){ v.nome = 'Agenda'; v.sub = 'Horários da semana, manutenções e retornos'; } if (v.id === 'produtos'){ v.nome = 'Serviços e preços'; v.curto = 'Serviços'; v.sub = 'O que você faz e por quanto'; } });
@@ -1605,9 +1604,10 @@
   var atual = (location.hash || '#mensagens').slice(1);
   var abaAt = 'ia';
   if (atual === 'chatbot'){ atual = 'assistente'; abaAt = 'chatbot'; }
-  var iaAbaSel = 'geral';
+  var iaAbaSel = 'geral', clAbaIni = null;
   if (atual === 'conhecimento'){ atual = 'assistente'; iaAbaSel = 'config'; history.replaceState(null, '', '#assistente'); }
-  if (atual === 'canais' || atual === 'leads'){ atual = 'ajustes'; history.replaceState(null, '', '#ajustes'); }
+  if (atual === 'demos' || atual === 'paginas'){ clAbaIni = atual; atual = 'clientes'; history.replaceState(null, '', '#clientes'); }
+  if (atual === 'canais'){ atual = 'ajustes'; history.replaceState(null, '', '#ajustes'); }
   if (!VISTAS.some(function(v){ return v.id === atual; })) atual = 'mensagens';
   var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], secSel = [];
   /* Lista de conversas: posição de rolagem e quantas conversas aparecem, por aba (sobrevivem a abrir uma conversa e a redesenhar a tela). */
@@ -1651,7 +1651,7 @@
     var app = $('#app'), emCfg = atual === 'config' || v.grupo === 'config';
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
-    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos, paginas:vPaginas})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientes, demos:vDemos, paginas:vPaginas})[atual]() : window.FidUI.vistas[atual]();
+    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual]() : window.FidUI.vistas[atual]();
     desenhaMenuCfg();
   }
 
@@ -1713,7 +1713,7 @@
   }
   function itensCfg(){
     var L = VISTAS.filter(function(v){ return v.grupo === 'config' && (!v.agencia || ehAgencia()) && (!v.suporte || ehSuporte()); });
-    if (!BELEZA && ehAgencia()) L.splice(L.map(function(v){ return v.id; }).indexOf('assistente') + 1, 0, {id:'auditoria', link:'auditoria/', cat:'Vendas', curto:'Auditoria', nome:'Auditoria de presença digital', ic:'dash', sub:'Score, gráficos e relatório em PDF por empresa'});
+    if (!BELEZA && ehAgencia()) L.splice(L.map(function(v){ return v.id; }).indexOf('clientes') + 1, 0, {id:'auditoria', link:'auditoria/', cat:'Agência', curto:'Auditoria', nome:'Auditoria de presença digital', ic:'dash', sub:'Score, gráficos e relatório em PDF por empresa'});
     var cats = []; L.forEach(function(v){ if (cats.indexOf(v.cat) < 0) cats.push(v.cat); });
     return cats.map(function(c){ return {cat:c, itens:L.filter(function(v){ return v.cat === c; })}; });
   }
@@ -1746,9 +1746,19 @@
     $('#vista').innerHTML = '<div class="ajustes">' + secImportLeads() + '</div>';
     ligaImportLeads();
   }
+  var clAba = clAbaIni || 'clientes';
+  function vClientesPag(){
+    var sup = ehSuporte();
+    if (!sup && clAba !== 'clientes') clAba = 'clientes';
+    var T = [['clientes','Clientes no AbertoCore']].concat(sup ? [['paginas','Páginas de clientes'], ['demos','Links de demonstração']] : []);
+    $('#vista').innerHTML = (T.length > 1 ? '<div class="ck-topo" style="padding:18px 22px 0;max-width:680px;box-sizing:content-box;flex-wrap:wrap"><div class="ck-abas" role="tablist">' + T.map(function(t){ return '<button class="ck-aba" role="tab" data-cl="' + t[0] + '" aria-selected="' + (clAba === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div></div>' : '') + '<div id="clCorpo"></div>';
+    $$('#vista [data-cl]').forEach(function(b){ b.onclick = function(){ clAba = b.getAttribute('data-cl'); vClientesPag(); }; });
+    vistaAlvo = $('#clCorpo');
+    try { ({clientes:vClientes, paginas:vPaginas, demos:vDemos})[clAba](); } finally { vistaAlvo = null; }
+  }
   function vClientes(){
     var N = window.Nuvem;
-    $('#vista').innerHTML = '<div class="ajustes"></div>';
+    VA().innerHTML = '<div class="ajustes"></div>';
     if (N && N.req && ehAgencia()) painelClientes(N);
     else $('.ajustes').innerHTML = '<section class="painel"><p class="nota-bot">Disponível só para a equipe da abertodigital.</p></section>';
   }
@@ -1756,12 +1766,12 @@
   /* ---------- Links de demonstração (experiencia/): só a conta de suporte da agência ---------- */
   function vDemos(){
     var L = window.LinkExperiencia;
-    if (!ehSuporte() || !L){ $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
+    if (!ehSuporte() || !L){ VA().innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
     var d = { nome: '', cidade: '', l: 'pt', r: 'br' };
     var base = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'experiencia/';
     function url(n){ var x = L.NICHOS.filter(function(k){ return k.n === n; })[0]; return L.monta(base, { m: x.m, n: x.n, nome: d.nome, cidade: d.cidade, l: d.l === 'en' ? 'en' : '' }); }
     var grupos = [['pedido', 'Pedido', 'Cardápio, carrinho e checkout'], ['agendamento', 'Agendamento', 'Serviço, profissional, dia e horário'], ['orcamento', 'Orçamento', 'Perguntas, fotos e proposta']];
-    $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><h2>Links de demonstração</h2>' +
+    VA().innerHTML = '<div class="ajustes"><section class="painel"><h2>Links de demonstração</h2>' +
       '<p class="nota-bot">Site modelo com chat de IA de verdade e, depois do envio, a vitrine do AbertoCore do lado da empresa. Abra para mostrar ou copie o link para mandar ao cliente. Para usar a marca de um lead (logo e cor), use o botão na ficha dele.</p>' +
       '<div class="duas"><div class="campo"><label for="dmN">Nome do negócio (opcional)</label><input id="dmN" maxlength="40" placeholder="Seu negócio"></div>' +
       '<div class="campo"><label for="dmC">Cidade (opcional)</label><input id="dmC" maxlength="40" placeholder="Ex.: Arujá"></div></div>' +
@@ -1780,7 +1790,7 @@
     function resumo(){ le(); $('#dmRes').textContent = 'Apresentação em ' + (d.l === 'en' ? 'inglês' : 'português') + ', com a tabela de preços ' + (d.r === 'us' ? 'dos Estados Unidos (US$)' : 'do Brasil (R$)') + '.'; }
     $('#dmQ').onchange = function(){ var us = this.value === 'us'; $('#dmL').value = us ? 'en' : 'pt'; $('#dmR').value = us ? 'us' : 'br'; resumo(); };
     $('#dmL').onchange = $('#dmR').onchange = resumo; resumo();
-    $('#vista').onclick = function(e){
+    VA().onclick = function(e){
       var a = e.target.closest('[data-dabre]'), c = e.target.closest('[data-dcopia]');
       if (a){ le(); window.open(url(a.getAttribute('data-dabre')), '_blank', 'noopener'); }
       if (c){ le(); var u = url(c.getAttribute('data-dcopia')); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function(){ aviso('Link copiado.'); }, function(){ prompt('Copie o link:', u); }); }
@@ -1808,9 +1818,9 @@
   }
   function paginasSalva(l){ try { localStorage.setItem(CH_PAGINAS, JSON.stringify(l)); } catch (e) {} }
   function vPaginas(){
-    if (!ehSuporte()){ $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
+    if (!ehSuporte()){ VA().innerHTML = '<div class="ajustes"><section class="painel"><p class="nota-bot">Disponível só na conta de suporte da abertodigital.</p></section></div>'; return; }
     var lista = paginasLe();
-    $('#vista').innerHTML = '<div class="ajustes"><section class="painel"><h2>Páginas de clientes</h2>' +
+    VA().innerHTML = '<div class="ajustes"><section class="painel"><h2>Páginas de clientes</h2>' +
       '<p class="nota-bot">Link da landing page ou apresentação de cada cliente (a proposta abre dentro da própria página). Abra para mostrar, copie para mandar, ou marque e exclua quando a página não servir mais.</p>' +
       (lista.length ? '<div class="docs">' + lista.map(function(c, i){
         return '<div class="doc-l"><label style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer"><input type="checkbox" data-psel="' + i + '"><span style="min-width:0"><b>' + esc(c.cliente) + '</b><small style="display:block;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis">' + esc(c.url.replace(/^https:\/\//, '')) + '</small></span></label>' +
@@ -1818,7 +1828,7 @@
       }).join('') + '</div><p style="margin-top:12px"><button type="button" class="btn peq" id="pExcluir" disabled>Excluir selecionadas</button></p>'
         : '<p class="nota-bot">Nenhuma página na lista.</p>') +
       '<div class="grupo-t" style="margin-top:18px">Adicionar página</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="pNome" placeholder="Nome do cliente" style="flex:1;min-width:160px"><input id="pUrl" placeholder="https://abertodigital.com/…" style="flex:2;min-width:220px"><button type="button" class="btn peq pri" id="pAdd">Adicionar</button></div></section></div>';
-    var v = $('#vista');
+    var v = VA();
     function marcadas(){ return [].slice.call(v.querySelectorAll('[data-psel]:checked')).map(function(x){ return +x.getAttribute('data-psel'); }); }
     v.onchange = function(e){ if (e.target.matches('[data-psel]')){ var bt = $('#pExcluir'); if (bt){ var n = marcadas().length; bt.disabled = !n; bt.textContent = n ? 'Excluir selecionadas (' + n + ')' : 'Excluir selecionadas'; } } };
     v.onclick = function(e){
@@ -2064,11 +2074,9 @@
         '<button class="btn" id="ajSair" style="margin-top:12px">Sair da conta</button>' :
         '<p class="nota-bot">Você está vendo a demonstração, com dados só neste navegador.</p><button class="btn pri" id="ajEntrar">Entrar</button>') +
       '</section>' + (u ? '<section class="painel" id="ajPush"><h2>Notificações</h2><div id="pushBox"><p class="nota-bot">Verificando…</p></div></section>' : '') +
-      '<section class="painel" id="ajCanaisSec"><h2>Canais</h2><p class="nota-bot">WhatsApp, Instagram, Messenger, e-mail e chat do site.</p><div id="ajCanais"></div></section>' +
-      secImportLeads() + '</div>';
+      '<section class="painel" id="ajCanaisSec"><h2>Canais</h2><p class="nota-bot">WhatsApp, Instagram, Messenger, e-mail e chat do site.</p><div id="ajCanais"></div></section>' + '</div>';
     if (u) painelPush();
     vistaAlvo = $('#ajCanais'); try { vCanais(); } finally { vistaAlvo = null; }
-    ligaImportLeads();
 
     $('#segIdioma').onclick = function(e){
       var b = e.target.closest('[data-l]'); if (!b || b.getAttribute('data-l') === I18n.idioma()) return;

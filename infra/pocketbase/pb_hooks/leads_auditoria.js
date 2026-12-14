@@ -204,11 +204,12 @@ function importaLeads(app, leads) {
     const telTxt = String(o.tel || "").slice(0, 40)
     const d = {
       id: maior, nome: String(o.contato || empresa), negocio: empresa, canal: canal, tipo: "Lead", etapa: "Novo contato", valor: 0, followup: null,
-      status: "prospeccao", tel: telTxt, origem: String(o.origem || "Outro"), nota: String(o.nota || ""), naoLidas: 0, criado: hoje, criadoTs: Date.now(),
-      lead: l, msgs: [{ de: "sis", txt: "Lead trazido da planilha em " + hoje.split("-").reverse().join("/") + (l.fonte ? " (fonte: " + l.fonte + ")" : "") + ".", ts: Date.now() }].concat(l.status === "Contatado" ? [{ de: "sis", txt: "Já abordado" + (l.primeiroContato ? " em " + l.primeiroContato : "") + ", segundo a planilha (a mensagem foi enviada fora do app), sem resposta. Confira a conversa antes de mandar de novo.", ts: Date.now() + 1 }] : []),
+      status: o.historico ? "finalizado" : "prospeccao", tel: telTxt, origem: String(o.origem || "Outro"), nota: String(o.nota || ""), naoLidas: 0, criado: hoje, criadoTs: Date.now(),
+      lead: l, msgs: [{ de: "sis", txt: "Lead trazido da planilha em " + hoje.split("-").reverse().join("/") + (l.fonte ? " (fonte: " + l.fonte + ")" : "") + ".", ts: Date.now() }].concat(o.historico ? [{ de: "sis", txt: "Lead do histórico da planilha (status: " + String(l.status || "") + "), trazido só para reconhecer conversas soltas. Fica em Arquivados até a conversa dele ser juntada a este contato.", ts: Date.now() + 1 }] : []).concat(!o.historico && l.status === "Contatado" ? [{ de: "sis", txt: "Já abordado" + (l.primeiroContato ? " em " + l.primeiroContato : "") + ", segundo a planilha (a mensagem foi enviada fora do app), sem resposta. Confira a conversa antes de mandar de novo.", ts: Date.now() + 1 }] : []),
     }
     if (g) d.usuario = g
-    if (l.status === "Contatado") d.abordado = true
+    if (o.historico) d.historico = true
+    else if (l.status === "Contatado") d.abordado = true
     const rec = new Record(col)
     rec.set("empresa", emp.id)
     rec.set("local_id", maior)

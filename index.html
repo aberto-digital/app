@@ -1150,6 +1150,21 @@
     --linha:#243044; --linha2:#2F3B52; --slate:#B9C2D3; --navy:#C9D6F5;
     --sup2:#1C2636; --sup3:#223047;
   }
+  .sino-btn{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--ink);background:var(--papel);border:1px solid var(--linha2);cursor:pointer;flex:none}
+  .sino-btn svg{width:21px;height:21px}.sino-btn:hover,.sino-btn[aria-expanded="true"]{background:var(--linha)}
+  .sino-n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#D92D20;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;box-sizing:border-box;border:2px solid var(--papel)}
+  .sino-pn{position:fixed;top:72px;right:18px;z-index:85;width:380px;max-width:calc(100vw - 20px);max-height:min(72vh,560px);display:flex;flex-direction:column;background:var(--branco);color:var(--texto);border:1px solid var(--linha2);border-radius:16px;box-shadow:0 18px 48px rgba(16,26,44,.22);overflow:hidden}
+  .sino-pn[hidden]{display:none}
+  .sino-top{display:flex;align-items:center;justify-content:space-between;padding:13px 14px 11px 16px;border-bottom:1px solid var(--linha)}
+  .sino-top b{font-size:15px}.sino-top button{font-size:12.5px;font-weight:700;color:var(--ceu);padding:5px 8px;border-radius:8px;cursor:pointer}.sino-top button:hover{background:var(--linha)}
+  .sino-lista{overflow:auto;overscroll-behavior:contain}
+  .sino-it{display:flex;gap:10px;align-items:flex-start;width:100%;padding:12px 10px 12px 22px;text-align:left;border-bottom:1px solid var(--linha);cursor:pointer;position:relative}
+  .sino-it:last-child{border-bottom:0}.sino-it:hover{background:var(--papel)}
+  .sino-it.nova::before{content:"";position:absolute;left:6px;top:20px;width:7px;height:7px;border-radius:50%;background:var(--ceu)}
+  .sino-it .tx{flex:1;min-width:0;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}.sino-it .tx small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
+  .sino-it .x{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}.sino-it .x:hover{background:var(--linha);color:var(--texto)}
+  .sino-vazio{padding:30px 16px;text-align:center;color:var(--sec);font-size:13.5px}
+  @media (max-width:760px){.sino-pn{top:calc(64px + env(safe-area-inset-top));right:10px;left:10px;width:auto;max-width:none}}
   html[data-tema="escuro"] body{background:var(--papel)}
     html[data-tema="escuro"] input,html[data-tema="escuro"] select,html[data-tema="escuro"] textarea{color:var(--texto);color-scheme:dark}
     html[data-tema="escuro"] .aviso div{background:#223047;color:var(--texto);border:1px solid var(--linha2);box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -1338,6 +1353,7 @@
         <button class="topo-novo" id="topoNovo" type="button" aria-label="Novo contato" title="Novo contato" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <button class="aovivo" id="aovivo" hidden aria-pressed="true" title="Simula mensagens chegando em tempo real"><i></i><span>Ao vivo</span></button>
         <button class="ia-btn" id="iaBtn" aria-label="Assistente AbertoCore" title="Assistente AbertoCore" hidden><span class="ic-ia"></span><span class="bolha" id="iaBolha" hidden></span></button>
+        <button class="sino-btn" id="sinoBtn" type="button" aria-label="Notificações" aria-haspopup="true" aria-expanded="false" title="Notificações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="sino-n" id="sinoN" hidden></span></button>
         <button class="cfg-btn" id="cfgBtn" aria-label="Configurações" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
     </div>
@@ -1767,6 +1783,8 @@
     if (!window.Nuvem || !Nuvem.usuario || !Nuvem.usuario() || !Nuvem.api) return;
     Nuvem.api('GET', '/api/abertocore/conhecimento').then(function(j){
       var n = ((j && j.itens) || []).filter(function(i){ return i.status === 'proposto'; }).length;
+      if (n > iaPropostos && iaPropostos !== -1 && window._iaPropOk) aviso('A IA tem <b>' + (n - iaPropostos) + '</b> nova(s) sugestão(ões) de conhecimento para revisar.', {v:'assistente'});
+      window._iaPropOk = true;
       if (n !== iaPropostos){ iaPropostos = n; desenhaNav(); }
     }).catch(function(){});
   }
@@ -1818,10 +1836,57 @@
   /* Ponte para core/fidelidade-ui.js (recompensas, estoque e notas). */
   window.AC = {S:function(){ return S; }, salva:function(){ salva(); }, aviso:aviso, desenha:desenha, esc:esc, ic:ic, hoje:function(){ return HOJE; }, addDias:addDias, contato:contato, vai:vai,
     abreContato:function(id){ vai('mensagens'); abre(id); }, empresa:function(){ try { return localStorage.getItem('abertocore-empresa-nome') || CONFIG.empresa; } catch (e){ return CONFIG.empresa; } }};
-  function aviso(html){
+  function aviso(html, alvo){
     var d = document.createElement('div'); d.innerHTML = html; $('#aviso').appendChild(d);
     setTimeout(function(){ d.remove(); }, 4200);
+    guardaNotif(html, alvo);
   }
+  /* ---------- central de notificações (sino): guarda os avisos deste aparelho ---------- */
+  var NOTIFS = []; try { NOTIFS = JSON.parse(localStorage.getItem('abertocore-notifs') || '[]') || []; } catch (e){}
+  function salvaNotifs(){ try { localStorage.setItem('abertocore-notifs', JSON.stringify(NOTIFS.slice(0, 60))); } catch (e){} }
+  function guardaNotif(html, alvo){
+    var txt = String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!txt || /copiad|salv[ao]s?\b|Gerando|Lendo|neste aparelho/i.test(txt)) return;
+    NOTIFS.unshift({id: Date.now() + '' + Math.floor(Math.random() * 1000), h: String(html), ts: Date.now(), a: alvo || null, nova: true});
+    NOTIFS = NOTIFS.slice(0, 60); salvaNotifs(); desenhaSino();
+  }
+  function quando(ts){ var m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'agora'; if (m < 60) return 'há ' + m + ' min'; var h = Math.round(m / 60); if (h < 24) return 'há ' + h + ' h'; return 'há ' + Math.round(h / 24) + ' d'; }
+  function desenhaSino(){
+    var n = NOTIFS.filter(function(x){ return x.nova; }).length, b = $('#sinoN'); if (!b) return;
+    b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n);
+    var pn = $('#sinoPn'); if (!pn || pn.hidden) return;
+    $('#sinoLista').innerHTML = NOTIFS.length ? NOTIFS.map(function(x){
+      return '<div class="sino-it' + (x.nova ? ' nova' : '') + '" role="button" tabindex="0" data-n="' + x.id + '"><div class="tx">' + x.h + '<small>' + quando(x.ts) + '</small></div><button class="x" type="button" data-x="' + x.id + '" aria-label="Remover notificação">\u00d7</button></div>';
+    }).join('') : '<div class="sino-vazio">Nenhuma notificação por aqui.</div>';
+    $('#sinoLimpa').hidden = !NOTIFS.length;
+  }
+  function abreAlvo(a){
+    if (!a) return;
+    if (a.c != null && contato(a.c)) { vai('mensagens'); abre(a.c); }
+    else if (a.v && VISTAS.some(function(v){ return v.id === a.v; })) vai(a.v);
+  }
+  (function(){
+    var pn = document.createElement('div'); pn.className = 'sino-pn'; pn.id = 'sinoPn'; pn.hidden = true; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Notificações');
+    pn.innerHTML = '<div class="sino-top"><b>Notificações</b><button type="button" id="sinoLimpa">Limpar tudo</button></div><div class="sino-lista" id="sinoLista"></div>';
+    document.body.appendChild(pn);
+    var bt = $('#sinoBtn');
+    function fecha(){ pn.hidden = true; bt.setAttribute('aria-expanded', 'false'); }
+    function abrePn(){ pn.hidden = false; bt.setAttribute('aria-expanded', 'true'); desenhaSino(); }
+    bt.onclick = function(e){ e.stopPropagation(); if (pn.hidden) abrePn(); else fecha(); };
+    $('#sinoLimpa').onclick = function(){ NOTIFS = []; salvaNotifs(); desenhaSino(); };
+    pn.addEventListener('click', function(e){
+      var x = e.target.closest('[data-x]');
+      if (x){ var id = x.getAttribute('data-x'); NOTIFS = NOTIFS.filter(function(n){ return n.id !== id; }); salvaNotifs(); desenhaSino(); return; }
+      var it = e.target.closest('[data-n]'); if (!it) return;
+      var n = NOTIFS.filter(function(z){ return z.id === it.getAttribute('data-n'); })[0]; if (!n) return;
+      n.nova = false; salvaNotifs(); fecha(); desenhaSino(); abreAlvo(n.a);
+    });
+    pn.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-n]')){ e.preventDefault(); e.target.click(); } });
+    document.addEventListener('click', function(e){ if (!pn.hidden && document.contains(e.target) && !pn.contains(e.target) && !bt.contains(e.target)) fecha(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !pn.hidden){ fecha(); bt.focus(); } });
+    setInterval(function(){ if (!pn.hidden) desenhaSino(); }, 60000);
+    desenhaSino();
+  })();
 
   /* ========== CONFIGURAÇÕES (agrupa no celular) ========== */
   $('#cfgBtn').onclick = function(){ vai($('#app').classList.contains('em-cfg') ? 'mensagens' : 'config'); };
@@ -2137,7 +2202,7 @@
       novos.forEach(function(o){ S.contatos.push(leadParaContato(o, id++, arquivo)); });
       S.prox.c = id; salva();
       aba = 'prospeccao'; busca = ''; canaisSel = []; sel = null;
-      aviso('<b>' + novos.length + ' leads</b> importados para a aba Prospecção.');
+      aviso('<b>' + novos.length + ' leads</b> importados para a aba Prospecção.', {v:'mensagens'});
       vai('mensagens');
     };
     M.returnValue = ''; M.showModal();
@@ -5786,7 +5851,7 @@
     c.msgs.push({de:'cli', txt:f.txt, ts:agoraMs()}); c.status = 'entrada'; S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1;
     if (c.id !== sel || atual !== 'mensagens') c.naoLidas = (c.naoLidas || 0) + 1;
     salva();
-    aviso('Nova mensagem de <b>' + esc(c.nome) + '</b> no ' + c.canal + (f.novo ? ' (novo lead)' : '') + '.');
+    aviso('Nova mensagem de <b>' + esc(c.nome) + '</b> no ' + c.canal + (f.novo ? ' (novo lead)' : '') + '.', {c:c.id});
     atualizaAoVivo(c);
     if (S.ia.ativo && c.canal !== 'E-mail'){
       setTimeout(function(){
@@ -5825,7 +5890,7 @@
   window.addEventListener('nuvem:atualizado', function(e){
     recarrega();
     var d = e.detail || {};
-    if (d.novas && d.nome) aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.');
+    if (d.novas && d.nome){ var cn = S.contatos.filter(function(x){ return x.nome === d.nome; })[0]; aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.', cn ? {c:cn.id} : {v:'mensagens'}); }
   });
   window.addEventListener('nuvem:canais', function(){ if (atual === 'ajustes') vAjustes(); });
   window.addEventListener('nuvem:pronto', function(){

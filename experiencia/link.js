@@ -36,6 +36,7 @@
     { n: 'mecanica', m: 'orcamento', rotulo: 'Orçamento · Mecânica e automotivo', cor: '#1565C0' },
     { n: 'vidracaria', m: 'orcamento', rotulo: 'Orçamento · Vidraçaria e serralheria', cor: '#00838F' },
     { n: 'reformas', m: 'orcamento', rotulo: 'Orçamento · Reformas e elétrica', cor: '#8D5B3A' },
+    { n: 'cabos', m: 'orcamento', rotulo: 'Orçamento · Fios e cabos (sob consulta)', cor: '#FF6A13' },
   ];
 
   function nichoDoRamo(ramo) {

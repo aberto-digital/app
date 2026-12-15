@@ -364,6 +364,33 @@
         { nome: 'Denise O.', canal: 'Site', txt: { pt: 'Serviço impecável, recomendo!', en: 'Spotless work, recommended!' } },
       ],
     },
+    // Loja de fios e cabos (Japa Fios e Cabos): sem tabela de preço ainda, tudo vai como pedido de orçamento (consulta: true).
+    cabos: {
+      modelo: 'orcamento', cor: '#FF6A13',
+      textos: {
+        pt: { titulo: 'Fios e cabos direto do fabricante', chamada: 'Cabo de rack, cabo manga e cabos de energia. Monte o pedido e finalize pelo WhatsApp.', tipo: 'Fios e cabos', info: 'Segunda a sábado · 8h às 18h' },
+        en: { titulo: 'Wires and cables direct from the maker', chamada: 'Rack cable, sleeved cable and power cables. Build your order and finish on WhatsApp.', tipo: 'Wires and cables', info: 'Monday to Saturday · 8 am to 6 pm' },
+      },
+      perguntas: [
+        { id: 'metros', rot: { pt: 'Quantos metros?', en: 'How many meters?' }, ph: { pt: 'Ex.: 50', en: 'E.g. 50' } },
+        { id: 'cidade', rot: { pt: 'Cidade de entrega', en: 'Delivery city' }, ph: { pt: 'Ex.: São Paulo', en: 'E.g. São Paulo' } },
+        { id: 'quando', rot: { pt: 'Para quando?', en: 'When do you need it?' }, op: { pt: ['Urgente', 'Esta semana', 'Estou pesquisando'], en: ['Urgent', 'This week', 'Just researching'] } },
+      ],
+      categorias: [
+        { nome: { pt: 'Fios e cabos', en: 'Wires and cables' }, itens: [
+          { id: 'rack2', img: '🔌', nome: { pt: 'Cabo de rack 2 vias', en: '2-core rack cable' }, ds: { pt: 'Iluminação e som, condutores de cobre', en: 'Lighting and sound, copper conductors' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+          { id: 'rack5', img: '🔌', nome: { pt: 'Cabo de rack 5 vias', en: '5-core rack cable' }, ds: { pt: 'Cobre com isolamento de PVC', en: 'Copper with PVC insulation' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+          { id: 'rack9', img: '🔌', nome: { pt: 'Cabo de rack 9 vias', en: '9-core rack cable' }, ds: { pt: 'Instalações profissionais', en: 'Professional installations' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+          { id: 'manga', img: '⚪', nome: { pt: 'Cabo manga', en: 'Sleeved multi-core cable' }, ds: { pt: 'Agrupa vários fios, cor branca', en: 'Bundles several wires, white' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+          { id: 'energia', img: '⚡', nome: { pt: 'Cabos de energia', en: 'Power cables' }, ds: { pt: 'Diversas bitolas, conforme as normas', en: 'Several gauges, to code' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+        ] },
+      ],
+      exemplos: [
+        { nome: 'Carlos M.', canal: 'WhatsApp', txt: { pt: 'Tem cabo manga branco, 50 metros?', en: 'Do you have white sleeved cable, 50 m?' } },
+        { nome: 'Renata T.', canal: 'Instagram', txt: { pt: 'Vocês enviam para Campinas?', en: 'Do you ship to Campinas?' } },
+        { nome: 'Edu S.', canal: 'Site', txt: { pt: 'Pedido recebido, obrigado!', en: 'Order received, thanks!' } },
+      ],
+    },
   };
   // Fotos ilustrativas (Unsplash, licença livre para uso comercial; veja fotos/CREDITOS.md).
   // Cada item aponta para experiencia/fotos/<código>.jpg. Sem foto, o site usa o emoji do item.

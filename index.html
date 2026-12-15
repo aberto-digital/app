@@ -1167,6 +1167,11 @@
   .sino-it .x{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}.sino-it .x:hover{background:var(--linha);color:var(--texto)}
   .sino-vazio{padding:30px 16px;text-align:center;color:var(--sec);font-size:13.5px}
   @media (max-width:760px){.sino-pn{top:calc(64px + env(safe-area-inset-top));right:10px;left:10px;width:auto;max-width:none}}
+  .barra-ocupado{position:fixed;top:0;left:0;right:0;height:3px;z-index:120;overflow:hidden;pointer-events:none}
+  .barra-ocupado[hidden]{display:none}
+  .barra-ocupado i{display:block;height:100%;width:35%;background:linear-gradient(90deg,transparent,var(--ceu),transparent);animation:ocupado 1.1s ease-in-out infinite}
+  @keyframes ocupado{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+  @media (prefers-reduced-motion:reduce){.barra-ocupado i{animation:none;width:100%;opacity:.6}}
   html[data-tema="escuro"] body{background:var(--papel)}
   html[data-tema="escuro"] .sino-btn{color:#E7EBF2;background:#1C2636;border-color:#3A486A}
   html[data-tema="escuro"] .sino-btn:hover,html[data-tema="escuro"] .sino-btn[aria-expanded="true"]{background:#2A3850}
@@ -1374,11 +1379,12 @@
   </main>
 </div>
 <dialog id="modal"></dialog>
+<div class="barra-ocupado" id="barraOcupado" hidden aria-hidden="true"><i></i></div>
 <div class="aviso" id="aviso" aria-live="polite"></div>
 
 <script src="core/i18n.js?v=6"></script>
 <script src="core/dados.js?v=3"></script>
-<script src="core/nuvem.js?v=21"></script>
+<script src="core/nuvem.js?v=22"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=4"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
@@ -5954,7 +5960,12 @@
   document.addEventListener('focusout', function(){ setTimeout(function(){ if (!document.activeElement || !document.activeElement.matches('textarea, input, select')) document.body.classList.remove('teclado'); }, 50); });
   document.addEventListener('click', function(e){ if (popCx.tipo && !e.target.closest('#cx')) fechaPopCx(); });
   document.addEventListener('click', function(){ var pf = $('#popFiltro'); if (pf && !pf.hidden){ pf.hidden = true; $('#btnFiltro').setAttribute('aria-expanded', 'false'); } });
-  function recarrega(){
+  /* Rajadas de eventos do servidor (importação, eco das gravações, "puxar para atualizar") viravam um redesenho por evento e travavam a tela:
+     agora juntam tudo num redesenho só, logo depois da rajada. */
+  var recTimer = null;
+  function recarrega(){ if (recTimer) return; recTimer = setTimeout(function(){ recTimer = null; recarregaJa(); }, 150); }
+  function recarregaJa(){
+    if (recTimer){ clearTimeout(recTimer); recTimer = null; }
     try {
       var n = JSON.parse(localStorage.getItem(CHAVE));
       if (!n || !n.contatos) return;
@@ -5968,8 +5979,8 @@
     } catch (e) {}
   }
   window.addEventListener('nuvem:atualizado', function(e){
-    recarrega();
     var d = e.detail || {};
+    if (d.novas && d.nome) recarregaJa(); else recarrega();
     if (d.novas && d.nome){ var cn = S.contatos.filter(function(x){ return x.nome === d.nome; })[0]; aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.', cn ? {c:cn.id} : {v:'mensagens'}); }
   });
   window.addEventListener('nuvem:canais', function(){ if (atual === 'ajustes') vAjustes(); });
@@ -6021,6 +6032,15 @@
   }
   aplicaTema();
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ if (temaEscolhido() === 'sistema'){ aplicaTema(); if (atual === 'dashboard') vDash(); } }); } catch (e){}
+  /* barra fina no topo quando o servidor ou a IA estão demorando (some sozinha; a tela continua livre) */
+  (function(){
+    var barra = $('#barraOcupado'), tm = null;
+    window.addEventListener('nuvem:ocupado', function(e){
+      var n = (e.detail && e.detail.n) || 0;
+      if (n > 0){ if (!tm && barra.hidden) tm = setTimeout(function(){ tm = null; barra.hidden = false; }, 350); }
+      else { clearTimeout(tm); tm = null; barra.hidden = true; }
+    });
+  })();
   window.addEventListener('nuvem:status', function(e){ e.preventDefault(); aviso(esc(e.detail.texto)); });
   window.addEventListener('nuvem:estado', function(){ if (atual === 'ajustes') vAjustes(); if (window.atualizaTrUser) atualizaTrUser(); desenhaNav(); });
 

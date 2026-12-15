@@ -32,12 +32,16 @@
   function gravar(k, v) { setOriginal.call(localStorage, k, typeof v === 'string' ? v : JSON.stringify(v)); }
   function hash(o) { var s = JSON.stringify(o), h = 0; if (s === undefined) s = 'u'; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; } return String(h); }
 
+  // conta pedidos em andamento (a tela mostra uma barra fina se demorar)
+  var emAndamento = 0;
+  function ocupa(d) { emAndamento = Math.max(0, emAndamento + d); try { window.dispatchEvent(new CustomEvent('nuvem:ocupado', { detail: { n: emAndamento } })); } catch (e) {} }
   function api(metodo, caminho, corpo) {
     var op = { method: metodo, headers: {} };
     if (auth && auth.token) op.headers.Authorization = auth.token;
     if (typeof FormData !== 'undefined' && corpo instanceof FormData) op.body = corpo;
     else if (corpo !== undefined) { op.headers['Content-Type'] = 'application/json'; op.body = JSON.stringify(corpo); }
-    return fetch(BASE + caminho, op).then(function (r) {
+    ocupa(1);
+    return fetch(BASE + caminho, op).then(function (r) { ocupa(-1); return r; }, function (e) { ocupa(-1); throw e; }).then(function (r) {
       if (r.status === 401 || r.status === 403) { sairLocal(); throw new Error('Sessão expirada. Entre de novo.'); }
       if (r.status === 204) return null;
       return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || ('Erro ' + r.status)); return j; });

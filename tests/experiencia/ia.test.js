@@ -121,6 +121,13 @@ t('orçamento: faixas de referência, sem preço fechado; leva a pedir orçament
   assert.ok(/\$\d/.test(en.sistema) && /quote/i.test(en.sistema))
 })
 
+t('cabos: produtos sem preço, nunca inventa valor e leva à loja da página', () => {
+  const m = X.monta({ n: 'cabos', nome: 'Japa Fios e Cabos', cidade: 'São Paulo', l: 'pt', msgs: [{ de: 'cli', txt: 'quanto é o cabo manga?' }] })
+  assert.ok(/Cabo manga/.test(m.sistema) && /sob consulta/.test(m.sistema) && /nunca informe pre/i.test(m.sistema))
+  assert.ok(!/R\$ 0,00/.test(m.sistema))
+  assert.ok(/WhatsApp/.test(X.respostaPronta('cabos', 'pt')))
+})
+
 t('resposta pronta acompanha o modelo do nicho', () => {
   assert.ok(/hor[áa]rio/i.test(X.respostaPronta('estetica', 'pt')))
   assert.ok(/orçamento/i.test(X.respostaPronta('reformas', 'pt')))

@@ -1,0 +1,55 @@
+// Testes do desempenho do site (infra/pocketbase/pb_hooks/site_metricas.js), com Google falso.
+// Rodar: node tests/site-metricas/site-metricas.test.js
+const path = require('path')
+const assert = require('assert')
+global.__hooks = path.resolve(__dirname, '../../infra/pocketbase/pb_hooks')
+global.$os = { getenv: () => '' }
+
+const chamadas = []
+let falhaPsi = false
+global.$http = {
+  send(o) {
+    chamadas.push(o.url)
+    if (o.url.includes('oauth2')) return { statusCode: 200, json: { access_token: 'tok' } }
+    if (o.url.includes('searchAnalytics')) {
+      const b = JSON.parse(o.body)
+      const k = b.dimensions[0]
+      return { statusCode: 200, json: { rows: [{ keys: [k === 'date' ? '2026-12-14' : k === 'query' ? 'agencia em aruja' : 'https://abertodigital.com/'], clicks: 3, impressions: 40, position: 7.26 }] } }
+    }
+    if (falhaPsi) return { statusCode: 429, json: { error: { message: 'cota' } } }
+    return { statusCode: 200, json: { lighthouseResult: { categories: { performance: { score: 0.93 }, seo: { score: 1 }, accessibility: { score: 0.88 }, 'best-practices': { score: 0.9 } }, audits: { 'largest-contentful-paint': { numericValue: 1840 }, 'cumulative-layout-shift': { numericValue: 0.0123 }, 'total-blocking-time': { numericValue: 120.4 } } } } }
+  },
+}
+class Record { constructor() { this.v = {} } set(k, x) { this.v[k] = x } getString(k) { const x = this.v[k]; return x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x) } }
+global.Record = Record
+const cfg = new Record()
+Object.entries({ empresa: 'E1', propriedade: 'sc-domain:abertodigital.com', client_id: 'a', client_secret: 'b', refresh_token: 'c', paginas: 'https://abertodigital.com/\nhttp://inseguro.com/' }).forEach(([k, v]) => cfg.set(k, v))
+const guardados = {}
+const app = {
+  logger: () => ({ error() {} }),
+  findCollectionByNameOrId: () => ({}),
+  findFirstRecordByFilter(col, f, p) { if (col === 'site_google') return cfg; const r = guardados[p.f]; if (!r) throw new Error('nada'); return r },
+  save(r) { guardados[r.v.fonte] = r },
+}
+const S = require(path.join(global.__hooks, 'site_metricas.js'))
+
+assert.strictEqual(S.atualiza(app, 'E1'), true)
+const L = S.leitura(app, 'E1')
+assert.strictEqual(L.gsc.dados.dias[0].c, 3)
+assert.strictEqual(L.gsc.dados.dias[0].p, 7.3)
+assert.strictEqual(L.gsc.dados.consultas[0].k, 'agencia em aruja')
+assert.strictEqual(L.psi.dados.paginas.length, 1, 'só https')
+assert.strictEqual(L.psi.dados.paginas[0].celular.desempenho, 93)
+assert.strictEqual(L.psi.dados.paginas[0].celular.lcp, 1.8)
+assert.strictEqual(L.psi.dados.paginas[0].celular.cls, 0.012)
+assert.strictEqual(L.psi.dados.paginas[0].celular.tbt, 120)
+
+falhaPsi = true // erro de uma fonte não apaga o último dado bom nem derruba a outra
+S.atualiza(app, 'E1')
+const L2 = S.leitura(app, 'E1')
+assert.ok(L2.psi.erro.includes('cota'), 'o erro aparece')
+assert.ok(L2.gsc.dados.dias.length === 1)
+
+const semCfg = { ...app, findFirstRecordByFilter() { throw new Error('x') } }
+assert.deepStrictEqual(S.leitura(semCfg, 'E2'), { ativo: false })
+console.log('ok')

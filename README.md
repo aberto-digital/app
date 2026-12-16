@@ -54,6 +54,14 @@ A auditoria, o briefing, a proposta e o contrato são páginas próprias que lee
 - O código comum está em `core/dados.js`: catálogo de produtos, pacotes e o que cada um inclui, além das funções de leitura e gravação. O estilo comum está em `core/estilo.css`.
 - Cada item da auditoria aponta para a solução que o resolve (campo `sol`). A recomendação escolhe o menor pacote que cobre os itens fracos e soma os módulos que faltam.
 
+## Desempenho do site no Dashboard
+
+Cartão "Site abertodigital.com" no fim do Dashboard (só aparece para a empresa que tem `site_google`). Mostra cliques, impressões, taxa de clique e posição média do Search Console, buscas e páginas que mais trazem gente, e as notas do PageSpeed (celular e computador). Um job diário (`site-metricas`, 06:00 de Brasília) busca os números e guarda o último resultado em `site_metricas`; o botão Atualizar busca na hora. Se uma fonte falha, o último dado bom fica e o erro aparece no cartão.
+
+**Ligar (uma vez, no painel do PocketBase, coleção `site_google`):** um registro com `empresa` (id da empresa), `propriedade` (`sc-domain:abertodigital.com`), `client_id`, `client_secret` e `refresh_token` (OAuth da conta dona do Search Console, escopo `webmasters.readonly`), `psi_chave` (chave da API do PageSpeed, opcional) e `paginas` (URLs https, uma por linha, no máximo 5). Nada disso vai para este repositório.
+
+Testes: `node tests/site-metricas/site-metricas.test.js`.
+
 ## Estrutura dos arquivos
 
 ```

@@ -3320,7 +3320,7 @@
     $('#cx').insertAdjacentHTML('beforebegin', '<div class="anexo-pend" id="docCarrega" role="status"><span class="spin" style="display:inline-block;width:12px;height:12px;border:2px solid #ccc;border-top-color:#2563eb;border-radius:50%;animation:docgira .8s linear infinite;margin-right:8px;vertical-align:-2px"></span>Gerando o PDF da ' + (docCarrega.tipo === 'auditoria' ? 'auditoria' : 'proposta') + '… o link entra na mensagem quando terminar.</div>');
   }
   function mostraCarregaDoc(cid, tipo){ docCarrega = {cid:cid, tipo:tipo}; pintaCarregaDoc(); if (!window._docTimer) window._docTimer = setInterval(function(){ if (docCarrega && !$('#docCarrega')) pintaCarregaDoc(); }, 700); }
-  function tiraCarregaDoc(){ docCarrega = null; clearInterval(window._docTimer); window._docTimer = null; var v = $('#docCarrega'); if (v) v.remove(); }
+  function tiraCarregaDoc(){ docCarrega = null; clearInterval(window._docTimer); window._docTimer = null; var v = $('#docCarrega'); if (v) v.remove(); if (recPend){ recPend = false; recRaw = null; recarregaJa(); } }
   /* Coloca o texto na caixa de mensagem da conversa aberta, sem enviar. Com arq, o PDF fica anexado à mensagem. */
   function poeNaCaixa(cid, texto, arq){
     if (sel !== cid){ aviso('Abra a conversa para ver a mensagem com o link.'); return Promise.resolve(); }
@@ -5970,13 +5970,19 @@
   document.addEventListener('click', function(){ var pf = $('#popFiltro'); if (pf && !pf.hidden){ pf.hidden = true; $('#btnFiltro').setAttribute('aria-expanded', 'false'); } });
   /* Rajadas de eventos do servidor (importação, eco das gravações, "puxar para atualizar") viravam um redesenho por evento e travavam a tela:
      agora juntam tudo num redesenho só, logo depois da rajada. */
-  var recTimer = null;
+  var recTimer = null, recRaw = null, recPend = false;
   function recarrega(){ if (recTimer) return; recTimer = setTimeout(function(){ recTimer = null; recarregaJa(); }, 150); }
   function recarregaJa(){
     if (recTimer){ clearTimeout(recTimer); recTimer = null; }
     try {
-      var n = JSON.parse(localStorage.getItem(CHAVE));
+      var raw = localStorage.getItem(CHAVE);
+      var n = JSON.parse(raw);
       if (!n || !n.contatos) return;
+      /* nada mudou (eco do próprio salvamento): não redesenha, é isso que fazia a tela piscar */
+      if (raw === recRaw || raw === JSON.stringify(S)){ recRaw = raw; return; }
+      recRaw = raw;
+      /* gerando o PDF: guarda os dados e adia o redesenho para o fim, sem apagar o aviso e o botão */
+      if (docCarrega){ S = Core.garante(n); if (!S.ia) S.ia = semente().ia; recPend = true; recRaw = raw; if (atual === "mensagens") desenhaLista(); return; }
       var ta = $('#texto'), rasc = ta ? ta.value : '', foco = ta && document.activeElement === ta;
       var md = $('#modal'), modalAberto = md && md.open;
       S = Core.garante(n); if (!S.ia) S.ia = semente().ia;

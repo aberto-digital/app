@@ -4592,7 +4592,9 @@
   /* A Entrada é só de quem respondeu. Lead que recebeu mensagem ou ligação nossa e nunca respondeu fica na Prospecção, seguindo a fila de follow-up. */
   function semRetornoLead(c){ return c.tipo !== 'Cliente' && !temResposta(c); }
   /* Lead que já respondeu uma vez e depois ficou calado: quando o retorno combinado vence, volta para a Prospecção (Retornar agora) em vez de ficar parado em "Aguardando retorno". */
-  function retornoEsperaVenceu(c){ return c.status === 'esperando' && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && (diffDias(c.followup) <= 0 || !!c.esgotado); }
+  function ultimaFala(c){ var m = (c.msgs || []).filter(function(x){ return x.de !== 'sis'; }); return m.length ? m[m.length - 1].de : ''; }
+  /* "Esperando" vence o retorno; o mesmo vale para quem ficou em "Para responder" mas já foi respondido (pela IA ou pela equipe): a bola está com o lead, então o retorno vencido leva de volta à Prospecção. */
+  function retornoEsperaVenceu(c){ return (c.status === 'esperando' || (c.status === 'entrada' && !!ultimaFala(c) && ultimaFala(c) !== 'cli' && !c.naoLidas)) && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && (diffDias(c.followup) <= 0 || !!c.esgotado); }
   /* Lead que pediu para falar mais para frente (adiado) ou com retorno combinado para daqui a mais de 14 dias: sai da Entrada e fica no fim da Prospecção, com a data, até o retorno vencer. */
   function adiadoComData(c){ return c.tipo !== 'Cliente' && !c.ignorado && c.status !== 'finalizado' && !!c.followup && (c.retomar ? diffDias(c.followup) > 0 : diffDias(c.followup) > 14); } /* sem a marca da IA, vale retorno combinado para daqui a mais de 14 dias (a cadência automática é de 3 a 7 dias úteis) */
   function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if (adiadoComData(c)) return 'prospeccao'; if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }

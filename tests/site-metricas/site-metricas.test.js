@@ -62,4 +62,29 @@ assert.ok(L2.gsc.dados.dias.length === 1)
 
 const semCfg = { ...app, findFirstRecordByFilter() { throw new Error('x') } }
 assert.deepStrictEqual(S.leitura(semCfg, 'E2'), { ativo: false })
+
+// Tela "Site" por cliente: valida, copia credenciais da agência e nunca devolve segredo
+const salvos = {}
+const app2 = {
+  findCollectionByNameOrId: () => ({}),
+  findFirstRecordByFilter(col, f, p) {
+    if (col === 'empresas') { const r = new Record(); r.id = 'AG'; return r }
+    const e = p && p.e ? p.e : 'AG'
+    if (salvos[e]) return salvos[e]
+    if (f.includes('nome')) throw new Error('x')
+    if (e === 'AG') return cfg
+    throw new Error('nada')
+  },
+  save(r) { salvos[r.v.empresa] = r },
+}
+assert.throws(() => S.salvaConfig(app2, 'C1', { propriedade: 'http://x.com' }), /inválida/)
+assert.throws(() => S.salvaConfig(app2, 'C1', { paginas: 'http://x.com/' }), /https/)
+assert.throws(() => S.salvaConfig(app2, 'C1', { paginas: '1\n2\n3\n4\n5\n6'.replace(/\d/g, 'https://x.com/$&') }), /No máximo 5/)
+S.salvaConfig(app2, 'C1', { propriedade: 'sc-domain:cliente.com.br', ga_propriedade: ' 123 ', paginas: 'https://cliente.com.br/\n' })
+assert.strictEqual(salvos.C1.v.refresh_token, 'c', 'copia o token da agência')
+assert.strictEqual(salvos.C1.v.ga_propriedade, '123')
+const pub = S.configPublica(app2, 'C1')
+assert.strictEqual(pub.propriedade, 'sc-domain:cliente.com.br')
+assert.ok(!JSON.stringify(pub).includes('"c"') && !('refresh_token' in pub) && !('client_secret' in pub), 'sem segredo')
+assert.strictEqual(S.configPublica(app2, 'ZZ').configurada, false)
 console.log('ok')

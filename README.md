@@ -60,6 +60,8 @@ Cartão "Site abertodigital.com" no fim do Dashboard (só aparece para a empresa
 
 **Ligar (uma vez, no painel do PocketBase, coleção `site_google`):** um registro com `empresa` (id da empresa), `propriedade` (`sc-domain:abertodigital.com`), `client_id`, `client_secret` e `refresh_token` (OAuth da conta dona do Search Console, escopo `webmasters.readonly`), `ga_propriedade` (id numérico da propriedade do Google Analytics 4; o refresh token precisa também do escopo `analytics.readonly` e a Google Analytics Data API ativa no projeto), `psi_chave` (chave da API do PageSpeed, opcional) e `paginas` (URLs https, uma por linha, no máximo 5). Nada disso vai para este repositório.
 
+**Por cliente (sem mexer no PocketBase):** em Ajustes > Clientes no AbertoCore (só a agência vê), a seção "Desempenho do site do cliente" pede a propriedade do Search Console, o ID do GA4 e as páginas do PageSpeed, e copia as credenciais Google da abertodigital. Requisito do lado do cliente: a conta suporte.abertodigital@gmail.com precisa ser usuária do site no Search Console e leitora (Visualizador) da propriedade GA4. Rotas `GET/POST /api/abertocore/admin/site`; nenhuma devolve segredo.
+
 Testes: `node tests/site-metricas/site-metricas.test.js`.
 
 ## Estrutura dos arquivos

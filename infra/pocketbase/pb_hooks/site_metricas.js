@@ -132,7 +132,9 @@ function atualizaTodas(app) {
 function leitura(app, empresaId) {
   const cfg = cfgDaEmpresa(app, empresaId)
   if (!cfg) return { ativo: false }
-  const out = { ativo: true, gsc: null, ga: null, psi: null, config: { gsc: !!cfg.getString("refresh_token"), psi: !!cfg.getString("paginas"), ga: !!cfg.getString("ga_propriedade") } }
+  const prop = cfg.getString("propriedade"), url = cfg.getString("paginas").split("\n")[0] || ""
+  const dominio = prop.replace(/^sc-domain:/, "").replace(/^https?:\/\//, "").replace(/\/.*$/, "") || url.replace(/^https?:\/\//, "").replace(/\/.*$/, "")
+  const out = { ativo: true, dominio: dominio, gsc: null, ga: null, psi: null, config: { gsc: !!cfg.getString("refresh_token"), psi: !!cfg.getString("paginas"), ga: !!cfg.getString("ga_propriedade") } }
   ;["gsc", "ga", "psi"].forEach((f) => {
     try {
       const r = app.findFirstRecordByFilter("site_metricas", "empresa = {:e} && fonte = {:f}", { e: empresaId, f })
@@ -143,4 +145,45 @@ function leitura(app, empresaId) {
   return out
 }
 
-module.exports = { atualiza, atualizaTodas, leitura, cfgDaEmpresa }
+// ---------- configuração por empresa (só a agência, pela tela Clientes) ----------
+function ehAgencia(app, auth) {
+  try { return auth.getString("papel") !== "equipe" && app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (e) { return false }
+}
+
+function agenciaCfg(app) {
+  try {
+    const emp = app.findFirstRecordByFilter("empresas", "nome = 'abertodigital'")
+    return cfgDaEmpresa(app, emp.id)
+  } catch (e) { return null }
+}
+
+// Nunca devolve segredo: só o que a tela precisa para preencher o formulário.
+function configPublica(app, empresaId) {
+  const cfg = cfgDaEmpresa(app, empresaId)
+  if (!cfg) return { configurada: false }
+  return { configurada: true, propriedade: cfg.getString("propriedade"), ga_propriedade: cfg.getString("ga_propriedade"), paginas: cfg.getString("paginas"), psi_chave_propria: !!cfg.getString("psi_chave") }
+}
+
+// Cria ou atualiza o registro da empresa. As credenciais do Google (cliente OAuth e refresh token) vêm do registro
+// da própria abertodigital: um token só lê todos os sites aos quais a conta da agência tem acesso.
+function salvaConfig(app, empresaId, b) {
+  const prop = String(b.propriedade || "").trim()
+  if (prop && !/^(sc-domain:[a-z0-9.-]+\.[a-z]{2,}|https:\/\/[^\s]+\/)$/i.test(prop)) throw new Error("Propriedade do Search Console inválida. Use sc-domain:dominio.com ou https://dominio.com/")
+  const ga = String(b.ga_propriedade || "").replace(/\D/g, "")
+  if (ga.length > 15) throw new Error("ID da propriedade do Analytics inválido (só números).")
+  const paginas = String(b.paginas || "").split("\n").map((x) => x.trim()).filter(Boolean)
+  if (paginas.some((u) => !/^https:\/\/[^\s]+$/.test(u))) throw new Error("As páginas do PageSpeed precisam começar com https://")
+  if (paginas.length > 5) throw new Error("No máximo 5 páginas no PageSpeed.")
+  let rec = cfgDaEmpresa(app, empresaId)
+  if (!rec) {
+    const base = agenciaCfg(app)
+    if (!base) throw new Error("A conexão com o Google da abertodigital ainda não foi configurada.")
+    rec = new Record(app.findCollectionByNameOrId("site_google"))
+    rec.set("empresa", empresaId)
+    ;["client_id", "client_secret", "refresh_token", "psi_chave"].forEach((k) => rec.set(k, base.getString(k)))
+  }
+  rec.set("propriedade", prop); rec.set("ga_propriedade", ga); rec.set("paginas", paginas.join("\n"))
+  app.save(rec)
+}
+
+module.exports = { atualiza, atualizaTodas, leitura, cfgDaEmpresa, ehAgencia, configPublica, salvaConfig }

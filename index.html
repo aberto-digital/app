@@ -3167,14 +3167,14 @@
           } else window.open(igWeb, '_blank', 'noopener');
         } else window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
         try { localStorage.setItem('abertocore_volta', JSON.stringify({id:c.id, ts:Date.now()})); } catch (e) {} // ao voltar do Instagram/WhatsApp, reabre este contato
-        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = ''; posEnvio(c, daProsp);
+        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = ''; posEnvio(c, daProsp); novoRascunho(c);
         desenhaLista(); desenhaConversa(); aviso(igFora ? 'Copiei a mensagem e abri o Instagram. É só colar e enviar lá.' : 'Abri o WhatsApp com a mensagem pronta. É só tocar em enviar lá.');
         return;
       }
       var m = {de:'eq', txt:t, ts:agoraMs()};
       if (via){ m.k = 'k' + m.ts.toString(36) + Math.random().toString(36).slice(2, 7); m.pend = true; }
       c.msgs.push(m); c.status = stEnvio(c); agendaFollowDM(c);
-      S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1; salva(); posEnvio(c, daProsp);
+      S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1; salva(); posEnvio(c, daProsp); novoRascunho(c);
       desenhaLista(); desenhaConversa();
       if (via){
         var cid = c.id;
@@ -4592,7 +4592,9 @@
   /* A Entrada é só de quem respondeu. Lead que recebeu mensagem ou ligação nossa e nunca respondeu fica na Prospecção, seguindo a fila de follow-up. */
   function semRetornoLead(c){ return c.tipo !== 'Cliente' && !temResposta(c); }
   /* Lead que já respondeu uma vez e depois ficou calado: quando o retorno combinado vence, volta para a Prospecção (Retornar agora) em vez de ficar parado em "Aguardando retorno". */
-  function retornoEsperaVenceu(c){ return c.status === 'esperando' && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && (diffDias(c.followup) <= 0 || !!c.esgotado); }
+  function ultimaFala(c){ var m = (c.msgs || []).filter(function(x){ return x.de !== 'sis'; }); return m.length ? m[m.length - 1].de : ''; }
+  /* "Esperando" vence o retorno; o mesmo vale para quem ficou em "Para responder" mas já foi respondido (pela IA ou pela equipe): a bola está com o lead, então o retorno vencido leva de volta à Prospecção. */
+  function retornoEsperaVenceu(c){ return (c.status === 'esperando' || (c.status === 'entrada' && !!ultimaFala(c) && ultimaFala(c) !== 'cli' && !c.naoLidas)) && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && (diffDias(c.followup) <= 0 || !!c.esgotado); }
   /* Lead que pediu para falar mais para frente (adiado) ou com retorno combinado para daqui a mais de 14 dias: sai da Entrada e fica no fim da Prospecção, com a data, até o retorno vencer. */
   function adiadoComData(c){ return c.tipo !== 'Cliente' && !c.ignorado && c.status !== 'finalizado' && !!c.followup && (c.retomar ? diffDias(c.followup) > 0 : diffDias(c.followup) > 14); } /* sem a marca da IA, vale retorno combinado para daqui a mais de 14 dias (a cadência automática é de 3 a 7 dias úteis) */
   function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if (adiadoComData(c)) return 'prospeccao'; if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
@@ -4699,6 +4701,24 @@
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }
   /* Mensagem enviada a um lead da Prospecção que ainda não respondeu: agenda o próximo follow-up (3, 7 e 14 dias desde a abertura). */
   function ligEnvios(c){ return (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).length; } // mensagens nossas que saíram (as que falharam não contam)
+  /* Depois de mandar uma mensagem a um lead da Prospecção, a IA já prepara a próxima (sem esperar a noite), a menos que a mensagem enviada combine uma data de retorno. */
+  function temDataRetorno(t){ return /\d{1,2} ?\/ ?\d{1,2}/.test(String(t || '')) || /\b(amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|semana que vem|proxima semana|mes que vem|daqui a \d+|dia \d{1,2})\b/.test(normTxt(t)); }
+  function novoRascunho(c){
+    if (!c || c.ignorado || c.esgotado || stDe(c) !== 'prospeccao' || !iaLogado() || !(iaSt && iaSt.conectada) || !Nuvem.ia) return;
+    var eq = (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).pop();
+    if (!eq || temDataRetorno(eq.txt)) return;
+    var cid = c.id, tsEq = eq.ts, haCli = (c.msgs || []).some(function(m){ return m.de === 'cli'; });
+    Promise.resolve(Nuvem.enviar ? Nuvem.enviar() : null).then(function(){
+      return Nuvem.ia('POST', '/assistir', {contato:cid, acao:haCli ? 'retomar' : 'sugerir', texto:''});
+    }).then(function(j){
+      var cc = contato(cid); if (!cc || !j || !j.texto) return;
+      var ult = (cc.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).pop();
+      if (!ult || ult.ts !== tsEq || stDe(cc) !== 'prospeccao') return; // mandou outra coisa nesse meio tempo, ou o lead mudou de lugar
+      cc.rascunho = {txt:String(j.texto).slice(0, 900), ts:Date.now(), n:ligEnvios(cc)};
+      salva(); if (Nuvem.enviar) Nuvem.enviar();
+      if (atual === 'mensagens'){ desenhaLista(); }
+    }).catch(function(){});
+  }
   function agendaFollowDM(c, forca){
     if (!forca) c.filaDia = null; // saiu da fila de hoje: segue o retorno agendado
     if (!forca && c.rascunho){ c.rascunhoUsado = Date.now(); c.rascunho = null; } // a mensagem pronta foi usada: a IA prepara a próxima à noite

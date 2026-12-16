@@ -3034,7 +3034,7 @@
         '<button class="voltar" id="voltar" aria-label="Voltar para a lista">' + ic('voltar') + '</button>' +
         '<button type="button" class="conv-quem" id="verDet" aria-label="Ver dados de ' + esc(c.nome) + '">' + avatar(c) +
         '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + (scoreNum(c.lead) != null ? esc(c.negocio && c.negocio !== c.nome ? c.negocio + ' · ' : '') + '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead (0 a 10)">Score ' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · '))) + '</span></span></button>' +
-        (foneWa(c.tel) && !ehEUA(c) ? (true ? '<div class="conv-modo" role="group" aria-label="Mensagem ou ligação"><button type="button" id="cvMsg" aria-pressed="' + (ligPainelId !== c.id) + '">' + ic('msg') + '<span>Mensagem</span></button><button type="button" id="cvLigar" aria-pressed="' + (ligPainelId === c.id) + '">' + ic('tel') + '<span>Ligação</span></button></div>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
+        (foneWa(c.tel) ? (true ? '<div class="conv-modo" role="group" aria-label="Mensagem ou ligação"><button type="button" id="cvMsg" aria-pressed="' + (ligPainelId !== c.id) + '">' + ic('msg') + '<span>Mensagem</span></button><button type="button" id="cvLigar" aria-pressed="' + (ligPainelId === c.id) + '">' + ic('tel') + '<span>Ligação</span></button></div>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
       (ligPainelId === c.id ? '<div class="lig-painel">' + ligPainelHtml(c) + '</div>' : '') + resumoIA(c) + blocoRascunho(c) +
       '<div class="fio" id="fio">' + html + iaQuietaHtml(c) + '</div>' +
       '<div class="compor">' +
@@ -3155,7 +3155,7 @@
       // sem canal da Meta ligado a esta conversa (1º contato com um lead): abre o Instagram ou o WhatsApp com a mensagem, em vez de só marcar como enviada
       var daProsp = aba === 'prospeccao'; // enviou de dentro da Prospecção: continua nela, no próximo da fila
     var fv = via ? '' : viaFora(c); if (fv) via = fv;
-      if (!via && !fv && c.lead){ aviso('Este lead não tem um canal para envio' + (ehEUA(c) ? ' (EUA: só Instagram)' : '') + '. Abra os dados do lead e informe o @ do Instagram.'); return; }
+      if (!via && !fv && c.lead){ aviso('Este lead não tem um canal para envio' + (ehEUA(c) ? ' (EUA: informe o Instagram ou o WhatsApp)' : '') + '. Abra os dados do lead e informe o @ do Instagram.'); return; }
       if (via === 'wal' || via === 'igl' || fv || viaAbre(c, via)){
         var igFora = via === 'ig' || via === 'igl';
         if (igFora){
@@ -3203,7 +3203,7 @@
     if (tem('fb') && N.canalLigado && N.canalLigado('messenger')) out.push('fb');
     if ((tem('em') || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c.email || '').trim())) && N.canalLigado && N.canalLigado('email')) out.push('em');
     // tem telefone mas a pessoa nunca escreveu no nosso WhatsApp: abre o WhatsApp com a mensagem pronta
-    if (out.indexOf('wa') < 0 && foneWa(c.tel) && !ehEUA(c)) out.push('wal');
+    if (out.indexOf('wa') < 0 && foneWa(c.tel)) out.push('wal'); // EUA também: o Instagram segue como primeiro contato, o WhatsApp é opção extra
     // tem o @ mas nunca conversou com a gente pelo nosso Instagram: abre o Instagram com a mensagem copiada
     // Instagram ligado, mas sem mensagem do cliente pelo Instagram nas últimas 24 h (ex.: a conversa veio do WhatsApp): a Meta não deixa responder, então oferece abrir o Instagram
     // janela fechada: o Instagram ligado não consegue enviar, então fica só o Instagram ↗ (um ícone, não dois)
@@ -3596,7 +3596,8 @@
   /* Lead dos EUA: quase sem WhatsApp e sem ligação ou SMS daqui; o caminho é o Instagram. */
   function ehEUA(c){ var L = (c && c.lead) || {}; return /\b(eua|usa|united states|estados unidos)\b/i.test(String(L.pais || '')) || /^\s*(\+1|001)[\s\-(.]*\d/.test(String((c && c.tel) || '')); }
   function viaFora(c){
-    var ig = !!usuIg(c), wa = !!foneWa(c.tel) && !ehEUA(c);
+    var ig = !!usuIg(c), wa = !!foneWa(c.tel);
+    if (ehEUA(c) && ig) return 'ig'; // EUA: Instagram é o primeiro contato
     if (c.canal === 'Instagram' && ig) return 'ig';
     if (c.canal === 'WhatsApp' && wa) return 'wa';
     return ig && !wa ? 'ig' : wa && !ig ? 'wa' : '';
@@ -3693,6 +3694,7 @@
       if (iaSt && iaSt.uso) iaSt.uso.chamadas++;
     }).catch(function(err){ aviso(esc(err.message)); }).then(function(){
       iaCxOcupada = false;
+      if (recPend){ recPend = false; recRaw = null; recarregaJa(); }
       var cx2 = $('#cx'), bt2 = $('#cxIA'), ta2 = $('#texto');
       if (cx2) cx2.classList.remove('pensando'); if (bt2) bt2.disabled = false;
       if (ta2 && ta2.placeholder === 'A IA está escrevendo…') ta2.placeholder = modoCx === 'nota' ? 'Nota privada: só a equipe vê' : ph;
@@ -5982,7 +5984,7 @@
       if (raw === recRaw || raw === JSON.stringify(S)){ recRaw = raw; return; }
       recRaw = raw;
       /* gerando o PDF: guarda os dados e adia o redesenho para o fim, sem apagar o aviso e o botão */
-      if (docCarrega){ S = Core.garante(n); if (!S.ia) S.ia = semente().ia; recPend = true; recRaw = raw; if (atual === "mensagens") desenhaLista(); return; }
+      if (docCarrega || iaCxOcupada){ S = Core.garante(n); if (!S.ia) S.ia = semente().ia; recPend = true; recRaw = raw; if (atual === "mensagens") desenhaLista(); return; }
       var ta = $('#texto'), rasc = ta ? ta.value : '', foco = ta && document.activeElement === ta;
       var md = $('#modal'), modalAberto = md && md.open;
       S = Core.garante(n); if (!S.ia) S.ia = semente().ia;

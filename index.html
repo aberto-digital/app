@@ -739,6 +739,16 @@
   .lb-col.hoje .lb-rot{color:var(--texto);font-weight:700}
   .lb-eixo{font-size:11.5px;color:var(--muted);margin-top:4px;text-align:right}
   .lc{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+  .sm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .sm-kpis div{background:var(--fundo,#F4F6FA);border-radius:10px;padding:10px 12px}
+  .sm-kpis b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums}.sm-kpis span{font-size:12.5px;color:var(--sec)}
+  .sm-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .sm-cols h3{font-size:13px;color:var(--sec);margin:8px 0 6px}
+  .sm-l{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;font-size:13px;padding:3px 0}.sm-l span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm-nota{display:inline-block;min-width:34px;text-align:center;border-radius:8px;padding:2px 6px;font-weight:700;font-size:13px;color:#fff}
+  .sm-ok{background:#1FAF5A}.sm-med{background:#D98A00}.sm-ruim{background:#D64545}.sm-nd{background:#8A94A6}
+  .sm-err{font-size:12.5px;color:#B3261E;margin-top:8px}
+  @media(max-width:760px){.sm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sm-cols{grid-template-columns:1fr}}
   .lc-l{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13.5px}
   .lc-n{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
   .lc-n .lc-ic{position:static;flex:none;width:20px;height:20px;border-radius:6px;border:0;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800}
@@ -5184,11 +5194,49 @@
       '<section class="painel g8"><h2>Novos leads ' + (P > 30 ? 'por semana' : 'por dia') + '</h2>' + graf + '</section>' +
       '<section class="painel g4"><h2>Leads por canal</h2>' + leadsPorCanal(L, demo ? DASH_TOT.por : null) + '<div class="leg">Leads que chegaram sozinhos nos últimos ' + P + ' dias.' + (importados ? ' Fora daqui: <b>' + importados + '</b> importados para prospecção.' : '') + '</div></section>' +
       painelConversao(ini) + painelAtend(tsIni, P) +
+      '<section class="painel g12" id="siteMet" hidden></section>' +
       '</div>';
     V.querySelector('.seg-p').onclick = function(e){
       var b = e.target.closest('[data-p]'); if (!b) return;
       periodoDash = +b.getAttribute('data-p'); try { localStorage.setItem('abertocore-dash-p', String(periodoDash)); } catch (er){}
       vDash();
+    };
+    carregaSite(P);
+  }
+  /* Desempenho do site (Search Console e PageSpeed): só aparece quando o servidor tem o site configurado. */
+  var SITE_MET = null;
+  function carregaSite(P){
+    if (!dadosReais() || !Nuvem.site) return;
+    if (SITE_MET) desenhaSite(P);
+    Nuvem.site('GET').then(function(j){ SITE_MET = j; if (atual === 'dashboard') desenhaSite(periodoDash); }).catch(function(){});
+  }
+  function notaSite(n){ return '<span class="sm-nota ' + (n == null ? 'sm-nd' : n >= 90 ? 'sm-ok' : n >= 50 ? 'sm-med' : 'sm-ruim') + '">' + (n == null ? '—' : n) + '</span>'; }
+  function desenhaSite(P){
+    var el = $('#siteMet'), M = SITE_MET; if (!el || !M || !M.ativo) return;
+    var h = '<h2>Site abertodigital.com<button class="btn" id="siteAtu" type="button">Atualizar</button></h2>', g = M.gsc && M.gsc.dados;
+    if (g && g.dias && g.dias.length){
+      var fim = g.dias[g.dias.length - 1].d, ini = diaIso(new Date(fim + 'T12:00:00').getTime() - (P - 1) * 864e5);
+      var D = g.dias.filter(function(x){ return x.d >= ini; }), c = 0, im = 0, pp = 0;
+      D.forEach(function(x){ c += x.c; im += x.i; pp += x.p * x.i; });
+      var ctr = im ? c / im * 100 : 0, pos = im ? pp / im : 0, max = Math.max.apply(null, D.map(function(x){ return x.c; }).concat([1]));
+      h += '<div class="sm-kpis"><div><b>' + numBR(c) + '</b><span>Cliques no Google</span></div><div><b>' + numBR(im) + '</b><span>Impressões</span></div>' +
+        '<div><b>' + ctr.toFixed(1).replace('.', ',') + '%</b><span>Taxa de clique</span></div><div><b>' + pos.toFixed(1).replace('.', ',') + '</b><span>Posição média</span></div></div>' +
+        '<div class="lb" style="--n:' + D.length + ';height:90px" role="img" aria-label="Cliques por dia">' + D.map(function(x){ return '<div class="lb-col" title="' + esc(dataCurta(x.d) + ': ' + x.c + ' cliques, ' + x.i + ' impressões') + '"><div class="lb-pilha" style="height:' + (x.c / max * 100) + '%"><span style="flex:1;background:#2F6FED"></span></div></div>'; }).join('') + '</div>' +
+        '<div class="leg">Até ' + dataCurta(fim) + ' (o Google atrasa 2 a 3 dias). Só conta quem veio da busca do Google.</div><div class="sm-cols"><div><h3>Buscas que trazem gente (28 dias)</h3>' +
+        ((g.consultas || []).map(function(x){ return '<div class="sm-l"><span>' + esc(x.k) + '</span><b>' + x.c + '</b><span>pos. ' + String(x.p).replace('.', ',') + '</span></div>'; }).join('') || '<div class="vazio peq">Ainda sem buscas.</div>') +
+        '</div><div><h3>Páginas mais vistas (28 dias)</h3>' + ((g.paginas || []).map(function(x){ return '<div class="sm-l"><span>' + esc(x.k.replace(/^https?:\/\/[^/]+/, '') || '/') + '</span><b>' + x.c + '</b><span>' + x.i + ' imp.</span></div>'; }).join('') || '<div class="vazio peq">Ainda sem páginas.</div>') + '</div></div>';
+    } else if (M.config && M.config.gsc) h += '<div class="vazio peq">Search Console ainda sem dados. Toque em Atualizar.</div>';
+    if (M.gsc && M.gsc.erro) h += '<div class="sm-err">Search Console: ' + esc(M.gsc.erro) + '</div>';
+    var ps = M.psi && M.psi.dados && M.psi.dados.paginas;
+    if (ps && ps.length){
+      h += '<h3 style="margin-top:14px;font-size:13px;color:var(--sec)">Velocidade e qualidade (PageSpeed, nota de 0 a 100)</h3><div style="overflow-x:auto"><table class="tb-prod"><thead><tr><th>Página</th><th>Aparelho</th><th>Desempenho</th><th>SEO</th><th>Acessib.</th><th>Carregar (LCP)</th></tr></thead><tbody>' +
+        ps.map(function(p){ return [['celular', 'Celular'], ['desktop', 'Computador']].map(function(a){ var r = p[a[0]]; if (!r) return ''; return '<tr><td>' + esc(p.url.replace(/^https?:\/\/[^/]+/, '') || '/') + '</td><td>' + a[1] + '</td><td>' + notaSite(r.desempenho) + '</td><td>' + notaSite(r.seo) + '</td><td>' + notaSite(r.acessibilidade) + '</td><td>' + (r.lcp == null ? '—' : String(r.lcp).replace('.', ',') + ' s') + '</td></tr>'; }).join(''); }).join('') + '</tbody></table></div>';
+    }
+    if (M.psi && M.psi.erro) h += '<div class="sm-err">PageSpeed: ' + esc(M.psi.erro) + '</div>';
+    el.innerHTML = h; el.hidden = false;
+    $('#siteAtu').onclick = function(){
+      var b = this; b.disabled = true; b.textContent = 'Atualizando…';
+      Nuvem.site('POST', '/atualizar').then(function(j){ SITE_MET = j; desenhaSite(periodoDash); }, function(){ b.disabled = false; b.textContent = 'Atualizar'; aviso('Não consegui atualizar agora.'); });
     };
   }
   function kpi(r, n, s, id, up){ return '<div class="kpi" id="' + id + '"><div class="r">' + r + '</div><div class="n">' + n + '</div><div class="s' + (up ? ' up' : '') + '">' + s + '</div></div>'; }

@@ -527,6 +527,7 @@
   window.Nuvem = { atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, separar: separarContato, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
     waConectado: function () { return !!wa.conectado; }, estado: function () { return estado; }, telaLogin: telaLogin,
     req: req, entrarComResposta: entrarComResposta,
+    site: function (metodo, caminho) { return api(metodo, '/api/abertocore/site-metricas' + (caminho || '')); },
     ia: function (metodo, caminho, corpo) { return api(metodo, '/api/abertocore/ia' + (caminho || ''), corpo); }, waNumero: function () { return wa.numero; }, enviarWhatsApp: enviarWhatsApp,
     canais: function () { return canaisSt; }, statusCanais: statusCanais, canalLigado: canalLigado,
     enviarSocial: function (localId, texto, k, via) { return enviarPorCanal('/api/abertocore/social/enviar', localId, { texto: texto, k: k, via: via }); },

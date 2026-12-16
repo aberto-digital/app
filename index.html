@@ -4587,7 +4587,9 @@
   function semRetornoLead(c){ return c.tipo !== 'Cliente' && !temResposta(c); }
   /* Lead que já respondeu uma vez e depois ficou calado: quando o retorno combinado vence, volta para a Prospecção (Retornar agora) em vez de ficar parado em "Aguardando retorno". */
   function retornoEsperaVenceu(c){ return c.status === 'esperando' && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && (diffDias(c.followup) <= 0 || !!c.esgotado); }
-  function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
+  /* Lead que pediu para falar mais para frente (adiado): sai da Entrada e fica no fim da Prospecção, com a data, até o retorno vencer. */
+  function adiadoComData(c){ return !!c.retomar && c.tipo !== 'Cliente' && !c.ignorado && c.status !== 'finalizado' && !!c.followup && diffDias(c.followup) > 0; }
+  function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if (adiadoComData(c)) return 'prospeccao'; if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
   function esgota(c){ c.esgotado = true; c.followup = proxDiaUtil(30); if (c.lig) c.lig.hora = ''; } // todas as tentativas feitas: fica em Esgotados e volta em 30 dias para uma nova tentativa
   function envSemResposta(c){ var n = 0, m = c.msgs || []; for (var i = m.length - 1; i >= 0; i--){ if (m[i].de === 'cli') break; if (m[i].de === 'eq' && !m[i].erro) n++; } return n; }
   /* Junta sozinho os pares certeiros: mesmo telefone, e-mail ou Instagram, ou a mensagem enviada cita o lead, ou nome parecido quando cada um só tem esse par.

@@ -307,6 +307,7 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
     const ret = (r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno > hoje) ? r.proximo_retorno : diaBR(Date.now() + 30 * 86400000)
     if (!dd.followup || dd.followup < hoje) { dd.followup = ret; mudou.push("retorno em " + dataCurta(ret)) }
     if (!dd.retomar) { dd.retomar = true; if (mudou.indexOf("retomar depois") < 0) mudou.push("retomar depois") }
+    if (dd.status === "entrada" && dd.tipo !== "Cliente") dd.status = "esperando" // adiado: sai da Entrada até a data do retorno
   } else if (!finalizado && (sit === "ganho" || sit === "perdido")) {
     const alvo = sit === "ganho" ? FI[0] : FI[1], agora2 = Date.now()
     dd.etapa = alvo; atual.set("etapa", alvo); dd.status = "finalizado"; dd.followup = null; dd.retomar = false

@@ -185,3 +185,9 @@ cronAdd("ia-aprendizado", "30 1 * * *", () => {
   const n = A.rodaAprendizado($app)
   if (n) $app.logger().info("ia: aprendizado rodou", "empresas", n)
 })
+
+// Contatos que pediram para parar de receber mensagens são arquivados (mesmo com a IA desligada ou pausada)
+cronAdd("ia-paradas", "*/10 * * * *", () => {
+  const n = require(`${__hooks}/atende.js`).rodaParadas($app)
+  if (n) $app.logger().info("atende: contatos arquivados por pedido de parada", "n", n)
+})

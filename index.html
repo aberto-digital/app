@@ -5260,6 +5260,17 @@
         '</div><div><h3>Páginas que apareceram</h3><div class="sm-th"><span></span><span>cliques</span><span>vezes</span></div>' + linhas(pgs, maxP, 'Ainda sem páginas.') + '</div></div>';
     } else if (M.config && M.config.gsc) h += '<div class="vazio peq">Search Console ainda sem dados. Toque em Atualizar.</div>';
     if (M.gsc && M.gsc.erro) h += '<div class="sm-err">Search Console: ' + esc(M.gsc.erro) + '</div>';
+    var ga = M.ga && M.ga.dados;
+    if (ga && ga.dias && ga.dias.length){
+      var fimG = ga.dias[ga.dias.length - 1].d, iniG = diaIso(new Date(fimG + 'T12:00:00').getTime() - (P - 1) * 864e5), DG = ga.dias.filter(function(x){ return x.d >= iniG; }), u = 0, se = 0, vi = 0;
+      DG.forEach(function(x){ u += x.u; se += x.s; vi += x.v; });
+      var canais = ga.canais || [], maxC = Math.max.apply(null, canais.map(function(x){ return x.s; }).concat([1]));
+      h += '<div class="sm-psi"><h3>Visitas ao site (Google Analytics)</h3><div class="sm-kpis">' + kpi('Visitantes', numBR(u), 'Pessoas que abriram o site', 'smG1') + kpi('Sessões', numBR(se), 'Visitas no total', 'smG2') + kpi('Páginas vistas', numBR(vi), vi && se ? pct1(vi / se) + ' por visita' : '—', 'smG3') +
+        kpi('Principal origem', canais[0] ? esc(canais[0].k) : '—', canais[0] ? canais[0].s + ' sessões em 28 dias' : 'Ainda sem dados', 'smG4') + '</div>' +
+        (canais.length ? '<div class="sm-cols"><div><h3>De onde vêm (28 dias)</h3>' + canais.map(function(x){ return '<div class="sm-l"><div class="t">' + esc(x.k) + '<em style="width:' + Math.max(x.s / maxC * 100, 4) + '%"></em></div><b>' + x.s + '</b><span class="n"></span></div>'; }).join('') + '</div><div><h3>Páginas mais visitadas (28 dias)</h3>' +
+          (ga.paginas || []).map(function(x){ return '<div class="sm-l"><div class="t" title="' + esc(x.k) + '">' + esc(x.k) + '</div><b>' + x.v + '</b><span class="n"></span></div>'; }).join('') + '</div></div>' : '') + '</div>';
+    } else if (M.config && M.config.ga) h += '<div class="sm-psi"><h3>Visitas ao site (Google Analytics)</h3><div class="vazio peq">O Analytics começou a medir agora. Os primeiros números aparecem em algumas horas. Toque em Atualizar depois.</div></div>';
+    if (M.ga && M.ga.erro) h += '<div class="sm-err">Analytics: ' + esc(M.ga.erro) + '</div>';
     var ps = M.psi && M.psi.dados && M.psi.dados.paginas;
     if (ps && ps.length){
       h += '<div class="sm-psi"><h3>Velocidade e qualidade (PageSpeed, de 0 a 100)</h3><div class="sm-pgs">' + ps.map(function(p){

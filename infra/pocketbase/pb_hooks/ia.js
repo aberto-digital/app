@@ -454,10 +454,30 @@ function rodaRascunhosProspeccao(app) {
       const sc = parseFloat(String(d.lead.score == null ? "" : d.lead.score).replace(",", ".")) || 0
       fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
     })
+    // leads que já responderam e voltaram à Prospecção (calaram ou combinaram uma data): retorno vencido até amanhã
+    let comRetorno = []
+    try { comRetorno = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"followup\":\"'", "-updated", 600, 0, { e: emp }) } catch (e) {}
+    const jaNaFila = {}
+    fila.forEach((it) => { jaNaFila[it.rec.id] = true })
+    comRetorno.forEach((rec) => {
+      if (jaNaFila[rec.id]) return
+      const d = lerDados(rec)
+      if (d.lead && !(d.msgs || []).some((m) => m.de === "cli")) return // já tratado acima (nunca respondeu)
+      if (d.ignorado || d.optout || d.status === "finalizado" || d.tipo === "Cliente" || d.retomar) return
+      if (!(d.msgs || []).some((m) => m.de === "cli")) return
+      if (!d.followup || d.followup > amanha) return
+      const ult = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq" || m.de === "ia").map((m) => m.ts || 0)))
+      const ultCli = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "cli").map((m) => m.ts || 0)))
+      if (ultCli > ult) return // o cliente falou por último: a resposta é da conversa normal, não um retorno
+      if (d.rascunho && (d.rascunho.ts || 0) > ult) return // já tem uma mensagem pronta para esta fase
+      if (d.ia && d.ia.retomada && (d.ia.retomada.ts || 0) > ult) return // a retomada do adiado já foi preparada
+      const sc = parseFloat(String((d.lead && d.lead.score) == null ? "" : d.lead.score).replace(",", ".")) || 0
+      fila.push({ rec: rec, nEq: (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length, sc: sc, venc: 1, retorno: true })
+    })
     fila.sort((a, b) => (b.venc - a.venc) || (b.sc - a.sc))
     fila.slice(0, 80).forEach((it) => {
       try {
-        const txt = assistir(app, cfg, it.rec, "sugerir", "")
+        const txt = assistir(app, cfg, it.rec, it.retorno ? "retomar" : "sugerir", "")
         if (!txt) return
         const atual = app.findRecordById("contatos", it.rec.id), dd = lerDados(atual)
         dd.rascunho = { txt: txt.slice(0, 900), ts: Date.now(), n: it.nEq }
@@ -742,6 +762,17 @@ function assistir(app, cfg, rec, acao, rascunho) {
       "como se fosse a própria equipe (não diga que é IA). Curta, natural, educada e útil, no tom de WhatsApp. Não invente preços, prazos ou fatos que não estejam nas informações do negócio ou na conversa; " +
       "se faltar informação, faça uma pergunta. Sem saudação repetida se a conversa já está em andamento. Devolva só o texto da mensagem, sem aspas e sem explicações. " + idioma + REGRA_NOTAS + "\n\n" + negocio
     txt = (jaFeitoTxt(d) ? jaFeitoTxt(d) + "\n\n" : "") + "Conversa (mais antiga primeiro):\n" + conversa(d, 24) + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção e complete:\n" + rasc : "")
+  } else if (acao === "retomar") {
+    // lead que já respondeu, ficou calado ou combinou voltar a falar numa data: a IA escreve o retorno retomando a conversa
+    if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens.")
+    const nEnv = (d.msgs || []).filter((m) => m.de === "eq" || m.de === "ia").length
+    sis = "Hoje é " + diaBR() + " (Brasília): não suponha outra data nem que um mês futuro já chegou. " + "Você escreve UMA mensagem de retorno para a equipe de " + ctx.nome + " enviar agora a alguém que já conversou conosco " +
+      (d.followup ? "e ficou de ser procurado por volta de " + dataCurta(d.followup) + " (ou parou de responder depois da nossa última mensagem)" : "e parou de responder depois da nossa última mensagem") + ". " +
+      "Retome o assunto EXATO da conversa e o que ficou combinado, sem repetir a abertura nem argumentos já usados. Tom natural e leve, sem pressão, até 300 caracteres, no máximo 1 emoji, sem saudação longa. " +
+      "Só afirme o que estiver na conversa ou nas informações abaixo; nunca invente fato, preço, prazo, desconto ou resultado. Não critique ferramenta ou agência do lead. Feche com UMA pergunta fácil de responder (ou um passo leve, como mandar uma análise sem compromisso). " +
+      "Se a conversa mostra que a pessoa pediu para não receber mensagens, devolva apenas a palavra VAZIO. " + idioma + REGRA_NOTAS + "\n\n" + negocio
+    txt = (jaFeitoTxt(d) ? jaFeitoTxt(d) + "\n\n" : "") + "Contato: " + (d.nome || "Sem nome") + (d.negocio ? " (" + d.negocio + ")" : "") + "\nNossas mensagens enviadas depois da última resposta do cliente: " + nEnv + "\n\nConversa (mais antiga primeiro):\n" + conversa(d, 24) + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "")
+    max = 400
   } else if (acao === "resumir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para resumir.")
     sis = "Resuma a conversa para a equipe interna de " + ctx.nome + ", em português do Brasil. Até 5 linhas curtas começando com \"• \": o que o cliente quer, o que já foi combinado, o que está pendente e o próximo passo. Só fatos da conversa. Devolva só o resumo."

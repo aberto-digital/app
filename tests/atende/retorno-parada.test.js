@@ -153,3 +153,51 @@ t('index.html: adiado com data futura aparece na Prospecção; vencido volta pel
 })
 
 console.log('\n' + ok + ' testes passaram')
+
+// ---- rascunho para leads que responderam e voltaram à Prospecção ----
+{
+  const D = 86400000, agora = Date.now()
+  const hojeIso = new Date(agora - 3 * 3600000).toISOString().slice(0, 10)
+  const ontemIso = new Date(agora - 27 * 3600000).toISOString().slice(0, 10)
+  const futuro = '2099-01-10'
+  const mk = (id, extra) => rec(id, dados(Object.assign({ msgs: [{ de: 'cli', txt: 'Vamos ver isso em janeiro', ts: agora - 8 * D }, { de: 'eq', txt: 'Combinado, falamos em janeiro', ts: agora - 8 * D + 60000 }], followup: ontemIso }, extra)))
+  const recs = {
+    voltou: mk('voltou', {}),
+    futuro: mk('futuro', { followup: futuro }),
+    falouPorUltimo: mk('falou', { msgs: [{ de: 'eq', txt: 'oi', ts: agora - 8 * D }, { de: 'cli', txt: 'pode falar', ts: agora - 1000 }] }),
+    cliente: mk('cliente', { tipo: 'Cliente' }),
+    jaTem: mk('jaTem', { rascunho: { txt: 'pronto', ts: agora, n: 1 } }),
+    adiado: mk('adiado', { retomar: true }),
+    parou: mk('parou', { ignorado: true, optout: true }),
+  }
+  const porCol = (col, f) => {
+    if (col === 'ia_config') return [{ getString: (k) => ({ empresa: 'EMP', api_key: 'k', modelo: 'gemini-x' }[k] || '') }]
+    if (col === 'contatos') return /followup/.test(f) ? Object.values(recs) : []
+    return []
+  }
+  let prompts = []
+  const app = {
+    logger: () => ({ warn() {}, info() {}, error() {} }),
+    findCollectionByNameOrId: () => ({}),
+    findRecordsByFilter: (col, f) => porCol(col, f),
+    findRecordById: (col, id) => (col === 'empresas' ? { getString: (k) => (k === 'nome' ? 'abertodigital' : '') } : recs[id]),
+    save: () => {},
+  }
+  require(global.__hooks + '/atende.js').recursoLigado = () => true
+  global.$http = { send: (req) => { const b = JSON.parse(req.body); prompts.push(b.systemInstruction.parts[0].text); return { statusCode: 200, json: { candidates: [{ content: { parts: [{ text: 'Oi! Passando para retomar o assunto de janeiro. Ainda faz sentido?' }] } }], usageMetadata: {} } } } }
+  IA.contextoEmpresa = () => ({ nome: 'abertodigital', base: 'info', etapas: ['Novo contato', 'Fechado', 'Perdido'], finais: ['Fechado', 'Perdido'], playbook: '' })
+  t('rascunho noturno: lead que respondeu e voltou ganha mensagem de retorno; os demais não', () => {
+    const n = IA.rodaRascunhosProspeccao(app)
+    assert.strictEqual(n, 1)
+    assert(ler(recs.voltou).rascunho && /janeiro/.test(ler(recs.voltou).rascunho.txt))
+    ;['futuro', 'falouPorUltimo', 'cliente', 'adiado', 'parou'].forEach((k) => assert(!ler(recs[k]).rascunho, k))
+    assert.strictEqual(ler(recs.jaTem).rascunho.txt, 'pronto')
+    assert(/mensagem de retorno/.test(prompts[0]))
+  })
+  t('rascunho noturno: não gera de novo para a mesma fase', () => {
+    prompts = []
+    assert.strictEqual(IA.rodaRascunhosProspeccao(app), 0)
+    assert.strictEqual(prompts.length, 0)
+  })
+  console.log('\n' + ok + ' testes passaram (com os de rascunho)')
+}

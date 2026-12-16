@@ -2449,33 +2449,11 @@
         '<div class="campo"><label for="admP">Acesso</label><select id="admP"><option value="dono">Dono</option><option value="equipe">Equipe</option></select></div></div>' +
         '<div class="campo"><label for="admM">E-mail da pessoa</label><input id="admM" type="email" required autocomplete="off" placeholder="nome@exemplo.com"></div>' +
         '<button class="btn pri" type="submit">Criar acesso e gerar link</button></form><div id="admR"></div>' +
-        '<h2 style="margin-top:26px">Página de agendamento do cliente</h2><p class="nota-bot">O visual segue o site que montamos para cada cliente. Aqui ficam só o endereço e o link da página, que a empresa cliente vê pronto. Monte junto com o site dela, mesmo que o plano ainda não use.</p>' +
-        '<div class="campo"><label for="amE">Empresa</label><select id="amE">' + L.filter(function(e){ return !/^abertodigital$/i.test(e.nome); }).map(function(e){ return '<option value="' + e.id + '">' + esc(e.nome) + '</option>'; }).join('') + '</select></div>' +
-        '<div id="amBox"><p class="nota-bot">Carregando…</p></div>' +
         '<h2 style="margin-top:26px">Desempenho do site do cliente</h2><p class="nota-bot">Liga o cartão “Site” do Dashboard da empresa. Antes, a conta suporte.abertodigital@gmail.com precisa ser usuária do site no Search Console e leitora da propriedade no Analytics (se o site é nosso, já é). Nenhuma chave aparece aqui.</p>' +
         '<div class="campo"><label for="stE">Empresa</label><select id="stE">' + L.map(function(e){ return '<option value="' + e.id + '">' + esc(e.nome) + '</option>'; }).join('') + '</select></div>' +
         '<div id="stBox"><p class="nota-bot">Carregando…</p></div>';
       var alvo = $('.ajustes'); if (!alvo || $('#admCli')) return; alvo.appendChild(box);
       usoClientes(N, L);
-      function cargaMarca(){
-        var id = $('#amE').value, bx = $('#amBox'); if (!id){ bx.innerHTML = '<p class="nota-bot">Crie uma empresa cliente primeiro.</p>'; return; }
-        bx.innerHTML = '<p class="nota-bot">Carregando…</p>';
-        N.req('GET', '/api/abertocore/admin/agenda-marca?empresa=' + encodeURIComponent(id)).then(function(j){
-          var ag = j.agenda || {}, m = ag.marca || {}, logo = m.logo || '';
-          var sug = ''; var site = limpaDominio(j.site || ''); if (site) sug = 'agendar.' + site.replace(/^www\./, '');
-          bx.innerHTML = '<div class="duas"><div class="campo"><label for="amD">Endereço da página</label><input id="amD" value="' + esc(ag.dominio || '') + '" placeholder="' + esc(sug || 'agendar.dominiodela.com.br') + '" autocomplete="off" inputmode="url"></div>' +
-            '<div class="campo"><label for="amS">Link reserva (sem domínio)</label><input id="amS" value="' + esc(ag.slug || '') + '" placeholder="nome-da-empresa" autocomplete="off"></div></div>' +
-            '<p class="nota-bot">Português: <b>agendar.</b>dominio.com.br · Inglês: <b>book.</b>company.com. No DNS do cliente, um CNAME com esse nome apontando para <b>api.abertodigital.com</b>. O HTTPS liga sozinho no primeiro acesso.</p>' +
-            '<button class="btn pri" type="button" id="amSalva">Salvar página do cliente</button>';
-          $('#amSalva').onclick = function(){
-            var bt = this, marca = m;
-            bt.disabled = true;
-            N.req('POST', '/api/abertocore/admin/agenda-marca', {empresa:id, dominio:limpaDominio($('#amD').value), slug:slugify($('#amS').value), marca:marca})
-              .then(function(){ aviso('Página de agendamento salva.'); }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ bt.disabled = false; });
-          };
-        }).catch(function(err){ bx.innerHTML = '<p class="nota-bot">' + esc(err.message) + '</p>'; });
-      }
-      $('#amE').onchange = cargaMarca; cargaMarca();
       function cargaSite(){
         var id = $('#stE').value, bx = $('#stBox'); if (!id){ bx.innerHTML = ''; return; }
         bx.innerHTML = '<p class="nota-bot">Carregando…</p>';

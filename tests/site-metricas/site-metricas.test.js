@@ -11,6 +11,11 @@ global.$http = {
   send(o) {
     chamadas.push(o.url)
     if (o.url.includes('oauth2')) return { statusCode: 200, json: { access_token: 'tok' } }
+    if (o.url.includes('runReport')) {
+      const b = JSON.parse(o.body), dim = b.dimensions[0].name
+      const v = dim === 'date' ? '20261214' : dim === 'pagePath' ? '/' : 'Organic Search'
+      return { statusCode: 200, json: { rows: [{ dimensionValues: [{ value: v }], metricValues: b.metrics.map(() => ({ value: '5' })) }] } }
+    }
     if (o.url.includes('searchAnalytics')) {
       const b = JSON.parse(o.body)
       const k = b.dimensions[0]
@@ -23,7 +28,7 @@ global.$http = {
 class Record { constructor() { this.v = {} } set(k, x) { this.v[k] = x } getString(k) { const x = this.v[k]; return x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x) } }
 global.Record = Record
 const cfg = new Record()
-Object.entries({ empresa: 'E1', propriedade: 'sc-domain:abertodigital.com', client_id: 'a', client_secret: 'b', refresh_token: 'c', paginas: 'https://abertodigital.com/\nhttp://inseguro.com/' }).forEach(([k, v]) => cfg.set(k, v))
+Object.entries({ empresa: 'E1', propriedade: 'sc-domain:abertodigital.com', client_id: 'a', client_secret: 'b', refresh_token: 'c', paginas: 'https://abertodigital.com/\nhttp://inseguro.com/', ga_propriedade: 'properties/570532658' }).forEach(([k, v]) => cfg.set(k, v))
 const guardados = {}
 const app = {
   logger: () => ({ error() {} }),
@@ -43,6 +48,11 @@ assert.strictEqual(L.psi.dados.paginas[0].celular.desempenho, 93)
 assert.strictEqual(L.psi.dados.paginas[0].celular.lcp, 1.8)
 assert.strictEqual(L.psi.dados.paginas[0].celular.cls, 0.012)
 assert.strictEqual(L.psi.dados.paginas[0].celular.tbt, 120)
+
+assert.strictEqual(L.ga.dados.dias[0].d, '2026-12-14')
+assert.strictEqual(L.ga.dados.dias[0].u, 5)
+assert.strictEqual(L.ga.dados.canais[0].k, 'Organic Search')
+assert.ok(chamadas.some((u) => u.includes('/properties/570532658:runReport')), 'só dígitos no id')
 
 falhaPsi = true // erro de uma fonte não apaga o último dado bom nem derruba a outra
 S.atualiza(app, 'E1')

@@ -58,7 +58,7 @@ A auditoria, o briefing, a proposta e o contrato são páginas próprias que lee
 
 Cartão "Site abertodigital.com" no fim do Dashboard (só aparece para a empresa que tem `site_google`). Mostra cliques, impressões, taxa de clique e posição média do Search Console, buscas e páginas que mais trazem gente, e as notas do PageSpeed (celular e computador). Um job diário (`site-metricas`, 06:00 de Brasília) busca os números e guarda o último resultado em `site_metricas`; o botão Atualizar busca na hora. Se uma fonte falha, o último dado bom fica e o erro aparece no cartão.
 
-**Ligar (uma vez, no painel do PocketBase, coleção `site_google`):** um registro com `empresa` (id da empresa), `propriedade` (`sc-domain:abertodigital.com`), `client_id`, `client_secret` e `refresh_token` (OAuth da conta dona do Search Console, escopo `webmasters.readonly`), `psi_chave` (chave da API do PageSpeed, opcional) e `paginas` (URLs https, uma por linha, no máximo 5). Nada disso vai para este repositório.
+**Ligar (uma vez, no painel do PocketBase, coleção `site_google`):** um registro com `empresa` (id da empresa), `propriedade` (`sc-domain:abertodigital.com`), `client_id`, `client_secret` e `refresh_token` (OAuth da conta dona do Search Console, escopo `webmasters.readonly`), `ga_propriedade` (id numérico da propriedade do Google Analytics 4; o refresh token precisa também do escopo `analytics.readonly` e a Google Analytics Data API ativa no projeto), `psi_chave` (chave da API do PageSpeed, opcional) e `paginas` (URLs https, uma por linha, no máximo 5). Nada disso vai para este repositório.
 
 Testes: `node tests/site-metricas/site-metricas.test.js`.
 

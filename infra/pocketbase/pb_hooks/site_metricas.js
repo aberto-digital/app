@@ -4,6 +4,7 @@
 
 const GSC = () => $os.getenv("ABERTOCORE_GSC_BASE") || "https://searchconsole.googleapis.com"
 const TOKEN = () => $os.getenv("ABERTOCORE_GOOGLE_TOKEN_URL") || "https://oauth2.googleapis.com/token"
+const GA = () => $os.getenv("ABERTOCORE_GA_BASE") || "https://analyticsdata.googleapis.com"
 const PSI = () => $os.getenv("ABERTOCORE_PSI_BASE") || "https://www.googleapis.com"
 
 function cfgDaEmpresa(app, empresaId) {
@@ -43,6 +44,31 @@ function buscaGsc(cfg) {
   const top = (dim) => consultaGsc(token, prop, { startDate: diasAtras(28), endDate: fim, dimensions: [dim], rowLimit: 8 })
     .map((r) => ({ k: r.keys[0], c: r.clicks, i: r.impressions, p: arred(r.position, 1) }))
   return { dias, consultas: top("query"), paginas: top("page") }
+}
+
+// Google Analytics 4 (Data API): visitas, sessões e de onde vêm, nos últimos 90 dias. O refresh token
+// precisa do escopo analytics.readonly além do webmasters.readonly.
+function relatorioGa(token, prop, corpo) {
+  const r = $http.send({
+    url: GA() + "/v1beta/properties/" + encodeURIComponent(prop) + ":runReport", method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(corpo), timeout: 30,
+  })
+  if (r.statusCode >= 300) throw new Error("Analytics: " + ((r.json && r.json.error && r.json.error.message) || r.statusCode))
+  return (r.json && r.json.rows) || []
+}
+
+function buscaGa(cfg) {
+  const prop = cfg.getString("ga_propriedade").replace(/\D/g, "")
+  if (!prop) throw new Error("Falta o id da propriedade do Analytics.")
+  const token = tokenGoogle(cfg), datas = [{ startDate: "90daysAgo", endDate: "today" }]
+  const n = (v) => Number((v && v.value) || 0)
+  const dias = relatorioGa(token, prop, { dateRanges: datas, dimensions: [{ name: "date" }], metrics: [{ name: "activeUsers" }, { name: "sessions" }, { name: "screenPageViews" }], orderBys: [{ dimension: { dimensionName: "date" } }], limit: 100 })
+    .map((r) => { const d = r.dimensionValues[0].value; return { d: d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6, 8), u: n(r.metricValues[0]), s: n(r.metricValues[1]), v: n(r.metricValues[2]) } })
+  const canais = relatorioGa(token, prop, { dateRanges: [{ startDate: "28daysAgo", endDate: "today" }], dimensions: [{ name: "sessionDefaultChannelGroup" }], metrics: [{ name: "sessions" }], orderBys: [{ metric: { metricName: "sessions" }, desc: true }], limit: 8 })
+    .map((r) => ({ k: r.dimensionValues[0].value, s: n(r.metricValues[0]) }))
+  const paginas = relatorioGa(token, prop, { dateRanges: [{ startDate: "28daysAgo", endDate: "today" }], dimensions: [{ name: "pagePath" }], metrics: [{ name: "screenPageViews" }], orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }], limit: 8 })
+    .map((r) => ({ k: r.dimensionValues[0].value, v: n(r.metricValues[0]) }))
+  return { dias, canais, paginas }
 }
 
 function nota(c, n) { const x = c && c[n]; return x && x.score != null ? Math.round(x.score * 100) : null }
@@ -92,6 +118,7 @@ function atualiza(app, empresaId) {
   const cfg = cfgDaEmpresa(app, empresaId)
   if (!cfg) return false
   if (cfg.getString("refresh_token")) { try { guarda(app, empresaId, "gsc", buscaGsc(cfg)) } catch (e) { guarda(app, empresaId, "gsc", null, e.message || e) } }
+  if (cfg.getString("ga_propriedade") && cfg.getString("refresh_token")) { try { guarda(app, empresaId, "ga", buscaGa(cfg)) } catch (e) { guarda(app, empresaId, "ga", null, e.message || e) } }
   if (cfg.getString("paginas")) { try { guarda(app, empresaId, "psi", buscaPsi(cfg)) } catch (e) { guarda(app, empresaId, "psi", null, e.message || e) } }
   return true
 }
@@ -105,8 +132,8 @@ function atualizaTodas(app) {
 function leitura(app, empresaId) {
   const cfg = cfgDaEmpresa(app, empresaId)
   if (!cfg) return { ativo: false }
-  const out = { ativo: true, gsc: null, psi: null, config: { gsc: !!cfg.getString("refresh_token"), psi: !!cfg.getString("paginas") } }
-  ;["gsc", "psi"].forEach((f) => {
+  const out = { ativo: true, gsc: null, ga: null, psi: null, config: { gsc: !!cfg.getString("refresh_token"), psi: !!cfg.getString("paginas"), ga: !!cfg.getString("ga_propriedade") } }
+  ;["gsc", "ga", "psi"].forEach((f) => {
     try {
       const r = app.findFirstRecordByFilter("site_metricas", "empresa = {:e} && fonte = {:f}", { e: empresaId, f })
       let d = null; try { d = JSON.parse(r.getString("dados") || "null") } catch (x) {}

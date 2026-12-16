@@ -84,6 +84,88 @@ function ultimaDoCliente(d) {
   return ms.length ? ms[ms.length - 1] : null
 }
 
+
+// ---------- retorno automático e pedido de parada ----------
+// Dia útil (seg a sex) a N dias úteis de hoje, no fuso de Brasília (AAAA-MM-DD).
+function diaUtilBR(n) {
+  const t = new Date(Date.now() - 3 * 3600000)
+  let falta = n
+  while (falta > 0) { t.setUTCDate(t.getUTCDate() + 1); const w = t.getUTCDay(); if (w !== 0 && w !== 6) falta-- }
+  return t.toISOString().slice(0, 10)
+}
+function hojeBR() { return new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10) }
+
+// Lead que já respondeu e ficou sem resposta depois da nossa: volta à Prospecção em 3, 4 e 7 dias úteis
+// (mesma cadência de quando a equipe envia à mão); na 4ª tentativa fica em Esgotados e volta em 30 dias úteis.
+// Não mexe em retorno combinado (adiado) nem em retorno que ainda vale e foi marcado pela equipe.
+function agendaRetornoSemResposta(d) {
+  if (d.tipo === "Cliente" || d.optout || d.ignorado || d.status === "finalizado" || d.retomar) return
+  const ms = (d.msgs || []).filter((m) => m.de !== "sis")
+  let k = 0
+  for (let i = ms.length - 1; i >= 0; i--) { if (ms[i].de === "cli") break; if (!ms[i].erro) k++ }
+  if (!k || !ms.some((m) => m.de === "cli")) return
+  const hoje = hojeBR()
+  if (d.followup && d.followup > hoje && !d.fuAuto) return
+  if (k >= 4) { d.esgotado = true; d.followup = diaUtilBR(30) }
+  else { d.esgotado = false; d.followup = diaUtilBR(k <= 1 ? 3 : k === 2 ? 4 : 7) }
+  d.fuAuto = true
+}
+
+// Pedido claro de parar (conservador: "não quero" sozinho é objeção, não é parada).
+const PARADA = [
+  /\bn[aã]o\s+(me\s+)?(mand[ea]|envi[ea]|chame|chama|procure|escreva|ligue|incomode)\s+mais\b/i,
+  /\bn[aã]o\s+quero\s+(mais\s+)?(receber|mensagens?|contato|ser\s+contatad)/i,
+  /\b(pare|parar|para)\s+de\s+(me\s+)?(mandar|enviar|chamar|escrever|ligar|incomodar)\b/i,
+  /\b(tire|tira|remova|remove|exclua|retire)\b.{0,25}\b(lista|contatos?|mensagens?|disparos?)\b/i,
+  /\bdescadastr/i,
+  /\bunsubscribe\b/i,
+  /\bremove\s+me\b/i,
+  /\b(stop|don'?t|do\s+not)\b.{0,20}\b(text|texting|messag|contact|email|call)/i,
+  /\bno\s+me\s+(escribas|env[ií]es|contactes|llames)\s+m[aá]s\b/i,
+  /^\s*(stop|pare|parar|sair|cancelar|cancel|unsubscribe)\s*[.!]*\s*$/i,
+]
+function pedidoDeParada(txt) {
+  const t = String(txt || "").replace(/\s+/g, " ").trim()
+  return !!t && PARADA.some((re) => re.test(t))
+}
+
+// Arquiva o contato que pediu para parar: perdido, ignorado, sem avisos e sem IA. A equipe pode desarquivar.
+function marcaParada(app, rec) {
+  const atual = app.findRecordById("contatos", rec.id), d = lerDados(atual)
+  if (d.optout || d.ignorado || d.tipo === "Cliente") return false
+  const c = ultimaDoCliente(d)
+  if (!c || !pedidoDeParada(textoCli(c))) return false
+  const IA = require(`${__hooks}/ia.js`)
+  let perdido = "Perdido"
+  try { perdido = IA.contextoEmpresa(app, atual.getString("empresa")).finais[1] || perdido } catch (e) {}
+  const agora = Date.now()
+  d.optout = true; d.ignorado = true; d.status = "finalizado"; d.etapa = perdido; d.motivoPerda = "Pediu para não receber mensagens"
+  d.followup = null; d.retomar = false; d.esgotado = false; d.naoLidas = 0; d.paradaTs = c.ts || agora
+  d.etapaTs = agora
+  d.hist = (Array.isArray(d.hist) ? d.hist : []).concat([{ e: perdido, ts: agora, ia: true }]).slice(-40)
+  d.msgs = (d.msgs || []).concat([{ de: "sis", txt: "Pediu para não receber mais mensagens: contato arquivado automaticamente. Para voltar, abra o contato e desfaça o ignorar.", ts: agora }])
+  atual.set("etapa", perdido)
+  atual.set("dados", d); app.save(atual)
+  return true
+}
+function textoCli(m) { return m && m.transcricao ? m.transcricao : String((m && m.txt) || "") }
+
+// A cada 10 minutos: contatos com mensagem recente do cliente pedindo para parar, mesmo com a IA desligada ou pausada.
+function rodaParadas(app) {
+  const desde = new Date(Date.now() - 2 * 86400000).toISOString().replace("T", " ")
+  let n = 0
+  app.findRecordsByFilter("contatos", "updated >= {:t}", "-updated", 500, 0, { t: desde }).forEach((rec) => {
+    try {
+      const d = lerDados(rec)
+      if (d.optout || d.ignorado || d.tipo === "Cliente") return
+      const c = ultimaDoCliente(d)
+      if (!c || (c.ts || 0) <= (d.paradaTs || 0) || !pedidoDeParada(textoCli(c))) return
+      if (marcaParada(app, rec)) n++
+    } catch (e) { app.logger().warn("atende: parada não aplicada", "erro", String(e)) }
+  })
+  return n
+}
+
 // Devolve { texto, chamar, motivo } ou null (a IA fica quieta).
 // Guarda no contato por que a IA ficou quieta (aparece na conversa para a equipe).
 function quieta(app, rec, motivo, erro) {
@@ -108,6 +190,8 @@ function decide(app, empresaId, rec, canalNome) {
   if (pausa) return quieta(app, rec, "A franquia de IA do mês passou de 120% (" + pausa.uso + " de " + pausa.franquia + " ações). O atendimento automático volta no dia 1º ou com um pacote extra; fale com a abertodigital.")
   const d = lerDados(rec)
   const agora = Date.now()
+  // o cliente pediu para parar: arquiva e não responde (nem com argumento de objeção)
+  if (!d.optout && !d.ignorado && pedidoDeParada(textoCli(ultimaDoCliente(d)))) { try { if (marcaParada(app, rec)) return null } catch (e) { app.logger().warn("atende: parada não aplicada", "erro", String(e)) } }
   // chave da conversa (caixa de mensagem): "off" a IA não responde; "on" ela responde mesmo com a equipe tendo escrito
   const modo = d.iaModo === "on" || d.iaModo === "off" ? d.iaModo : ""
   if (modo === "off") return quieta(app, rec, "A IA está desligada nesta conversa (chave na caixa de mensagem).")
@@ -203,6 +287,9 @@ function registra(app, rec, r, extra) {
   if (r.chamar && !jaAvisou) d.iaChamou = Date.now()
   if (r.auditoria && !d.auditoriaPedida) d.auditoriaPedida = Date.now() // a equipe prometeu a auditoria: a planilha e a Tarefa 2 passam a tratar como prioridade
   if (r.chamar) d.status = "entrada"
+  // a IA respondeu e a pessoa tem o que ler: sai da Entrada e fica aguardando; se calar, volta à Prospecção no prazo
+  else if (d.status === "entrada" && !r.parar && !(d.ia && d.ia.atencao) && d.tipo !== "Cliente") d.status = "esperando"
+  if (!r.parar) agendaRetornoSemResposta(d)
   if (r.parar) { // pediu para não receber mensagens: perdido e ignorado (sem avisos, sem IA)
     d.optout = true; d.ignorado = true; d.etapa = "Perdido"; d.motivoPerda = "Pediu para não receber mensagens"; d.status = "finalizado"
   }
@@ -220,4 +307,4 @@ function registra(app, rec, r, extra) {
   app.save(rec)
 }
 
-module.exports = { fatosDoContato, PADRAO, liga, recursoLigado, decide, registra, cfgAtendimento, aguardaRajada, segundosDeEspera }
+module.exports = { diaUtilBR, agendaRetornoSemResposta, pedidoDeParada, marcaParada, rodaParadas, fatosDoContato, PADRAO, liga, recursoLigado, decide, registra, cfgAtendimento, aguardaRajada, segundosDeEspera }

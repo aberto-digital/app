@@ -54,6 +54,26 @@ function declaracoes() {
         parameters: { type: "OBJECT", properties: { de: S("AAAA-MM-DD"), ate: S("AAAA-MM-DD") } },
       },
       {
+        name: "conversao_funil",
+        description: "Conversão do funil: de todos os contatos criados no período, quantos chegaram a cada etapa, a % em relação ao total e à etapa anterior, quantos fecharam e quantos foram perdidos (e até que etapa tinham chegado). Use para 'onde estou perdendo mais clientes?'.",
+        parameters: { type: "OBJECT", properties: { dias: { type: "INTEGER", description: "contatos criados nos últimos N dias (padrão 90, máximo 730)" } } },
+      },
+      {
+        name: "por_origem",
+        description: "Desempenho por origem dos contatos (Instagram, WhatsApp, Site, QR do flyer por utm_source, indicação...): quantos contatos, quantos avançaram, fecharam, foram perdidos, valor fechado e em aberto, e taxa de fechamento. Use para 'o flyer está dando retorno?'.",
+        parameters: { type: "OBJECT", properties: { dias: { type: "INTEGER", description: "contatos criados nos últimos N dias (padrão 90, máximo 730)" }, agrupar: S("origem (padrão) ou canal") } },
+      },
+      {
+        name: "dinheiro_parado",
+        description: "Contatos em aberto com valor no card e sem mensagem há pelo menos N dias, do maior valor para o menor, com o total parado. Use para priorizar retornos.",
+        parameters: { type: "OBJECT", properties: { dias_min: { type: "INTEGER", description: "mínimo de dias sem mensagem (padrão 5)" }, limite: { type: "INTEGER", description: "máximo de contatos, até " + MAX_LINHAS } } },
+      },
+      {
+        name: "tempo_resposta",
+        description: "Quanto tempo a equipe e a IA levam para responder o cliente (mediana e média, em minutos) e quais conversas estão sem resposta há mais de 3 horas.",
+        parameters: { type: "OBJECT", properties: { dias: { type: "INTEGER", description: "mensagens dos últimos N dias (padrão 30, máximo 180)" } } },
+      },
+      {
         name: "recompensas",
         description: "Programa de indicações e recompensas: quem indicou quem, códigos e o que cada cliente tem a receber. O filtro texto limita às linhas que citam um nome.",
         parameters: { type: "OBJECT", properties: { texto: S("nome ou código para filtrar") } },
@@ -70,6 +90,28 @@ function criaExecutor(app, empresaId, ctx) {
   const finais = (ctx && ctx.finais) || []
   const diasDesde = (d) => { const u = IA.ultimaMsg(d); return u && u.ts ? Math.floor((Date.now() - u.ts) / 86400000) : null }
   const aberto = (d) => finais.indexOf(d.etapa) < 0 && d.status !== "finalizado"
+
+  const etapas = ((ctx && ctx.etapas) || IA.ETAPAS).filter((e) => finais.indexOf(e) < 0)
+  const ganho = finais[0] || "Fechado", perda = finais[1] || "Perdido"
+  const criadoMs = (d) => d.criadoTs || (/^\d{4}-\d{2}-\d{2}$/.test(String(d.criado || "")) ? Date.parse(d.criado + "T12:00:00Z") : null)
+  // até que etapa o contato chegou: índice em "etapas" (0 = primeira); etapas.length = ganhou. Usa o histórico de etapas e a etapa atual.
+  const alcance = (d) => {
+    const nomes = [d.etapa || etapas[0]].concat((Array.isArray(d.hist) ? d.hist : []).map((h) => h && h.e))
+    if (nomes.indexOf(ganho) >= 0) return etapas.length
+    let mx = 0
+    nomes.forEach((n) => { const i = etapas.indexOf(n); if (i > mx) mx = i })
+    return mx
+  }
+  const ganhou = (d) => (d.etapa || "") === ganho
+  const perdeu = (d) => (d.etapa || "") === perda
+  const doPeriodo = (dias) => {
+    const corte = Date.now() - dias * 86400000
+    const todos = contatos(), dentro = [], semData = []
+    todos.forEach((d) => { const c = criadoMs(d); if (c === null) semData.push(d); else if (c >= corte) dentro.push(d) })
+    return { dentro: dentro, semData: semData.length }
+  }
+  const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null)
+  const mediana = (v) => { if (!v.length) return null; const o = v.slice().sort((a, b) => a - b), m = Math.floor(o.length / 2); return o.length % 2 ? o[m] : Math.round((o[m - 1] + o[m]) / 2) }
 
   const ferramentas = {
     resumo_funil() {
@@ -133,6 +175,81 @@ function criaExecutor(app, empresaId, ctx) {
       if (ate > limite) ate = limite
       const ev = IA.agendaDaEmpresa(app, empresaId, de, ate)
       return { de: de, ate: ate, total: ev.length, eventos: ev.slice(0, 50).map((e) => IA.dataCurta(e.data) + " " + (e.hora || "") + " " + (e.titulo || "") + (e.tipo ? " (" + e.tipo + ")" : "")) }
+    },
+
+    conversao_funil(a) {
+      const dias = inteiro(a.dias, 1, 730, 90)
+      const { dentro, semData } = doPeriodo(dias)
+      const total = dentro.length
+      const al = dentro.map(alcance)
+      const linhas = etapas.map((nome, i) => {
+        const n = al.filter((x) => x >= i).length
+        const ant = i === 0 ? total : al.filter((x) => x >= i - 1).length
+        return { etapa: nome, chegaram: n, pct_do_total: pct(n, total), pct_da_etapa_anterior: pct(n, ant) }
+      })
+      const fechados = dentro.filter(ganhou).length
+      const perdidos = dentro.filter(perdeu)
+      const ondePerdeu = {}
+      perdidos.forEach((d) => { const e = etapas[Math.min(alcance(d), etapas.length - 1)]; ondePerdeu[e] = (ondePerdeu[e] || 0) + 1 })
+      const semHist = dentro.filter((d) => !Array.isArray(d.hist) || !d.hist.length).length
+      return {
+        periodo_dias: dias, contatos_criados: total, por_etapa: linhas, fechados: fechados, pct_fechados: pct(fechados, total),
+        perdidos: perdidos.length, perdidos_por_etapa_alcancada: ondePerdeu,
+        aviso: "A etapa alcançada vem do histórico de mudanças de etapa (guarda as últimas 40) e da etapa atual: " + semHist + " contatos não têm histórico e contam só pela etapa atual, então os números intermediários podem estar subestimados." + (semData ? " " + semData + " contatos sem data de criação ficaram de fora." : ""),
+      }
+    },
+
+    por_origem(a) {
+      const dias = inteiro(a.dias, 1, 730, 90)
+      const porCanal = norm(a.agrupar) === "canal"
+      const { dentro, semData } = doPeriodo(dias)
+      const g = {}
+      dentro.forEach((d) => {
+        const et = (Array.isArray(d.etiquetas) ? d.etiquetas : []).find((e) => /^Origem: /.test(String(e)))
+        const chave = porCanal ? (d.canal || "Sem canal") : (et ? String(et).slice(8) : (d.origem || "Sem origem"))
+        const x = g[chave] = g[chave] || { origem: chave, contatos: 0, avancaram: 0, fechados: 0, perdidos: 0, em_aberto: 0, valor_fechado: 0, valor_em_aberto: 0 }
+        x.contatos++
+        if (alcance(d) >= 1) x.avancaram++
+        if (ganhou(d)) { x.fechados++; x.valor_fechado += Number(d.valor) || 0 }
+        else if (perdeu(d)) x.perdidos++
+        else { x.em_aberto++; x.valor_em_aberto += Number(d.valor) || 0 }
+      })
+      const lista = Object.keys(g).map((k) => { g[k].taxa_fechamento_pct = pct(g[k].fechados, g[k].contatos); return g[k] }).sort((x, y) => y.contatos - x.contatos).slice(0, MAX_LINHAS)
+      return { periodo_dias: dias, agrupado_por: porCanal ? "canal" : "origem", total_contatos: dentro.length, grupos: lista, aviso: semData ? semData + " contatos sem data de criação ficaram de fora." : undefined }
+    },
+
+    dinheiro_parado(a) {
+      const min = inteiro(a.dias_min, 0, 3650, 5)
+      const lim = inteiro(a.limite, 1, MAX_LINHAS, 10)
+      const r = contatos().filter((d) => aberto(d) && (Number(d.valor) || 0) > 0 && (diasDesde(d) === null || diasDesde(d) >= min))
+        .sort((x, y) => (Number(y.valor) || 0) - (Number(x.valor) || 0))
+      return { dias_min: min, contatos_parados: r.length, valor_total_parado: r.reduce((t, d) => t + (Number(d.valor) || 0), 0), mostrando: Math.min(lim, r.length), contatos: r.slice(0, lim).map((d) => IA.linhaContato(d) + " | " + (diasDesde(d) === null ? "sem mensagens" : diasDesde(d) + " dias sem mensagem")) }
+    },
+
+    tempo_resposta(a) {
+      const dias = inteiro(a.dias, 1, 180, 30)
+      const corte = Date.now() - dias * 86400000
+      const eq = [], ia = [], semResp = []
+      contatos().forEach((d) => {
+        const ms = (d.msgs || []).filter((m) => m.de !== "sis" && m.ts).sort((x, y) => x.ts - y.ts)
+        for (let i = 0; i < ms.length; i++) {
+          if (ms[i].de !== "cli" || (i > 0 && ms[i - 1].de === "cli") || ms[i].ts < corte) continue
+          const resp = ms.slice(i + 1).find((m) => m.de !== "cli")
+          if (!resp) continue
+          const min = Math.round((resp.ts - ms[i].ts) / 60000)
+          if (min < 0) continue
+          ;(resp.de === "eq" ? eq : ia).push(min)
+        }
+        const ult = ms[ms.length - 1]
+        if (ult && ult.de === "cli" && aberto(d) && Date.now() - ult.ts >= 3 * 3600000) semResp.push({ d: d, ts: ult.ts })
+      })
+      const resumo = (v) => ({ respostas: v.length, mediana_min: mediana(v), media_min: v.length ? Math.round(v.reduce((t, x) => t + x, 0) / v.length) : null })
+      semResp.sort((x, y) => x.ts - y.ts)
+      return {
+        periodo_dias: dias, equipe: resumo(eq), ia_e_chatbot: resumo(ia),
+        sem_resposta_ha_mais_de_3h: semResp.length,
+        mais_antigas: semResp.slice(0, 10).map((x) => IA.linhaContato(x.d) + " | cliente espera há " + Math.floor((Date.now() - x.ts) / 3600000) + " h"),
+      }
     },
 
     recompensas(a) {

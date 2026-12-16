@@ -8,11 +8,13 @@ global.$os = { getenv: () => '' }
 const EMP = 'EMP_A', OUTRA = 'EMP_B'
 const dia = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
 const hojeMs = Date.now()
+const D = 86400000
 const contatosPorEmpresa = {
   [EMP]: [
-    { id: 1, nome: 'Ana Souza', negocio: 'Studio Ana', etapa: 'Proposta enviada', valor: 1500, tipo: 'Lead', status: 'esperando', followup: dia(-2), msgs: [{ de: 'cli', txt: 'Oi, quero orçamento', ts: hojeMs - 9 * 86400000 }, { de: 'sis', nota: true, txt: 'Ligou, pediu retorno', ts: hojeMs - 8 * 86400000 }] },
-    { id: 2, nome: 'Bruno Lima', etapa: 'Novo contato', valor: 0, tipo: 'Lead', status: 'entrada', msgs: [{ de: 'cli', txt: 'Bom dia', ts: hojeMs - 3600000 }] },
-    { id: 3, nome: 'Carla Dias', etapa: 'Fechado', valor: 800, tipo: 'Cliente', status: 'finalizado', followup: dia(-1), msgs: [{ de: 'cli', txt: 'Obrigada', ts: hojeMs - 20 * 86400000 }] },
+    { id: 1, nome: 'Ana Souza', negocio: 'Studio Ana', etapa: 'Proposta enviada', valor: 1500, tipo: 'Lead', status: 'esperando', followup: dia(-2), origem: 'Instagram', criadoTs: hojeMs - 10 * D, hist: [{ e: 'Novo contato' }, { e: 'Proposta enviada' }], msgs: [{ de: 'cli', txt: 'Oi, quero orçamento', ts: hojeMs - 9 * D }, { de: 'eq', txt: 'Oi Ana!', ts: hojeMs - 9 * D + 30 * 60000 }, { de: 'sis', nota: true, txt: 'Ligou, pediu retorno', ts: hojeMs - 8 * D }] },
+    { id: 2, nome: 'Bruno Lima', etapa: 'Novo contato', valor: 0, tipo: 'Lead', status: 'entrada', origem: 'Site', etiquetas: ['Origem: flyer'], criadoTs: hojeMs - 1 * D, msgs: [{ de: 'cli', txt: 'Bom dia', ts: hojeMs - 5 * 3600000 }] },
+    { id: 3, nome: 'Carla Dias', etapa: 'Fechado', valor: 800, tipo: 'Cliente', status: 'finalizado', followup: dia(-1), origem: 'Instagram', criadoTs: hojeMs - 40 * D, hist: [{ e: 'Novo contato' }, { e: 'Proposta enviada' }, { e: 'Fechado' }], msgs: [{ de: 'cli', txt: 'Obrigada', ts: hojeMs - 20 * D }, { de: 'ia', txt: 'De nada!', ts: hojeMs - 20 * D + 2 * 60000 }] },
+    { id: 5, nome: 'Dani Rocha', etapa: 'Perdido', valor: 0, tipo: 'Lead', status: 'finalizado', origem: 'Instagram', criadoTs: hojeMs - 50 * D, hist: [{ e: 'Novo contato' }, { e: 'Proposta enviada' }, { e: 'Perdido' }], msgs: [] },
     { id: 4, nome: 'Ignorado Silva', etapa: 'Novo contato', ignorado: true, msgs: [] },
   ],
   [OUTRA]: [{ id: 1, nome: 'Segredo de Outra Empresa', etapa: 'Novo contato', msgs: [] }],
@@ -46,7 +48,7 @@ const ex = F.criaExecutor(app, EMP, ctx)
 
 t('resumo_funil conta por etapa, ignora contatos ignorados e acha atrasos', () => {
   const r = ex('resumo_funil', {})
-  assert.strictEqual(r.total_contatos, 3)
+  assert.strictEqual(r.total_contatos, 4)
   assert.strictEqual(r.por_etapa['Proposta enviada'].valor, 1500)
   assert.strictEqual(r.aguardando_equipe, 1)
   assert.strictEqual(r.aguardando_cliente, 1)
@@ -81,6 +83,39 @@ t('agenda limita o intervalo e formata', () => {
   assert(r.ate <= dia(63))
   assert(/Reunião com Ana/.test(r.eventos[0]))
   assert.ok(ex('agenda', { de: 'lixo' }).eventos)
+})
+t('conversao_funil: chegaram por etapa, fechados e onde perdeu', () => {
+  const r = ex('conversao_funil', {})
+  assert.strictEqual(r.contatos_criados, 4)
+  assert.strictEqual(r.por_etapa[0].chegaram, 4)
+  assert.strictEqual(r.por_etapa[1].chegaram, 3)
+  assert.strictEqual(r.por_etapa[1].pct_da_etapa_anterior, 75)
+  assert.strictEqual(r.fechados, 1)
+  assert.strictEqual(r.perdidos, 1)
+  assert.deepStrictEqual(r.perdidos_por_etapa_alcancada, { 'Proposta enviada': 1 })
+  assert(/histórico/.test(r.aviso))
+  assert.strictEqual(ex('conversao_funil', { dias: 30 }).contatos_criados, 2)
+})
+t('por_origem usa a etiqueta Origem: (QR do flyer) e soma valores', () => {
+  const r = ex('por_origem', {})
+  const ig = r.grupos.find((g) => g.origem === 'Instagram'), fl = r.grupos.find((g) => g.origem === 'flyer')
+  assert.strictEqual(ig.contatos, 3); assert.strictEqual(ig.fechados, 1); assert.strictEqual(ig.perdidos, 1)
+  assert.strictEqual(ig.valor_fechado, 800); assert.strictEqual(ig.valor_em_aberto, 1500); assert.strictEqual(ig.taxa_fechamento_pct, 33.3)
+  assert.strictEqual(fl.contatos, 1)
+  assert.strictEqual(ex('por_origem', { agrupar: 'canal' }).agrupado_por, 'canal')
+})
+t('dinheiro_parado soma só contatos em aberto com valor e parados', () => {
+  const r = ex('dinheiro_parado', { dias_min: 5 })
+  assert.strictEqual(r.contatos_parados, 1)
+  assert.strictEqual(r.valor_total_parado, 1500)
+  assert.strictEqual(ex('dinheiro_parado', { dias_min: 30 }).contatos_parados, 0)
+})
+t('tempo_resposta: mediana da equipe e da IA e conversas sem resposta há mais de 3h', () => {
+  const r = ex('tempo_resposta', { dias: 60 })
+  assert.strictEqual(r.equipe.mediana_min, 30)
+  assert.strictEqual(r.ia_e_chatbot.mediana_min, 2)
+  assert.strictEqual(r.sem_resposta_ha_mais_de_3h, 1)
+  assert(/Bruno Lima/.test(r.mais_antigas[0]))
 })
 t('ferramenta desconhecida e nome herdado não executam', () => {
   assert.ok(ex('apagar_tudo', {}).erro)

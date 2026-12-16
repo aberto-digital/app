@@ -232,9 +232,9 @@ const SIS_ANALISE = (ctx, hoje, objetivo) =>
   "\"proximo_passo\": string (uma frase: o próximo passo que leva ao objetivo, sem repetir o que já foi feito; vazio se não houver), " +
   "\"interesse\": string (produto ou serviço, curto; vazio se não souber), " +
   "\"valor\": number ou null (valor em reais combinado ou orçado na conversa; null se não houver número claro), " +
-  "\"proximo_retorno\": string AAAA-MM-DD ou null (quando a equipe deve voltar a falar com o cliente, se a conversa indicar; se a situação for adiado e ele não disse quando, use 30 dias a partir de hoje), " +
+  "\"proximo_retorno\": string AAAA-MM-DD ou null (quando a equipe deve voltar a falar com o cliente, se a conversa indicar, dito por qualquer um dos lados, inclusive quando a equipe prometeu retornar; se só o mês foi dito (ex.: \"em janeiro\"), use o primeiro dia útil desse mês a partir de HOJE; se a situação for adiado e ninguém disse quando, use 30 dias a partir de hoje), " +
   "\"etapa\": uma de " + JSON.stringify(ctx.etapas) + " (" + ctx.desc + "), " +
-  "\"situacao\": \"aberto\" | \"ganho\" | \"perdido\" | \"adiado\" (ganho = o cliente FECHOU, comprou ou contratou, dito claramente; perdido = recusou de vez, escolheu outro ou pediu para parar, dito claramente; adiado = disse que agora não, que volta depois ou pediu para falar mais tarde; aberto = qualquer outro caso ou dúvida. Na dúvida use aberto), " +
+  "\"situacao\": \"aberto\" | \"ganho\" | \"perdido\" | \"adiado\" (ganho = o cliente FECHOU, comprou ou contratou, dito claramente; perdido = recusou de vez, escolheu outro ou pediu para parar, dito claramente; adiado = disse que agora não, que volta depois, pediu para falar mais tarde, ou ficou combinado entre as partes de retomar o assunto mais para frente (ex.: \"retornamos em janeiro\"); aberto = qualquer outro caso ou dúvida. Na dúvida use aberto), " +
   "\"atencao\": boolean (true se a última mensagem é do cliente e ele espera resposta da equipe, ou se ele reclamou), " +
   "\"motivo\": string (por que precisa de atenção, curto; vazio se atencao for false), " +
   "\"contato\": {\"nome\": string (nome da pessoa com quem falamos, ou do responsável pelo negócio, se ela disse ou ficou claro; só o nome, sem @ nem cargo), \"negocio\": string, \"telefone\": string, \"email\": string, \"endereco\": string, \"site\": string} (só dados que o PRÓPRIO contato informou nas mensagens dele, como nome da empresa, WhatsApp, endereço e site; vazio quando não houver)}\n" +
@@ -288,8 +288,8 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
   }
   const v = Number(r.valor)
   if (v > 0 && !(dd.valor > 0)) { dd.valor = Math.round(v * 100) / 100; mudou.push("valor " + brl(dd.valor)) }
-  if (r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno >= hoje && !dd.followup) {
-    dd.followup = r.proximo_retorno; mudou.push("retorno em " + dataCurta(dd.followup))
+  if (r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno >= hoje && (!dd.followup || (dd.fuAuto && r.proximo_retorno > dd.followup))) {
+    dd.followup = r.proximo_retorno; dd.fuAuto = false; mudou.push("retorno em " + dataCurta(dd.followup))
   }
   // a IA só avança o card nas etapas do meio; fechar ou perder fica com a equipe
   const ET = ctx.etapas, FI = ctx.finais
@@ -305,8 +305,11 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
   const finalizado = dd.status === "finalizado" || FI.indexOf(dd.etapa) >= 0 || dd.ignorado
   if (!finalizado && sit === "adiado") {
     const ret = (r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno > hoje) ? r.proximo_retorno : diaBR(Date.now() + 30 * 86400000)
-    if (!dd.followup || dd.followup < hoje) { dd.followup = ret; mudou.push("retorno em " + dataCurta(ret)) }
+    const explicito = !!(r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno > hoje)
+    // a data combinada na conversa vale mais que um retorno anterior (cadência de 3 a 7 dias); uma data da equipe mais distante nunca é trocada
+    if (!dd.followup || dd.followup < hoje || dd.fuAuto || (explicito && dd.followup < ret)) { dd.followup = ret; dd.fuAuto = false; mudou.push("retorno em " + dataCurta(ret)) }
     if (!dd.retomar) { dd.retomar = true; if (mudou.indexOf("retomar depois") < 0) mudou.push("retomar depois") }
+    if (dd.status === "entrada" && dd.tipo !== "Cliente") dd.status = "esperando" // adiado: sai da Entrada até a data do retorno
   } else if (!finalizado && (sit === "ganho" || sit === "perdido")) {
     const alvo = sit === "ganho" ? FI[0] : FI[1], agora2 = Date.now()
     dd.etapa = alvo; atual.set("etapa", alvo); dd.status = "finalizado"; dd.followup = null; dd.retomar = false
@@ -453,10 +456,30 @@ function rodaRascunhosProspeccao(app) {
       const sc = parseFloat(String(d.lead.score == null ? "" : d.lead.score).replace(",", ".")) || 0
       fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
     })
+    // leads que já responderam e voltaram à Prospecção (calaram ou combinaram uma data): retorno vencido até amanhã
+    let comRetorno = []
+    try { comRetorno = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"followup\":\"'", "-updated", 600, 0, { e: emp }) } catch (e) {}
+    const jaNaFila = {}
+    fila.forEach((it) => { jaNaFila[it.rec.id] = true })
+    comRetorno.forEach((rec) => {
+      if (jaNaFila[rec.id]) return
+      const d = lerDados(rec)
+      if (d.lead && !(d.msgs || []).some((m) => m.de === "cli")) return // já tratado acima (nunca respondeu)
+      if (d.ignorado || d.optout || d.status === "finalizado" || d.tipo === "Cliente" || d.retomar) return
+      if (!(d.msgs || []).some((m) => m.de === "cli")) return
+      if (!d.followup || d.followup > amanha) return
+      const ult = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq" || m.de === "ia").map((m) => m.ts || 0)))
+      const ultCli = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "cli").map((m) => m.ts || 0)))
+      if (ultCli > ult) return // o cliente falou por último: a resposta é da conversa normal, não um retorno
+      if (d.rascunho && (d.rascunho.ts || 0) > ult) return // já tem uma mensagem pronta para esta fase
+      if (d.ia && d.ia.retomada && (d.ia.retomada.ts || 0) > ult) return // a retomada do adiado já foi preparada
+      const sc = parseFloat(String((d.lead && d.lead.score) == null ? "" : d.lead.score).replace(",", ".")) || 0
+      fila.push({ rec: rec, nEq: (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length, sc: sc, venc: 1, retorno: true })
+    })
     fila.sort((a, b) => (b.venc - a.venc) || (b.sc - a.sc))
     fila.slice(0, 80).forEach((it) => {
       try {
-        const txt = assistir(app, cfg, it.rec, "sugerir", "")
+        const txt = assistir(app, cfg, it.rec, it.retorno ? "retomar" : "sugerir", "")
         if (!txt) return
         const atual = app.findRecordById("contatos", it.rec.id), dd = lerDados(atual)
         dd.rascunho = { txt: txt.slice(0, 900), ts: Date.now(), n: it.nEq }
@@ -476,7 +499,7 @@ function perguntar(app, cfg, pergunta, historico) {
   // Sem ferramentas (ou se elas falharem): o prompt antigo, com até 300 contatos.
   const comFerr = require(`${__hooks}/atende.js`).recursoLigado(app, empresaId, "ferramentas")
   const montaSistema = (ferr) => "Você é o assistente interno do AbertoCore, o sistema de atendimento de " + ctx.nome + ". " +
-    "Responde perguntas do dono e da equipe sobre os contatos, o funil, a agenda e os números do negócio, " + (ferr ? "usando só o que as ferramentas de consulta devolverem. Consulte antes de responder: não chute números, nomes nem datas, e não peça os dados à equipe. Faça consultas curtas e específicas; se a primeira não bastar, refine. " : "usando só os dados abaixo. ") +
+    "Responde perguntas do dono e da equipe sobre os contatos, o funil, a agenda e os números do negócio, " + (ferr ? "usando só o que as ferramentas de consulta devolverem. Consulte antes de responder: não chute números, nomes nem datas, e não peça os dados à equipe. Faça consultas curtas e específicas; se a primeira não bastar, refine. Para conversão do funil, desempenho por origem, dinheiro parado e tempo de resposta use as ferramentas de análise em vez de calcular você mesma, e repita os avisos de limitação que elas devolverem. " : "usando só os dados abaixo. ") +
     "Hoje é " + hoje + " (Brasília). Responda em português do Brasil, curto e direto, em texto simples (listas com hífen quando ajudar). " +
     "Cite os contatos pelo nome. Se os dados não respondem, diga isso. Não invente. Perguntas sobre indicações, códigos e recompensas: responda com a seção Recompensas e indicações." + " " +
     "Quando a equipe der um retorno sobre COMO A IA DE ATENDIMENTO deve falar ou agir (tom, aceitar um não cedo demais, objeções, o que oferecer, o que evitar), não deixe só orientações no chat: responda curto e coloque cada orientação concreta em propostas, para a equipe aprovar no Conhecimento da IA. Cada proposta é um PRINCÍPIO que vale para várias conversas, não uma pergunta com uma resposta pronta. tipo = argumento (o que dizer em uma situação ou objeção; quando = a situação; texto = o princípio; exemplo = uma frase curta de exemplo), afirmacao (só um fato que a própria equipe afirmou, nunca invente) ou aprendizado (preferência de tom ou de postura que a equipe pediu; texto = a lição). No máximo 3 propostas, todas diferentes e adaptadas ao negócio. Sem retorno desse tipo, propostas = []. " +
@@ -741,6 +764,17 @@ function assistir(app, cfg, rec, acao, rascunho) {
       "como se fosse a própria equipe (não diga que é IA). Curta, natural, educada e útil, no tom de WhatsApp. Não invente preços, prazos ou fatos que não estejam nas informações do negócio ou na conversa; " +
       "se faltar informação, faça uma pergunta. Sem saudação repetida se a conversa já está em andamento. Devolva só o texto da mensagem, sem aspas e sem explicações. " + idioma + REGRA_NOTAS + "\n\n" + negocio
     txt = (jaFeitoTxt(d) ? jaFeitoTxt(d) + "\n\n" : "") + "Conversa (mais antiga primeiro):\n" + conversa(d, 24) + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção e complete:\n" + rasc : "")
+  } else if (acao === "retomar") {
+    // lead que já respondeu, ficou calado ou combinou voltar a falar numa data: a IA escreve o retorno retomando a conversa
+    if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens.")
+    const nEnv = (d.msgs || []).filter((m) => m.de === "eq" || m.de === "ia").length
+    sis = "Hoje é " + diaBR() + " (Brasília): não suponha outra data nem que um mês futuro já chegou. " + "Você escreve UMA mensagem de retorno para a equipe de " + ctx.nome + " enviar agora a alguém que já conversou conosco " +
+      (d.followup ? "e ficou de ser procurado por volta de " + dataCurta(d.followup) + " (ou parou de responder depois da nossa última mensagem)" : "e parou de responder depois da nossa última mensagem") + ". " +
+      "Retome o assunto EXATO da conversa e o que ficou combinado, sem repetir a abertura nem argumentos já usados. Tom natural e leve, sem pressão, até 300 caracteres, no máximo 1 emoji, sem saudação longa. " +
+      "Só afirme o que estiver na conversa ou nas informações abaixo; nunca invente fato, preço, prazo, desconto ou resultado. Não critique ferramenta ou agência do lead. Feche com UMA pergunta fácil de responder (ou um passo leve, como mandar uma análise sem compromisso). " +
+      "Se a conversa mostra que a pessoa pediu para não receber mensagens, devolva apenas a palavra VAZIO. " + idioma + REGRA_NOTAS + "\n\n" + negocio
+    txt = (jaFeitoTxt(d) ? jaFeitoTxt(d) + "\n\n" : "") + "Contato: " + (d.nome || "Sem nome") + (d.negocio ? " (" + d.negocio + ")" : "") + "\nNossas mensagens enviadas depois da última resposta do cliente: " + nEnv + "\n\nConversa (mais antiga primeiro):\n" + conversa(d, 24) + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "")
+    max = 400
   } else if (acao === "resumir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para resumir.")
     sis = "Resuma a conversa para a equipe interna de " + ctx.nome + ", em português do Brasil. Até 5 linhas curtas começando com \"• \": o que o cliente quer, o que já foi combinado, o que está pendente e o próximo passo. Só fatos da conversa. Devolva só o resumo."

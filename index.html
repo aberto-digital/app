@@ -2451,7 +2451,10 @@
         '<button class="btn pri" type="submit">Criar acesso e gerar link</button></form><div id="admR"></div>' +
         '<h2 style="margin-top:26px">Página de agendamento do cliente</h2><p class="nota-bot">O visual segue o site que montamos para cada cliente. Aqui ficam só o endereço e o link da página, que a empresa cliente vê pronto. Monte junto com o site dela, mesmo que o plano ainda não use.</p>' +
         '<div class="campo"><label for="amE">Empresa</label><select id="amE">' + L.filter(function(e){ return !/^abertodigital$/i.test(e.nome); }).map(function(e){ return '<option value="' + e.id + '">' + esc(e.nome) + '</option>'; }).join('') + '</select></div>' +
-        '<div id="amBox"><p class="nota-bot">Carregando…</p></div>';
+        '<div id="amBox"><p class="nota-bot">Carregando…</p></div>' +
+        '<h2 style="margin-top:26px">Desempenho do site do cliente</h2><p class="nota-bot">Liga o cartão “Site” do Dashboard da empresa. Antes, a conta suporte.abertodigital@gmail.com precisa ser usuária do site no Search Console e leitora da propriedade no Analytics (se o site é nosso, já é). Nenhuma chave aparece aqui.</p>' +
+        '<div class="campo"><label for="stE">Empresa</label><select id="stE">' + L.map(function(e){ return '<option value="' + e.id + '">' + esc(e.nome) + '</option>'; }).join('') + '</select></div>' +
+        '<div id="stBox"><p class="nota-bot">Carregando…</p></div>';
       var alvo = $('.ajustes'); if (!alvo || $('#admCli')) return; alvo.appendChild(box);
       usoClientes(N, L);
       function cargaMarca(){
@@ -2473,6 +2476,23 @@
         }).catch(function(err){ bx.innerHTML = '<p class="nota-bot">' + esc(err.message) + '</p>'; });
       }
       $('#amE').onchange = cargaMarca; cargaMarca();
+      function cargaSite(){
+        var id = $('#stE').value, bx = $('#stBox'); if (!id){ bx.innerHTML = ''; return; }
+        bx.innerHTML = '<p class="nota-bot">Carregando…</p>';
+        N.req('GET', '/api/abertocore/admin/site?empresa=' + encodeURIComponent(id)).then(function(c){
+          bx.innerHTML = '<div class="duas"><div class="campo"><label for="stP">Search Console (propriedade)</label><input id="stP" value="' + esc(c.propriedade || '') + '" placeholder="sc-domain:dominiodela.com.br" autocomplete="off"></div>' +
+            '<div class="campo"><label for="stG">Analytics GA4 (ID da propriedade, só números)</label><input id="stG" value="' + esc(c.ga_propriedade || '') + '" placeholder="570532658" inputmode="numeric" autocomplete="off"></div></div>' +
+            '<div class="campo"><label for="stU">Páginas do PageSpeed (uma por linha, até 5)</label><textarea id="stU" rows="3" placeholder="https://dominiodela.com.br/">' + esc(c.paginas || '') + '</textarea></div>' +
+            '<p class="nota-bot">' + (c.configurada ? 'Já configurado. Os números atualizam todo dia às 6h.' : 'Ainda não configurado para esta empresa.') + '</p>' +
+            '<button class="btn pri" type="button" id="stSalva">Salvar e atualizar</button>';
+          $('#stSalva').onclick = function(){
+            var bt = this; bt.disabled = true; bt.textContent = 'Buscando…';
+            N.req('POST', '/api/abertocore/admin/site', {empresa:id, propriedade:$('#stP').value.trim(), ga_propriedade:$('#stG').value.trim(), paginas:$('#stU').value, atualizar:true})
+              .then(function(){ aviso('Site salvo. Veja no Dashboard da empresa.'); SITE_MET = null; }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ bt.disabled = false; bt.textContent = 'Salvar e atualizar'; });
+          };
+        }).catch(function(err){ bx.innerHTML = '<p class="nota-bot">' + esc(err.message) + '</p>'; });
+      }
+      $('#stE').onchange = cargaSite; cargaSite();
       box.onchange = function(ev){ var s = ev.target.closest && ev.target.closest('.adm-pl'); if (!s) return; N.req('POST', '/api/abertocore/admin/plano', {empresa:s.getAttribute('data-pl'), plano:s.value}).then(function(){ aviso('Plano atualizado. A franquia de IA e o limite de usuários já seguem o novo plano.'); }).catch(function(err){ aviso(esc(err.message)); }); };
       $('#admE').onchange = function(){ $('#admNovaC').hidden = this.value !== '__nova'; if (this.value === '__nova') $('#admN').focus(); };
       $('#admF').onsubmit = function(ev){
@@ -5241,7 +5261,7 @@
   function pct1(x){ return x.toFixed(1).replace('.', ','); }
   function desenhaSite(P){
     var el = $('#siteMet'), M = SITE_MET; if (!el || !M || !M.ativo) return;
-    var h = '<h2>Site abertodigital.com<button class="btn" id="siteAtu" type="button">Atualizar</button></h2>', g = M.gsc && M.gsc.dados;
+    var h = '<h2>Site ' + esc(M.dominio || '') + '<button class="btn" id="siteAtu" type="button">Atualizar</button></h2>', g = M.gsc && M.gsc.dados;
     if (g && g.dias && g.dias.length){
       var fim = g.dias[g.dias.length - 1].d, ini = diaIso(new Date(fim + 'T12:00:00').getTime() - (P - 1) * 864e5);
       var D = g.dias.filter(function(x){ return x.d >= ini; }), c = 0, im = 0, pp = 0, porDia = {};

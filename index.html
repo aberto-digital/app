@@ -2658,6 +2658,8 @@
     lis.addEventListener('touchend', solta, {passive:true}); lis.addEventListener('touchcancel', solta, {passive:true});
   }
   // com uma busca escrita, a aba aberta mostra os achados de TODAS as abas (Entrada, Prospecção e Arquivados); o resto das abas fica vazio
+  // lead com mensagem de follow-up (ou abertura) já gerada pela IA: aparece antes dos que ainda não têm
+  function temRasc(c){ return !!(c.rascunho && c.rascunho.txt); }
   function filtrados(a, soAba){
     var q = norm(busca.trim());
     var global = !!q && !soAba && (!a || a === aba);
@@ -2674,10 +2676,12 @@
       if ((a || aba) === 'prospeccao'){
         var gx = ligGrupo(x), gy = ligGrupo(y);
         if (gx !== gy) return gx - gy;
+        if (gx !== 0 && temRasc(x) !== temRasc(y)) return temRasc(x) ? -1 : 1; // "Retornar agora" segue o horário combinado
         if ((gx === 0 || gx === 2) && x.followup !== y.followup) return x.followup < y.followup ? -1 : 1;
         if ((gx === 0 || gx === 2) && ligHora(x) !== ligHora(y)) return ligHora(x) < ligHora(y) ? -1 : 1;
         return ((+(y.lead && y.lead.score) || 0) - (+(x.lead && x.lead.score) || 0)) || (ligTent(x).length - ligTent(y).length) || String(x.negocio).localeCompare(String(y.negocio));
       }
+      if ((a || aba) === 'entrada' && temRasc(x) !== temRasc(y)) return temRasc(x) ? -1 : 1;
       if ((a || aba) === 'entrada' && x.status !== y.status) return x.status === 'entrada' ? -1 : 1;
       if ((a || aba) === 'finalizado') return ultima(y).ts - ultima(x).ts;
       return ultima(x).ts - ultima(y).ts;

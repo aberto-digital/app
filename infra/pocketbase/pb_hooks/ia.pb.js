@@ -173,6 +173,19 @@ routerAdd("POST", "/api/abertocore/ia/reavaliar", (e) => {
   catch (err) { throw new BadRequestError(String(err.message || err)) }
 }, $apis.requireAuth("users"))
 
+// botão "Gerar mensagens agora" na Prospecção: roda a mesma regra da noite só para esta empresa e diz o que foi pulado
+routerAdd("POST", "/api/abertocore/ia/rascunhos-agora", (e) => {
+  const I = require(`${__hooks}/ia.js`)
+  const empresaId = e.auth.getString("empresa")
+  I.precisaCfg(empresaId)
+  if (!I.internaLigada($app, empresaId)) throw new BadRequestError("A IA interna está desligada em Atendimento automático.")
+  const stats = {}
+  let n = 0
+  try { n = I.rodaRascunhosProspeccao($app, empresaId, stats) }
+  catch (err) { throw new BadRequestError(String(err.message || err)) }
+  return e.json(200, { geradas: n, puladas: stats })
+}, $apis.requireAuth("users"))
+
 // 22h de Brasília (1h UTC): deixa pronta a mensagem dos leads da Prospecção que serão trabalhados amanhã
 cronAdd("ia-rascunhos-prospeccao", "0 1 * * *", () => {
   const I = require(`${__hooks}/ia.js`)

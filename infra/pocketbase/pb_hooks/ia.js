@@ -431,14 +431,17 @@ function rodaRetomadas(app) {
 }
 
 // À noite: a IA deixa pronta a mensagem (abertura ou follow-up) dos leads da Prospecção que serão trabalhados no dia seguinte.
-function rodaRascunhosProspeccao(app) {
-  const cfgs = app.findRecordsByFilter("ia_config", "api_key != ''", "", 100, 0).filter((c) => internaLigada(app, c.getString("empresa")))
+// soEmpresa: roda só para essa empresa (botão "Gerar mensagens agora"); stats: conta por que cada lead foi pulado
+function rodaRascunhosProspeccao(app, soEmpresa, stats) {
+  stats = stats || {}
+  const pula = (k) => { stats[k] = (stats[k] || 0) + 1 }
+  const cfgs = app.findRecordsByFilter("ia_config", "api_key != ''", "", 100, 0).filter((c) => (!soEmpresa || c.getString("empresa") === soEmpresa) && internaLigada(app, c.getString("empresa")))
   const amanha = diaBR(Date.now() + 86400000)
   let total = 0
   cfgs.forEach((cfg) => {
     const emp = cfg.getString("empresa")
     if (!/^abertodigital$/i.test(String((function () { try { return app.findRecordById("empresas", emp).getString("nome") } catch (e) { return "" } })()).trim())) return
-    if (iaPausada(app, emp)) return
+    if (iaPausada(app, emp)) { stats.pausada = true; return }
     let recs = []
     try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"lead\"'", "-updated", 600, 0, { e: emp }) } catch (e) { return }
     const fila = []
@@ -447,12 +450,12 @@ function rodaRascunhosProspeccao(app) {
       if (!d.lead || d.ignorado || d.optout || d.status === "finalizado" || d.tipo === "Cliente") return
       if ((d.msgs || []).some((m) => m.de === "cli")) return
       const nEq = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
-      if (d.abordado && nEq === 0) return // já abordado fora do app: não escreve uma abertura nova; a equipe confere a conversa primeiro
-      if (nEq >= 4) return
-      if (d.followup && d.followup > amanha) return // retorno combinado ainda no futuro (ex.: ligação "retornar depois"): não sugere contato agora
-      if (nEq > 0 && !(d.followup && d.followup <= amanha)) return // follow-up só quando vence até amanhã
+      if (d.abordado && nEq === 0) { pula("abordado_fora"); return } // já abordado fora do app: não escreve uma abertura nova; a equipe confere a conversa primeiro
+      if (nEq >= 4) { pula("quatro_envios"); return }
+      if (d.followup && d.followup > amanha) { pula("retorno_futuro"); return } // retorno combinado ainda no futuro (ex.: ligação "retornar depois"): não sugere contato agora
+      if (nEq > 0 && !(d.followup && d.followup <= amanha)) { pula("sem_retorno_vencido"); return } // follow-up só quando vence até amanhã
       const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
-      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq) return // já tem uma mensagem pronta para esta fase
+      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq) { pula("ja_tinha"); return } // já tem uma mensagem pronta para esta fase
       const sc = parseFloat(String(d.lead.score == null ? "" : d.lead.score).replace(",", ".")) || 0
       fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
     })
@@ -480,11 +483,11 @@ function rodaRascunhosProspeccao(app) {
     fila.slice(0, 80).forEach((it) => {
       try {
         const txt = assistir(app, cfg, it.rec, it.retorno ? "retomar" : "sugerir", "")
-        if (!txt) return
+        if (!txt) { pula("ia_vazia"); return }
         const atual = app.findRecordById("contatos", it.rec.id), dd = lerDados(atual)
         dd.rascunho = { txt: txt.slice(0, 900), ts: Date.now(), n: it.nEq }
         atual.set("dados", dd); app.save(atual); total++
-      } catch (e) { app.logger().warn("ia: rascunho de prospecção falhou", "contato", it.rec.id, "erro", String(e.message || e)) }
+      } catch (e) { pula("erro"); app.logger().warn("ia: rascunho de prospecção falhou", "contato", it.rec.id, "erro", String(e.message || e)) }
     })
   })
   return total

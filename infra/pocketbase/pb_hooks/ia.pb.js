@@ -129,7 +129,7 @@ routerAdd("POST", "/api/abertocore/ia/assistir", (e) => {
   let texto
   try { texto = I.assistir($app, cfg, rec, acao, b.texto) }
   catch (err) { throw new BadRequestError(String(err.message || err)) }
-  if (!texto) throw new BadRequestError("A IA não devolveu texto. Tente de novo.")
+  if (!texto) throw new BadRequestError(acao === "retomar" ? "A IA não escreveu retorno: pela conversa, a pessoa pediu para não receber mensagens." : "A IA decidiu não escrever esta mensagem (resposta vazia). Não é limite de uso. Tente de novo ou escreva à mão.")
   return e.json(200, { texto: texto })
 }, $apis.requireAuth("users"))
 

@@ -789,7 +789,9 @@ function assistir(app, cfg, rec, acao, rascunho) {
   } else throw new Error("Ação desconhecida.")
   const r = chama(app, cfg, "assistir", sis, txt, false, max, rec.id)
   const out = String(r || "").replace(/^\s*["“]/, "").replace(/["”]\s*$/, "").trim()
-  return /^vazio\.?$/i.test(out) ? "" : out
+  if (/^vazio\.?$/i.test(out)) return ""
+  if (!out) throw new Error("O Gemini respondeu em branco (a chamada funcionou, então não é limite de uso). Tente de novo; se repetir, troque o modelo em Atendimento da IA.")
+  return out
 }
 
 // ---------- usados pelas rotas ----------

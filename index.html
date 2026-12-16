@@ -2676,7 +2676,7 @@
       if ((a || aba) === 'prospeccao'){
         var gx = ligGrupo(x), gy = ligGrupo(y);
         if (gx !== gy) return gx - gy;
-        if (gx !== 0 && temRasc(x) !== temRasc(y)) return temRasc(x) ? -1 : 1; // "Retornar agora" segue o horário combinado
+        if (temRasc(x) !== temRasc(y)) return temRasc(x) ? -1 : 1; // mensagem pronta primeiro, também em "Retornar agora" (aí o horário combinado ordena dentro de cada metade)
         if ((gx === 0 || gx === 2) && x.followup !== y.followup) return x.followup < y.followup ? -1 : 1;
         if ((gx === 0 || gx === 2) && ligHora(x) !== ligHora(y)) return ligHora(x) < ligHora(y) ? -1 : 1;
         return ((+(y.lead && y.lead.score) || 0) - (+(x.lead && x.lead.score) || 0)) || (ligTent(x).length - ligTent(y).length) || String(x.negocio).localeCompare(String(y.negocio));

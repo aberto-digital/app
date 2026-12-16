@@ -3693,6 +3693,7 @@
       if (iaSt && iaSt.uso) iaSt.uso.chamadas++;
     }).catch(function(err){ aviso(esc(err.message)); }).then(function(){
       iaCxOcupada = false;
+      if (recPend){ recPend = false; recRaw = null; recarregaJa(); }
       var cx2 = $('#cx'), bt2 = $('#cxIA'), ta2 = $('#texto');
       if (cx2) cx2.classList.remove('pensando'); if (bt2) bt2.disabled = false;
       if (ta2 && ta2.placeholder === 'A IA está escrevendo…') ta2.placeholder = modoCx === 'nota' ? 'Nota privada: só a equipe vê' : ph;
@@ -5982,7 +5983,7 @@
       if (raw === recRaw || raw === JSON.stringify(S)){ recRaw = raw; return; }
       recRaw = raw;
       /* gerando o PDF: guarda os dados e adia o redesenho para o fim, sem apagar o aviso e o botão */
-      if (docCarrega){ S = Core.garante(n); if (!S.ia) S.ia = semente().ia; recPend = true; recRaw = raw; if (atual === "mensagens") desenhaLista(); return; }
+      if (docCarrega || iaCxOcupada){ S = Core.garante(n); if (!S.ia) S.ia = semente().ia; recPend = true; recRaw = raw; if (atual === "mensagens") desenhaLista(); return; }
       var ta = $('#texto'), rasc = ta ? ta.value : '', foco = ta && document.activeElement === ta;
       var md = $('#modal'), modalAberto = md && md.open;
       S = Core.garante(n); if (!S.ia) S.ia = semente().ia;

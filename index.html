@@ -739,16 +739,41 @@
   .lb-col.hoje .lb-rot{color:var(--texto);font-weight:700}
   .lb-eixo{font-size:11.5px;color:var(--muted);margin-top:4px;text-align:right}
   .lc{display:flex;flex-direction:column;gap:12px;margin-top:12px}
-  .sm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
-  .sm-kpis div{background:var(--fundo,#F4F6FA);border-radius:10px;padding:10px 12px}
-  .sm-kpis b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums}.sm-kpis span{font-size:12.5px;color:var(--sec)}
-  .sm-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-  .sm-cols h3{font-size:13px;color:var(--sec);margin:8px 0 6px}
-  .sm-l{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;font-size:13px;padding:3px 0}.sm-l span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sm-nota{display:inline-block;min-width:34px;text-align:center;border-radius:8px;padding:2px 6px;font-weight:700;font-size:13px;color:#fff}
-  .sm-ok{background:#1FAF5A}.sm-med{background:#D98A00}.sm-ruim{background:#D64545}.sm-nd{background:#8A94A6}
-  .sm-err{font-size:12.5px;color:#B3261E;margin-top:8px}
-  @media(max-width:760px){.sm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sm-cols{grid-template-columns:1fr}}
+  .sm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .sm-kpis .kpi{grid-column:auto;background:var(--papel)}
+  .sm-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--sec);margin:0 0 6px}
+  .sm-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .sm-bars{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--linha)}
+  .sm-b{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;position:relative}
+  .sm-b i{display:block;width:100%;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--ceu) 28%,transparent);position:relative}
+  .sm-b i b{position:absolute;left:0;right:0;bottom:0;border-radius:4px 4px 0 0;background:var(--ceu)}
+  .sm-b:hover i{filter:brightness(1.15)}
+  .sm-eixo{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;font-size:11.5px;color:var(--muted);margin-top:5px}
+  .sm-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:18px}
+  .sm-cols h3,.sm-psi h3{font-size:12.5px;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 8px}
+  .sm-l{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px;gap:10px;align-items:center;font-size:13.5px;padding:8px 0;border-top:1px solid var(--linha)}
+  .sm-l:first-of-type{border-top:0}
+  .sm-l .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm-l .t em{display:block;height:4px;border-radius:2px;background:var(--ceu);margin-top:5px;opacity:.55}
+  .sm-l b,.sm-l span.n{text-align:right;font-variant-numeric:tabular-nums}
+  .sm-l span.n{color:var(--sec)}
+  .sm-th{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px;gap:10px;font-size:11.5px;color:var(--muted);text-align:right}
+  .sm-th span:first-child{text-align:left}
+  .sm-psi{margin-top:22px;border-top:1px solid var(--linha);padding-top:16px}
+  .sm-pgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .sm-pg{background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:14px 16px}
+  .sm-pg>strong{display:block;font-size:14px;margin-bottom:10px}
+  .sm-ap{display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1px solid var(--linha)}
+  .sm-ap:first-of-type{border-top:0}
+  .sm-ap>span{width:76px;font-size:12.5px;color:var(--sec)}
+  .sm-an{display:flex;gap:14px;flex:1;flex-wrap:wrap}
+  .sm-an div{text-align:center;font-size:11px;color:var(--muted)}
+  .sm-r{--p:0;--c:var(--muted);width:46px;height:46px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--linha) 0);display:grid;place-items:center;margin:0 auto 3px;position:relative}
+  .sm-r::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--papel)}
+  .sm-r b{position:relative;font-size:13px;color:var(--c)}
+  .sm-lcp{margin-left:auto;text-align:right;font-size:11px;color:var(--muted)}.sm-lcp b{display:block;font-size:15px;color:var(--texto);font-variant-numeric:tabular-nums}
+  .sm-err{font-size:12.5px;color:#D64545;margin-top:12px}
+  @media(max-width:760px){.sm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sm-cols,.sm-pgs{grid-template-columns:1fr}.sm-an{gap:10px}}
   .lc-l{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13.5px}
   .lc-n{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
   .lc-n .lc-ic{position:static;flex:none;width:20px;height:20px;border-radius:6px;border:0;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800}
@@ -5210,27 +5235,38 @@
     if (SITE_MET) desenhaSite(P);
     Nuvem.site('GET').then(function(j){ SITE_MET = j; if (atual === 'dashboard') desenhaSite(periodoDash); }).catch(function(){});
   }
-  function notaSite(n){ return '<span class="sm-nota ' + (n == null ? 'sm-nd' : n >= 90 ? 'sm-ok' : n >= 50 ? 'sm-med' : 'sm-ruim') + '">' + (n == null ? '—' : n) + '</span>'; }
+  function corNota(n){ return n == null ? 'var(--muted)' : n >= 90 ? '#1FAF5A' : n >= 50 ? '#E09A00' : '#D64545'; }
+  function anelSite(n, rot){ return '<div><div class="sm-r" style="--p:' + (n || 0) + ';--c:' + corNota(n) + '"><b>' + (n == null ? '—' : n) + '</b></div>' + rot + '</div>'; }
+  function caminhoSite(u){ return (String(u).replace(/^https?:\/\/[^\/]+/, '').split(/[?#]/)[0]) || '/'; }
+  function pct1(x){ return x.toFixed(1).replace('.', ','); }
   function desenhaSite(P){
     var el = $('#siteMet'), M = SITE_MET; if (!el || !M || !M.ativo) return;
     var h = '<h2>Site abertodigital.com<button class="btn" id="siteAtu" type="button">Atualizar</button></h2>', g = M.gsc && M.gsc.dados;
     if (g && g.dias && g.dias.length){
       var fim = g.dias[g.dias.length - 1].d, ini = diaIso(new Date(fim + 'T12:00:00').getTime() - (P - 1) * 864e5);
-      var D = g.dias.filter(function(x){ return x.d >= ini; }), c = 0, im = 0, pp = 0;
-      D.forEach(function(x){ c += x.c; im += x.i; pp += x.p * x.i; });
-      var ctr = im ? c / im * 100 : 0, pos = im ? pp / im : 0, max = Math.max.apply(null, D.map(function(x){ return x.c; }).concat([1]));
-      h += '<div class="sm-kpis"><div><b>' + numBR(c) + '</b><span>Cliques no Google</span></div><div><b>' + numBR(im) + '</b><span>Impressões</span></div>' +
-        '<div><b>' + ctr.toFixed(1).replace('.', ',') + '%</b><span>Taxa de clique</span></div><div><b>' + pos.toFixed(1).replace('.', ',') + '</b><span>Posição média</span></div></div>' +
-        '<div class="lb" style="--n:' + D.length + ';height:90px" role="img" aria-label="Cliques por dia">' + D.map(function(x){ return '<div class="lb-col" title="' + esc(dataCurta(x.d) + ': ' + x.c + ' cliques, ' + x.i + ' impressões') + '"><div class="lb-pilha" style="height:' + (x.c / max * 100) + '%"><span style="flex:1;background:#2F6FED"></span></div></div>'; }).join('') + '</div>' +
-        '<div class="leg">Até ' + dataCurta(fim) + ' (o Google atrasa 2 a 3 dias). Só conta quem veio da busca do Google.</div><div class="sm-cols"><div><h3>Buscas que trazem gente (28 dias)</h3>' +
-        ((g.consultas || []).map(function(x){ return '<div class="sm-l"><span>' + esc(x.k) + '</span><b>' + x.c + '</b><span>pos. ' + String(x.p).replace('.', ',') + '</span></div>'; }).join('') || '<div class="vazio peq">Ainda sem buscas.</div>') +
-        '</div><div><h3>Páginas mais vistas (28 dias)</h3>' + ((g.paginas || []).map(function(x){ return '<div class="sm-l"><span>' + esc(x.k.replace(/^https?:\/\/[^/]+/, '') || '/') + '</span><b>' + x.c + '</b><span>' + x.i + ' imp.</span></div>'; }).join('') || '<div class="vazio peq">Ainda sem páginas.</div>') + '</div></div>';
+      var D = g.dias.filter(function(x){ return x.d >= ini; }), c = 0, im = 0, pp = 0, porDia = {};
+      D.forEach(function(x){ c += x.c; im += x.i; pp += x.p * x.i; porDia[x.d] = x; });
+      var serie = [], maxI = 1;
+      for (var k = P - 1; k >= 0; k--){ var d = diaIso(new Date(fim + 'T12:00:00').getTime() - k * 864e5), x = porDia[d] || {c:0, i:0}; serie.push({d:d, c:x.c, i:x.i}); if (x.i > maxI) maxI = x.i; }
+      h += '<div class="sm-kpis">' + kpi('Cliques no Google', numBR(c), 'Quem clicou no site na busca', 'smK1') + kpi('Vezes que apareceu', numBR(im), 'Impressões nos resultados', 'smK2') +
+        kpi('Taxa de clique', im ? pct1(c / im * 100) + '%' : '—', 'Cliques em cada 100 aparições', 'smK3') + kpi('Posição média', im ? pct1(pp / im) : '—', im && pp / im <= 10 ? 'Na primeira página' : 'Abaixo da primeira página', 'smK4') + '</div>' +
+        '<div class="sm-leg"><span><i style="background:color-mix(in srgb,var(--ceu) 28%,transparent)"></i>Apareceu</span><span><i style="background:var(--ceu)"></i>Clicou</span></div>' +
+        '<div class="sm-bars" role="img" aria-label="Aparições e cliques por dia">' + serie.map(function(x){ return '<div class="sm-b" title="' + esc(dataCurta(x.d) + ': ' + x.i + ' aparições, ' + x.c + ' cliques') + '"><i style="height:' + (x.i ? Math.max(x.i / maxI * 100, 3) : 0) + '%">' + (x.c ? '<b style="height:' + Math.max(x.c / x.i * 100, 6) + '%"></b>' : '') + '</i></div>'; }).join('') + '</div>' +
+        '<div class="sm-eixo"><span>' + dataCurta(serie[0].d) + '</span><span>máx. ' + maxI + ' por dia · até ' + dataCurta(fim) + ' (o Google atrasa 2 a 3 dias)</span></div>';
+      var pg = {}; (g.paginas || []).forEach(function(x){ var k2 = caminhoSite(x.k), o = pg[k2] || (pg[k2] = {k:k2, c:0, i:0}); o.c += x.c; o.i += x.i; });
+      var pgs = Object.keys(pg).map(function(k2){ return pg[k2]; }).sort(function(a, b){ return b.i - a.i; }), maxP = Math.max.apply(null, pgs.map(function(x){ return x.i; }).concat([1])), cs = g.consultas || [], maxQ = Math.max.apply(null, cs.map(function(x){ return x.i; }).concat([1]));
+      function linhas(L, mx, vazio){ return L.length ? L.map(function(x){ return '<div class="sm-l"><div class="t" title="' + esc(x.k) + '">' + esc(x.k) + '<em style="width:' + Math.max(x.i / mx * 100, 4) + '%"></em></div><b>' + x.c + '</b><span class="n">' + x.i + '</span></div>'; }).join('') : '<div class="vazio peq">' + vazio + '</div>'; }
+      h += '<div class="sm-cols"><div><h3>O que as pessoas buscaram</h3><div class="sm-th"><span></span><span>cliques</span><span>vezes</span></div>' + linhas(cs.map(function(x){ return {k:x.k, c:x.c, i:x.i}; }), maxQ, 'Ainda sem buscas registradas. O Google só mostra termos com volume mínimo.') +
+        '</div><div><h3>Páginas que apareceram</h3><div class="sm-th"><span></span><span>cliques</span><span>vezes</span></div>' + linhas(pgs, maxP, 'Ainda sem páginas.') + '</div></div>';
     } else if (M.config && M.config.gsc) h += '<div class="vazio peq">Search Console ainda sem dados. Toque em Atualizar.</div>';
     if (M.gsc && M.gsc.erro) h += '<div class="sm-err">Search Console: ' + esc(M.gsc.erro) + '</div>';
     var ps = M.psi && M.psi.dados && M.psi.dados.paginas;
     if (ps && ps.length){
-      h += '<h3 style="margin-top:14px;font-size:13px;color:var(--sec)">Velocidade e qualidade (PageSpeed, nota de 0 a 100)</h3><div style="overflow-x:auto"><table class="tb-prod"><thead><tr><th>Página</th><th>Aparelho</th><th>Desempenho</th><th>SEO</th><th>Acessib.</th><th>Carregar (LCP)</th></tr></thead><tbody>' +
-        ps.map(function(p){ return [['celular', 'Celular'], ['desktop', 'Computador']].map(function(a){ var r = p[a[0]]; if (!r) return ''; return '<tr><td>' + esc(p.url.replace(/^https?:\/\/[^/]+/, '') || '/') + '</td><td>' + a[1] + '</td><td>' + notaSite(r.desempenho) + '</td><td>' + notaSite(r.seo) + '</td><td>' + notaSite(r.acessibilidade) + '</td><td>' + (r.lcp == null ? '—' : String(r.lcp).replace('.', ',') + ' s') + '</td></tr>'; }).join(''); }).join('') + '</tbody></table></div>';
+      h += '<div class="sm-psi"><h3>Velocidade e qualidade (PageSpeed, de 0 a 100)</h3><div class="sm-pgs">' + ps.map(function(p){
+        return '<div class="sm-pg"><strong>' + esc(caminhoSite(p.url)) + '</strong>' + [['celular', 'Celular'], ['desktop', 'Computador']].map(function(a){
+          var r = p[a[0]]; if (!r) return '';
+          return '<div class="sm-ap"><span>' + a[1] + '</span><div class="sm-an">' + anelSite(r.desempenho, 'Velocidade') + anelSite(r.seo, 'SEO') + anelSite(r.acessibilidade, 'Acessib.') + '</div><div class="sm-lcp"><b>' + (r.lcp == null ? '—' : String(r.lcp).replace('.', ',') + ' s') + '</b>carregar</div></div>';
+        }).join('') + '</div>'; }).join('') + '</div></div>';
     }
     if (M.psi && M.psi.erro) h += '<div class="sm-err">PageSpeed: ' + esc(M.psi.erro) + '</div>';
     el.innerHTML = h; el.hidden = false;

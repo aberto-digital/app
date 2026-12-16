@@ -27,6 +27,7 @@ t('pedidoDeParada: objeções e conversa normal não contam', () => {
   ;['Não quero agora', 'agora não, talvez em janeiro', 'já tenho agência', 'está caro', 'pode me mandar o preço?', 'vou pensar', 'Obrigado, pare no portão por favor', 'quero parar de pagar o iFood', 'não tenho interesse'].forEach((x) => assert(!A.pedidoDeParada(x), x))
 })
 
+const diaUtilTeste = () => A.diaUtilBR(3)
 const dados = (o) => Object.assign({ tipo: 'Lead', status: 'entrada', msgs: [] }, o)
 t('retorno: lead que respondeu e recebeu a resposta da IA volta em 3 dias úteis', () => {
   const d = dados({ msgs: [{ de: 'cli', txt: 'oi', ts: 1 }, { de: 'ia', txt: 'olá', ts: 2 }] })
@@ -111,6 +112,16 @@ t('adiado: a data combinada (janeiro) substitui o retorno automático de 3 dias'
   const eq = dados({ followup: '2099-03-01', msgs: base() }) // marcado pela equipe: a IA não troca
   IA.aplicaAnalise({ etapas: ['Novo contato', 'Fechado', 'Perdido'], finais: ['Fechado', 'Perdido'] }, { set() {} }, eq, r, 0)
   assert.strictEqual(eq.followup, '2099-03-01')
+})
+
+t('adiado: a data combinada vence um retorno anterior mais próximo, mas não um da equipe mais distante', () => {
+  const cx = { etapas: ['Novo contato', 'Fechado', 'Perdido'], finais: ['Fechado', 'Perdido'] }, r = { situacao: 'adiado', proximo_retorno: '2099-01-10', resumo: 'x' }
+  const perto = dados({ followup: diaUtilTeste(), msgs: base() })
+  IA.aplicaAnalise(cx, { set() {} }, perto, r, 0)
+  assert.strictEqual(perto.followup, '2099-01-10')
+  const longe = dados({ followup: '2099-06-01', msgs: base() })
+  IA.aplicaAnalise(cx, { set() {} }, longe, r, 0)
+  assert.strictEqual(longe.followup, '2099-06-01')
 })
 
 // ---- parada ----

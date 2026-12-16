@@ -232,9 +232,9 @@ const SIS_ANALISE = (ctx, hoje, objetivo) =>
   "\"proximo_passo\": string (uma frase: o próximo passo que leva ao objetivo, sem repetir o que já foi feito; vazio se não houver), " +
   "\"interesse\": string (produto ou serviço, curto; vazio se não souber), " +
   "\"valor\": number ou null (valor em reais combinado ou orçado na conversa; null se não houver número claro), " +
-  "\"proximo_retorno\": string AAAA-MM-DD ou null (quando a equipe deve voltar a falar com o cliente, se a conversa indicar; se a situação for adiado e ele não disse quando, use 30 dias a partir de hoje), " +
+  "\"proximo_retorno\": string AAAA-MM-DD ou null (quando a equipe deve voltar a falar com o cliente, se a conversa indicar, dito por qualquer um dos lados, inclusive quando a equipe prometeu retornar; se só o mês foi dito (ex.: \"em janeiro\"), use o primeiro dia útil desse mês a partir de HOJE; se a situação for adiado e ninguém disse quando, use 30 dias a partir de hoje), " +
   "\"etapa\": uma de " + JSON.stringify(ctx.etapas) + " (" + ctx.desc + "), " +
-  "\"situacao\": \"aberto\" | \"ganho\" | \"perdido\" | \"adiado\" (ganho = o cliente FECHOU, comprou ou contratou, dito claramente; perdido = recusou de vez, escolheu outro ou pediu para parar, dito claramente; adiado = disse que agora não, que volta depois ou pediu para falar mais tarde; aberto = qualquer outro caso ou dúvida. Na dúvida use aberto), " +
+  "\"situacao\": \"aberto\" | \"ganho\" | \"perdido\" | \"adiado\" (ganho = o cliente FECHOU, comprou ou contratou, dito claramente; perdido = recusou de vez, escolheu outro ou pediu para parar, dito claramente; adiado = disse que agora não, que volta depois, pediu para falar mais tarde, ou ficou combinado entre as partes de retomar o assunto mais para frente (ex.: \"retornamos em janeiro\"); aberto = qualquer outro caso ou dúvida. Na dúvida use aberto), " +
   "\"atencao\": boolean (true se a última mensagem é do cliente e ele espera resposta da equipe, ou se ele reclamou), " +
   "\"motivo\": string (por que precisa de atenção, curto; vazio se atencao for false), " +
   "\"contato\": {\"nome\": string (nome da pessoa com quem falamos, ou do responsável pelo negócio, se ela disse ou ficou claro; só o nome, sem @ nem cargo), \"negocio\": string, \"telefone\": string, \"email\": string, \"endereco\": string, \"site\": string} (só dados que o PRÓPRIO contato informou nas mensagens dele, como nome da empresa, WhatsApp, endereço e site; vazio quando não houver)}\n" +
@@ -305,7 +305,9 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
   const finalizado = dd.status === "finalizado" || FI.indexOf(dd.etapa) >= 0 || dd.ignorado
   if (!finalizado && sit === "adiado") {
     const ret = (r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno > hoje) ? r.proximo_retorno : diaBR(Date.now() + 30 * 86400000)
-    if (!dd.followup || dd.followup < hoje || dd.fuAuto) { dd.followup = ret; dd.fuAuto = false; mudou.push("retorno em " + dataCurta(ret)) }
+    const explicito = !!(r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno > hoje)
+    // a data combinada na conversa vale mais que um retorno anterior (cadência de 3 a 7 dias); uma data da equipe mais distante nunca é trocada
+    if (!dd.followup || dd.followup < hoje || dd.fuAuto || (explicito && dd.followup < ret)) { dd.followup = ret; dd.fuAuto = false; mudou.push("retorno em " + dataCurta(ret)) }
     if (!dd.retomar) { dd.retomar = true; if (mudou.indexOf("retomar depois") < 0) mudou.push("retomar depois") }
     if (dd.status === "entrada" && dd.tipo !== "Cliente") dd.status = "esperando" // adiado: sai da Entrada até a data do retorno
   } else if (!finalizado && (sit === "ganho" || sit === "perdido")) {

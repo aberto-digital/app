@@ -2739,7 +2739,7 @@
       if (x.r === 'naodono' || x.r === 'retornar' || x.r === 'sem' || x.r === 'reuniao') at++;
       if (x.r === 'reuniao') re++;
     }); });
-    return '<div class="lig-resumo"><span><b>Hoje</b> ' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + at + (at === 1 ? ' atendeu' : ' atenderam') + ' · ' + re + (re === 1 ? ' reunião' : ' reuniões') + '</span><button class="lig-tel" id="lgLista" type="button" aria-label="Ligar para os leads da lista" title="Ligar para os leads da lista">' + ic('tel') + '</button></div>';
+    return '<div class="lig-resumo"><span><b>Hoje</b> ' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + at + (at === 1 ? ' atendeu' : ' atenderam') + ' · ' + re + (re === 1 ? ' reunião' : ' reuniões') + '</span><span style="display:flex;gap:8px"><button class="lig-tel" id="lgGera" type="button" aria-label="Gerar mensagens agora" title="Gerar as mensagens prontas agora (mesma regra da noite)" style="background:var(--roxo,#7c5cff)">' + ic('ia') + '</button><button class="lig-tel" id="lgLista" type="button" aria-label="Ligar para os leads da lista" title="Ligar para os leads da lista">' + ic('tel') + '</button></span></div>';
   }
   function chipLig(c){
     var n = ligTent(c).length; if (!n || stDe(c) !== 'prospeccao') return '';
@@ -2944,6 +2944,25 @@
       pane.innerHTML = (a[0] === 'entrada' ? fixo : '') + ((a[0] === 'entrada' || a[0] === 'prospeccao') ? avisoSug : '') + (html ? html : L.length ? fatia(L).map(itemContato).join('') :
         (S.contatos.length ? '<div class="vazio">Nenhuma conversa ' + {entrada:'na entrada', esperando:'esperando o cliente', finalizado:'arquivada', prospeccao:'em prospecção'}[a[0]] + '.' + (a[0] === 'prospeccao' ? '<br>Importe uma lista de leads em <b>Ajustes</b>.' : '') + '</div>' :
           '<div class="vazio">Nenhum contato ainda.<br>Cadastre o primeiro cliente ou lead.<br><button class="btn pri" id="vazioNovo">' + ic('mais') + 'Novo contato</button></div>'));
+      var lgG = pane.querySelector('#lgGera');
+      if (lgG) lgG.onclick = function(){
+        if (!iaLogado() || !(iaSt && iaSt.conectada)){ aviso('Conecte a IA em Atendimento da IA para gerar as mensagens.'); return; }
+        if (lgG.disabled) return; lgG.disabled = true; lgG.style.opacity = '.5';
+        aviso('Gerando as mensagens prontas… pode levar alguns minutos, a tela continua funcionando.');
+        Promise.resolve(Nuvem.enviar ? Nuvem.enviar() : null).then(function(){ return Nuvem.ia('POST', '/rascunhos-agora'); }).then(function(j){
+          var p = j.puladas || {}, mot = [];
+          if (p.pausada) mot.push('a IA está pausada');
+          if (p.retorno_futuro) mot.push(p.retorno_futuro + ' com retorno só mais para frente');
+          if (p.sem_retorno_vencido) mot.push(p.sem_retorno_vencido + ' esperando o retorno vencer');
+          if (p.abordado_fora) mot.push(p.abordado_fora + ' abordados fora do app sem envio registrado');
+          if (p.quatro_envios) mot.push(p.quatro_envios + ' com 4 envios');
+          if (p.ja_tinha) mot.push(p.ja_tinha + ' já tinham mensagem pronta');
+          if (p.ia_vazia) mot.push(p.ia_vazia + ' em que a IA não escreveu');
+          if (p.erro) mot.push(p.erro + ' com erro');
+          aviso('<b>' + (j.geradas || 0) + '</b> ' + (j.geradas === 1 ? 'mensagem pronta gerada' : 'mensagens prontas geradas') + '.' + (mot.length ? ' Puladas: ' + mot.join('; ') + '.' : ''));
+          return Promise.resolve(Nuvem.atualizar ? Nuvem.atualizar() : null);
+        }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ lgG.disabled = false; lgG.style.opacity = ''; });
+      };
       var lgL = pane.querySelector('#lgLista');
       if (lgL) lgL.onclick = function(){
         var ord = L.slice().sort(function(x, y){ return ligGrupo(x) - ligGrupo(y); }), alvo = ord.filter(function(x){ return ligGrupo(x) <= 1 && foneWa(x.tel) && !ehEUA(x); })[0] || ord.filter(function(x){ return foneWa(x.tel) && !ehEUA(x); })[0];

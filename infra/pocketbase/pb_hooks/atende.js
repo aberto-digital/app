@@ -47,7 +47,7 @@ function fatosDoContato(d, canalNome) {
 }
 
 // Interruptores por recurso (configuracoes.dados.ia.<chave>): ligados por padrão; só "false" desliga.
-// Chaves: esperaEquipe (a IA espera 30 min quando a equipe responde), prospeccao, site, transcrever, assistente, ajuda, alertas, automacoes (geral das automações do Instagram), interna (geral da IA interna).
+// Chaves: esperaEquipe (a IA espera 30 min quando a equipe responde), prospeccao, site, transcrever, assistente, ferramentas (a IA interna consulta o CRM por ferramentas), ajuda, alertas, automacoes (geral das automações do Instagram), interna (geral da IA interna).
 function liga(at, chave) { return !at || at[chave] !== false }
 function recursoLigado(app, empresaId, chave) { return liga(cfgAtendimento(app, empresaId), chave) }
 

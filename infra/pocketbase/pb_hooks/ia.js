@@ -472,24 +472,35 @@ function perguntar(app, cfg, pergunta, historico) {
   const empresaId = cfg.getString("empresa")
   const ctx = contextoEmpresa(app, empresaId)
   const hoje = diaBR()
-  const contatos = contatosDaEmpresa(app, empresaId, 300)
-  const agenda = agendaDaEmpresa(app, empresaId, hoje, diaBR(Date.now() + 30 * 86400000))
-  let fidTxt = ""
-  try { fidTxt = require(`${__hooks}/fidelidade.js`).paraPrompt(app, empresaId, contatos) } catch (e) {}
-  const sistema = "Você é o assistente interno do AbertoCore, o sistema de atendimento de " + ctx.nome + ". " +
-    "Responde perguntas do dono e da equipe sobre os contatos, o funil, a agenda e os números do negócio, usando só os dados abaixo. " +
+  // com ferramentas (padrão): a IA recebe só o essencial e consulta contatos, funil e agenda sob demanda.
+  // Sem ferramentas (ou se elas falharem): o prompt antigo, com até 300 contatos.
+  const comFerr = require(`${__hooks}/atende.js`).recursoLigado(app, empresaId, "ferramentas")
+  const montaSistema = (ferr) => "Você é o assistente interno do AbertoCore, o sistema de atendimento de " + ctx.nome + ". " +
+    "Responde perguntas do dono e da equipe sobre os contatos, o funil, a agenda e os números do negócio, " + (ferr ? "usando só o que as ferramentas de consulta devolverem. Consulte antes de responder: não chute números, nomes nem datas, e não peça os dados à equipe. Faça consultas curtas e específicas; se a primeira não bastar, refine. " : "usando só os dados abaixo. ") +
     "Hoje é " + hoje + " (Brasília). Responda em português do Brasil, curto e direto, em texto simples (listas com hífen quando ajudar). " +
     "Cite os contatos pelo nome. Se os dados não respondem, diga isso. Não invente. Perguntas sobre indicações, códigos e recompensas: responda com a seção Recompensas e indicações." + " " +
     "Quando a equipe der um retorno sobre COMO A IA DE ATENDIMENTO deve falar ou agir (tom, aceitar um não cedo demais, objeções, o que oferecer, o que evitar), não deixe só orientações no chat: responda curto e coloque cada orientação concreta em propostas, para a equipe aprovar no Conhecimento da IA. Cada proposta é um PRINCÍPIO que vale para várias conversas, não uma pergunta com uma resposta pronta. tipo = argumento (o que dizer em uma situação ou objeção; quando = a situação; texto = o princípio; exemplo = uma frase curta de exemplo), afirmacao (só um fato que a própria equipe afirmou, nunca invente) ou aprendizado (preferência de tom ou de postura que a equipe pediu; texto = a lição). No máximo 3 propostas, todas diferentes e adaptadas ao negócio. Sem retorno desse tipo, propostas = []. " +
     (ctx.playbook ? " Você também ajuda a equipe a preparar argumentos de venda e conversas técnicas usando o playbook abaixo (fatos com data; diga que podem mudar).\n\n" + ctx.playbook : "")
-  const texto = "Etapas do funil: " + ctx.etapas.join(" > ") + "\n\nContatos (" + contatos.length + "):\n" +
-    (contatos.map(linhaContato).join("\n") || "(nenhum)") +
-    "\n\nAgenda dos próximos 30 dias:\n" + (agenda.map((ev) => dataCurta(ev.data) + " " + (ev.hora || "") + " " + (ev.titulo || "") + (ev.tipo ? " (" + ev.tipo + ")" : "")).join("\n") || "(vazia)") +
-    (fidTxt ? "\n\nRecompensas e indicações (quem indicou quem, códigos e o que cada cliente tem a receber):\n" + fidTxt : "") +
-    (historico && historico.length ? "\n\nConversa recente com a equipe (para entender a pergunta):\n" + historico.map((m) => (m.de === "eu" ? "Equipe" : "Assistente") + ": " + String(m.txt).slice(0, 600)).join("\n") : "") +
+  const rodape = (historico && historico.length ? "\n\nConversa recente com a equipe (para entender a pergunta):\n" + historico.map((m) => (m.de === "eu" ? "Equipe" : "Assistente") + ": " + String(m.txt).slice(0, 600)).join("\n") : "") +
     "\n\nPergunta: " + String(pergunta).slice(0, 1000) +
     '\n\nDevolva só JSON: {"resposta":"texto simples para a equipe","propostas":[{"tipo":"argumento|afirmacao|aprendizado","quando":"","texto":"","exemplo":""}]}'
-  const r = chama(app, cfg, "pergunta", sistema, texto, true, 1800)
+  let r = null
+  if (comFerr) {
+    try {
+      r = require(`${__hooks}/ia-ferramentas.js`).perguntar(app, cfg, montaSistema(true), "Etapas do funil: " + ctx.etapas.join(" > ") + rodape, ctx)
+    } catch (e) { app.logger().warn("ia: consulta com ferramentas falhou, usando o modo completo", "erro", String(e)); r = null }
+  }
+  if (!r) {
+    const contatos = contatosDaEmpresa(app, empresaId, 300)
+    const agenda = agendaDaEmpresa(app, empresaId, hoje, diaBR(Date.now() + 30 * 86400000))
+    let fidTxt = ""
+    try { fidTxt = require(`${__hooks}/fidelidade.js`).paraPrompt(app, empresaId, contatos) } catch (e) {}
+    const texto = "Etapas do funil: " + ctx.etapas.join(" > ") + "\n\nContatos (" + contatos.length + "):\n" +
+      (contatos.map(linhaContato).join("\n") || "(nenhum)") +
+      "\n\nAgenda dos próximos 30 dias:\n" + (agenda.map((ev) => dataCurta(ev.data) + " " + (ev.hora || "") + " " + (ev.titulo || "") + (ev.tipo ? " (" + ev.tipo + ")" : "")).join("\n") || "(vazia)") +
+      (fidTxt ? "\n\nRecompensas e indicações (quem indicou quem, códigos e o que cada cliente tem a receber):\n" + fidTxt : "") + rodape
+    r = chama(app, cfg, "pergunta", montaSistema(false), texto, true, 1800)
+  }
   const resposta = String((r && r.resposta) || "").trim()
   const n = r && Array.isArray(r.propostas) ? guardaPropostas(app, empresaId, r.propostas) : 0
   return (resposta || "Não consegui responder agora.") + (n ? "\n\nGravei " + n + (n === 1 ? " sugestão" : " sugestões") + " em Conhecimento da IA, esperando a sua aprovação." : "")
@@ -780,5 +791,5 @@ module.exports = {
   podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa,
   ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, ultimaDoCliente, rodaCrm,
   perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, rodaRetomadas, usoDoMes, contextoEmpresa, conversa, registraUso,
-  validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir, rodaRascunhosProspeccao, jaFeitoTxt,
+  contatosDaEmpresa, agendaDaEmpresa, linhaContato, notasEquipe, ultimaMsg, dataCurta, validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir, rodaRascunhosProspeccao, jaFeitoTxt,
 }

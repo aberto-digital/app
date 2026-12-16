@@ -288,8 +288,8 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
   }
   const v = Number(r.valor)
   if (v > 0 && !(dd.valor > 0)) { dd.valor = Math.round(v * 100) / 100; mudou.push("valor " + brl(dd.valor)) }
-  if (r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno >= hoje && !dd.followup) {
-    dd.followup = r.proximo_retorno; mudou.push("retorno em " + dataCurta(dd.followup))
+  if (r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno >= hoje && (!dd.followup || (dd.fuAuto && r.proximo_retorno > dd.followup))) {
+    dd.followup = r.proximo_retorno; dd.fuAuto = false; mudou.push("retorno em " + dataCurta(dd.followup))
   }
   // a IA só avança o card nas etapas do meio; fechar ou perder fica com a equipe
   const ET = ctx.etapas, FI = ctx.finais
@@ -305,7 +305,7 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
   const finalizado = dd.status === "finalizado" || FI.indexOf(dd.etapa) >= 0 || dd.ignorado
   if (!finalizado && sit === "adiado") {
     const ret = (r.proximo_retorno && /^\d{4}-\d{2}-\d{2}$/.test(r.proximo_retorno) && r.proximo_retorno > hoje) ? r.proximo_retorno : diaBR(Date.now() + 30 * 86400000)
-    if (!dd.followup || dd.followup < hoje) { dd.followup = ret; mudou.push("retorno em " + dataCurta(ret)) }
+    if (!dd.followup || dd.followup < hoje || dd.fuAuto) { dd.followup = ret; dd.fuAuto = false; mudou.push("retorno em " + dataCurta(ret)) }
     if (!dd.retomar) { dd.retomar = true; if (mudou.indexOf("retomar depois") < 0) mudou.push("retomar depois") }
     if (dd.status === "entrada" && dd.tipo !== "Cliente") dd.status = "esperando" // adiado: sai da Entrada até a data do retorno
   } else if (!finalizado && (sit === "ganho" || sit === "perdido")) {

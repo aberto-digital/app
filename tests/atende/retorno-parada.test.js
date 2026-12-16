@@ -104,6 +104,15 @@ t('adiado: sai da Entrada, ganha a data e fica marcado para retomar', () => {
   assert.strictEqual(dd.retomar, true)
 })
 
+t('adiado: a data combinada (janeiro) substitui o retorno automático de 3 dias', () => {
+  const dd = dados({ followup: hoje(), fuAuto: true, msgs: base() }), r = { situacao: 'adiado', proximo_retorno: '2099-01-10', resumo: 'x' }
+  IA.aplicaAnalise({ etapas: ['Novo contato', 'Fechado', 'Perdido'], finais: ['Fechado', 'Perdido'] }, { set() {} }, dd, r, 0)
+  assert.strictEqual(dd.followup, '2099-01-10'); assert.strictEqual(dd.fuAuto, false)
+  const eq = dados({ followup: '2099-03-01', msgs: base() }) // marcado pela equipe: a IA não troca
+  IA.aplicaAnalise({ etapas: ['Novo contato', 'Fechado', 'Perdido'], finais: ['Fechado', 'Perdido'] }, { set() {} }, eq, r, 0)
+  assert.strictEqual(eq.followup, '2099-03-01')
+})
+
 // ---- parada ----
 t('marcaParada arquiva como perdido e ignorado, com histórico e aviso', () => {
   const r = rec('p', dados({ msgs: [{ de: 'cli', txt: 'Não me mande mais mensagens', ts: 5 }], followup: '2099-01-01' })), app = appCom([r])
@@ -138,7 +147,8 @@ t('index.html: adiado com data futura aparece na Prospecção; vencido volta pel
   assert.strictEqual(ctx.stDe({ tipo: 'Lead', status: 'entrada', retomar: true, followup: '2027-01-15', msgs }), 'prospeccao')
   assert.strictEqual(ctx.stDe({ tipo: 'Cliente', status: 'entrada', retomar: true, followup: '2027-01-15', msgs }), 'entrada')
   assert.strictEqual(ctx.stDe({ tipo: 'Lead', status: 'esperando', retomar: true, followup: '2026-12-14', msgs }), 'prospeccao') // venceu
-  assert.strictEqual(ctx.stDe({ tipo: 'Lead', status: 'esperando', followup: '2027-01-15', msgs }), 'esperando') // sem adiado: igual a antes
+  assert.strictEqual(ctx.stDe({ tipo: 'Lead', status: 'esperando', followup: '2027-01-15', msgs }), 'prospeccao') // retorno combinado para janeiro, sem a marca da IA (caso Detroit Burger)
+  assert.strictEqual(ctx.stDe({ tipo: 'Lead', status: 'esperando', followup: '2026-12-20', msgs }), 'esperando') // cadência normal de 3 a 7 dias úteis: continua aguardando
   assert.strictEqual(ctx.stDe({ tipo: 'Lead', status: 'finalizado', ignorado: true, retomar: true, followup: '2027-01-15', msgs }), 'finalizado')
 })
 

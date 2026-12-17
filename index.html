@@ -661,6 +661,7 @@
   .dado span:first-child{color:var(--sec)}
 
   /* ===== Funil ===== */
+  .funil{cursor:grab}.funil.maoando{cursor:grabbing;user-select:none;scroll-snap-type:none}.funil .card{cursor:pointer}
   .funil{display:flex;gap:14px;padding:18px 22px;height:100%;overflow-x:auto;align-items:flex-start}
   .coluna{flex:0 0 268px;background:#EDF0F5;border-radius:var(--raio);display:flex;flex-direction:column;max-height:100%}
   .coluna .ch{padding:13px 14px 8px}
@@ -4242,6 +4243,22 @@
   }
 
   /* ========== FUNIL ========== */
+  /* mãozinha: clicar e arrastar no fundo ou no título das colunas rola o funil para os lados (o card continua arrastável entre etapas) */
+  function maoRola(el){
+    var x0 = 0, s0 = 0, ativo = false, moveu = false, pid = 0;
+    el.addEventListener('pointerdown', function(e){
+      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.card, button, a, input, textarea, select')) return;
+      ativo = true; moveu = false; x0 = e.clientX; s0 = el.scrollLeft; pid = e.pointerId;
+    });
+    el.addEventListener('pointermove', function(e){
+      if (!ativo) return;
+      var dx = e.clientX - x0;
+      if (!moveu){ if (Math.abs(dx) < 4) return; moveu = true; el.classList.add('maoando'); try { el.setPointerCapture(pid); } catch (x){} }
+      el.scrollLeft = s0 - dx;
+    });
+    function fim(){ if (!ativo) return; ativo = false; el.classList.remove('maoando'); try { el.releasePointerCapture(pid); } catch (x){} }
+    el.addEventListener('pointerup', fim); el.addEventListener('pointercancel', fim);
+  }
   function vFunil(){
     var V = $('#vista');
     V.innerHTML = '<div class="funil" id="funil">' + ETAPAS.map(function(et, i){
@@ -4269,6 +4286,7 @@
         vFunil();
       });
     });
+    maoRola($('#funil'));
   }
   function modalCard(id){
     var c = contato(id), M = $('#modal');

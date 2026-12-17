@@ -224,6 +224,9 @@
   .mais-rod.carregando .spin{display:inline-block}
   .mais-rod.carregando button{display:none}
   @keyframes ptr-gira{to{transform:rotate(360deg)}}
+  /* rolagem invisível em todo o app: continua rolando, sem barras */
+  *{scrollbar-width:none;-ms-overflow-style:none}
+  *::-webkit-scrollbar{display:none;width:0;height:0}
   .carrossel{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;min-height:0}
   .carrossel::-webkit-scrollbar{display:none}
   .carrossel .pane{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;min-height:0;overscroll-behavior-y:contain}

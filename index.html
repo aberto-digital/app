@@ -700,7 +700,7 @@
   .aj-canais .canais{padding:0;max-width:none;margin-top:6px}
   .em-cfg .vista .aj-canais .canais{max-width:none}
   .canal-card .ic svg{width:21px;height:21px}.canal-card .ic-duo{display:inline-flex}.canal-card .ic-duo .ic+.ic{margin-left:-8px;box-shadow:0 0 0 2px var(--branco)}
-  @media (min-width:900px){ .ajustes.aj-grade{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start} .aj-canais{grid-column:1/-1} .aj-canais .canais{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))} }
+  @media (min-width:900px){ .ajustes.aj-grade{grid-template-columns:minmax(0,1fr);align-items:start} .aj-canais{grid-column:1/-1} .aj-corpo{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:0} .aj-corpo .aj-lin{grid-template-columns:1fr;gap:10px;border-bottom:0;padding:4px 24px;align-content:start} .aj-corpo .aj-lin:first-child{padding-left:0} .aj-corpo .aj-lin:last-child{padding-right:0} .aj-corpo .aj-lin+.aj-lin{border-left:1px solid var(--linha)} .aj-corpo .aj-em{flex-direction:column;align-items:flex-start} .aj-canais .canais{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))} }
   @media (max-width:760px){ .aj-lin{grid-template-columns:1fr;gap:8px} }
   .ag-fu{grid-column:1/-1}.fu-alem{font-family:var(--font,inherit);font-size:12px;font-weight:500;color:var(--sec)}
   .fu-cols{display:flex;gap:14px;overflow-x:auto;align-items:flex-start;padding-bottom:4px}
@@ -2364,13 +2364,13 @@
     var segT = '<div class="seg seg-tema" id="segTema">' + [['claro','Claro'],['escuro','Escuro'],['sistema','Igual ao aparelho']].map(function(t){ return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (m === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var segI = '<div class="seg seg-tema" id="segIdioma" data-sem-traducao>' + [['pt','Português'],['en','English']].map(function(t){ return '<button type="button" data-l="' + t[0] + '" aria-pressed="' + (I18n.idioma() === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
     $('#vista').innerHTML = '<div class="ajustes aj-grade">' +
-      '<section class="painel aj-conta"><h2>Conta e aparência</h2>' +
+      '<section class="painel aj-conta"><h2>Conta e aparência</h2><div class="aj-corpo">' +
         '<div class="aj-lin"><div class="aj-r"><b>Conta</b></div><div class="aj-c">' + (u ?
           '<div class="aj-em"><div><div class="t">' + esc(u.email) + '</div><div class="d" title="A bolinha ao lado do nome AbertoCore mostra isso: verde salvo, amarela salvando, vermelha sem conexão."><span class="pt-st ' + st + '"></span>' + stTxt + '</div></div><button class="btn" id="ajSair">Sair da conta</button></div>' :
           '<div class="aj-em"><p class="nota-bot">Você está vendo a demonstração, com dados só neste navegador.</p><button class="btn pri" id="ajEntrar">Entrar</button></div>') + '</div></div>' +
         '<div class="aj-lin"><div class="aj-r"><b>Tema</b><small>Vale só para este aparelho.</small></div><div class="aj-c">' + segT + '</div></div>' +
         '<div class="aj-lin"><div class="aj-r"><b>Idioma / Language</b><small>Vale só para este aparelho.</small></div><div class="aj-c">' + segI + '</div></div>' +
-      '</section>' + (u ? '<section class="painel" id="ajPush"><h2>Notificações</h2><div id="pushBox"><p class="nota-bot">Verificando…</p></div></section>' : '') +
+      '</div></section>' + (u ? '<section class="painel" id="ajPush"><h2>Notificações</h2><div id="pushBox"><p class="nota-bot">Verificando…</p></div></section>' : '') +
       '<section class="painel aj-canais" id="ajCanaisSec"><h2>Canais</h2><p class="nota-bot">WhatsApp, Instagram, Messenger, e-mail e chat do site.</p><div id="ajCanais"></div></section>' + '</div>';
     if (u) painelPush();
     vistaAlvo = $('#ajCanais'); try { vCanais(); } finally { vistaAlvo = null; }

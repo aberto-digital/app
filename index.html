@@ -4260,6 +4260,19 @@
     });
     function fim(){ if (!ativo) return; ativo = false; el.classList.remove('maoando'); try { el.releasePointerCapture(pid); } catch (x){} }
     el.addEventListener('pointerup', fim); el.addEventListener('pointercancel', fim);
+    /* roda do mouse: fora das listas de cards (ou quando a lista já chegou ao fim) rola o funil para os lados */
+    el.addEventListener('wheel', function(e){
+      if (e.ctrlKey) return;
+      var lista = e.target.closest('.cards');
+      if (lista && Math.abs(e.deltaY) >= Math.abs(e.deltaX)){
+        var sobe = e.deltaY < 0;
+        if (lista.scrollHeight > lista.clientHeight && (sobe ? lista.scrollTop > 0 : lista.scrollTop + lista.clientHeight < lista.scrollHeight - 1)) return;
+      }
+      var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!d) return;
+      var ant = el.scrollLeft; el.scrollLeft += d;
+      if (el.scrollLeft !== ant) e.preventDefault();
+    }, {passive:false});
   }
   function vFunil(){
     var V = $('#vista');

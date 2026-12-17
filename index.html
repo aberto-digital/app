@@ -2999,7 +2999,10 @@
           if (p.retorno_futuro) mot.push(p.retorno_futuro + ' com retorno só mais para frente');
           if (p.sem_retorno_vencido) mot.push(p.sem_retorno_vencido + ' esperando o retorno vencer');
           if (p.abordado_fora) mot.push(p.abordado_fora + ' abordados fora do app sem envio registrado');
-          if (p.quatro_envios) mot.push(p.quatro_envios + ' com 4 envios');
+          if (p.quatro_envios) mot.push(p.quatro_envios + ' no limite de envios');
+          if (p.canal) mot.push(p.canal + ' de outro canal');
+          if (p.fase_desligada) mot.push(p.fase_desligada + ' em fase desligada');
+          if (p.score_baixo) mot.push(p.score_baixo + ' abaixo do score mínimo');
           if (p.ja_tinha) mot.push(p.ja_tinha + ' já tinham mensagem pronta');
           if (p.ia_vazia) mot.push(p.ia_vazia + ' em que a IA não escreveu');
           if (p.erro) mot.push(p.erro + ' com erro');
@@ -5602,6 +5605,8 @@
     }
     recarrega().catch(function(err){ el.innerHTML = '<p class="nota-bot">Não consegui carregar: ' + esc(err.message) + '</p>'; });
   }
+  function rascSw(k, t, d){ var on = !S.ia || S.ia[k] !== false; return '<div class="linha-ch"><div><div class="t">' + t + '</div><div class="d">' + d + '</div></div><button class="chave" role="switch" data-rasc="' + k + '" aria-checked="' + on + '" aria-label="' + t + '"></button></div>'; }
+  function rascNum(k, t, d, pad, mn, mx){ var v = S.ia && S.ia[k] != null && S.ia[k] !== '' ? S.ia[k] : pad; return '<div class="linha-ch"><div><div class="t">' + t + '</div><div class="d">' + d + '</div></div><input type="number" inputmode="numeric" data-rasc="' + k + '" data-mn="' + mn + '" data-mx="' + mx + '" data-pad="' + pad + '" value="' + esc(String(v)) + '" min="' + mn + '" max="' + mx + '" style="width:76px" aria-label="' + t + '"></div>'; }
   function vAssistente(){
     var A = S.ia, V = $('#vistaSub');
     var logado = iaLogado();
@@ -5624,6 +5629,18 @@
         '<div class="linha-ch"><div><div class="t">' + RC['ferramentas'][0] + '</div><div class="d">' + RC['ferramentas'][1] + '</div></div><button class="chave" role="switch" data-rec="ferramentas" aria-checked="' + recOn('ferramentas') + '" aria-label="' + RC['ferramentas'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['ajuda'][0] + '</div><div class="d">' + RC['ajuda'][1] + '</div></div><button class="chave" role="switch" data-rec="ajuda" aria-checked="' + recOn('ajuda') + '" aria-label="' + RC['ajuda'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['alertas'][0] + '</div><div class="d">' + RC['alertas'][1] + '</div></div><button class="chave" role="switch" data-rec="alertas" aria-checked="' + recOn('alertas') + '" aria-label="' + RC['alertas'][0] + '"></button></div>' +
+        '<div class="tt" style="margin:14px 0 4px;font-weight:700">Mensagens prontas da Prospecção</div>' +
+        '<div class="dica" style="margin:0 0 6px">Ajustes do botão Gerar mensagens prontas e da geração noturna (22h).</div>' +
+        rascSw('rascAuto', 'Gerar toda noite', 'Desligado: só gera quando você aperta o botão') +
+        rascSw('rascAbertura', 'Fase: abertura', 'Primeira mensagem para quem ainda não recebeu nada') +
+        rascSw('rascFollow', 'Fase: follow-up', 'Retomada de quem não respondeu') +
+        rascSw('rascProposta', 'Fase: proposta enviada', 'Follow-up de quem recebeu a proposta') +
+        rascSw('rascNegoc', 'Fase: negociação', 'Follow-up de quem está avaliando condições') +
+        rascNum('rascMax', 'Máximo por rodada', 'Quantos leads por vez (1 a 200)', 80, 1, 200) +
+        rascNum('rascEnvios', 'Envios por ciclo', 'Depois deste número de mensagens sem resposta o lead não recebe mais sugestão (1 a 10)', 4, 1, 10) +
+        rascNum('rascDias', 'Antecedência do retorno', 'Dias à frente: 1 inclui quem volta amanhã (0 a 7)', 1, 0, 7) +
+        rascNum('rascScore', 'Score mínimo', 'Só leads com esta nota ou mais (0 a 10)', 0, 0, 10) +
+        '<div class="linha-ch"><div><div class="t">Canal</div><div class="d">Só leads deste canal</div></div><select data-rasc="rascCanal" aria-label="Canal">' + [['todos','Todos'],['instagram','Instagram'],['whatsapp','WhatsApp']].map(function(o){ return '<option value="' + o[0] + '"' + ((A.rascCanal || 'todos') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
         '<div id="iaResumo"></div>' +
         '<div class="botoes-ia"><button class="btn" id="iaAbreChat">' + ic('msg') + 'Abrir a conversa com o assistente</button></div>' +
       '</section></div></div>';
@@ -5631,6 +5648,15 @@
     $('#abreConhecimento').onclick = function(){ var t = document.querySelector('.ck-aba[data-tipo="config"]'); if (t) t.click(); };
     ['iaHum','iaAg'].forEach(function(k){ $('#' + k).onclick = function(e){ var b = e.currentTarget, v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); A[{iaHum:'humano', iaAg:'agendar'}[k]] = v; salva(); }; });
     V.querySelectorAll('[data-mestre]').forEach(function(b){ b.onclick = function(){ mestreLiga(b); }; });
+    V.querySelectorAll('[data-rasc]').forEach(function(el){
+      var k = el.getAttribute('data-rasc');
+      var grava = function(v){ A[k] = v; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('Mensagens prontas: ajuste salvo.'); };
+      if (el.tagName === 'BUTTON') el.onclick = function(){ var v = el.getAttribute('aria-checked') !== 'true'; el.setAttribute('aria-checked', v); grava(v); };
+      else el.onchange = function(){
+        if (el.type === 'number'){ var n = parseInt(el.value, 10), mn = +el.getAttribute('data-mn'), mx = +el.getAttribute('data-mx'); if (isNaN(n)) n = +el.getAttribute('data-pad'); n = Math.max(mn, Math.min(mx, n)); el.value = n; grava(n); }
+        else grava(el.value);
+      };
+    });
     V.querySelectorAll('[data-rec]').forEach(function(b){ b.onclick = function(){ var v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); A[b.getAttribute('data-rec')] = v; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso(esc(RC[b.getAttribute('data-rec')][0]) + ' ' + (v ? '<b>ligado</b>' : '<b>desligado</b>') + '.'); }; });
 
     var editaChave = false;

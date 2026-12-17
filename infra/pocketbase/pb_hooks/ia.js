@@ -436,10 +436,17 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
   stats = stats || {}
   const pula = (k) => { stats[k] = (stats[k] || 0) + 1 }
   const cfgs = app.findRecordsByFilter("ia_config", "api_key != ''", "", 100, 0).filter((c) => (!soEmpresa || c.getString("empresa") === soEmpresa) && internaLigada(app, c.getString("empresa")))
-  const amanha = diaBR(Date.now() + 86400000)
   let total = 0
   cfgs.forEach((cfg) => {
     const emp = cfg.getString("empresa")
+    // ajustes em IA de atendimento > Mensagens prontas (configuracoes.dados.ia.rasc*)
+    const at = require(`${__hooks}/atende.js`).cfgAtendimento(app, emp)
+    const num = (v, pad, mn, mx) => { const n = parseInt(v, 10); return isNaN(n) ? pad : Math.max(mn, Math.min(mx, n)) }
+    if (!soEmpresa && at.rascAuto === false) return // geração noturna desligada (o botão continua funcionando)
+    const maxLote = num(at.rascMax, 80, 1, 200), maxEnv = num(at.rascEnvios, 4, 1, 10), antec = num(at.rascDias, 1, 0, 7), minScore = num(at.rascScore, 0, 0, 10)
+    const amanha = diaBR(Date.now() + antec * 86400000)
+    const canalOk = (d) => { const k = at.rascCanal; if (!k || k === "todos") return true; const c = String(d.canal || ""); return k === "instagram" ? /insta/i.test(c) : /whats/i.test(c) }
+    const faseOk = (d, nEq) => { const e = d.etapa; const k = e === "Proposta enviada" ? "rascProposta" : e === "Negociação" ? "rascNegoc" : nEq === 0 ? "rascAbertura" : "rascFollow"; return at[k] !== false }
     if (!/^abertodigital$/i.test(String((function () { try { return app.findRecordById("empresas", emp).getString("nome") } catch (e) { return "" } })()).trim())) return
     if (iaPausada(app, emp)) { stats.pausada = true; return }
     let recs = []
@@ -451,12 +458,15 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       if ((d.msgs || []).some((m) => m.de === "cli")) return
       const nEq = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
       if (d.abordado && nEq === 0) { pula("abordado_fora"); return } // já abordado fora do app: não escreve uma abertura nova; a equipe confere a conversa primeiro
-      if (nEq - (d.cicloBase || 0) >= 4) { pula("quatro_envios"); return } // conta só desde o último avanço da conversa (proposta, ligação atendida)
+      if (nEq - (d.cicloBase || 0) >= maxEnv) { pula("quatro_envios"); return }
+      if (!canalOk(d)) { pula("canal"); return }
+      if (!faseOk(d, nEq)) { pula("fase_desligada"); return } // conta só desde o último avanço da conversa (proposta, ligação atendida)
       if (d.followup && d.followup > amanha) { pula("retorno_futuro"); return } // retorno combinado ainda no futuro (ex.: ligação "retornar depois"): não sugere contato agora
       if (nEq > 0 && !(d.followup && d.followup <= amanha)) { pula("sem_retorno_vencido"); return } // follow-up só quando vence até amanhã
       const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
       if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq) { pula("ja_tinha"); return } // já tem uma mensagem pronta para esta fase
       const sc = parseFloat(String(d.lead.score == null ? "" : d.lead.score).replace(",", ".")) || 0
+      if (sc < minScore) { pula("score_baixo"); return }
       fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
     })
     // leads que já responderam e voltaram à Prospecção (calaram ou combinaram uma data): retorno vencido até amanhã
@@ -471,6 +481,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       if (d.ignorado || d.optout || d.status === "finalizado" || d.tipo === "Cliente" || d.retomar) return
       if (!(d.msgs || []).some((m) => m.de === "cli")) return
       if (!d.followup || d.followup > amanha) return
+      if (!canalOk(d) || at.rascFollow === false) return
       const ult = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq" || m.de === "ia").map((m) => m.ts || 0)))
       const ultCli = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "cli").map((m) => m.ts || 0)))
       if (ultCli > ult) return // o cliente falou por último: a resposta é da conversa normal, não um retorno
@@ -480,7 +491,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       fila.push({ rec: rec, nEq: (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length, sc: sc, venc: 1, retorno: true })
     })
     fila.sort((a, b) => (b.venc - a.venc) || (b.sc - a.sc))
-    fila.slice(0, 80).forEach((it) => {
+    fila.slice(0, maxLote).forEach((it) => {
       try {
         const txt = assistir(app, cfg, it.rec, it.retorno ? "retomar" : "sugerir", "")
         if (!txt) { pula("ia_vazia"); return }

@@ -224,6 +224,9 @@
   .mais-rod.carregando .spin{display:inline-block}
   .mais-rod.carregando button{display:none}
   @keyframes ptr-gira{to{transform:rotate(360deg)}}
+  /* rolagem invisível em todo o app: continua rolando, sem barras */
+  *{scrollbar-width:none;-ms-overflow-style:none}
+  *::-webkit-scrollbar{display:none;width:0;height:0}
   .carrossel{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;min-height:0}
   .carrossel::-webkit-scrollbar{display:none}
   .carrossel .pane{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;min-height:0;overscroll-behavior-y:contain}
@@ -700,11 +703,11 @@
   .aj-canais .canais{padding:0;max-width:none;margin-top:6px}
   .em-cfg .vista .aj-canais .canais{max-width:none}
   .canal-card .ic svg{width:21px;height:21px}.canal-card .ic-duo{display:inline-flex}.canal-card .ic-duo .ic+.ic{margin-left:-8px;box-shadow:0 0 0 2px var(--branco)}
-  @media (min-width:900px){ .ajustes.aj-grade{grid-template-columns:minmax(0,1fr);align-items:start} .aj-canais{grid-column:1/-1} .aj-corpo{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:0} .aj-corpo .aj-lin{grid-template-columns:1fr;gap:10px;border-bottom:0;padding:4px 24px;align-content:start} .aj-corpo .aj-lin:first-child{padding-left:0} .aj-corpo .aj-lin:last-child{padding-right:0} .aj-corpo .aj-lin+.aj-lin{border-left:1px solid var(--linha)} .aj-corpo .aj-em{flex-direction:column;align-items:flex-start} .aj-canais .canais{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))} }
+  @media (min-width:900px){ .ajustes.aj-grade{grid-template-columns:minmax(0,1fr);align-items:start} .aj-canais{grid-column:1/-1} .aj-corpo{display:grid;grid-template-columns:1.1fr 1fr 1fr 1.3fr;gap:0} .aj-corpo .aj-lin{grid-template-columns:1fr;gap:10px;border-bottom:0;padding:4px 24px;align-content:start} .aj-corpo .aj-lin:first-child{padding-left:0} .aj-corpo .aj-lin:last-child{padding-right:0} .aj-corpo .aj-lin+.aj-lin{border-left:1px solid var(--linha)} .aj-corpo .aj-em{flex-direction:column;align-items:flex-start} .aj-canais .canais{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))} }
   @media (max-width:760px){ .aj-lin{grid-template-columns:1fr;gap:8px} }
   .ag-fu{grid-column:1/-1}.fu-alem{font-family:var(--font,inherit);font-size:12px;font-weight:500;color:var(--sec)}
   .fu-cols{display:flex;gap:14px;overflow-x:auto;align-items:flex-start;padding-bottom:4px}
-  .fu-col{flex:0 0 340px;width:340px;max-width:100%;max-height:460px;display:flex;flex-direction:column;border:1px solid var(--linha);border-radius:12px;background:var(--papel);min-width:0}
+  .fu-col{flex:1 1 0;min-width:300px;max-height:460px;display:flex;flex-direction:column;border:1px solid var(--linha);border-radius:12px;background:var(--papel);min-width:0}
   .fu-col-t{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--linha);font-size:13.5px}.fu-col-t span{font-size:12px;color:var(--sec);font-weight:700}
   .fu-rol{overflow-y:auto;padding:2px 14px 8px;min-height:60px}.fu-rol .vazio{padding:14px 0}
   .fu .ac.atrasada{color:#C2410C;font-weight:600}
@@ -2364,13 +2367,13 @@
     var segT = '<div class="seg seg-tema" id="segTema">' + [['claro','Claro'],['escuro','Escuro'],['sistema','Igual ao aparelho']].map(function(t){ return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (m === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var segI = '<div class="seg seg-tema" id="segIdioma" data-sem-traducao>' + [['pt','Português'],['en','English']].map(function(t){ return '<button type="button" data-l="' + t[0] + '" aria-pressed="' + (I18n.idioma() === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
     $('#vista').innerHTML = '<div class="ajustes aj-grade">' +
-      '<section class="painel aj-conta"><h2>Conta e aparência</h2><div class="aj-corpo">' +
+      '<section class="painel aj-conta"><h2>Configurações gerais</h2><div class="aj-corpo">' +
         '<div class="aj-lin"><div class="aj-r"><b>Conta</b></div><div class="aj-c">' + (u ?
           '<div class="aj-em"><div><div class="t">' + esc(u.email) + '</div><div class="d" title="A bolinha ao lado do nome AbertoCore mostra isso: verde salvo, amarela salvando, vermelha sem conexão."><span class="pt-st ' + st + '"></span>' + stTxt + '</div></div><button class="btn" id="ajSair">Sair da conta</button></div>' :
           '<div class="aj-em"><p class="nota-bot">Você está vendo a demonstração, com dados só neste navegador.</p><button class="btn pri" id="ajEntrar">Entrar</button></div>') + '</div></div>' +
         '<div class="aj-lin"><div class="aj-r"><b>Tema</b><small>Vale só para este aparelho.</small></div><div class="aj-c">' + segT + '</div></div>' +
         '<div class="aj-lin"><div class="aj-r"><b>Idioma / Language</b><small>Vale só para este aparelho.</small></div><div class="aj-c">' + segI + '</div></div>' +
-      '</div></section>' + (u ? '<section class="painel" id="ajPush"><h2>Notificações</h2><div id="pushBox"><p class="nota-bot">Verificando…</p></div></section>' : '') +
+      (u ? '<div class="aj-lin" id="ajPush"><div class="aj-r"><b>Notificações</b><small>Avisos neste aparelho, mesmo com o app fechado.</small></div><div class="aj-c"><div id="pushBox"><p class="nota-bot">Verificando…</p></div></div></div>' : '') + '</div></section>' +
       '<section class="painel aj-canais" id="ajCanaisSec"><h2>Canais</h2><p class="nota-bot">WhatsApp, Instagram, Messenger, e-mail e chat do site.</p><div id="ajCanais"></div></section>' + '</div>';
     if (u) painelPush();
     vistaAlvo = $('#ajCanais'); try { vCanais(); } finally { vistaAlvo = null; }
@@ -2425,7 +2428,7 @@
     navigator.serviceWorker.getRegistration().then(function(reg){ return reg ? reg.pushManager.getSubscription() : null; }).then(function(sub){
       var ligado = !!sub && Notification.permission === 'granted', pr = pushPrefs();
       var bloq = Notification.permission === 'denied';
-      box.innerHTML = '<p class="nota-bot">Avisos neste aparelho, mesmo com o app fechado.' + (ligado ? ' <b>Ligadas aqui.</b>' : '') + '</p>' +
+      box.innerHTML = (ligado ? '<p class="nota-bot"><b>Ligadas neste aparelho.</b></p>' : '') +
         (bloq ? '<p class="nota-bot" style="color:#B42318">O aparelho bloqueou as notificações do AbertoCore. Libere em Ajustes do iPhone → Notificações → AbertoCore e volte aqui.</p>' : '') +
         '<div class="linha-ch"><div><div class="t">Mensagens de clientes</div><div class="d">WhatsApp, Instagram, Messenger, e-mail e chat do site</div></div><button class="chave" role="switch" id="pMsg" aria-label="Mensagens de clientes" aria-checked="' + (ligado && pr.mensagem !== false) + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">Avisos do Assistente de IA</div><div class="d">Cliente sem resposta, pedido para falar com a equipe</div></div><button class="chave" role="switch" id="pIa" aria-label="Avisos do Assistente de IA" aria-checked="' + (ligado && pr.ia !== false) + '"></button></div>' +
@@ -3572,6 +3575,21 @@
       le();
       S.respostas = L.map(function(r){ return {atalho:String(r.atalho || '').trim().replace(/^\/+/, '').replace(/\s+/g, '-').toLowerCase().slice(0, 30), texto:String(r.texto || '').trim()}; }).filter(function(r){ return r.texto; });
       salva(); aviso('Respostas rápidas salvas.');
+    };
+    M.returnValue = ''; M.showModal();
+  }
+
+  function abreAssinatura(){
+    var M = $('#modal');
+    M.innerHTML = '<form method="dialog" class="rr-modal"><h3>Assinatura do e-mail</h3>' +
+      '<p class="nota-bot">Vai no fim de todo e-mail respondido pelo AbertoCore. Uma informação por linha; a primeira sai em destaque. Links e e-mails viram clicáveis.</p>' +
+      '<textarea id="emAss" rows="6" maxlength="1500" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--linha,#ccd);background:var(--branco);color:var(--texto)" placeholder="Julio Romanelli\nabertodigital · Presença digital para negócios\n(11) 99123-3627\nhttps://abertodigital.com">' + esc((S.email && S.email.assinatura) || '') + '</textarea>' +
+      '<div class="bts-l" style="margin-top:14px"><button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Salvar</button></div></form>';
+    M.onclose = function(){
+      M.onclose = null;
+      if (M.returnValue !== 'ok') return;
+      S.email = Object.assign({}, S.email || {}, {assinatura: $('#emAss').value.trim().slice(0, 1500)});
+      salva(); aviso('Assinatura salva. Ela vai nos próximos e-mails respondidos.');
     };
     M.returnValue = ''; M.showModal();
   }
@@ -6012,13 +6030,13 @@
         return '<div class="st ' + (ok ? 'ok' : 'br') + '"><b>' + (ok ? '✓' : '✗') + '</b> ' + ROT[tp] + ': ' + txt + '</div>';
       }).join('') + '</div>';
     }
-    function bloco(t, ic, cor, nome, desc, botao, acao){
+    function bloco(t, ic, cor, nome, desc, botao, acao, extra){
       var ls = de(t);
       return '<div class="canal-card"><div class="tt">' + ic + nome + '</div>' +
         (Array.isArray(t) ? linhasCanal(t) : '<div class="st ' + (ls.length ? 'ok' : 'br') + '">' + (ls.length ? 'Conectado: ' + ls.map(function(c){ return esc(c.nome || c.conta || c.numero || 'conta'); }).join(', ') : 'Não conectado') + '</div>') +
         '<div class="ds">' + desc + '</div>' +
         (pode ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (acao ? '<button class="btn peq ' + (ls.length ? '' : 'pri') + '" data-con="' + acao + '">' + (ls.length ? 'Conectar outra conta' : botao) + '</button>' : '') +
-          ls.map(function(c){ return '<button class="btn peq" data-des="' + c.id + '" data-nm="' + esc(c.nome || c.conta || '') + '">Desligar ' + esc(c.nome || c.conta || '') + '</button>'; }).join('') + '</div>' : '') + '</div>';
+          ls.map(function(c){ return '<button class="btn peq" data-des="' + c.id + '" data-nm="' + esc(c.nome || c.conta || '') + '">Desligar ' + esc(c.nome || c.conta || '') + '</button>'; }).join('') + (extra || '') + '</div>' : '') + '</div>';
     }
     VA().innerHTML = '<div class="canais">' +
       bloco('whatsapp', logoCanal('WhatsApp', 'ic'), 'var(--wa)', 'WhatsApp Business', 'Mensagens chegam na central e a IA ou o menu respondem. O número continua funcionando no app WhatsApp Business do celular.', 'Conectar WhatsApp', meta.config_whatsapp ? 'whatsapp' : '') +
@@ -6029,20 +6047,12 @@
         '<input id="waTTok" type="password" placeholder="Token de acesso" autocomplete="off" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--linha,#ccd);margin-bottom:8px">' +
         '<div><button class="btn peq" id="waTSalva">Conectar número de teste</button></div></div>' : '') +
       bloco(['instagram','messenger'], '<span class="ic-duo">' + logoCanal('Instagram', 'ic') + logoCanal('Messenger', 'ic') + '</span>', 'var(--ig)', 'Instagram e Facebook', 'Mensagens do Direct do Instagram e do Messenger da Página, respostas, menções em stories e comentários. Um só login da Meta liga os dois. O perfil precisa ser profissional e estar ligado a uma Página do Facebook.', 'Conectar Instagram e Facebook', meta.config_social ? 'social' : '') +
-      bloco('email', logoCanal('E-mail', 'ic'), 'var(--em)', 'E-mail', 'Recebe os e-mails da caixa da empresa e responde daqui. Cada remetente vira um contato no funil.', 'Conectar e-mail', 'email') +
-      (de('email').length ? '<div class="canal-card"><div class="tt">' + logoCanal('E-mail', 'ic') + 'Assinatura do e-mail</div>' +
-        '<div class="ds">Vai no fim de todo e-mail respondido pelo AbertoCore. Uma informação por linha; a primeira sai em destaque. Links e e-mails viram clicáveis.</div>' +
-        '<textarea id="emAss" rows="5" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--linha,#ccd)" placeholder="Julio Romanelli\nabertodigital · Presença digital para negócios\n(11) 99123-3627\nhttps://abertodigital.com">' + esc((S.email && S.email.assinatura) || '') + '</textarea>' +
-        (pode ? '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn peq pri" id="emAssSalva">Salvar assinatura</button></div>' : '') + '</div>' : '') +
+      bloco('email', logoCanal('E-mail', 'ic'), 'var(--em)', 'E-mail', 'Recebe os e-mails da caixa da empresa e responde daqui. Cada remetente vira um contato no funil.', 'Conectar e-mail', 'email', de('email').length ? '<button class="btn peq" id="emAssAbre">Assinatura</button>' : '') +
       '<div class="canal-card"><div class="tt">' + logoCanal('Chat do site', 'ic') + 'Chat do site</div><div class="st ok">Ativo: ' + esc(CONFIG.site || 'site da empresa') + '</div><div class="ds">Conversas da janela do site e do formulário caem aqui. A IA atende 24h quando ligada.</div></div>' +
       (!meta.config_social || !meta.config_whatsapp ? '<div class="canal-card"><div class="tt">Conexão com a Meta</div><div class="ds">A abertodigital está concluindo a configuração do app na Meta. Assim que terminar, os botões de conectar aparecem aqui.</div></div>' : '') +
       legendaCanais() + '</div>';
     VA().onclick = function(e){
-      if (e.target.closest('#emAssSalva')){
-        S.email = Object.assign({}, S.email || {}, {assinatura: $('#emAss').value.trim().slice(0, 1500)});
-        salva(); aviso('Assinatura salva. Ela vai nos próximos e-mails respondidos.');
-        return;
-      }
+      if (e.target.closest('#emAssAbre')){ abreAssinatura(); return; }
       if (e.target.closest('#waTSalva')){
         var bt = e.target.closest('#waTSalva'); bt.disabled = true;
         Nuvem.api('POST', '/api/abertocore/canais/whatsapp-teste', {phone_number_id:$('#waTId').value.trim(), waba_id:$('#waTWaba').value.trim(), token:$('#waTTok').value.trim()})
@@ -6190,7 +6200,12 @@
       var ta = $('#texto'), rasc = ta ? ta.value : '', foco = ta && document.activeElement === ta;
       var md = $('#modal'), modalAberto = md && md.open;
       S = Core.garante(n); if (!S.ia) S.ia = semente().ia;
-      if (modalAberto) return; // não redesenha por baixo de um formulário aberto
+      /* telas de configuração não mostram contatos nem eventos: nada a redesenhar */
+      if (atual === 'ajustes' || atual === 'assistente' || atual === 'canais'){ desenhaNav(); return; }
+      /* digitando em algum campo (fora da caixa de mensagem): guarda e redesenha quando sair do campo */
+      var fa = document.activeElement;
+      if (!ta && fa && /^(INPUT|TEXTAREA|SELECT)$/.test(fa.tagName) && fa.closest('#vista')){ recPend = true; return; }
+      if (modalAberto) return;
       desenha();
       var t2 = $('#texto'); if (t2 && rasc){ t2.value = rasc; t2.dispatchEvent(new Event('input')); }
       if (t2 && foco) t2.focus();
@@ -6201,7 +6216,17 @@
     if (d.novas && d.nome) recarregaJa(); else recarrega();
     if (d.novas && d.nome){ var cn = S.contatos.filter(function(x){ return x.nome === d.nome; })[0]; aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.', cn ? {c:cn.id} : {v:'mensagens'}); }
   });
-  window.addEventListener('nuvem:canais', function(){ if (atual === 'ajustes') vAjustes(); });
+  /* canais: só redesenha o bloco de canais, e só se algo mudou (sem refazer a página toda) */
+  var canaisRaw = '';
+  window.addEventListener('nuvem:canais', function(){
+    var r = ''; try { r = JSON.stringify(Nuvem.canais()); } catch (e){}
+    if (r === canaisRaw) return; canaisRaw = r;
+    if (atual !== 'ajustes') return;
+    var al = $('#ajCanais'); if (!al) return;
+    var md = $('#modal'); if (md && md.open) return;
+    var f = document.activeElement; if (f && al.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;
+    vistaAlvo = al; try { vCanais(); } finally { vistaAlvo = null; }
+  });
   window.addEventListener('nuvem:pronto', function(){
     carregaEquipe();
     if (!iaLogado() || iaSt) return;
@@ -6218,6 +6243,10 @@
       desenhaNav(); if (atual === 'mensagens') desenhaLista();
       if (m.de === 'ia' && (m.tipo === 'aviso' || m.tipo === 'resumo')) aviso('<b>Assistente:</b> ' + esc(m.tipo === 'resumo' ? 'o resumo do dia chegou.' : m.txt.slice(0, 120)));
     }
+  });
+  document.addEventListener('focusout', function(){
+    if (!recPend || docCarrega || iaCxOcupada) return;
+    setTimeout(function(){ var f = document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.closest('#vista')) return; recPend = false; recRaw = null; recarregaJa(); }, 250);
   });
   window.addEventListener('storage', function(e){ if (e.key === CHAVE) recarrega(); });
   /* Depois de mandar a mensagem pelo Instagram ou WhatsApp, o sistema pode recarregar o app (tela em branco ou lista). Ao voltar, reabre o contato de onde você enviou. */
@@ -6260,7 +6289,14 @@
     });
   })();
   window.addEventListener('nuvem:status', function(e){ e.preventDefault(); aviso(esc(e.detail.texto)); });
-  window.addEventListener('nuvem:estado', function(){ if (atual === 'ajustes') vAjustes(); if (window.atualizaTrUser) atualizaTrUser(); desenhaNav(); });
+  window.addEventListener('nuvem:estado', function(){
+    /* salvar no servidor só troca o texto e a bolinha de estado; a página continua usável */
+    if (atual === 'ajustes'){
+      var d = $('.aj-em .d'), st = window.Nuvem ? Nuvem.estado() : 'local';
+      if (d) d.innerHTML = '<span class="pt-st ' + st + '"></span>' + ({ok:'Tudo salvo no servidor', sincronizando:'Salvando…', erro:'Sem conexão com o servidor'}[st] || 'Conectando');
+      else vAjustes();
+    }
+    if (window.atualizaTrUser) atualizaTrUser(); desenhaNav(); });
 
   /* barra lateral de vidro (computador): abre e fecha, modo noturno e quem está logado */
   (function(){

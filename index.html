@@ -693,6 +693,7 @@
   a.btn{text-decoration:none;color:inherit}
   .ag-lado{display:flex;flex-direction:column;gap:18px;min-width:0}
   .ajustes.aj-grade{max-width:none}
+  .lg-lin{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--sec);margin-top:6px}.lg-lin b{color:var(--texto)}.lg-ic{display:inline-flex;gap:2px;min-width:100px;flex:none}
   .aj-lin{display:grid;grid-template-columns:minmax(120px,170px) 1fr;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--linha)}.aj-lin:last-child{border-bottom:0;padding-bottom:2px}
   .aj-r b{display:block;font-size:14px}.aj-r small{display:block;color:var(--sec);font-size:12px;margin-top:2px}
   .aj-em{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.aj-em .t{font-weight:600;word-break:break-all}.aj-em .d{font-size:12.5px;color:var(--sec);margin-top:2px}
@@ -5952,11 +5953,13 @@
   }
   // explica as cores dos ícones de canal na caixa de resposta
   function legendaCanais(){
-    var d = function(cor, nome, txt){ return '<div style="display:flex;gap:10px;align-items:flex-start;margin-top:8px"><span aria-hidden="true" style="flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;background:' + cor + '"></span><div><b>' + nome + '</b> ' + txt + '</div></div>'; };
-    return '<div class="canal-card"><div class="tt">Cores dos canais na caixa de resposta</div><div class="ds">Os ícones ao lado de "Responder" mostram por onde a mensagem vai sair.</div>' +
-      d('var(--wa)', 'Cor do canal', '(verde do WhatsApp, rosa do Instagram, azul do Messenger): o cliente escreveu há menos de 24 horas e o app envia a mensagem sozinho.') +
-      d('#e0a526', 'Amarelo com seta ↗', '(fora do prazo): faz mais de 24 horas que o cliente escreveu e a Meta não entrega mais. Ao enviar, o app abre o WhatsApp com a mensagem pronta, ou o Instagram com a mensagem copiada para você colar. Messenger e contatos sem @ ficam sem essa opção.') +
-      d('var(--muted)', 'Cinza', 'canal disponível, mas não escolhido para esta mensagem.') + '</div>';
+    // mesmos ícones da caixa de resposta: cor do canal (envia sozinho), amarelo com seta (fora do prazo), cinza (não escolhido)
+    var ico = function(canal, cls, cv, seta){ var svg = (LOGO_CANAL[canal] || '').split('#fff').join('currentColor'); return '<span class="cx-v ' + cls + '" style="--cv:' + cv + ';width:30px;height:30px" aria-hidden="true"><svg viewBox="0 0 24 24">' + svg + '</svg>' + (seta ? '<i>\u2197</i>' : '') + '</span>'; };
+    var lin = function(icos, txt){ return '<div class="lg-lin"><span class="lg-ic">' + icos + '</span><span>' + txt + '</span></div>'; };
+    return '<div class="canal-card"><div class="tt">Ícones ao lado de "Responder"</div>' +
+      lin(ico('WhatsApp', 'on', 'var(--wa)') + ico('Instagram', 'on', 'var(--ig)') + ico('Messenger', 'on', 'var(--fb)'), '<b>Cor do canal:</b> envia sozinho (o cliente escreveu há menos de 24 h).') +
+      lin(ico('WhatsApp', 'fora', '', true) + ico('Instagram', 'fora', '', true), '<b>Amarelo com ↗:</b> passou de 24 h. Abre o app com a mensagem pronta.') +
+      lin(ico('WhatsApp', '', ''), '<b>Cinza:</b> disponível, não escolhido.') + '</div>';
   }
   var vistaAlvo = null;
   function VA(){ return vistaAlvo || $('#vista'); }

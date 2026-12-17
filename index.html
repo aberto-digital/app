@@ -692,6 +692,11 @@
   .ev.remocao{border-left-color:var(--sec)}
   a.btn{text-decoration:none;color:inherit}
   .ag-lado{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .ag-fu{grid-column:1/-1}.fu-alem{font-family:var(--font,inherit);font-size:12px;font-weight:500;color:var(--sec)}
+  .fu-cols{display:flex;gap:14px;overflow-x:auto;align-items:flex-start;padding-bottom:4px}
+  .fu-col{flex:0 0 340px;width:340px;max-width:100%;max-height:460px;display:flex;flex-direction:column;border:1px solid var(--linha);border-radius:12px;background:var(--papel);min-width:0}
+  .fu-col-t{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--linha);font-size:13.5px}.fu-col-t span{font-size:12px;color:var(--sec);font-weight:700}
+  .fu-rol{overflow-y:auto;padding:2px 14px 8px;min-height:60px}.fu-rol .vazio{padding:14px 0}
   .fu .ac.atrasada{color:#C2410C;font-weight:600}
   .ficha{margin-bottom:10px}
   .prox-m{padding:9px 11px;border-radius:9px;background:var(--fundo2,rgba(47,111,237,.08));font-weight:700;font-size:14px}
@@ -4407,12 +4412,20 @@
         evs.map(function(e){ var c = contato(e.contato); return '<button class="ev ' + ({'Visita':'visita','Ligação':'ligacao','Aplicação':'visita','Manutenção':'ligacao','Remoção':'remocao'}[e.tipo] || '') + '" data-c="' + e.contato + '"><b>' + e.hora + ' ' + e.tipo + '</b>' + esc(e.titulo) + (c ? '<br><span style="color:var(--sec)">' + esc(c.nome) + '</span>' : '') + '</button>'; }).join('') + '</div>';
     }).join('');
     var fus = S.contatos.filter(function(c){ return c.followup; }).sort(function(a, b){ return a.followup < b.followup ? -1 : 1; });
-    function bloco(tit, L){
-      if (!L.length) return '';
-      return '<div class="grupo-t">' + tit + '</div>' + L.map(function(c){
-        return '<div class="fu">' + avatar(c) + '<div class="mid"><div class="nm">' + esc(c.nome) + '</div><div class="ac">' + esc(c.negocio) + ', ' + c.etapa.toLowerCase() + ' (' + dataCurta(c.followup) + ')</div>' +
+    /* Follow-up em duas colunas de largura fixa, com os cards rolando dentro: próximos 3 dias e atrasados (o que está mais adiante só entra na contagem). */
+    function fuCol(tit, L, vazio, comDia){
+      var ult = null;
+      return '<div class="fu-col"><div class="fu-col-t"><b>' + tit + '</b><span>' + L.length + '</span></div><div class="fu-rol">' + (L.length ? L.map(function(c){
+        var cab = '';
+        if (comDia && c.followup !== ult){ ult = c.followup; var d = diffDias(c.followup); cab = '<div class="grupo-t">' + (d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : dataCurta(c.followup)) + '</div>'; }
+        return cab + '<div class="fu">' + avatar(c) + '<div class="mid"><div class="nm">' + esc(c.nome) + '</div><div class="ac' + (!comDia ? ' atrasada' : '') + '">' + esc(c.negocio) + ', ' + c.etapa.toLowerCase() + ' (' + dataCurta(c.followup) + ')</div>' +
           '<div class="bts"><button class="btn peq" data-abre="' + c.id + '">Abrir conversa</button><button class="btn peq" data-feito="' + c.id + '">' + ic('ok') + 'Feito</button></div></div></div>';
-      }).join('');
+      }).join('') : '<div class="vazio">' + vazio + '</div>') + '</div></div>';
+    }
+    function fuPainel(F){
+      var atr = F.filter(function(c){ return diffDias(c.followup) < 0; }), prox = F.filter(function(c){ var d = diffDias(c.followup); return d >= 0 && d <= 3; }), alem = F.filter(function(c){ return diffDias(c.followup) > 3; }).length;
+      return '<section class="painel ag-fu"><h2>' + (BELEZA ? 'Retornos combinados' : 'Follow-up') + (alem ? '<small class="fu-alem">' + alem + (alem === 1 ? ' retorno mais adiante' : ' retornos mais adiante') + '</small>' : '') + '</h2><div class="fu-cols">' +
+        fuCol('Próximos 3 dias', prox, 'Nenhum retorno nos próximos 3 dias.', true) + fuCol('Atrasados', atr, 'Nenhum retorno atrasado.', false) + '</div></section>';
     }
     var manut = '';
     if (BELEZA){
@@ -4429,11 +4442,7 @@
     $('#vista').innerHTML = '<div class="agenda">' +
       '<section class="painel"><h2>Próximos 7 dias <button class="btn pri peq" id="novoEv">' + ic('mais') + (BELEZA ? 'Novo horário' : 'Novo compromisso') + '</button></h2><div class="semana">' + semana + '</div></section>' +
       '<div class="ag-lado">' + painelOnline() + manut +
-      '<section class="painel"><h2>' + (BELEZA ? 'Retornos combinados' : 'Follow-up') + '</h2>' +
-        (fus.length ? bloco('Atrasados', fus.filter(function(c){ return diffDias(c.followup) < 0; })) +
-          bloco('Hoje', fus.filter(function(c){ return diffDias(c.followup) === 0; })) +
-          bloco('Próximos dias', fus.filter(function(c){ return diffDias(c.followup) > 0; })) : '<div class="vazio">Nenhum retorno pendente.</div>') +
-      '</section></div></div>';
+      '</div>' + fuPainel(fus) + '</div>';
     $('#novoEv').onclick = function(){ modalEvento(); };
     $('#vista').onclick = function(e){
       var a = e.target.closest('[data-abre]'), f = e.target.closest('[data-feito]'), ev = e.target.closest('.ev'), am = e.target.closest('[data-agm]');

@@ -491,6 +491,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       fila.push({ rec: rec, nEq: (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length, sc: sc, venc: 1, retorno: true })
     })
     fila.sort((a, b) => (b.venc - a.venc) || (b.sc - a.sc))
+    const antes = total
     fila.slice(0, maxLote).forEach((it) => {
       try {
         const txt = assistir(app, cfg, it.rec, it.retorno ? "retomar" : "sugerir", "")
@@ -500,6 +501,11 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
         atual.set("dados", dd); app.save(atual); total++
       } catch (e) { pula("erro"); app.logger().warn("ia: rascunho de prospecção falhou", "contato", it.rec.id, "erro", String(e.message || e)) }
     })
+    if (!soEmpresa && total > antes) { // geração noturna: avisa no app e no push
+      const txt = (total - antes) + ((total - antes) === 1 ? " mensagem pronta foi gerada" : " mensagens prontas foram geradas") + " para a Prospecção de hoje."
+      try { postaChat(app, emp, "ia", "aviso", txt, "") } catch (e) {}
+      try { require(`${__hooks}/push.js`).notifica(app, emp, "ia", { titulo: "Mensagens prontas", corpo: txt, url: "/#mensagens", tag: "rascunhos-noite" }) } catch (e) {}
+    }
   })
   return total
 }

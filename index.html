@@ -1805,7 +1805,7 @@
   if (atual === 'demos' || atual === 'paginas'){ clAbaIni = atual; atual = 'clientes'; history.replaceState(null, '', '#clientes'); }
   if (atual === 'canais'){ atual = 'ajustes'; history.replaceState(null, '', '#ajustes'); }
   if (!VISTAS.some(function(v){ return v.id === atual; })) atual = 'mensagens';
-  var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], secSel = [];
+  var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], soRasc = false, secSel = [];
   /* Lista de conversas: posição de rolagem e quantas conversas aparecem, por aba (sobrevivem a abrir uma conversa e a redesenhar a tela). */
   var PAG = 30, posLista = {entrada:0, prospeccao:0, finalizado:0}, limLista = {entrada:PAG, prospeccao:PAG, finalizado:PAG}, maisCarregando = {}, atualizandoLista = false, travaAba = 0;
   function ehMovel(){ return matchMedia('(max-width:760px)').matches; }
@@ -2593,11 +2593,12 @@
     var bf = $('#btnFiltro'), pf = $('#popFiltro');
     bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
     pf.addEventListener('click', function(e){ e.stopPropagation(); });
-    pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; desenhaLista(); } });
+    pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; desenhaLista(); } });
     pf.addEventListener('change', function(e){
       var v = e.target.value;
       if (e.target.name === 'fResp'){ respSel = v; desenhaLista(); return; }
       if (e.target.hasAttribute('data-tipo')){ tipoSel = $$('input[data-tipo]:checked', pf).map(function(i){ return i.value; }); desenhaLista(); return; }
+      if (e.target.hasAttribute('data-rasc')){ soRasc = e.target.checked; desenhaLista(); return; }
       if (e.target.hasAttribute('data-sec')){ secSel = $$('input[data-sec]:checked', pf).map(function(i){ return +i.value; }); desenhaLista(); return; }
       if (e.target.hasAttribute('data-etapa')){ etapaSel = $$('input[data-etapa]:checked', pf).map(function(i){ return i.value; }); desenhaLista(); return; }
       if (e.target.hasAttribute('data-etiq')){ etiqSel = $$('input[data-etiq]:checked', pf).map(function(i){ return i.value; }); desenhaLista(); return; }
@@ -2711,6 +2712,7 @@
         (!respSel || (respSel === 'eu' ? c.resp === MEU_ID : respSel === 'sem' ? !c.resp : c.resp === respSel)) &&
         (!etiqSel.length || etiqSel.some(function(x){ return (c.etiquetas || []).indexOf(x) >= 0; })) &&
         (!tipoSel.length || tipoSel.indexOf(c.tipo) >= 0) && (!etapaSel.length || etapaSel.indexOf(c.etapa) >= 0) &&
+        (!soRasc || temRasc(c)) &&
         (!secSel.length || (st === 'prospeccao' && !global ? secSel.indexOf(ligGrupo(c)) >= 0 : true)) &&
         (!q || norm(c.nome + ' ' + c.negocio + ' ' + c.tel + (c.lead ? ' ' + [c.lead.insta, c.lead.ramo, c.lead.bairro, c.lead.cidade].join(' ') : '')).indexOf(q) >= 0 || textoMsgs(c).indexOf(q) >= 0);
     }).sort(function(x, y){
@@ -2947,13 +2949,14 @@
   function desenhaLista(){
     if (!$('#itens')) return;
     desenhaAbas();
-    var nFil = canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length;
+    var nFil = canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length + (soRasc ? 1 : 0);
     $('#btnFiltro').innerHTML = ic('filtro') + (nFil ? '<span class="n">' + nFil + '</span>' : '');
     $('#btnFiltro').classList.toggle('ativo', nFil > 0);
     var etqs = todasEtiquetas();
     etiqSel = etiqSel.filter(function(x){ return etqs.indexOf(x) >= 0; });
     $('#popFiltro').innerHTML = '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
       Object.keys(CANAIS).map(function(k){ return '<label><input type="checkbox" data-canal value="' + k + '"' + (canaisSel.indexOf(k) >= 0 ? ' checked' : '') + '>' + chipCanal(k) + '</label>'; }).join('') +
+      '<div class="tt">Mensagem</div><label><input type="checkbox" data-rasc' + (soRasc ? ' checked' : '') + '>Só com mensagem pronta</label>' +
       '<div class="tt">Seção da Prospecção</div>' + ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados'].map(function(x, i){ return '<label><input type="checkbox" data-sec value="' + i + '"' + (secSel.indexOf(i) >= 0 ? ' checked' : '') + '>' + x + '</label>'; }).join('') +
       '<div class="tt">Tipo</div>' + ['Lead', 'Cliente'].map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') +
       '<div class="tt">Etapa</div>' + ETAPAS.map(function(x){ return '<label><input type="checkbox" data-etapa value="' + esc(x) + '"' + (etapaSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') +
@@ -4075,7 +4078,6 @@
       '<div class="det-pgs" id="detPgs">' +
       '<div class="det-pg" data-pg="0">' + viaContato(c) + canalOrigem(c) + blocoLead(c) + '<div id="detResumo">' + resumoDet(c) + '</div>' +
       '<div class="det-acoes">' +
-        (c.lead && stDe(c) === 'prospeccao' ? '<button class="btn peq pri" type="button" id="dEscreve" title="A IA escreve a abertura ou o próximo follow-up na caixa de mensagem">' + ic('ia') + 'Escrever mensagem</button>' : '') +
       '</div>' +
       (BELEZA ? '' : blocoDocs(c)) +
       ((c.canais || []).length > 1 ? '<div class="dado"><span>Canais</span><span>' + c.canais.map(function(k){ return chipCanal(k); }).join(' ') + '</span></div>' : '') +
@@ -4121,7 +4123,6 @@
     var bSep = $('#dSepara'); if (bSep) bSep.onclick = function(){ modalSeparar(c.id); };
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ detEdita = true; desenhaDetalhe(); var f = $('#cNome'); if (f) f.focus(); };
-    var bEsc = $('#dEscreve'); if (bEsc) bEsc.onclick = function(){ $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.add('mostra-conv'); convMovel = true; assisteIA('sugerir', c); };
     window.FidUI.liga(c);
     $('#salvaDet').onclick = function(){
       if (!sujo){ $('#inbox').classList.remove('mostra-det'); return; }
@@ -4658,6 +4659,10 @@
   /* Lead que pediu para falar mais para frente (adiado) ou com retorno combinado para daqui a mais de 14 dias: sai da Entrada e fica no fim da Prospecção, com a data, até o retorno vencer. */
   function adiadoComData(c){ return c.tipo !== 'Cliente' && !c.ignorado && c.status !== 'finalizado' && !!c.followup && (c.retomar ? diffDias(c.followup) > 0 : diffDias(c.followup) > 14); } /* sem a marca da IA, vale retorno combinado para daqui a mais de 14 dias (a cadência automática é de 3 a 7 dias úteis) */
   function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if (adiadoComData(c)) return 'prospeccao'; if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
+  /* Avanço da conversa (ligação atendida, Proposta enviada, Negociação) reinicia a cadência: 3 follow-ups (3, 4 e 7 dias úteis) e depois Esgotados por 30 dias. */
+  function engajadoLead(c){ return c.etapa === 'Proposta enviada' || c.etapa === 'Negociação' || ligTent(c).some(function(x){ return x.r !== 'nao' && x.r !== 'caixa'; }); }
+  function sigCiclo(c){ return (c.etapa || '') + '|' + ligTent(c).filter(function(x){ return x.r !== 'nao' && x.r !== 'caixa'; }).length; }
+  function reiniciaCiclo(c, incluiUltima){ c.cicloBase = Math.max(0, ligEnvios(c) - (incluiUltima ? 1 : 0)); c.cicloSig = sigCiclo(c); c.esgotado = false; }
   function esgota(c){ c.esgotado = true; c.followup = proxDiaUtil(30); if (c.lig) c.lig.hora = ''; } // todas as tentativas feitas: fica em Esgotados e volta em 30 dias para uma nova tentativa
   function envSemResposta(c){ var n = 0, m = c.msgs || []; for (var i = m.length - 1; i >= 0; i--){ if (m[i].de === 'cli') break; if (m[i].de === 'eq' && !m[i].erro) n++; } return n; }
   /* Junta sozinho os pares certeiros: mesmo telefone, e-mail ou Instagram, ou a mensagem enviada cita o lead, ou nome parecido quando cada um só tem esse par.
@@ -4708,6 +4713,9 @@
   }
   function retomaEsperando(){
     var mudou = false;
+    (S.contatos || []).forEach(function(c){ // conserta quem foi para Esgotados mesmo estando engajado (ligação atendida ou proposta enviada): reinicia a cadência
+      if (c.esgotado && !c.cicloSig && c.tipo !== 'Cliente' && !c.ignorado && engajadoLead(c)){ reiniciaCiclo(c, false); c.followup = proxDiaUtil(1); if (c.lig) c.lig.hora = ''; mudou = true; }
+    });
     (S.contatos || []).forEach(function(c){
       if (c.status !== 'esperando' || c.tipo === 'Cliente' || c.ignorado || c.followup || semRetornoLead(c)) return;
       var m = c.msgs || [], u = m[m.length - 1]; if (!u || u.de === 'cli' || u.de === 'sis') return; // última fala nossa, inclusive a da IA ou do robô
@@ -4790,6 +4798,7 @@
     }
     if (!c.lead || !semRetornoLead(c)) return;
     if (!forca && c.esgotado && c.followup && diffDias(c.followup) > 0) return; // ainda em Esgotados, esperando os 30 dias
+    if (c.cicloSig !== sigCiclo(c) && engajadoLead(c)){ reiniciaCiclo(c, true); c.followup = null; } // avanço na conversa (proposta, ligação atendida): cadência recomeça desta mensagem
     if (c.esgotado){ c.esgotado = false; c.cicloBase = ligEnvios(c) - 1; } // nova tentativa depois dos 30 dias: recomeça o ciclo
     var n = ligEnvios(c) - (c.cicloBase || 0);
     if (!forca && c.followup && diffDias(c.followup) > 0) return; // já tem um retorno combinado no futuro

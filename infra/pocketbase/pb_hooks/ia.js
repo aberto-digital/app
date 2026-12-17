@@ -451,7 +451,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       if ((d.msgs || []).some((m) => m.de === "cli")) return
       const nEq = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
       if (d.abordado && nEq === 0) { pula("abordado_fora"); return } // já abordado fora do app: não escreve uma abertura nova; a equipe confere a conversa primeiro
-      if (nEq >= 4) { pula("quatro_envios"); return }
+      if (nEq - (d.cicloBase || 0) >= 4) { pula("quatro_envios"); return } // conta só desde o último avanço da conversa (proposta, ligação atendida)
       if (d.followup && d.followup > amanha) { pula("retorno_futuro"); return } // retorno combinado ainda no futuro (ex.: ligação "retornar depois"): não sugere contato agora
       if (nEq > 0 && !(d.followup && d.followup <= amanha)) { pula("sem_retorno_vencido"); return } // follow-up só quando vence até amanhã
       const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
@@ -528,8 +528,11 @@ function perguntar(app, cfg, pergunta, historico) {
     r = chama(app, cfg, "pergunta", montaSistema(false), texto, true, 1800)
   }
   const resposta = String((r && r.resposta) || "").trim()
-  const n = r && Array.isArray(r.propostas) ? guardaPropostas(app, empresaId, r.propostas) : 0
-  return (resposta || "Não consegui responder agora.") + (n ? "\n\nGravei " + n + (n === 1 ? " sugestão" : " sugestões") + " em Conhecimento da IA, esperando a sua aprovação." : "")
+  const g = r && Array.isArray(r.propostas) ? guardaPropostas(app, empresaId, r.propostas) : {prop: 0, apr: 0}
+  const aviso = []
+  if (g.prop) aviso.push("Gravei " + g.prop + (g.prop === 1 ? " sugestão" : " sugestões") + " em Conhecimento da IA, na aba de argumentos ou afirmações, em Propostos, esperando a sua aprovação.")
+  if (g.apr) aviso.push("Registrei " + g.apr + (g.apr === 1 ? " aprendizado" : " aprendizados") + " em Conhecimento da IA, na aba Aprendizados. Já vale para a IA e não precisa de aprovação.")
+  return (resposta || "Não consegui responder agora.") + (aviso.length ? "\n\n" + aviso.join(" ") : "")
 }
 
 // Propostas da IA interna a partir do que o dono pediu na conversa: entram como "proposto" (argumento, afirmação) ou ativo (aprendizado, só registro).
@@ -540,7 +543,7 @@ function guardaPropostas(app, empresaId, lista) {
   const vistos = {}
   K.lista(app, empresaId).forEach((r) => { vistos[r.getString("tipo") + ":" + norm(r.getString("texto")).slice(0, 80)] = true })
   const hoje = diaBR(), agora = new Date().toISOString()
-  let n = 0
+  let n = 0, apr = 0
   lista.slice(0, 3).forEach((p) => {
     const tipo = ["argumento", "afirmacao", "aprendizado"].indexOf(p && p.tipo) >= 0 ? p.tipo : "argumento"
     const texto = String((p && p.texto) || "").replace(/\s+/g, " ").trim().slice(0, 900)
@@ -554,10 +557,10 @@ function guardaPropostas(app, empresaId, lista) {
       rec.set("quando", String(p.quando || "").replace(/\s+/g, " ").trim().slice(0, 400)); rec.set("texto", texto)
       rec.set("exemplo", String(p.exemplo || "").replace(/\s+/g, " ").trim().slice(0, 600))
       rec.set("origem", "Conversa com o dono " + hoje); rec.set("decidido_em", agora)
-      app.save(rec); n++
+      app.save(rec); n++; if (tipo === "aprendizado") apr++
     } catch (e) {}
   })
-  return n
+  return {prop: n - apr, apr: apr}
 }
 
 // ---------- 3) Resumo do dia ----------
@@ -748,18 +751,22 @@ function assistir(app, cfg, rec, acao, rascunho) {
   if (prospecta) {
     // lead da Prospecção que ainda não respondeu: a IA escreve a abertura ou o próximo follow-up
     const L = d.lead, eua = /eua|usa|united/i.test(String(L.pais || ""))
-    const nEnv = (d.msgs || []).filter((m) => m.de === "eq").length
-    const fase = nEnv === 0 ? "ABERTURA (primeira mensagem, o lead ainda não recebeu nada nosso)" : "FOLLOW-UP número " + nEnv + " (o lead não respondeu às mensagens anteriores; retome o assunto sem repetir a abertura nem argumentos já usados)"
+    const nEnvTot = (d.msgs || []).filter((m) => m.de === "eq").length
+    const nEnv = Math.max(0, nEnvTot - (d.cicloBase || 0)) // conta desde o último avanço da conversa
+    const faseEtapa = d.etapa === "Proposta enviada" ? "FOLLOW-UP DA PROPOSTA (a proposta já foi enviada ao lead e ele ainda não respondeu; pergunte de forma leve se conseguiu ver, ofereça tirar dúvidas ou ajustar com base na realidade dele, sem reenviar o link, sem citar preço novo e sem repetir a abertura; use o histórico e as notas para retomar o que foi combinado)" :
+      d.etapa === "Negociação" ? "FOLLOW-UP DE NEGOCIAÇÃO (o lead está avaliando condições; retome o ponto em aberto e ofereça um próximo passo concreto, como uma conversa rápida; sem pressão e sem inventar desconto)" : ""
+    const fase = faseEtapa ? faseEtapa + " Follow-up número " + Math.max(1, nEnv) + " desta etapa." : nEnvTot === 0 ? "ABERTURA (primeira mensagem, o lead ainda não recebeu nada nosso)" : "FOLLOW-UP número " + Math.max(1, nEnvTot) + " (o lead não respondeu às mensagens anteriores; retome o assunto sem repetir a abertura nem argumentos já usados)"
     const dado = (r, v) => (v ? r + ": " + v + "\n" : "")
     sis = "Hoje é " + diaBR() + " (Brasília): não suponha outra data nem que um mês futuro já chegou. " + "Você escreve UMA mensagem de prospecção por Instagram/WhatsApp para a equipe de " + ctx.nome + " enviar agora. Fase: " + fase + ". " +
       "Regras: até 300 caracteres, tom de conversa, sem link, no máximo 1 emoji, sem saudação longa. Abra citando algo REAL e verificável do negócio (veja os dados do lead; use a oportunidade se houver, senão faça uma pergunta simples). " +
       "Só afirme o que estiver nas informações e afirmações aprovadas abaixo; nunca invente fato, nunca cite preço, nunca prometa resultado, posição no Google, desconto ou prazo. Não critique ferramenta ou agência do lead. " +
       "Feche com UMA pergunta ou oferta leve (auditoria gratuita ou 15 minutos de conversa). " +
+      (faseEtapa ? "Nas fases de FOLLOW-UP DA PROPOSTA ou DE NEGOCIAÇÃO ignore a regra de abrir citando o negócio e a de oferecer auditoria: retome a proposta já enviada e feche com uma pergunta simples sobre ela. " : "") +
       (eua ? "O lead é dos EUA: escreva em inglês (português só se o perfil for de brasileiro) e jamais cite preço. " : "Escreva em português do Brasil, simples e natural. ") +
       "Devolva só o texto da mensagem, sem aspas e sem explicações." + REGRA_NOTAS + "\n\n" + negocio
     txt = "Dados do lead:\n" + dado("Empresa", L.empresa || d.negocio) + dado("Ramo", [L.ramo, L.servicoProduto].filter(Boolean).join(" / ")) + dado("Cidade", [L.bairro, L.cidade, L.uf].filter(Boolean).join(", ")) +
       dado("Instagram", L.insta) + dado("Seguidores", L.seguidores) + dado("Nota no Google", L.notaGoogle) + dado("Avaliações no Google", L.avalGoogle) + dado("Oportunidade verificada", L.oportunidade) + dado("Serviços indicados", L.servicos) + dado("Nome da pessoa", L.contato || d.nome) +
-      (nEnv ? "\nHISTÓRICO DAS TENTATIVAS (abordagens já usadas; a nova mensagem precisa de um ÂNGULO DIFERENTE: outro benefício, outro dado do negócio ou outra pergunta; não repita frases, ofertas nem a pergunta final destas):\n" + tentativasTxt(d) + "\n\nMensagens já enviadas, na íntegra (mais antiga primeiro):\n" + conversa(d, 12) : "") + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
+      (nEnvTot ? "\nHISTÓRICO DAS TENTATIVAS (abordagens já usadas; a nova mensagem precisa de um ÂNGULO DIFERENTE: outro benefício, outro dado do negócio ou outra pergunta; não repita frases, ofertas nem a pergunta final destas):\n" + tentativasTxt(d) + "\n\nMensagens já enviadas, na íntegra (mais antiga primeiro):\n" + conversa(d, 12) : "") + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
     max = 400
   } else if (acao === "sugerir") {
     if (!temMsgs) throw new Error("Esta conversa ainda não tem mensagens para a IA sugerir uma resposta.")

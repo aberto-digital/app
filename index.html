@@ -4396,11 +4396,11 @@
     var L = S.eventos.filter(function(e){ return evOnline(e) && e.data >= HOJE && e.status !== 'recusado'; }).sort(function(x, y){ return (x.data + x.hora) < (y.data + y.hora) ? -1 : 1; });
     var pend = L.filter(function(e){ return e.status === 'pendente'; }), prox = L.filter(function(e){ return e.status === 'confirmado'; }).slice(0, 6);
     function item(e, bts){ var cl = e.cliente || {}; return '<div class="fu"><div class="mid"><div class="nm">' + esc(cl.nome || '') + '</div><div class="ac">' + esc(e.titulo) + ', ' + dataCurta(e.data) + ' às ' + e.hora + (cl.tel ? ' · ' + esc(cl.tel) : '') + '</div><div class="bts">' + bts + '</div></div></div>'; }
-    return '<section class="painel"><h2>Agendamento online ' + (a.ativo ? '<span class="chip" style="background:#E6F6EC;color:#18794E">ligado</span>' : '<button class="btn peq" data-v-ir="agendamento">Ativar</button>') + '</h2>' +
+    return '<div class="fu-col"><div class="fu-col-t"><b>Agendamento online</b>' + (a.ativo ? '<span class="chip" style="background:#E6F6EC;color:#18794E">ligado</span>' : '<button class="btn peq" data-v-ir="agendamento">Ativar</button>') + '</div><div class="fu-rol">' +
       (a.ativo ? '<div class="nota-bot" style="margin-bottom:8px"><a href="' + esc(linkAgenda(a)) + '" target="_blank" rel="noopener">' + esc(linkAgenda(a).replace('https://', '')) + '</a></div>' : '<div class="vazio">Deixe seus clientes marcarem horário sozinhos, com lembretes automáticos.</div>') +
       (pend.length ? '<div class="grupo-t">Aguardando sua confirmação</div>' + pend.map(function(e){ return item(e, '<button class="btn pri peq" data-evst="confirmado" data-ev="' + e.id + '">' + ic('ok') + 'Confirmar</button><button class="btn peq" data-evst="recusado" data-ev="' + e.id + '">Recusar</button><button class="btn peq" data-abre="' + e.contato + '">Conversa</button>'); }).join('') : '') +
       (prox.length ? '<div class="grupo-t">Próximos marcados online</div>' + prox.map(function(e){ return item(e, '<button class="btn peq" data-abre="' + e.contato + '">Conversa</button><button class="btn peq" data-evst="cancelado" data-ev="' + e.id + '">Desmarcar</button>'); }).join('') : '') +
-      '</section>';
+      '</div></div>';
   }
   function vAgenda(){
     var dias = [];
@@ -4425,7 +4425,7 @@
     function fuPainel(F){
       var atr = F.filter(function(c){ return diffDias(c.followup) < 0; }), prox = F.filter(function(c){ var d = diffDias(c.followup); return d >= 0 && d <= 3; }), alem = F.filter(function(c){ return diffDias(c.followup) > 3; }).length;
       return '<section class="painel ag-fu"><h2>' + (BELEZA ? 'Retornos combinados' : 'Follow-up') + (alem ? '<small class="fu-alem">' + alem + (alem === 1 ? ' retorno mais adiante' : ' retornos mais adiante') + '</small>' : '') + '</h2><div class="fu-cols">' +
-        fuCol('Próximos 3 dias', prox, 'Nenhum retorno nos próximos 3 dias.', true) + fuCol('Atrasados', atr, 'Nenhum retorno atrasado.', false) + '</div></section>';
+        fuCol('Próximos 3 dias', prox, 'Nenhum retorno nos próximos 3 dias.', true) + fuCol('Atrasados', atr, 'Nenhum retorno atrasado.', false) + painelOnline() + '</div></section>';
     }
     var manut = '';
     if (BELEZA){
@@ -4440,9 +4440,8 @@
       }).join('') : '<div class="vazio">Nenhuma manutenção nos próximos 14 dias. A data aparece aqui quando você preenche a ficha da cliente ou agenda uma aplicação.</div>') + '</section>';
     }
     $('#vista').innerHTML = '<div class="agenda">' +
-      '<section class="painel"><h2>Próximos 7 dias <button class="btn pri peq" id="novoEv">' + ic('mais') + (BELEZA ? 'Novo horário' : 'Novo compromisso') + '</button></h2><div class="semana">' + semana + '</div></section>' +
-      '<div class="ag-lado">' + painelOnline() + manut +
-      '</div>' + fuPainel(fus) + '</div>';
+      '<section class="painel"' + (manut ? '' : ' style="grid-column:1/-1"') + '><h2>Próximos 7 dias <button class="btn pri peq" id="novoEv">' + ic('mais') + (BELEZA ? 'Novo horário' : 'Novo compromisso') + '</button></h2><div class="semana">' + semana + '</div></section>' +
+      (manut ? '<div class="ag-lado">' + manut + '</div>' : '') + fuPainel(fus) + '</div>';
     $('#novoEv').onclick = function(){ modalEvento(); };
     $('#vista').onclick = function(e){
       var a = e.target.closest('[data-abre]'), f = e.target.closest('[data-feito]'), ev = e.target.closest('.ev'), am = e.target.closest('[data-agm]');

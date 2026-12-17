@@ -864,6 +864,8 @@
   .ck-cfg{max-width:860px}
   .ck-sec{margin-bottom:22px}
   .ck-sec-t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:0 2px 8px}
+  .ck-sec-bt{width:100%;background:none;border:0;border-top:1px solid rgba(128,128,128,.25);color:inherit;font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-align:left;padding:10px 2px}
+  .ck-ver{margin-left:auto;font-weight:600;font-size:13px;opacity:.7}
   .ck-sec-prop{padding:12px 14px 2px;border-radius:12px;border:1px solid #F5A623;border-left-width:5px}
   .ck-sec-prop .ck-sec-t{color:#F5A623}
   .ck-bolha{display:inline-block;margin-left:4px;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:#F5A623;color:#3b2600}
@@ -5511,6 +5513,7 @@
         '<div class="linha-ch" id="ckPw"><div><div class="t">Pode usar</div><div class="d">Desligado = a IA nunca pode dizer isto</div></div><button class="chave" role="switch" id="ckP" aria-checked="' + (i.pode_usar !== false) + '" aria-label="Pode usar"></button></div>' +
         '<div class="ck-b"><button class="btn pri" id="ckSalva">Salvar</button><button class="btn" id="ckCancela">Cancelar</button></div></div>';
     }
+    var pausAberto = {};
     function desenha(){
       var nProp = function(t){ return doStatus(t, 'proposto').length; };
       var totProp = nProp('afirmacao') + nProp('argumento');
@@ -5521,6 +5524,12 @@
       var SEC = tipoSel === 'aprendizado' ? [['ativo','Registrados']] : [['proposto','Propostos'], ['ativo','Ativos'], ['pausado','Pausados']];
       var secoes = SEC.map(function(sc){
         var v = doStatus(tipoSel, sc[0]);
+        if (sc[0] === 'pausado'){
+          // itens passados ficam recolhidos no fim da coluna, com botão para expandir
+          var aberto = !!pausAberto[tipoSel];
+          return '<section class="ck-sec ck-sec-pas"><button type="button" class="ck-sec-t ck-sec-bt" data-pausa="1" aria-expanded="' + aberto + '"><span>' + sc[1] + '</span><span class="ck-n">' + v.length + '</span><span class="ck-ver">' + (v.length ? (aberto ? 'Recolher' : 'Ver') : '') + '</span></button>' +
+            (aberto ? (v.length ? v.map(linha).join('') : '<div class="ck-vazio">Nada em pausados.</div>') : '') + '</section>';
+        }
         return '<section class="ck-sec' + (sc[0] === 'proposto' && v.length ? ' ck-sec-prop' : '') + '"><div class="ck-sec-t"><span>' + sc[1] + '</span><span class="ck-n">' + v.length + '</span></div>' +
           (v.length ? v.map(linha).join('') : '<div class="ck-vazio">' + (sc[0] === 'proposto' ? 'Nenhuma sugestão esperando você.' : 'Nada em ' + sc[1].toLowerCase() + '.') + '</div>') + '</section>';
       }).join('');
@@ -5540,6 +5549,7 @@
     function erro(err){ ocupado = false; aviso(esc(err.message)); }
     function liga(){
       el.querySelectorAll('[data-tipo]').forEach(function(b){ b.onclick = function(){ tipoSel = iaAbaSel = b.getAttribute('data-tipo'); edit = null; desenha(); }; });
+      el.querySelectorAll('[data-pausa]').forEach(function(b){ b.onclick = function(){ pausAberto[tipoSel] = !pausAberto[tipoSel]; desenha(); }; });
       el.querySelectorAll('[data-st]').forEach(function(b){ b.onclick = function(){
         if (ocupado) return; ocupado = true; var x = b.getAttribute('data-st');
         api('POST', '/status', {id:b.getAttribute('data-id'), status:x}).then(function(){ ocupado = false; aviso({ativo:'Ativo. A IA já usa nas próximas respostas.', pausado:'Pausado. A IA deixa de usar.', recusado:'Recusado.'}[x]); return recarrega(); }).catch(erro);

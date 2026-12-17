@@ -6200,7 +6200,12 @@
       var ta = $('#texto'), rasc = ta ? ta.value : '', foco = ta && document.activeElement === ta;
       var md = $('#modal'), modalAberto = md && md.open;
       S = Core.garante(n); if (!S.ia) S.ia = semente().ia;
-      if (modalAberto) return; // não redesenha por baixo de um formulário aberto
+      /* telas de configuração não mostram contatos nem eventos: nada a redesenhar */
+      if (atual === 'ajustes' || atual === 'assistente' || atual === 'canais'){ desenhaNav(); return; }
+      /* digitando em algum campo (fora da caixa de mensagem): guarda e redesenha quando sair do campo */
+      var fa = document.activeElement;
+      if (!ta && fa && /^(INPUT|TEXTAREA|SELECT)$/.test(fa.tagName) && fa.closest('#vista')){ recPend = true; return; }
+      if (modalAberto) return;
       desenha();
       var t2 = $('#texto'); if (t2 && rasc){ t2.value = rasc; t2.dispatchEvent(new Event('input')); }
       if (t2 && foco) t2.focus();
@@ -6211,7 +6216,17 @@
     if (d.novas && d.nome) recarregaJa(); else recarrega();
     if (d.novas && d.nome){ var cn = S.contatos.filter(function(x){ return x.nome === d.nome; })[0]; aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.', cn ? {c:cn.id} : {v:'mensagens'}); }
   });
-  window.addEventListener('nuvem:canais', function(){ if (atual === 'ajustes') vAjustes(); });
+  /* canais: só redesenha o bloco de canais, e só se algo mudou (sem refazer a página toda) */
+  var canaisRaw = '';
+  window.addEventListener('nuvem:canais', function(){
+    var r = ''; try { r = JSON.stringify(Nuvem.canais()); } catch (e){}
+    if (r === canaisRaw) return; canaisRaw = r;
+    if (atual !== 'ajustes') return;
+    var al = $('#ajCanais'); if (!al) return;
+    var md = $('#modal'); if (md && md.open) return;
+    var f = document.activeElement; if (f && al.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;
+    vistaAlvo = al; try { vCanais(); } finally { vistaAlvo = null; }
+  });
   window.addEventListener('nuvem:pronto', function(){
     carregaEquipe();
     if (!iaLogado() || iaSt) return;
@@ -6228,6 +6243,10 @@
       desenhaNav(); if (atual === 'mensagens') desenhaLista();
       if (m.de === 'ia' && (m.tipo === 'aviso' || m.tipo === 'resumo')) aviso('<b>Assistente:</b> ' + esc(m.tipo === 'resumo' ? 'o resumo do dia chegou.' : m.txt.slice(0, 120)));
     }
+  });
+  document.addEventListener('focusout', function(){
+    if (!recPend || docCarrega || iaCxOcupada) return;
+    setTimeout(function(){ var f = document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.closest('#vista')) return; recPend = false; recRaw = null; recarregaJa(); }, 250);
   });
   window.addEventListener('storage', function(e){ if (e.key === CHAVE) recarrega(); });
   /* Depois de mandar a mensagem pelo Instagram ou WhatsApp, o sistema pode recarregar o app (tela em branco ou lista). Ao voltar, reabre o contato de onde você enviou. */
@@ -6270,7 +6289,14 @@
     });
   })();
   window.addEventListener('nuvem:status', function(e){ e.preventDefault(); aviso(esc(e.detail.texto)); });
-  window.addEventListener('nuvem:estado', function(){ if (atual === 'ajustes') vAjustes(); if (window.atualizaTrUser) atualizaTrUser(); desenhaNav(); });
+  window.addEventListener('nuvem:estado', function(){
+    /* salvar no servidor só troca o texto e a bolinha de estado; a página continua usável */
+    if (atual === 'ajustes'){
+      var d = $('.aj-em .d'), st = window.Nuvem ? Nuvem.estado() : 'local';
+      if (d) d.innerHTML = '<span class="pt-st ' + st + '"></span>' + ({ok:'Tudo salvo no servidor', sincronizando:'Salvando…', erro:'Sem conexão com o servidor'}[st] || 'Conectando');
+      else vAjustes();
+    }
+    if (window.atualizaTrUser) atualizaTrUser(); desenhaNav(); });
 
   /* barra lateral de vidro (computador): abre e fecha, modo noturno e quem está logado */
   (function(){

@@ -4078,7 +4078,6 @@
       '<div class="det-pgs" id="detPgs">' +
       '<div class="det-pg" data-pg="0">' + viaContato(c) + canalOrigem(c) + blocoLead(c) + '<div id="detResumo">' + resumoDet(c) + '</div>' +
       '<div class="det-acoes">' +
-        (c.lead && stDe(c) === 'prospeccao' ? '<button class="btn peq pri" type="button" id="dEscreve" title="A IA escreve a abertura ou o próximo follow-up na caixa de mensagem">' + ic('ia') + 'Escrever mensagem</button>' : '') +
       '</div>' +
       (BELEZA ? '' : blocoDocs(c)) +
       ((c.canais || []).length > 1 ? '<div class="dado"><span>Canais</span><span>' + c.canais.map(function(k){ return chipCanal(k); }).join(' ') + '</span></div>' : '') +
@@ -4124,7 +4123,6 @@
     var bSep = $('#dSepara'); if (bSep) bSep.onclick = function(){ modalSeparar(c.id); };
     custoIA(c.id);
     $('#dNomeEd').onclick = function(){ detEdita = true; desenhaDetalhe(); var f = $('#cNome'); if (f) f.focus(); };
-    var bEsc = $('#dEscreve'); if (bEsc) bEsc.onclick = function(){ $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.add('mostra-conv'); convMovel = true; assisteIA('sugerir', c); };
     window.FidUI.liga(c);
     $('#salvaDet').onclick = function(){
       if (!sujo){ $('#inbox').classList.remove('mostra-det'); return; }

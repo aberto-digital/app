@@ -528,8 +528,11 @@ function perguntar(app, cfg, pergunta, historico) {
     r = chama(app, cfg, "pergunta", montaSistema(false), texto, true, 1800)
   }
   const resposta = String((r && r.resposta) || "").trim()
-  const n = r && Array.isArray(r.propostas) ? guardaPropostas(app, empresaId, r.propostas) : 0
-  return (resposta || "Não consegui responder agora.") + (n ? "\n\nGravei " + n + (n === 1 ? " sugestão" : " sugestões") + " em Conhecimento da IA, esperando a sua aprovação." : "")
+  const g = r && Array.isArray(r.propostas) ? guardaPropostas(app, empresaId, r.propostas) : {prop: 0, apr: 0}
+  const aviso = []
+  if (g.prop) aviso.push("Gravei " + g.prop + (g.prop === 1 ? " sugestão" : " sugestões") + " em Conhecimento da IA, na aba de argumentos ou afirmações, em Propostos, esperando a sua aprovação.")
+  if (g.apr) aviso.push("Registrei " + g.apr + (g.apr === 1 ? " aprendizado" : " aprendizados") + " em Conhecimento da IA, na aba Aprendizados. Já vale para a IA e não precisa de aprovação.")
+  return (resposta || "Não consegui responder agora.") + (aviso.length ? "\n\n" + aviso.join(" ") : "")
 }
 
 // Propostas da IA interna a partir do que o dono pediu na conversa: entram como "proposto" (argumento, afirmação) ou ativo (aprendizado, só registro).
@@ -540,7 +543,7 @@ function guardaPropostas(app, empresaId, lista) {
   const vistos = {}
   K.lista(app, empresaId).forEach((r) => { vistos[r.getString("tipo") + ":" + norm(r.getString("texto")).slice(0, 80)] = true })
   const hoje = diaBR(), agora = new Date().toISOString()
-  let n = 0
+  let n = 0, apr = 0
   lista.slice(0, 3).forEach((p) => {
     const tipo = ["argumento", "afirmacao", "aprendizado"].indexOf(p && p.tipo) >= 0 ? p.tipo : "argumento"
     const texto = String((p && p.texto) || "").replace(/\s+/g, " ").trim().slice(0, 900)
@@ -554,10 +557,10 @@ function guardaPropostas(app, empresaId, lista) {
       rec.set("quando", String(p.quando || "").replace(/\s+/g, " ").trim().slice(0, 400)); rec.set("texto", texto)
       rec.set("exemplo", String(p.exemplo || "").replace(/\s+/g, " ").trim().slice(0, 600))
       rec.set("origem", "Conversa com o dono " + hoje); rec.set("decidido_em", agora)
-      app.save(rec); n++
+      app.save(rec); n++; if (tipo === "aprendizado") apr++
     } catch (e) {}
   })
-  return n
+  return {prop: n - apr, apr: apr}
 }
 
 // ---------- 3) Resumo do dia ----------

@@ -67,7 +67,19 @@ routerAdd("GET", "/api/abertocore/busca/extensao/tarefa", (e) => {
 routerAdd("POST", "/api/abertocore/busca/extensao/resultado", (e) => {
   const X = require(`${__hooks}/busca_ext.js`)
   const b = e.requestInfo().body || {}
-  try { return e.json(200, X.recebeResultado($app, daExtensao(e), b.tarefa, b)) } catch (er) { if (er && er.status) throw er; throw new BadRequestError(String((er && er.message) || er)) }
+  const ext = daExtensao(e)
+  let r
+  try { r = X.recebeResultado($app, ext, b.tarefa, b) } catch (er) { if (er && er.status) throw er; throw new BadRequestError(String((er && er.message) || er)) }
+  const n = r.stats ? r.stats.novos + r.stats.atualizados : 0
+  if (n > 0) { // avisa no app que o lote da extensão chegou
+    try {
+      const emp = ext.getString("empresa")
+      const txt = n + (n === 1 ? " lead da extensão espera" : " leads da extensão esperam") + " em Buscar leads."
+      require(`${__hooks}/ia.js`).postaChat($app, emp, "ia", "aviso", txt, "")
+      require(`${__hooks}/push.js`).notifica($app, emp, "ia", { titulo: "Busca de leads", corpo: txt, url: "/#buscaleads", tag: "busca-leads" })
+    } catch (er) {}
+  }
+  return e.json(200, r)
 })
 
 routerAdd("GET", "/api/abertocore/busca/extensao/receitas", (e) => {

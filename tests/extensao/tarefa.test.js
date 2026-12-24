@@ -2,17 +2,17 @@
 // Valida a orquestração (tarefa, leitura por receita, tetos, devolução do resultado), não os sites reais.
 // Rodar: PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1 node tests/extensao/tarefa.test.js   (CHROMIUM=/caminho/do/chromium se não for o padrão)
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
-const { chromium } = require('playwright'), assert = require('assert'), path = require('path'), fs = require('fs')
+const { chromium } = require('playwright'), assert = require('assert'), path = require('path'), fs = require('fs'), os = require('os')
 const dir = path.resolve(__dirname, '../../extensao')
 const mig = fs.readFileSync(path.resolve(__dirname, '../../infra/pocketbase/pb_migrations/1766700000_busca_extensao.js'), 'utf8')
 // receitas iniciais: lidas da própria migração, para o teste usar as mesmas que irão ao servidor
 const iniciais = eval('(' + mig.slice(mig.indexOf('const iniciais = ') + 'const iniciais = '.length, mig.indexOf('  iniciais.forEach')).trim().replace(/,\s*$/, '') + ')')
 const receitas = iniciais.map((x, i) => ({ site: x[0], passo: x[1], versao: 1, receita: x[2] }))
 const lugar = (i) => `<!doctype html><meta charset="utf-8"><h1>Salão Teste ${i}</h1><button data-item-id="address" aria-label="Endereço: Rua Inventada ${i}, Cidade Teste - SP"></button>
-<button data-item-id="phone:tel:11900000${i}" aria-label="Telefone: (11) 90000-000${i}"></button><div role="img" aria-label="4,${i} estrelas"></div><button aria-label="${10 + i} avaliações"></button>`
+<button data-item-id="phone:tel:11900000${i}" aria-label="Telefone: (11) 90000-000${i}"></button><div role="img" aria-label="4,${i} estrelas"></div><button aria-label="${10 + Number(i)} avaliações"></button>`
 const lista = `<!doctype html><meta charset="utf-8"><div role="feed" style="height:50px;overflow:auto">${[1, 2, 3, 4].map((i) => `<a class="hfpxzc" href="https://www.google.com/maps/place/teste${i}">x</a>`).join('')}</div>`
 ;(async () => {
-  const ctx = await chromium.launchPersistentContext('/tmp/extperfil2', { executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', headless: false, args: ['--headless=new', '--no-sandbox', '--disable-extensions-except=' + dir, '--load-extension=' + dir] })
+  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'extperfil-')), { executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', headless: false, args: ['--headless=new', '--no-sandbox', '--disable-extensions-except=' + dir, '--load-extension=' + dir] })
   const pedidos = [], resultados = []
   let entregue = false
   await ctx.route('https://api.abertodigital.com/**', (r) => {
@@ -32,7 +32,7 @@ const lista = `<!doctype html><meta charset="utf-8"><div role="feed" style="heig
   await sw.evaluate(() => new Promise((ok) => chrome.runtime.onMessage.hasListeners() && ok()))
   const popup = await ctx.newPage(); await popup.goto(`chrome-extension://${sw.url().split('/')[2]}/popup.html`)
   await popup.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage({ tipo: 'tick' }, ok)))
-  assert.strictEqual(resultados.length, 1, 'a extensão devolveu o resultado')
+  const ult = await sw.evaluate(() => chrome.storage.local.get('ultima')); assert.strictEqual(resultados.length, 1, 'a extensão devolveu o resultado: ' + JSON.stringify(ult) + ' ' + pedidos.join(','))
   const r = resultados[0]
   assert.strictEqual(r.tarefa, 'T1'); assert.ok(!r.erro, JSON.stringify(r.erro))
   assert.ok(r.candidatos.length >= 2, 'leu os negócios: ' + JSON.stringify(r.candidatos))

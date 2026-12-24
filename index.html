@@ -1192,8 +1192,15 @@
     .fio{padding:14px 12px}
     .msg{max-width:88%}
     .agenda,.assist,.prod,.dash,.canais,.ajustes{padding:14px}
-    .semana{grid-template-columns:1fr}
-    .dia-col{min-height:0}
+    .agenda{grid-template-columns:minmax(0,1fr);gap:14px}
+    .agenda>.painel{min-width:0;padding:14px}
+    .semana{grid-template-columns:minmax(0,1fr);gap:6px}
+    .dia-col{min-height:0;padding:9px 12px}
+    .dia-col .d,.dia-col .n{display:inline;margin:0 6px 0 0;vertical-align:baseline}
+    .dia-col .n{font-size:1.15rem}
+    .dia-col .d+.n+*{margin-top:6px}
+    .fu-cols{flex-direction:column;overflow-x:visible;gap:12px}
+    .fu-col{flex:none;width:100%;min-width:0;max-height:380px}
     .kpi{grid-column:span 6;padding:12px 13px}
     .kpi .n{font-size:1.6rem}
     th,td{padding:10px}

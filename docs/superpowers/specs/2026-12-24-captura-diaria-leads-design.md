@@ -31,14 +31,14 @@ Cada cliente do AbertoCore com o plus ligado conversa com a IA na aba Leads, def
 3. Oficial + Apify. O serviço assume o risco técnico e cobra por resultado. **Escolhida como extra pago.**
 
 ## Desenho
-**Perfil de busca** (coleção nova `busca_perfis`, por empresa): nome, ramos/termos, cidades ou raio, filtros (tem site, nota mínima, sem Instagram etc.), teto diário de leads, fontes ligadas, ativo, última execução, histórico de contagens.
+**Perfil de busca** (coleção nova `busca_perfis`, por empresa): nome, ramos/termos, cidades ou raio, filtros (tem site, nota mínima, sem Instagram etc.), meta de leads por dia (quantos leads novos a varredura tenta entregar; limitada pelo teto do plano), recorrência (diária, a cada N dias ou dias da semana escolhidos, e horário), fontes ligadas, ativo, última execução, histórico de contagens.
 
 **Página de Leads (nova, separada da caixa de entrada e do Assistente):**
 - Topo: campo de conversa no estilo prompt. A IA conduz perguntas curtas, devolve o perfil estruturado e roda uma amostra de 5 leads. Botões: Ajustar, Rodar agora, Salvar e rodar todo dia.
 - Lista de perfis salvos, cada um com: nome, resumo dos critérios, ativo/pausado, última varredura e números (leads encontrados no total, novos, atualizados, aprovados, descartados, por varredura). Ações: editar (reabre a conversa com o perfil carregado), pausar, apagar.
 - Aprovação, por perfil: **automática** (cada varredura entra direto na Prospecção) ou **manual**. No modo manual cada varredura vira um lote "para aprovar": aprovar o lote todo ou lead a lead, descartar o resto.
 
-**Execução:** cron diário por perfil ativo: busca no Places (e YouTube), remove quem já está nos contatos, enriquece com Gemini (site → @, e-mail), pontua pelo perfil, respeita o teto diário. Com o extra Apify, soma Instagram/Google Maps via actors escolhidos pela agência.
+**Execução:** um cron de hora em hora olha os perfis ativos e roda os que estão na hora pela recorrência definida. Cada execução tenta chegar à meta de leads por dia e para ao atingi-la ou quando as fontes não têm mais resultados novos (o painel mostra "meta 12, achei 9"): busca no Places (e YouTube), remove quem já está nos contatos, enriquece com Gemini (site → @, e-mail), pontua pelo perfil, respeita a meta e os tetos. Com o extra Apify, soma Instagram/Google Maps via actors escolhidos pela agência.
 
 **Entrega e duplicados:** antes de entrar no lote, cada lead é comparado com os contatos da empresa por telefone, @ e nome (regra de `importaLeads`). Lead novo vira "novo". Lead que já existe vira "atualização" se a varredura trouxe dado que faltava (site, telefone, @, e-mail, nota): preenche só campos vazios, nunca sobrescreve o que a equipe editou. Sem dado novo, é ignorado e conta como "já existia". Aprovado, o lead vai para a caixa de prospecção (Contatos, etapa "Novo contato").
 

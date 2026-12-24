@@ -37,9 +37,19 @@ Cada cliente do AbertoCore com o plus pode escolher a fonte "Meu navegador": uma
 
 ## Restrições
 - Chrome Manifest V3, JavaScript puro, sem dependências. Permissões mínimas: `alarms`, `storage`, `tabs`, `scripting` e acesso aos hosts `google.com/maps`, `google.com/search`, `instagram.com`, ao site da API e ao site dos negócios para ler a página inicial.
-- Seletores fixos, em um único arquivo por site, com uma "checagem de saúde" que avisa quando mudam. Não usa IA para ler páginas nesta fase (custo e lentidão).
+- A extensão lê as páginas por **receitas**: arquivos JSON declarativos (seletores e regras de leitura, nunca código) servidos pelo servidor, uma por site e passo, com versão. Isso permite corrigir sem republicar a extensão e respeita a regra da Chrome Web Store de não baixar código executável. A IA só trabalha no conserto das receitas, nunca na leitura de cada página.
 - Segue as regras do PR 183: lead existente só recebe campos vazios; teto mensal de leads do plano; plus ligado por empresa.
 - Distribuição inicial: pasta instalável (modo desenvolvedor) para o Julio e clientes piloto; Chrome Web Store (não listada) depois, quando os seletores estiverem estáveis.
+
+## Autoajuste (Google ou Instagram mudam de layout)
+1. **Checagem de saúde.** Cada passo declara os campos esperados (ex.: no Maps, nome e endereço sempre; telefone na maioria). Se os campos obrigatórios não aparecem em páginas que carregaram normalmente, a tarefa para com "layout mudou" (diferente de captcha ou login, que são detectados antes).
+2. **Relatório.** A extensão envia ao servidor um esboço da página com a estrutura do HTML (tags, classes, atributos e textos de rótulo), sem textos de conteúdo pessoal: nomes, telefones, e-mails e @ são trocados por marcadores. Nada disso é guardado além de 7 dias.
+3. **Conserto.** O servidor pede ao Gemini (chave da abertodigital, não do cliente) uma receita nova a partir do esboço e da receita antiga. O servidor testa a receita nova contra o esboço guardado: ela precisa extrair todos os campos obrigatórios. Se falhar, tenta de novo até 3 vezes.
+4. **Ativação.** Receita aprovada no teste vira "candidata". Em modo seguro (padrão no início), o Julio recebe um aviso com o antes e depois e aprova com um toque. Em modo automático, a candidata vira ativa direto e a próxima tarefa de qualquer cliente a usa como teste real. Se esse teste falhar, o servidor volta à receita anterior e avisa o Julio.
+5. **Limites honestos.** Mudança grande (página nova, fluxo de login, bloqueio do Instagram) não se resolve com receita: a tarefa continua falhando e o aviso vai ao Julio. A extensão em si só é republicada se precisar de uma permissão nova.
+6. **Aviso ao cliente.** Enquanto a receita estiver quebrada, a tela mostra "Estamos ajustando a busca do Instagram; volta em breve" em vez de um erro técnico.
+
+Partes do servidor extras: coleções `busca_receitas` (site, passo, versão, estado ativa|candidata|antiga, json, motivo) e `busca_relatorios` (esboços, 7 dias); rotas `GET /busca/extensao/receitas` e `POST /busca/extensao/relatorio`; função de conserto `consertaReceita(app, relatorio)` com a chamada ao Gemini e o teste.
 
 ## Abordagens consideradas
 1. **Extensão com tarefas vindas do servidor (escolhida).** Reaproveita perfis, recorrência e lotes; o app continua sendo o centro.

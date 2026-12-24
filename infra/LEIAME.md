@@ -24,3 +24,6 @@ A tela **Buscar leads** (Configurações, Negócio) deixa o cliente conversar co
 - `ABERTOCORE_APIFY_ACTOR` e `ABERTOCORE_APIFY_TOKEN`: só para o extra Instagram. O actor escolhido precisa devolver nome, telefone, site, @ do Instagram e e-mail; ajuste a tradução em `buscaApify` se o formato for outro.
 
 **Ligar para uma empresa:** no registro da empresa (coleção `empresas`), campo `perfil` (JSON): `{"leadsPlus": true}`; o extra Instagram é `"leadsApify": true`; o teto mensal de leads (novos + atualizados) é `"leadsTeto"` (padrão 600). A abertodigital tem tudo ligado. A IA da conversa usa a chave de Atendimento da IA da própria empresa.
+
+### Extensão do Chrome (fonte "Meu navegador")
+Coleções `busca_pareamentos`, `busca_extensoes`, `busca_tarefas`, `busca_receitas` e `busca_relatorios` (migração `1766700000_busca_extensao.js`, com as receitas iniciais) e rotas em `busca_ext.pb.js`. Quando uma receita quebra, a IA da abertodigital (a chave de Atendimento da IA da empresa abertodigital) propõe a nova; ela só vale depois que a equipe da abertodigital aprova em Buscar leads. Detalhes e instalação em `extensao/LEIAME.md`.

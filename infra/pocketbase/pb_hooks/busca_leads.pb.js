@@ -32,7 +32,9 @@ routerAdd("GET", "/api/abertocore/busca", (e) => {
   const lotes = $app.findRecordsByFilter("busca_lotes", "empresa = {:e} && status = 'pendente'", "-created", 20, 0, { e: emp }).map((r) => ({
     id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), itens: lerJson(r, "itens", []), stats: lerJson(r, "stats", {}), erros: lerJson(r, "erros", []),
   }))
-  return e.json(200, { plus: true, apify: plano.apify, teto: plano.teto, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, dia: B.diaBR() })
+  let agencia = false
+  try { agencia = $app.findRecordById("empresas", emp).getString("nome") === "abertodigital" && e.auth.getString("papel") !== "equipe" } catch (er) {}
+  return e.json(200, { plus: true, agencia: agencia, apify: plano.apify, teto: plano.teto, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, dia: B.diaBR() })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/conversa", (e) => {

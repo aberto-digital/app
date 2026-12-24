@@ -12,6 +12,7 @@
   var editId = null;      // id da busca salva que está sendo ajustada
   var ocupado = false, carregando = false, erro = '';
   var sel = {};           // lote id -> {item id: true}
+  var ext = null, receitas = [], codigo = null; // extensão do Chrome: estado, receitas candidatas (só agência) e código de pareamento mostrado
 
   function AC() { return window.AC; }
   function esc(s) { return AC().esc(s); }
@@ -39,7 +40,13 @@
       '<dt>Filtros</dt><dd>' + esc(filtrosTxt(p)) + '</dd>' +
       '<dt>Meta</dt><dd>' + p.meta + ' leads por dia</dd>' +
       '<dt>Recorrência</dt><dd>' + esc(recorrTxt(p)) + '</dd>' +
-      '<dt>Fontes</dt><dd>Google Places' + (p.fontes && p.fontes.apify ? ' · Instagram (extra)' : '') + '</dd></dl></div>';
+      '<dt>Fontes</dt><dd>' + fontesTxt(p) + '</dd></dl></div>';
+  }
+  function fontesTxt(p) {
+    var f = p.fontes || {}, a = [];
+    if (f.places !== false) a.push('Google Places'); if (f.apify) a.push('Instagram (extra)');
+    if (f.navegador) a.push('Meu navegador' + (f.instagram ? ' + Instagram' : ''));
+    return a.join(' · ') || 'nenhuma';
   }
   function tabela(itens) {
     if (!itens.length) return '<p class="nota-bot">Nenhum lead novo nesta busca.</p>';
@@ -55,6 +62,8 @@
     if (proposto) {
       prop = '<div class="bl-msg ia"><small>Perfil montado</small>' + quadro(proposto) +
         (amostra ? '<p class="nota-bot" style="margin:8px 0 4px">Amostra: ' + amostra.itens.length + ' lead(s) que se encaixam.</p>' + tabela(amostra.itens) + (amostra.erros.length ? '<p class="nota-bot">' + esc(amostra.erros.join(' ')) + '</p>' : '') : '') +
+        '<div class="bl-fontes"><label class="bl-modo"><input type="checkbox" id="blNav"' + (proposto.fontes && proposto.fontes.navegador ? ' checked' : '') + '> Buscar também no meu navegador (extensão do Chrome, sem custo de API)</label>' +
+        (proposto.fontes && proposto.fontes.navegador ? '<label class="bl-modo"><input type="checkbox" id="blIg"' + (proposto.fontes.instagram ? ' checked' : '') + '> Incluir Instagram</label>' + (proposto.fontes.instagram ? '<p class="bl-erro">O Instagram proíbe coleta automatizada e pode limitar a sua conta. A extensão só lê, devagar e com teto baixo, mas o risco é seu. Você vê o aviso completo ao conectar a extensão.</p>' : '') : '') + '</div>' +
         '<div class="bl-bts"><label class="bl-modo">Aprovação <select id="blModo"><option value="manual">Eu aprovo cada varredura</option><option value="auto">Automática</option></select></label>' +
         '<button class="btn" id="blAmostra"' + (ocupado ? ' disabled' : '') + '>Rodar amostra</button>' +
         '<button class="btn pri" id="blSalva"' + (ocupado ? ' disabled' : '') + '>' + (editId ? 'Salvar alterações' : 'Salvar e rodar todo dia') + '</button></div></div>';
@@ -92,6 +101,26 @@
       }).join('') + '</table>' +
       '<div class="bl-bts"><button class="btn pri" data-ap-sel="' + l.id + '"' + (n && !ocupado ? '' : ' disabled') + '>Aprovar selecionados (' + n + ')</button><button class="btn" data-ap-todos="' + l.id + '"' + (ocupado ? ' disabled' : '') + '>Aprovar o lote todo</button><button class="btn" data-desc="' + l.id + '"' + (ocupado ? ' disabled' : '') + '>Descartar</button></div></section>';
   }
+  function blocoExtensao() {
+    var conectada = ext && ext.extensoes.length;
+    var u = ext && ext.tarefas[0];
+    return '<section class="painel"><h2 class="bl-h">Extensão do Chrome<small>' + (conectada ? 'conectada' : 'não conectada') + '</small></h2>' +
+      '<p class="nota-bot">Busca no seu navegador, com o seu login, sem custo de API. Só lê (Google Maps, Google e, se você ligar, Instagram) e funciona com o Chrome aberto. Você aprova os leads aqui como sempre.</p>' +
+      (conectada ? ext.extensoes.map(function (x) { return '<div class="bl-sp"><div class="bl-t"><b>' + esc(x.nome) + '</b><button class="btn bl-del" data-desc-ext="' + x.id + '">Desconectar</button></div><div class="bl-s">Última vez: ' + esc(x.ultimo_uso ? new Date(x.ultimo_uso).toLocaleString('pt-BR') : '—') + '</div></div>'; }).join('') : '') +
+      (u ? '<p class="nota-bot">Última tarefa (' + esc(u.dia.split('-').reverse().join('/')) + '): ' + esc({ pendente: 'esperando a extensão', em_andamento: 'em andamento', concluida: 'concluída', falhou: 'falhou' }[u.estado] || u.estado) + (u.motivo ? ' · ' + esc(u.motivo) : '') + '</p>' : '') +
+      (codigo ? '<div class="bl-perfil"><p style="margin:0 0 6px">Cole este código na extensão (vale ' + codigo.expira_em_min + ' minutos, uso único):</p><p style="font:700 22px/1.2 ui-monospace,monospace;letter-spacing:2px;margin:0">' + esc(codigo.codigo) + '</p></div>' : '') +
+      '<div class="bl-bts"><button class="btn pri" id="blCodigo"' + (ocupado ? ' disabled' : '') + '>' + (conectada ? 'Conectar outro navegador' : 'Conectar extensão') + '</button></div>' +
+      '<p class="nota-bot">Para instalar a extensão, peça o arquivo à abertodigital. Depois clique no ícone dela e cole o código acima.</p></section>';
+  }
+  function blocoReceitas() {
+    if (!st.agencia || !receitas.length) return '';
+    return '<section class="painel"><h2 class="bl-h">Receitas para aprovar<small>só a equipe da abertodigital</small></h2><p class="nota-bot">Uma página do Google ou do Instagram mudou e a IA propôs uma receita nova. Aprovada, ela vale para todos os clientes na próxima tarefa; se falhar, o servidor volta sozinho para a anterior.</p>' +
+      receitas.map(function (r) {
+        return '<div class="bl-sp"><div class="bl-t"><b>' + esc(r.site + ' / ' + r.passo) + ' · versão ' + r.versao + '</b></div><div class="bl-s">' + esc(r.motivo || '') + '</div>' +
+          '<details><summary>Antes</summary><pre class="bl-pre">' + esc(JSON.stringify(r.ativa, null, 1)) + '</pre></details><details open><summary>Depois</summary><pre class="bl-pre">' + esc(JSON.stringify(r.nova, null, 1)) + '</pre></details>' +
+          '<div class="bl-bts"><button class="btn pri" data-rec-ok="' + r.id + '"' + (ocupado ? ' disabled' : '') + '>Aprovar</button><button class="btn" data-rec-no="' + r.id + '"' + (ocupado ? ' disabled' : '') + '>Recusar</button></div></div>';
+      }).join('') + '</section>';
+  }
   function semPlus() {
     return '<section class="painel"><h2 class="bl-h">Buscar leads <span class="bl-plus">PLUS</span></h2><p class="nota-bot">Receba todos os dias uma lista de clientes em potencial do seu ramo e da sua região. Você conversa com a IA, ela monta a busca, e os leads aprovados entram na aba Prospecção. Para ligar este recurso, fale com a abertodigital.</p></section>';
   }
@@ -102,14 +131,21 @@
     var foco = document.activeElement && document.activeElement.id === 'blTxt', val = foco ? document.activeElement.value : '';
     if (!st) el.innerHTML = '<p class="nota-bot">' + (carregando ? 'Carregando…' : esc(erro || 'Sem dados.')) + '</p>';
     else if (!st.plus) el.innerHTML = semPlus();
-    else el.innerHTML = '<div class="bl-grade"><div class="bl-col">' + blocoConversa() + st.lotes.map(blocoLote).join('') + '</div><div class="bl-col">' + blocoSalvas() + '</div></div>';
+    else el.innerHTML = '<div class="bl-grade"><div class="bl-col">' + blocoConversa() + st.lotes.map(blocoLote).join('') + '</div><div class="bl-col">' + blocoSalvas() + blocoExtensao() + blocoReceitas() + '</div></div>';
     el.setAttribute('data-ok', '1');
     liga(el);
     if (foco) { var i = $('#blTxt', el); if (i) { i.value = val; i.focus(); } }
   }
   function carrega() {
     carregando = true;
-    return api('GET', '').then(function (j) { st = j; erro = ''; }).catch(function (e) { erro = msgErro(e); }).then(function () { carregando = false; desenha(); });
+    return api('GET', '').then(function (j) {
+      st = j; erro = '';
+      if (!j.plus) return;
+      return Promise.all([
+        api('GET', '/extensao/estado').then(function (x) { ext = x; }).catch(function () { ext = null; }),
+        j.agencia ? api('GET', '/receitas/pendentes').then(function (x) { receitas = x.receitas || []; }).catch(function () { receitas = []; }) : Promise.resolve()
+      ]);
+    }).catch(function (e) { erro = msgErro(e); }).then(function () { carregando = false; desenha(); });
   }
   function roda(f) { // executa uma ação do servidor com a tela travada e redesenha
     ocupado = true; erro = ''; desenha();
@@ -141,6 +177,8 @@
         });
       });
     };
+    var nv = $('#blNav', el); if (nv) nv.onchange = function () { proposto.fontes = proposto.fontes || {}; proposto.fontes.navegador = nv.checked; if (!nv.checked) proposto.fontes.instagram = false; if (nv.checked && proposto.fontes.places === undefined) proposto.fontes.places = true; desenha(); };
+    var ig = $('#blIg', el); if (ig) ig.onchange = function () { proposto.fontes.instagram = ig.checked; desenha(); };
     var m = $('#blModo', el); if (m && editId) { var p = st.perfis.filter(function (x) { return x.id === editId; })[0]; if (p) m.value = p.modo; }
     Array.prototype.forEach.call(el.querySelectorAll('[data-rodar]'), function (b) {
       b.onclick = function () { roda(function () { return api('POST', '/rodar', { id: b.getAttribute('data-rodar') }).then(function (j) { aviso('Varredura pronta: <b>' + j.stats.novos + '</b> novos, <b>' + j.stats.atualizados + '</b> atualizados.'); puxaContatos(); }); }); };
@@ -169,6 +207,16 @@
     Array.prototype.forEach.call(el.querySelectorAll('[data-sel]'), function (c) {
       c.onchange = function () { sel[c.getAttribute('data-sel')][c.value] = c.checked; desenha(); };
     });
+    var cb = $('#blCodigo', el); if (cb) cb.onclick = function () { roda(function () { return api('POST', '/extensao/codigo').then(function (j) { codigo = j; }); }); };
+    Array.prototype.forEach.call(el.querySelectorAll('[data-desc-ext]'), function (b) {
+      b.onclick = function () { if (window.confirm('Desconectar este navegador? A extensão para de receber tarefas.')) roda(function () { return api('POST', '/extensao/desconectar', { id: b.getAttribute('data-desc-ext') }).then(function () { codigo = null; }); }); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-rec-ok]'), function (b) {
+      b.onclick = function () { roda(function () { return api('POST', '/receitas/aprovar', { id: b.getAttribute('data-rec-ok') }).then(function () { aviso('Receita aprovada. A próxima tarefa é o teste real.'); }); }); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-rec-no]'), function (b) {
+      b.onclick = function () { roda(function () { return api('POST', '/receitas/recusar', { id: b.getAttribute('data-rec-no') }); }); };
+    });
     function aprova(id, ids) {
       roda(function () {
         return api('POST', '/lote/aprovar', { id: id, itens: ids }).then(function (j) { aviso('<b>' + j.criados + '</b> lead(s) novo(s) na Prospecção e <b>' + j.atualizados + '</b> atualizado(s).'); puxaContatos(); });
@@ -194,7 +242,7 @@
     '.bl-novo{color:var(--bom)}.bl-atu{color:#B26A00}.bl-ex{color:var(--muted)}.bl-erro{color:var(--ruim);font-size:13px;margin:8px 0}' +
     '.bl-sp{border:1px solid var(--linha);border-radius:12px;padding:12px;margin:10px 0}.bl-t{display:flex;justify-content:space-between;gap:8px}.bl-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#E4F5EA;color:var(--bom)}.bl-tag.off{background:var(--papel);color:var(--sec)}.bl-s{color:var(--sec);font-size:12.5px;margin:3px 0 8px}' +
     '.bl-num{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.bl-num div{background:var(--papel);border-radius:8px;padding:6px 2px}.bl-num b{display:block;font-size:16px}.bl-num span{font-size:10.5px;color:var(--sec)}' +
-    '.bl-bar{height:6px;border-radius:9px;background:var(--linha);margin:8px 0 2px}.bl-bar i{display:block;height:100%;background:var(--ceu);border-radius:9px}.bl-meta{font-size:12px;color:var(--sec);display:flex;justify-content:space-between}.bl-del{color:var(--ruim)}';
+    '.bl-bar{height:6px;border-radius:9px;background:var(--linha);margin:8px 0 2px}.bl-bar i{display:block;height:100%;background:var(--ceu);border-radius:9px}.bl-meta{font-size:12px;color:var(--sec);display:flex;justify-content:space-between}.bl-del{color:var(--ruim)}.bl-pre{background:var(--papel);border-radius:8px;padding:8px;font-size:11.5px;overflow:auto;max-height:200px;margin:6px 0}.bl-fontes{margin-top:8px}.bl-fontes .bl-modo{margin:4px 0}';
   document.head.appendChild(css);
 
   window.BuscaLeadsUI = {

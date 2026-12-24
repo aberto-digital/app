@@ -1444,6 +1444,7 @@
 <script src="core/nuvem.js?v=22"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=4"></script>
+<script src="core/busca-leads-ui.js?v=1"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -1810,6 +1811,7 @@
     {id:'estoque', grupo:'config', cat:'Negócio', curto:'Estoque', nome:'Estoque', ic:'prod', sub:'Saldo dos produtos, entradas e aviso de estoque baixo'},
     {id:'notas', grupo:'config', cat:'Negócio', curto:'Notas', nome:'Notas fiscais', ic:'arquivo', sub:'Rascunho, espelho e emissão das notas'},
     {id:'agendamento', grupo:'config', cat:'Negócio', curto:'Agendamento', nome:'Agendamento online', ic:'agenda', sub:'Página para o cliente marcar horário, com lembretes'},
+    {id:'buscaleads', grupo:'config', cat:'Negócio', curto:'Buscar leads', nome:'Buscar leads', ic:'busca', sub:'A IA busca leads novos todo dia, do jeito que você definir'},
     {id:'leads', grupo:'config', cat:'Negócio', curto:'Leads', nome:'Importar leads', ic:'funil', sub:'Listas de prospecção em Excel ou CSV'},
     {id:'assistente', grupo:'config', cat:'Atendimento', curto:'Atendimento IA', nome:'Atendimento da IA', ic:'ia', sub:'Configurações gerais, chatbot e o que a IA sabe e usa nas respostas'},
     {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes', ic:'pessoas', sub:'Acesso ao app, páginas de cada cliente e links de demonstração', agencia:true},
@@ -1908,7 +1910,7 @@
     var app = $('#app'), emCfg = atual === 'config' || v.grupo === 'config';
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
-    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual]() : window.FidUI.vistas[atual]();
+    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, buscaleads:vBuscaLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, buscaleads:vBuscaLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual]() : window.FidUI.vistas[atual]();
     desenhaMenuCfg();
   }
 
@@ -2046,6 +2048,7 @@
     }).join('') + '</div>';
     $('#vista').onclick = function(e){ var b = e.target.closest('[data-v]'); if (b) vai(b.getAttribute('data-v')); };
   }
+  function vBuscaLeads(){ window.BuscaLeadsUI.vista(); }
   function vLeads(){
     $('#vista').innerHTML = '<div class="ajustes">' + secImportLeads() + '</div>';
     ligaImportLeads();

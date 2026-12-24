@@ -201,7 +201,7 @@
     vista: function () {
       var ja = document.getElementById('blRaiz');
       if (ja && ja.getAttribute('data-ok') === '1') return; // a sincronização pede para redesenhar: não perde o que está sendo digitado
-      document.getElementById('vista').innerHTML = '<div class="ajustes"><div id="blRaiz"></div></div>';
+      document.getElementById('vista').innerHTML = '<div style="max-width:1240px;margin:0 auto"><div id="blRaiz"></div></div>';
       if (!window.Nuvem || !Nuvem.logado()) { document.getElementById('blRaiz').innerHTML = '<section class="painel"><p class="nota-bot">Entre na sua conta para usar a busca de leads.</p></section>'; return; }
       st = null; desenha(); carrega();
     },

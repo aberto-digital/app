@@ -28,12 +28,18 @@ Cada cliente do AbertoCore com o plus pode escolher a fonte "Meu navegador": uma
    - Se o negócio tem site, lê a página inicial atrás de @ e e-mail (como o servidor já faz).
 4. **Resultado.** A extensão envia os candidatos ao servidor, que aplica `classifica` (novo, atualização, existente), grava o lote e avisa como hoje. Modo automático ou manual segue o perfil.
 
-## Proteções (valores iniciais, ajustáveis em constantes)
-- Pausa aleatória de 4 a 9 s entre páginas; nenhum passo em paralelo.
-- Instagram: no máximo 25 perfis por dia por cliente e 1 tarefa de Instagram por dia; só com o cliente logado e a aba do Instagram numa janela normal.
-- Para na hora, marca a tarefa como "falhou: <motivo>" e avisa na tela se achar captcha, "tráfego incomum", pedido de login, "ação bloqueada" ou mudança de layout (os campos esperados não aparecem). Não tenta de novo no mesmo dia.
-- Ligar o Instagram exige uma confirmação com aviso de que a Meta proíbe coleta automatizada e que o risco é da conta do cliente. O aviso fica registrado no perfil.
+## Proteções, tetos padrão e aviso ao cliente
+- **Tetos diários padrão** (por cliente, fuso de Brasília, contadores que não zeram ao reabrir o navegador): Maps 40 leads, busca do Google 20 páginas, Instagram 20 perfis; teto por hora de um terço do diário. A agência pode baixar os tetos de um cliente, nunca subir acima do padrão.
+- Pausa aleatória de 4 a 9 s entre páginas; nenhum passo em paralelo. No máximo 1 tarefa de Instagram por dia.
+- **Parada automática** ao ver captcha, "tráfego incomum", pedido de login, "ação bloqueada" ou mudança de layout: a tarefa falha com o motivo, a fonte pausa por 24 h e nada tenta contornar o bloqueio.
+- **Aviso ao cliente** (aparece ao conectar a extensão e a cada versão nova; só continua com o aceite, que fica registrado com data e versão). Texto para revisão do Julio antes de publicar:
+  > **Leia antes de usar.** Esta extensão lê páginas do Google e do Instagram com a sua conta, no seu navegador. O Google e o Instagram (Meta) proíbem coleta automatizada nos termos de uso e podem pedir verificação, limitar ou bloquear temporariamente a sua conta ou o seu IP e, em casos graves, suspendê-la. Para reduzir o risco, a extensão trabalha devagar, tem teto diário baixo e para sozinha ao ver qualquer aviso. Mesmo assim o risco existe e é seu: use uma conta que você aceite ter limitada, não tente aumentar os limites por fora e pare ao primeiro aviso da plataforma. A abertodigital não se responsabiliza por bloqueios. A extensão só lê: não envia mensagens, não segue nem curte nada, e você aprova cada lead antes de ele entrar na Prospecção.
 - O token só vale para a extensão e é revogado em "Desconectar".
+
+## Dados e privacidade
+- A extensão guarda só o token, os contadores e o resultado em montagem (apagado ao enviar). Fala apenas com o servidor do AbertoCore, sem analytics nem terceiros.
+- Telefone e e-mail de pessoa física são dados pessoais (LGPD): o servidor guarda só o que o lote precisa, descarta lotes pendentes com mais de 30 dias e cada lead mostra a fonte.
+- **Nenhum dado real de lead entra no repositório.** Testes, receitas iniciais e capturas de exemplo usam HTML e dados sintéticos, com nomes e telefones inventados.
 
 ## Restrições
 - Chrome Manifest V3, JavaScript puro, sem dependências. Permissões mínimas: `alarms`, `storage`, `tabs`, `scripting` e acesso aos hosts `google.com/maps`, `google.com/search`, `instagram.com`, ao site da API e ao site dos negócios para ler a página inicial.

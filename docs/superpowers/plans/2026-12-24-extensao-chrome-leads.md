@@ -9,7 +9,8 @@
 **Spec:** `docs/superpowers/specs/2026-12-24-extensao-chrome-leads-design.md`
 
 ## Global Constraints
-- A extensão só lê. Pausa 4 a 9 s entre páginas, 25 perfis de Instagram por dia, 40 negócios por tarefa de Maps.
+- A extensão só lê. Pausa 4 a 9 s entre páginas. Tetos diários padrão: Maps 40 leads, busca do Google 20 páginas, Instagram 20 perfis, teto por hora de um terço; a agência só baixa. Aviso ao cliente com aceite registrado antes de ligar.
+- Nenhum dado real de lead no repositório: testes e receitas iniciais usam dados inventados.
 - Receitas são JSON sem código. Chaves e token da extensão nunca no repositório; token guardado como hash.
 - Esboço de página sem dados pessoais (marcadores no lugar), guardado 7 dias.
 - Conserto de receita: o servidor valida só o formato. Modo seguro (padrão): receita candidata exige aprovação do Julio (abertodigital); falha da ativa devolve a anterior.

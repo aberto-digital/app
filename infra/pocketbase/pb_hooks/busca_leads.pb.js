@@ -1,0 +1,135 @@
+/// <reference path="../pb_data/types.d.ts" />
+// AbertoCore: busca diária de leads (plus). Tudo exige login; só o dono da conta altera.
+//   GET  /api/abertocore/busca                    estado: plus, uso do mês, buscas salvas e lotes para aprovar
+//   POST /api/abertocore/busca/conversa           { historico, texto }  a IA monta o perfil da busca (não salva)
+//   POST /api/abertocore/busca/amostra            { perfil }  roda uma amostra de 5 leads (não salva lote nem gasta a meta do dia)
+//   POST /api/abertocore/busca/perfil             { id?, nome, perfil, modo, ativo }  salva ou altera
+//   POST /api/abertocore/busca/perfil/apagar      { id }
+//   POST /api/abertocore/busca/rodar              { id }  roda agora
+//   POST /api/abertocore/busca/lote/aprovar       { id, itens? }  aprova o lote todo ou só os ids enviados
+//   POST /api/abertocore/busca/lote/descartar     { id }
+// Cron "busca-leads" (a cada hora, minuto 5): roda os perfis ativos que estão na hora.
+// Chaves (variáveis de ambiente do servidor): ABERTOCORE_PLACES_KEY e, para o extra Instagram, ABERTOCORE_APIFY_ACTOR e ABERTOCORE_APIFY_TOKEN.
+
+function exigePlus(e, B, alteraPerfil) {
+  const emp = e.auth.getString("empresa")
+  const plano = B.planoLeads($app, emp)
+  if (!plano.plus) throw new ForbiddenError("A busca de leads é um recurso plus. Fale com a abertodigital para ligar.")
+  if (alteraPerfil && e.auth.getString("papel") === "equipe") throw new ForbiddenError("Só o dono da conta altera as buscas.")
+  return { emp: emp, plano: plano }
+}
+function doEmpresa(rec, emp) { if (rec.getString("empresa") !== emp) throw new NotFoundError(); return rec }
+function lerJson(rec, k, p) { try { const v = JSON.parse(rec.getString(k) || "null"); return v == null ? p : v } catch (e) { return p } }
+
+routerAdd("GET", "/api/abertocore/busca", (e) => {
+  const B = require(`${__hooks}/busca_leads.js`)
+  const emp = e.auth.getString("empresa")
+  const plano = B.planoLeads($app, emp)
+  if (!plano.plus) return e.json(200, { plus: false })
+  const perfis = $app.findRecordsByFilter("busca_perfis", "empresa = {:e}", "-created", 100, 0, { e: emp }).map((r) => ({
+    id: r.id, nome: r.getString("nome"), perfil: lerJson(r, "perfil", {}), ativo: r.getBool("ativo"), modo: r.getString("modo") || "manual", ultima_exec: r.getString("ultima_exec"), stats: lerJson(r, "stats", {}),
+  }))
+  const lotes = $app.findRecordsByFilter("busca_lotes", "empresa = {:e} && status = 'pendente'", "-created", 20, 0, { e: emp }).map((r) => ({
+    id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), itens: lerJson(r, "itens", []), stats: lerJson(r, "stats", {}), erros: lerJson(r, "erros", []),
+  }))
+  return e.json(200, { plus: true, apify: plano.apify, teto: plano.teto, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, dia: B.diaBR() })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/conversa", (e) => {
+  const B = require(`${__hooks}/busca_leads.js`), I = require(`${__hooks}/ia.js`)
+  const { emp } = exigePlus(e, B, true)
+  const b = e.requestInfo().body || {}
+  const cfg = I.cfgDaEmpresa($app, emp)
+  if (!cfg || !cfg.getString("api_key")) throw new BadRequestError("Conecte a IA em Atendimento da IA para conversar com a busca.")
+  if (I.iaPausada($app, emp)) throw new BadRequestError("A franquia de ações de IA do mês acabou.")
+  let r
+  try { r = B.conversa($app, cfg, b.historico, b.texto, I.chama) } catch (er) { throw new BadRequestError(String((er && er.message) || er)) }
+  return e.json(200, r)
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/amostra", (e) => {
+  const B = require(`${__hooks}/busca_leads.js`)
+  const { emp, plano } = exigePlus(e, B, true)
+  const n = B.normalizaPerfil((e.requestInfo().body || {}).perfil)
+  if (!n.ok) throw new BadRequestError(n.erro)
+  const col = $app.findCollectionByNameOrId("busca_perfis")
+  const tmp = new Record(col) // perfil de mentira, nunca salvo: a amostra não gasta a meta do dia nem cria lote
+  tmp.set("empresa", emp); tmp.set("modo", "manual"); tmp.set("perfil", Object.assign({}, n.perfil, { meta: 5, fontes: { places: true, apify: false } }))
+  const r = B.amostra($app, tmp)
+  return e.json(200, { itens: r.itens, erros: r.erros })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/perfil", (e) => {
+  const B = require(`${__hooks}/busca_leads.js`)
+  const { emp, plano } = exigePlus(e, B, true)
+  const b = e.requestInfo().body || {}
+  const n = B.normalizaPerfil(b.perfil)
+  if (!n.ok) throw new BadRequestError(n.erro)
+  if (n.perfil.fontes.apify && !plano.apify) n.perfil.fontes.apify = false
+  let rec
+  if (b.id) rec = doEmpresa($app.findRecordById("busca_perfis", String(b.id)), emp)
+  else { rec = new Record($app.findCollectionByNameOrId("busca_perfis")); rec.set("empresa", emp) }
+  rec.set("nome", String(b.nome || (b.perfil && b.perfil.nome) || n.perfil.ramos.join(", ")).slice(0, 80))
+  rec.set("perfil", n.perfil)
+  rec.set("ativo", b.ativo !== false)
+  rec.set("modo", b.modo === "auto" ? "auto" : "manual")
+  $app.save(rec)
+  return e.json(200, { ok: true, id: rec.id })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/perfil/apagar", (e) => {
+  const B = require(`${__hooks}/busca_leads.js`)
+  const { emp } = exigePlus(e, B, true)
+  $app.delete(doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp))
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/rodar", (e) => {
+  const B = require(`${__hooks}/busca_leads.js`)
+  const { emp } = exigePlus(e, B, true)
+  const rec = doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp)
+  const r = B.rodaPerfil($app, rec, {})
+  return e.json(200, { ok: true, stats: r.stats, erros: r.erros })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/lote/aprovar", (e) => {
+  const B = require(`${__hooks}/busca_leads.js`)
+  const { emp } = exigePlus(e, B, true)
+  const b = e.requestInfo().body || {}
+  const lote = doEmpresa($app.findRecordById("busca_lotes", String(b.id || "")), emp)
+  const r = B.aprovaLote($app, lote, Array.isArray(b.itens) ? b.itens.map(String) : null)
+  return e.json(200, { ok: true, criados: r.criados, atualizados: r.atualizados })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/lote/descartar", (e) => {
+  const B = require(`${__hooks}/busca_leads.js`)
+  const { emp } = exigePlus(e, B, true)
+  const lote = doEmpresa($app.findRecordById("busca_lotes", String((e.requestInfo().body || {}).id || "")), emp)
+  if (lote.getString("status") === "pendente") { lote.set("status", "descartado"); $app.save(lote) }
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+cronAdd("busca-leads", "5 * * * *", () => {
+  const B = require(`${__hooks}/busca_leads.js`)
+  const agora = new Date()
+  const porEmpresa = {}
+  $app.findRecordsByFilter("busca_perfis", "ativo = true", "", 500, 0).forEach((rec) => {
+    const emp = rec.getString("empresa")
+    try {
+      if (!B.planoLeads($app, emp).plus || !B.devido(rec, agora)) return
+      const r = B.rodaPerfil($app, rec, { agora: agora })
+      const a = porEmpresa[emp] || (porEmpresa[emp] = { pend: 0, auto: 0 })
+      const n = r.stats.novos + r.stats.atualizados
+      if (rec.getString("modo") === "auto") a.auto += n; else a.pend += n
+    } catch (er) { console.log("busca-leads: " + rec.id + ": " + er) }
+  })
+  Object.keys(porEmpresa).forEach((emp) => {
+    const a = porEmpresa[emp]
+    const txt = a.pend > 0 ? a.pend + (a.pend === 1 ? " lead novo espera" : " leads novos esperam") + " sua aprovação em Buscar leads." : (a.auto > 0 ? a.auto + (a.auto === 1 ? " lead novo entrou" : " leads novos entraram") + " na Prospecção." : "")
+    if (!txt) return
+    try {
+      require(`${__hooks}/ia.js`).postaChat($app, emp, "ia", "aviso", txt, "")
+      require(`${__hooks}/push.js`).notifica($app, emp, "ia", { titulo: "Busca de leads", corpo: txt, url: "/#buscaleads", tag: "busca-leads" })
+    } catch (er) {}
+  })
+})

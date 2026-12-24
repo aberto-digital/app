@@ -30,7 +30,7 @@ function normalizaPerfil(o) {
       filtros: { temInsta: !!f.temInsta, semSite: !!f.semSite, notaMin: isNaN(nota) ? 0 : Math.max(0, Math.min(5, nota)) },
       meta: meta,
       recorr: { tipo: tipo, dias: tipo === "dias" && dias.length ? dias : (tipo === "dias" ? [1, 2, 3, 4, 5] : []), cada: Math.max(1, Math.min(30, parseInt(r.cada, 10) || 1)), hora: hora },
-      fontes: { places: fo.places !== false, apify: !!fo.apify },
+      fontes: { places: fo.places !== false, apify: !!fo.apify, navegador: !!fo.navegador, instagram: !!fo.navegador && !!fo.instagram },
     },
   }
 }
@@ -253,6 +253,10 @@ function rodaPerfil(app, rec, opc) {
   const agora = opc.agora || new Date()
   const hoje = diaBR(agora)
   const erros = []
+  if (p.fontes && p.fontes.navegador && !opc.amostra) {
+    criaTarefa(app, rec, agora)
+    if (p.fontes.places === false && !p.fontes.apify) { rec.set("ultima_exec", hoje); app.save(rec); return { tarefa: true, stats: { encontrados: 0, novos: 0, atualizados: 0, existentes: 0, aprovados: 0 }, erros: ["Tarefa enviada para a extensão do navegador. Os leads aparecem aqui quando ela terminar."] } }
+  }
   const restante = Math.max(0, plano.teto - usadoNoMes(app, empresaId, agora))
   const limite = Math.min(p.meta || 10, restante)
   if (limite < (p.meta || 10)) erros.push(restante === 0 ? "O teto de leads do mês foi atingido." : "A meta foi reduzida para " + limite + " pelo teto de leads do mês.")
@@ -293,10 +297,18 @@ function rodaPerfil(app, rec, opc) {
     }
   }
   if (p.filtros && p.filtros.temInsta && !(p.fontes && p.fontes.apify)) erros.push("O filtro \"tem Instagram\" só vale com o extra Instagram; sem ele, o @ vem só dos sites dos negócios.")
-  // respeita a meta: só os "novos" contam; atualizações e já existentes ficam junto para você ver
+  return fechaLote(app, rec, itens, erros, limite, opc)
+}
+// Fecha uma varredura: respeita a meta, grava o lote e, no modo automático, já aprova. Usada pelas APIs e pela extensão.
+function fechaLote(app, rec, itens, erros, limite, opc) {
+  opc = opc || {}
+  const empresaId = rec.getString("empresa")
+  const p = lerJson(rec, "perfil", {})
+  const hoje = diaBR(opc.agora || new Date())
+  // só os "novos" contam para a meta; atualizações e já existentes ficam junto para você ver
   let cont = 0
   itens = itens.filter((c) => c.situacao !== "novo" || ++cont <= limite)
-  itens.forEach((c, i) => { c.id = hoje + "-" + (i + 1) })
+  itens.forEach((c, i) => { c.id = hoje + "-" + (opc.prefixo || "") + (i + 1) })
   const stats = { encontrados: itens.length, novos: itens.filter((c) => c.situacao === "novo").length, atualizados: itens.filter((c) => c.situacao === "atualizacao").length, existentes: itens.filter((c) => c.situacao === "existente").length, aprovados: 0 }
   if (opc.amostra) return { itens: itens, stats: stats, erros: erros } // amostra: nada é salvo
   const col = app.findCollectionByNameOrId("busca_lotes")
@@ -312,11 +324,38 @@ function rodaPerfil(app, rec, opc) {
   app.save(lote)
   const acum = lerJson(rec, "stats", {})
   ;["encontrados", "novos", "atualizados", "aprovados"].forEach((k) => { acum[k] = (acum[k] || 0) + (stats[k] || 0) })
-  acum.hoje = { dia: hoje, novos: stats.novos, meta: p.meta }
+  const h = acum.hoje && acum.hoje.dia === hoje ? acum.hoje : { dia: hoje, novos: 0, meta: p.meta }
+  h.novos += stats.novos; h.meta = p.meta; acum.hoje = h
   rec.set("stats", acum)
   rec.set("ultima_exec", hoje)
   app.save(rec)
   return { lote: lote, stats: stats, erros: erros }
+}
+// Candidatos vindos da extensão: filtra pelo perfil, classifica contra os contatos e fecha o lote.
+function recebeCandidatos(app, rec, cands, erros, opc) {
+  opc = opc || {}
+  const empresaId = rec.getString("empresa")
+  const p = lerJson(rec, "perfil", {})
+  const agora = opc.agora || new Date()
+  const restante = Math.max(0, planoLeads(app, empresaId).teto - usadoNoMes(app, empresaId, agora))
+  const limite = Math.min(p.meta || 10, restante)
+  const erros2 = (erros || []).slice()
+  if (limite < (p.meta || 10)) erros2.push(restante === 0 ? "O teto de leads do mês foi atingido." : "A meta foi reduzida para " + limite + " pelo teto de leads do mês.")
+  const bons = (cands || []).filter((c) => c && String(c.empresa || "").trim() && filtra(c, Object.assign({}, p, { fontes: Object.assign({}, p.fontes, { apify: true }) })))
+  const itens = classifica(criaIndice(app, empresaId), bons.map((c) => ({ empresa: String(c.empresa).slice(0, 120), tel: String(c.tel || "").slice(0, 40), ig: String(c.ig || "").slice(0, 40), email: String(c.email || "").slice(0, 120), site: String(c.site || "").slice(0, 200), endereco: String(c.endereco || "").slice(0, 200), cidade: String(c.cidade || "").slice(0, 80), nota: String(c.nota || "").slice(0, 8), avaliacoes: String(c.avaliacoes || "").slice(0, 8), ramo: String(c.ramo || "").slice(0, 80), fonte: String(c.fonte || "Navegador").slice(0, 40) })))
+  return fechaLote(app, rec, itens, erros2, limite, { agora: agora, prefixo: "x" })
+}
+// Tarefa para a extensão do navegador (uma por perfil e por dia).
+function criaTarefa(app, rec, agora) {
+  const empresaId = rec.getString("empresa"), hoje = diaBR(agora || new Date())
+  const ja = app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && perfil_id = {:p} && dia = {:d}", "", 1, 0, { e: empresaId, p: rec.id, d: hoje })
+  if (ja.length) return ja[0]
+  const p = lerJson(rec, "perfil", {})
+  const t = new Record(app.findCollectionByNameOrId("busca_tarefas"))
+  t.set("empresa", empresaId); t.set("perfil_id", rec.id); t.set("dia", hoje); t.set("estado", "pendente")
+  t.set("passos", { ramos: p.ramos, cidades: p.cidades, meta: p.meta, instagram: !!(p.fontes && p.fontes.instagram) })
+  app.save(t)
+  return t
 }
 // Amostra para mostrar na conversa: roda como um perfil de verdade, mas não grava lote, números nem a data da última execução.
 function amostra(app, rec, http) { return rodaPerfil(app, rec, { amostra: true, http: http }) }
@@ -351,4 +390,4 @@ function conversa(app, cfg, historico, texto, chama) {
   return { resposta: resposta, perfil: perfil }
 }
 
-module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }
+module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }

@@ -2823,13 +2823,24 @@
   }
 
   /* ---------- caixa de comentários do Instagram ---------- */
-  function carregaComentarios(forca){
+  function carregaComentarios(forca, silencioso){
     if (COM.carregando || (!forca && COM.itens)) return;
-    if (!(window.Nuvem && Nuvem.logado())){ COM.itens = []; COM.erro = 'Entre na sua conta e ligue o Instagram em Configurações → Canais para ver os comentários dos seus posts.'; desenhaLista(); return; }
-    COM.carregando = true; COM.erro = ''; desenhaLista();
-    Nuvem.req('GET', '/api/abertocore/comentarios').then(function(j){ COM.itens = j.comentarios || []; COM.carregando = false; desenhaLista(); })
-      .catch(function(err){ COM.carregando = false; COM.itens = COM.itens || []; COM.erro = err.message; desenhaLista(); });
+    if (!(window.Nuvem && Nuvem.logado())){ if (silencioso) return; COM.itens = []; COM.erro = 'Entre na sua conta e ligue o Instagram em Configurações → Canais para ver os comentários dos seus posts.'; desenhaLista(); return; }
+    COM.carregando = true; if (!silencioso){ COM.erro = ''; desenhaLista(); }
+    Nuvem.req('GET', '/api/abertocore/comentarios').then(function(j){
+      COM.carregando = false;
+      var novos = j.comentarios || [];
+      // atualização automática: só redesenha se algo mudou, para não atrapalhar quem está lendo ou respondendo
+      if (silencioso && JSON.stringify(novos) === JSON.stringify(COM.itens)) return;
+      COM.itens = novos; desenhaAbas(); desenhaLista();
+    }).catch(function(err){ COM.carregando = false; if (silencioso) return; COM.itens = COM.itens || []; COM.erro = err.message; desenhaLista(); });
   }
+  /* Comentários novos chegam sozinhos: a cada 45 s enquanto a tela de Conversas está aberta e visível. */
+  function atualizaComentariosAuto(){
+    if (document.hidden || !$('#itens') || !COM.itens || COM.aberto || Object.keys(COM.ocupado).length) return;
+    carregaComentarios(true, true);
+  }
+  if (!window.__comTimer){ window.__comTimer = setInterval(atualizaComentariosAuto, 45000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) atualizaComentariosAuto(); }); }
   function comFiltrados(){
     var q = norm(busca.trim());
     return (COM.itens || []).filter(function(c){

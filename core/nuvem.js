@@ -30,6 +30,13 @@
   function ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   var setOriginal = Storage.prototype.setItem;
   function gravar(k, v) { setOriginal.call(localStorage, k, typeof v === 'string' ? v : JSON.stringify(v)); }
+  // Texto do objeto com as chaves em ordem: dois objetos iguais com chaves em outra ordem dão o mesmo texto
+  function canon(o) {
+    if (o === null || typeof o !== 'object') return JSON.stringify(o);
+    if (Array.isArray(o)) return '[' + o.map(canon).join(',') + ']';
+    return '{' + Object.keys(o).sort().filter(function (k) { return o[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ':' + canon(o[k]); }).join(',') + '}';
+  }
+  function igual(a, b) { return canon(a) === canon(b); }
   function hash(o) { var s = JSON.stringify(o), h = 0; if (s === undefined) s = 'u'; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; } return String(h); }
 
   // conta pedidos em andamento (a tela mostra uma barra fina se demorar)
@@ -193,7 +200,7 @@
     if (!auth) return Promise.resolve();
     if (enviando || travado) { pendente = true; return emCurso || Promise.resolve(); }
     var S = ler(CHAVE); if (!S) return Promise.resolve();
-    enviando = true; marca('sincronizando');
+    enviando = true;
     var ops = [];
     COLS.forEach(function (col) {
       mapa[col] = mapa[col] || {};
@@ -235,6 +242,9 @@
         return p.then(function (rec) { mapa.config = { rid: rec.id, h: hc, hk: hashesCfg(cfg) }; });
       });
     }
+    // nada a enviar: não pisca "salvando" à toa
+    if (!ops.length) { enviando = false; marca('ok'); if (pendente) { pendente = false; agenda(); } return Promise.resolve(); }
+    marca('sincronizando');
     // em sequência, 4 por vez
     var i = 0;
     function lote() {
@@ -303,8 +313,8 @@
     }
     return c.canal || 'WhatsApp';
   }
-  function aplicaContato(rec) {
-    var S = ler(CHAVE); if (!S || !S.contatos) return;
+  // Junta um contato do servidor no estado S (em memória). Não grava: quem chama grava uma vez só.
+  function mesclaContato(S, rec) {
     var srv = rec.dados || {}; srv.id = rec.local_id;
     var i = -1;
     for (var j = 0; j < S.contatos.length; j++) if (S.contatos[j].id === rec.local_id) { i = j; break; }
@@ -344,28 +354,70 @@
         if (srv.etapa && ETAPAS_ORD.indexOf(final.etapa) < ETAPAS_ORD.indexOf(srv.etapa)) final.etapa = srv.etapa;
       }
     }
-    var mesmo = antes && JSON.stringify(antes) === JSON.stringify(final);
+    var mesmo = antes && igual(antes, final);
     if (mesmo) return;
     if (i >= 0) S.contatos[i] = final; else { S.contatos.push(final); S.prox = S.prox || {}; S.prox.c = Math.max(S.prox.c || 1, rec.local_id + 1); }
     mapa.contatos = mapa.contatos || {};
     mapa.contatos[rec.local_id] = { rid: rec.id, h: hash(srv) };
-    aplicandoRemoto = true; gravar(CHAVE, S); gravar(CHAVE_SYNC, mapa); aplicandoRemoto = false;
-    // se o navegador tinha alterações que o servidor ainda não tem, envia
-    if (hash(final) !== hash(srv)) agenda();
     var novas = (final.msgs || []).filter(function (m) { return m.de === 'cli'; }).length - cliAntes;
-    window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: { novas: novas > 0 && !final.ignorado ? novas : 0, nome: final.nome, canal: canalDaUltima(final) } }));
+    // enviar: o navegador tinha alterações que o servidor ainda não tem
+    return { enviar: !igual(final, srv), detail: { novas: novas > 0 && !final.ignorado ? novas : 0, nome: final.nome, canal: canalDaUltima(final) } };
+  }
+  function aplicaContato(rec) {
+    var S = ler(CHAVE); if (!S || !S.contatos) return;
+    var r = mesclaContato(S, rec); if (!r) return;
+    aplicandoRemoto = true; gravar(CHAVE, S); gravar(CHAVE_SYNC, mapa); aplicandoRemoto = false;
+    if (r.enviar) agenda();
+    window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: r.detail }));
   }
   // evento criado ou mudado no servidor (agendamento online, cancelamento pelo cliente)
-  function aplicaEvento(rec) {
-    var S = ler(CHAVE); if (!S || !S.eventos) return;
+  function mesclaEvento(S, rec) {
     var srv = rec.dados || {}; srv.id = rec.local_id;
     var i = -1; for (var j = 0; j < S.eventos.length; j++) if (S.eventos[j].id === rec.local_id) { i = j; break; }
     if (i >= 0 && JSON.stringify(S.eventos[i]) === JSON.stringify(srv)) return;
     if (i >= 0) S.eventos[i] = srv; else S.eventos.push(srv);
     mapa.eventos = mapa.eventos || {};
     mapa.eventos[rec.local_id] = { rid: rec.id, h: hash(srv) };
+    return { detail: { novas: 0, evento: srv.id } };
+  }
+  function aplicaEvento(rec) {
+    var S = ler(CHAVE); if (!S || !S.eventos) return;
+    var r = mesclaEvento(S, rec); if (!r) return;
     aplicandoRemoto = true; gravar(CHAVE, S); gravar(CHAVE_SYNC, mapa); aplicandoRemoto = false;
-    window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: { novas: 0, evento: srv.id } }));
+    window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: r.detail }));
+  }
+  // Tudo de uma vez: lê o estado uma vez, junta todos os contatos e eventos que mudaram e grava uma vez só
+  // (antes cada contato relia e regravava o estado inteiro: com centenas de leads o celular travava).
+  function aplicaLote(contatos, eventos, pulaIguais) {
+    var S = ler(CHAVE), mudou = [], enviar = false;
+    if (S && S.contatos) {
+      contatos.forEach(function (rec) {
+        var m = mapa.contatos && mapa.contatos[rec.local_id], srv = rec.dados || {}; srv.id = rec.local_id;
+        if (pulaIguais && m && m.rid === rec.id && m.h === hash(srv)) return; // já está igual: evita reler tudo à toa
+        var x = mesclaContato(S, rec); if (!x) return;
+        if (x.enviar) enviar = true; mudou.push(x.detail);
+      });
+    }
+    if (S && S.eventos) {
+      eventos.forEach(function (rec) { var x = mesclaEvento(S, rec); if (x) mudou.push(x.detail); });
+    }
+    if (!mudou.length) return;
+    aplicandoRemoto = true; gravar(CHAVE, S); gravar(CHAVE_SYNC, mapa); aplicandoRemoto = false;
+    if (enviar) agenda();
+    var comNovas = mudou.filter(function (d) { return d.novas && d.nome; });
+    if (!comNovas.length) window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: { novas: 0 } }));
+    comNovas.slice(0, 3).forEach(function (d) { window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: d })); });
+  }
+  // Tempo real: muitas alterações seguidas (a IA preparando mensagens à noite) viram um único lote
+  var filaRT = { c: {}, e: {}, t: null };
+  function enfileiraRT(tipo, rec) {
+    filaRT[tipo][rec.local_id] = rec;
+    if (filaRT.t) return;
+    filaRT.t = setTimeout(function () {
+      var c = Object.keys(filaRT.c).map(function (k) { return filaRT.c[k]; }), e = Object.keys(filaRT.e).map(function (k) { return filaRT.e[k]; });
+      filaRT = { c: {}, e: {}, t: null };
+      aplicaLote(c, e, true);
+    }, 300);
   }
   /* Puxar para atualizar: busca contatos e eventos no servidor e junta com o que está aqui (mesma regra do tempo real). */
   function atualizar() {
@@ -373,12 +425,7 @@
     return (emCurso || Promise.resolve()).then(function () {
       return Promise.all([listarTudo('contatos'), listarTudo('eventos')]);
     }).then(function (r) {
-      r[0].forEach(function (rec) {
-        var m = mapa.contatos && mapa.contatos[rec.local_id], srv = rec.dados || {}; srv.id = rec.local_id;
-        if (m && m.rid === rec.id && m.h === hash(srv)) return; // já está igual: evita reler tudo à toa
-        aplicaContato(rec);
-      });
-      r[1].forEach(aplicaEvento);
+      aplicaLote(r[0], r[1], true);
       return r[0].length;
     });
   }
@@ -393,12 +440,12 @@
     es.addEventListener('contatos', function (ev) {
       var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (!d || !d.record || d.record.empresa !== auth.empresa) return;
-      if (d.action === 'create' || d.action === 'update') aplicaContato(d.record);
+      if (d.action === 'create' || d.action === 'update') enfileiraRT('c', d.record);
     });
     es.addEventListener('eventos', function (ev) {
       var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (!d || !d.record || d.record.empresa !== auth.empresa) return;
-      if (d.action === 'create' || d.action === 'update') aplicaEvento(d.record);
+      if (d.action === 'create' || d.action === 'update') enfileiraRT('e', d.record);
     });
     es.addEventListener('ia_chat', function (ev) {
       var d; try { d = JSON.parse(ev.data); } catch (e) { return; }

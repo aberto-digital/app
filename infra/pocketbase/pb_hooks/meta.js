@@ -272,6 +272,8 @@ function processaWebhook(app, corpo) {
       rec.set("dados", d)
       app.save(rec)
       if (eco) return
+      // contato novo (ou ainda sem foto): busca a foto do perfil já, sem esperar a rotina de 10 minutos
+      try { if (!rec.getString("foto")) require(`${__hooks}/fotos.js`).atualiza(app, app.findRecordById("contatos", rec.id)) } catch (e) { app.logger().warn("foto de perfil: erro", "erro", String(e)) }
       n++
       try { if (automacaoDM(app, canal, tipo, app.findRecordById("contatos", rec.id), msg, txt)) return } catch (e) { app.logger().error("automação: erro na DM", "erro", String(e)) }
       try { iaSocial(app, canal, tipo, app.findRecordById("contatos", rec.id)) } catch (e) { app.logger().error("meta: erro na IA", "erro", String(e)) }

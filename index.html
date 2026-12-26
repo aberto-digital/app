@@ -2577,6 +2577,8 @@
 
   /* ========== MENSAGENS ========== */
   var ABAS = [['entrada','Entrada'],['prospeccao','Leads'],['comentarios','Comentários'],['finalizado','Arquivados']];
+  /* Ao atualizar a página, volta para a aba em que estava (Entrada, Leads ou Comentários), a não ser que o link abra um contato. */
+  (function(){ try { var sa = localStorage.getItem('abertocore-aba'); if (!Core.param('c') && (sa === 'prospeccao' || sa === 'comentarios')) aba = sa; } catch (e){} })();
   var abaAnt = 'entrada'; // de onde o usuário abriu os Arquivados (o botão Voltar leva para lá)
   var COM = {itens:null, carregando:false, erro:'', status:'todos', post:'', aberto:'', ocupado:{}}; // caixa de comentários do Instagram
   function idxAba(a){ for (var i = 0; i < ABAS.length; i++) if (ABAS[i][0] === a) return i; return 0; }
@@ -2925,6 +2927,8 @@
   function desenhaAbas(){
     var cont = {entrada:0, esperando:0, finalizado:0, prospeccao:0};
     S.contatos.forEach(function(c){ if (!c.ignorado) cont[stDe(c)]++; });
+    try { if (aba !== 'finalizado') localStorage.setItem('abertocore-aba', aba); } catch (e){}
+    if (aba === 'comentarios' && !COM.itens && !COM.carregando) carregaComentarios();
     var nCom = (COM.itens || []).filter(function(c){ return !c.respondido && !c.oculto; }).length;
     $('#abas').innerHTML = ABAS.filter(function(a){ return a[0] !== 'finalizado'; }).map(function(a){ // Arquivados abre pela linha no topo da lista
       if (a[0] === 'comentarios') return '<button role="tab" class="aba-com" data-a="' + a[0] + '" aria-selected="' + (aba === a[0]) + '" title="Comentários do Instagram">Comentários' + (nCom ? '<small>' + nCom + '</small>' : '') + '</button>';

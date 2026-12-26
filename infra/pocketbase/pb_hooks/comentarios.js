@@ -42,8 +42,34 @@ function lista(app, canal) {
       })
     })
   })
+  // ocultos guardados que a Meta não devolveu na lista (ou que voltaram a ficar visíveis)
+  const vistos = {}; out.forEach((c) => { vistos[c.id] = true })
+  const guard = Array.isArray(ext(canal).ocultos) ? ext(canal).ocultos : []
+  guard.forEach((o) => { if (!vistos[o.id]) out.push(o) })
   out.sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0))
   return out
 }
 
-module.exports = { canalIG, idValido, falha, lista }
+// Comentários ocultados ficam guardados no canal (extra.ocultos): a Meta não devolve os ocultos na lista dos posts,
+// e sem isso o app não teria como mostrar de novo.
+function ext(canal) { try { return JSON.parse(canal.getString("extra") || "{}") || {} } catch (e) { return {} } }
+function gravaOcultos(app, canal, fn) {
+  const fr = app.findRecordById("canais", canal.id)
+  const x = ext(fr)
+  x.ocultos = fn(Array.isArray(x.ocultos) ? x.ocultos : []).slice(0, 25)
+  fr.set("extra", x)
+  app.save(fr)
+}
+function guardaOculto(app, canal, id) {
+  const M = require(`${__hooks}/meta.js`)
+  let c = null
+  try { c = M.graphGet(app, id, canal.getString("access_token"), { fields: "id,text,username,timestamp,like_count,media{id,caption,permalink,media_url,thumbnail_url}" }) } catch (e) {}
+  if (!c || !c.id) return
+  const m = c.media || {}
+  const item = { id: c.id, texto: String(c.text || "").slice(0, 300), usuario: c.username || "", ts: c.timestamp || "", oculto: true, curtidas: +c.like_count || 0, respostas: [], respondido: false,
+    post: { id: m.id || "", legenda: String(m.caption || "").slice(0, 120), img: m.thumbnail_url || m.media_url || "", link: m.permalink || "" } }
+  gravaOcultos(app, canal, (l) => [item].concat(l.filter((o) => o.id !== c.id)))
+}
+function tiraOculto(app, canal, id) { gravaOcultos(app, canal, (l) => l.filter((o) => o.id !== id)) }
+
+module.exports = { canalIG, idValido, falha, lista, guardaOculto, tiraOculto }

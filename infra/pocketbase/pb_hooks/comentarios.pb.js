@@ -35,7 +35,10 @@ routerAdd("POST", "/api/abertocore/comentarios/ocultar", (e) => {
   e.bindBody(b)
   const id = C.idValido(b.id)
   try {
-    M.graphPost($app, id, canal.getString("access_token"), { hide: !!b.oculto })
+    // a Meta documenta o hide como parâmetro de URL; depois confere se o comentário ficou mesmo no estado pedido
+    M.graphPost($app, id + "?hide=" + (b.oculto ? "true" : "false"), canal.getString("access_token"), {})
+    const conf = M.graphGet($app, id, canal.getString("access_token"), { fields: "hidden" })
+    if (conf && typeof conf.hidden === "boolean" && conf.hidden !== !!b.oculto) throw new Error("a Meta respondeu que deu certo, mas o comentário continua " + (conf.hidden ? "oculto" : "visível"))
     return e.json(200, { ok: true, oculto: !!b.oculto })
   } catch (err) { C.falha(err, b.oculto ? "ocultar" : "mostrar de novo") }
 }, $apis.requireAuth("users"))

@@ -5054,21 +5054,36 @@
   function ligEnvios(c){ return (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).length; } // mensagens nossas que saíram (as que falharam não contam)
   /* Depois de mandar uma mensagem a um lead da Prospecção, a IA já prepara a próxima (sem esperar a noite), a menos que a mensagem enviada combine uma data de retorno. */
   function temDataRetorno(t){ return /\d{1,2} ?\/ ?\d{1,2}/.test(String(t || '')) || /\b(amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|semana que vem|proxima semana|mes que vem|daqui a \d+|dia \d{1,2})\b/.test(normTxt(t)); }
-  function novoRascunho(c){
-    if (!c || c.ignorado || c.esgotado || stDe(c) !== 'prospeccao' || !iaLogado() || !(iaSt && iaSt.conectada) || !Nuvem.ia) return;
-    var eq = (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).pop();
-    if (!eq || temDataRetorno(eq.txt)) return;
-    var cid = c.id, tsEq = eq.ts, haCli = (c.msgs || []).some(function(m){ return m.de === 'cli'; });
+  /* Várias DMs em seguida: as mensagens prontas são geradas uma de cada vez, sem sincronizar tudo de novo a cada uma e sem redesenhar a lista a cada resposta da IA */
+  var rascFila = [], rascRodando = false, rascTimer = null;
+  function rascRedesenha(){
+    if (rascTimer) return;
+    rascTimer = setTimeout(function(){ rascTimer = null; if (atual === 'mensagens' && !document.hidden) desenhaLista(); }, 500);
+  }
+  function rodaRascFila(){
+    if (rascRodando) return;
+    var it = rascFila.shift(); if (!it) return;
+    rascRodando = true;
+    var cid = it.cid, tsEq = it.tsEq;
     Promise.resolve(Nuvem.enviar ? Nuvem.enviar() : null).then(function(){
-      return Nuvem.ia('POST', '/assistir', {contato:cid, acao:haCli ? 'retomar' : 'sugerir', texto:''});
+      return Nuvem.ia('POST', '/assistir', {contato:cid, acao:it.haCli ? 'retomar' : 'sugerir', texto:''});
     }).then(function(j){
       var cc = contato(cid); if (!cc || !j || !j.texto) return;
       var ult = (cc.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).pop();
       if (!ult || ult.ts !== tsEq || stDe(cc) !== 'prospeccao') return; // mandou outra coisa nesse meio tempo, ou o lead mudou de lugar
       cc.rascunho = {txt:String(j.texto).slice(0, 900), ts:Date.now(), n:ligEnvios(cc)};
-      salva(); if (Nuvem.enviar) Nuvem.enviar();
-      if (atual === 'mensagens'){ desenhaLista(); }
-    }).catch(function(){});
+      salva(); // o envio ao servidor sai sozinho logo em seguida
+      rascRedesenha();
+    }).catch(function(){}).then(function(){ rascRodando = false; setTimeout(rodaRascFila, 300); });
+  }
+  function novoRascunho(c){
+    if (!c || c.ignorado || c.esgotado || stDe(c) !== 'prospeccao' || !iaLogado() || !(iaSt && iaSt.conectada) || !Nuvem.ia) return;
+    var eq = (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).pop();
+    if (!eq || temDataRetorno(eq.txt)) return;
+    var cid = c.id;
+    rascFila = rascFila.filter(function(x){ return x.cid !== cid; });
+    rascFila.push({cid:cid, tsEq:eq.ts, haCli:(c.msgs || []).some(function(m){ return m.de === 'cli'; })});
+    rodaRascFila();
   }
   function agendaFollowDM(c, forca){
     if (!forca) c.filaDia = null; // saiu da fila de hoje: segue o retorno agendado

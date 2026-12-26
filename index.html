@@ -381,6 +381,13 @@
   .msg{max-width:min(560px,78%);padding:10px 13px 6px;border-radius:14px;background:var(--branco);box-shadow:0 1px 1px rgba(16,26,44,.06);white-space:pre-wrap;word-wrap:break-word}
   .msg .h{display:block;text-align:right;font-size:11px;color:var(--muted);margin-top:3px}
   .msg.cli{align-self:flex-start;border-top-left-radius:4px}
+  .msg{position:relative}
+  .msg .reac{position:absolute;bottom:-11px;right:10px;background:var(--branco);border:1px solid var(--linha);border-radius:999px;padding:1px 6px;font-size:13px;line-height:18px;box-shadow:0 1px 2px rgba(16,26,44,.15);color:#1b2433}
+  .msg.cli .reac-bt{position:absolute;right:-34px;bottom:4px;width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer;opacity:0;transition:opacity .12s}
+  .msg.cli:hover .reac-bt,.msg.cli .reac-bt.on,.msg.cli .reac-bt:focus-visible{opacity:1}
+  .msg.cli .reac-bt.on{color:#e0245e}
+  @media (hover:none){.msg.cli .reac-bt{opacity:.7}}
+  .msg:has(.reac){margin-bottom:12px}
   .msg.eq{align-self:flex-end;background:var(--navy);color:#fff;border-top-right-radius:4px}
   .msg.eq .h{color:#AEB6C6}
   .msg .st-h{font-size:10.5px;opacity:.85;margin-left:2px}
@@ -2577,6 +2584,8 @@
 
   /* ========== MENSAGENS ========== */
   var ABAS = [['entrada','Entrada'],['prospeccao','Leads'],['comentarios','Comentários'],['finalizado','Arquivados']];
+  /* Ao atualizar a página, volta para a aba em que estava (Entrada, Leads ou Comentários), a não ser que o link abra um contato. */
+  (function(){ try { var sa = localStorage.getItem('abertocore-aba'); if (!Core.param('c') && (sa === 'prospeccao' || sa === 'comentarios')) aba = sa; } catch (e){} })();
   var abaAnt = 'entrada'; // de onde o usuário abriu os Arquivados (o botão Voltar leva para lá)
   var COM = {itens:null, carregando:false, erro:'', status:'todos', post:'', aberto:'', ocupado:{}}; // caixa de comentários do Instagram
   function idxAba(a){ for (var i = 0; i < ABAS.length; i++) if (ABAS[i][0] === a) return i; return 0; }
@@ -2823,13 +2832,24 @@
   }
 
   /* ---------- caixa de comentários do Instagram ---------- */
-  function carregaComentarios(forca){
+  function carregaComentarios(forca, silencioso){
     if (COM.carregando || (!forca && COM.itens)) return;
-    if (!(window.Nuvem && Nuvem.logado())){ COM.itens = []; COM.erro = 'Entre na sua conta e ligue o Instagram em Configurações → Canais para ver os comentários dos seus posts.'; desenhaLista(); return; }
-    COM.carregando = true; COM.erro = ''; desenhaLista();
-    Nuvem.req('GET', '/api/abertocore/comentarios').then(function(j){ COM.itens = j.comentarios || []; COM.carregando = false; desenhaLista(); })
-      .catch(function(err){ COM.carregando = false; COM.itens = COM.itens || []; COM.erro = err.message; desenhaLista(); });
+    if (!(window.Nuvem && Nuvem.logado())){ if (silencioso) return; COM.itens = []; COM.erro = 'Entre na sua conta e ligue o Instagram em Configurações → Canais para ver os comentários dos seus posts.'; desenhaLista(); return; }
+    COM.carregando = true; if (!silencioso){ COM.erro = ''; desenhaLista(); }
+    Nuvem.req('GET', '/api/abertocore/comentarios').then(function(j){
+      COM.carregando = false;
+      var novos = j.comentarios || [];
+      // atualização automática: só redesenha se algo mudou, para não atrapalhar quem está lendo ou respondendo
+      if (silencioso && JSON.stringify(novos) === JSON.stringify(COM.itens)) return;
+      COM.itens = novos; desenhaAbas(); desenhaLista();
+    }).catch(function(err){ COM.carregando = false; if (silencioso) return; COM.itens = COM.itens || []; COM.erro = err.message; desenhaLista(); });
   }
+  /* Comentários novos chegam sozinhos: a cada 45 s enquanto a tela de Conversas está aberta e visível. */
+  function atualizaComentariosAuto(){
+    if (document.hidden || !$('#itens') || !COM.itens || COM.aberto || Object.keys(COM.ocupado).length) return;
+    carregaComentarios(true, true);
+  }
+  if (!window.__comTimer){ window.__comTimer = setInterval(atualizaComentariosAuto, 45000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) atualizaComentariosAuto(); }); }
   function comFiltrados(){
     var q = norm(busca.trim());
     return (COM.itens || []).filter(function(c){
@@ -2914,6 +2934,8 @@
   function desenhaAbas(){
     var cont = {entrada:0, esperando:0, finalizado:0, prospeccao:0};
     S.contatos.forEach(function(c){ if (!c.ignorado) cont[stDe(c)]++; });
+    try { if (aba !== 'finalizado') localStorage.setItem('abertocore-aba', aba); } catch (e){}
+    if (aba === 'comentarios' && !COM.itens && !COM.carregando) carregaComentarios();
     var nCom = (COM.itens || []).filter(function(c){ return !c.respondido && !c.oculto; }).length;
     $('#abas').innerHTML = ABAS.filter(function(a){ return a[0] !== 'finalizado'; }).map(function(a){ // Arquivados abre pela linha no topo da lista
       if (a[0] === 'comentarios') return '<button role="tab" class="aba-com" data-a="' + a[0] + '" aria-selected="' + (aba === a[0]) + '" title="Comentários do Instagram">Comentários' + (nCom ? '<small>' + nCom + '</small>' : '') + '</button>';
@@ -3205,11 +3227,27 @@
       var sj = pane.querySelector('[data-sugj]'); if (sj) sj.onclick = modalSugJuntar;
     });
   }
+  /* Reações nas DMs do Instagram e Messenger: a do cliente aparece na nossa mensagem; o ❤ nosso vai na mensagem dele. */
+  function reacaoHtml(c, m){
+    var h = '';
+    if (m.reacaoCli) h += '<span class="reac" title="O cliente reagiu">' + esc(m.reacaoCli) + '</span>';
+    if (m.de === 'cli' && m.wa && (window.Nuvem && Nuvem.logado()) && /^(ig|fb)$/.test(viaDe(c) || '') && !m.audio)
+      h += '<button type="button" class="reac-bt' + (m.reacaoEq ? ' on' : '') + '" data-reagir="' + esc(m.wa) + '" aria-pressed="' + (m.reacaoEq ? 'true' : 'false') + '" aria-label="' + (m.reacaoEq ? 'Tirar o coração' : 'Reagir com coração') + '" title="' + (m.reacaoEq ? 'Tirar o coração' : 'Reagir com coração') + '">' + (m.reacaoEq ? '❤' : '♡') + '</button>';
+    return h;
+  }
+  var visto = {}; // contatos cujas mensagens já foram marcadas como vistas nesta sessão (por total de mensagens do cliente)
+  function marcaVisto(c){
+    if (!c || !(window.Nuvem && Nuvem.logado()) || !/^(ig|fb)$/.test(viaDe(c) || '')) return;
+    var n = (c.msgs || []).filter(function(m){ return m.de === 'cli'; }).length;
+    if (!n || visto[c.id] === n) return; visto[c.id] = n;
+    Nuvem.req('POST', '/api/abertocore/social/visto', {contato:c.id, via:viaDe(c)}).catch(function(){ delete visto[c.id]; });
+  }
   function abre(id){
     if (gravacao && gravacao.cid !== id) paraGravacao(true);
     fechaPopCx(); if (ligPainelId !== id) ligPainelId = null;
     sel = id; var c = contato(id);
     if (c.naoLidas){ c.naoLidas = 0; salva(); desenhaNav(); }
+    marcaVisto(c);
     if (abaDe(c) !== aba){ aba = abaDe(c); vaiParaAba(aba, false); }
     desenhaLista(); desenhaConversa(); desenhaDetalhe();
     convMovel = true; var ib = $('#inbox'); if (ib) ib.classList.add('mostra-conv');
@@ -3278,7 +3316,7 @@
         else if (m.st === 'delivered') st = ' <span class="st" aria-label="entregue">✓✓</span>' + (m.entregueTs ? ' <span class="st-h" title="Horário de entrega">entregue ' + horaTique(m.entregueTs, m.ts) + '</span>' : '');
         else if (m.st === 'sent' || m.wa) st = ' <span class="st" aria-label="enviada">✓</span>';
       }
-      html += '<div class="msg ' + cls + (m.erro ? ' falhou' : '') + '">' + (m.de === 'ia' ? '<span class="quem">' + ic('ia') + 'Assistente de IA</span>' : m.de === 'bot' ? '<span class="quem">' + ic('msg') + (m.auto ? 'Automação · ' + esc(m.auto) : 'Chatbot') + '</span>' : '') + corpo + '<span class="h">' + hm(m.ts) + st + '</span>' + (m.botoes ? '<span class="wa-bts fixos">' + (m.lista ? '<span class="wa-bt">☰ Ver opções</span>' : '') + m.botoes.map(function(b){ return '<span class="wa-bt">' + esc(b) + '</span>'; }).join('') + '</span>' : '') + (m.erro ? '<span class="erro-msg">' + esc(m.erro) + '</span>' : '') + '</div>';
+      html += '<div class="msg ' + cls + (m.erro ? ' falhou' : '') + '">' + (m.de === 'ia' ? '<span class="quem">' + ic('ia') + 'Assistente de IA</span>' : m.de === 'bot' ? '<span class="quem">' + ic('msg') + (m.auto ? 'Automação · ' + esc(m.auto) : 'Chatbot') + '</span>' : '') + corpo + '<span class="h">' + hm(m.ts) + st + '</span>' + (m.botoes ? '<span class="wa-bts fixos">' + (m.lista ? '<span class="wa-bt">☰ Ver opções</span>' : '') + m.botoes.map(function(b){ return '<span class="wa-bt">' + esc(b) + '</span>'; }).join('') + '</span>' : '') + (m.erro ? '<span class="erro-msg">' + esc(m.erro) + '</span>' : '') + reacaoHtml(c, m) + '</div>';
     });
     box.innerHTML = '<div class="conv-topo">' +
         '<button class="voltar" id="voltar" aria-label="Voltar para a lista">' + ic('voltar') + '</button>' +
@@ -3357,6 +3395,16 @@
     ligaCaixa(c, box);
     var tira = $('#anexoTira'); if (tira) tira.onclick = function(){ anexoPend = null; var p = $('#anexoPend'); if (p) p.remove(); ta.focus(); };
     fio.onclick = function(ev){
+      var rb = ev.target.closest('[data-reagir]');
+      if (rb){
+        var mid = rb.getAttribute('data-reagir'), cid0 = c.id, alvo = (c.msgs || []).filter(function(x){ return x.wa === mid; })[0]; if (!alvo) return;
+        var tira = !!alvo.reacaoEq; rb.disabled = true;
+        Nuvem.req('POST', '/api/abertocore/social/reagir', {contato:cid0, via:viaDe(c), mid:mid, remover:tira}).then(function(){
+          if (tira) delete alvo.reacaoEq; else alvo.reacaoEq = true;
+          salva(); if (sel === cid0) desenhaConversa();
+        }).catch(function(err){ rb.disabled = false; aviso(esc(err.message)); });
+        return;
+      }
       var tb = ev.target.closest('[data-transc]'); if (!tb) return;
       var wa = tb.getAttribute('data-transc'), cid = c.id;
       tb.disabled = true; tb.textContent = 'Transcrevendo…';
@@ -3544,7 +3592,7 @@
   function posEnvio(c, daProsp){
     if (daProsp && abaDe(c) !== 'prospeccao'){
       aba = 'prospeccao'; var p = filtrados().filter(function(x){ return x.id !== c.id; })[0]; sel = p ? p.id : null;
-      convMovel = false; appEl.classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
+      convMovel = false; $('#app').classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
       vaiParaAba(aba, false); desenhaDetalhe();
     } else { aba = abaDe(c); vaiParaAba(aba, false); }
   }

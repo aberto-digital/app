@@ -101,6 +101,12 @@ cronAdd("ia-crm", "*/10 * * * *", () => {
   if (n) $app.logger().info("ia: cards atualizados", "n", n)
 })
 
+cronAdd("ia-retomadas", "30 11 * * *", () => {
+  const I = require(`${__hooks}/ia.js`)
+  const n = I.rodaRetomadas($app)
+  if (n) $app.logger().info("ia: retomadas preparadas", "n", n)
+})
+
 cronAdd("ia-resumo-dia", "0 21 * * *", () => {
   const I = require(`${__hooks}/ia.js`)
   I.rodaResumoDia($app)
@@ -123,7 +129,7 @@ routerAdd("POST", "/api/abertocore/ia/assistir", (e) => {
   let texto
   try { texto = I.assistir($app, cfg, rec, acao, b.texto) }
   catch (err) { throw new BadRequestError(String(err.message || err)) }
-  if (!texto) throw new BadRequestError("A IA não devolveu texto. Tente de novo.")
+  if (!texto) throw new BadRequestError(acao === "retomar" ? "A IA não escreveu retorno: pela conversa, a pessoa pediu para não receber mensagens." : "A IA decidiu não escrever esta mensagem (resposta vazia). Não é limite de uso. Tente de novo ou escreva à mão.")
   return e.json(200, { texto: texto })
 }, $apis.requireAuth("users"))
 
@@ -148,12 +154,53 @@ routerAdd("POST", "/api/abertocore/ia/aprender", (e) => {
   const empresaId = e.auth.getString("empresa")
   const cfg = I.precisaCfg(empresaId)
   if (I.iaPausada($app, empresaId)) throw new BadRequestError("A franquia de IA do mês acabou. Aumente o pacote ou aguarde o dia 1º.")
-  try { return e.json(200, A.aprende($app, cfg, 3 * 86400000)) }
+  try { const r = A.aprende($app, cfg, 3 * 86400000); try { const rc = A.recicla($app, cfg); r.reciclagem = rc.propostos; r.juntados = rc.juntados } catch (e2) {} return e.json(200, r) }
   catch (err) { throw new BadRequestError(String(err.message || err)) }
 }, $apis.requireAuth("users"))
+
+// Reavaliar: a IA relê todos os itens de uma aba do Conhecimento e SUGERE juntar os parecidos ou reescrever os específicos demais como princípios mais amplos.
+// Nada muda sozinho: cada sugestão espera a decisão do dono (aprendizados são juntados na hora e os antigos ficam pausados).
+routerAdd("POST", "/api/abertocore/ia/reavaliar", (e) => {
+  const I = require(`${__hooks}/ia.js`)
+  const A = require(`${__hooks}/aprendizado.js`)
+  if (!I.podeConfigurar(e.auth)) throw new ForbiddenError("Só o dono da conta pode pedir a reavaliação.")
+  const tipo = String((e.requestInfo().body || {}).tipo || "")
+  if (["afirmacao", "argumento", "aprendizado"].indexOf(tipo) < 0) throw new BadRequestError("Escolha a aba a reavaliar.")
+  const empresaId = e.auth.getString("empresa")
+  const cfg = I.precisaCfg(empresaId)
+  if (I.iaPausada($app, empresaId)) throw new BadRequestError("A franquia de IA do mês acabou. Aumente o pacote ou aguarde o dia 1º.")
+  try { return e.json(200, A.recicla($app, cfg, { tipo: tipo, forca: true })) }
+  catch (err) { throw new BadRequestError(String(err.message || err)) }
+}, $apis.requireAuth("users"))
+
+// botão "Gerar mensagens agora" na Prospecção: roda a mesma regra da noite só para esta empresa e diz o que foi pulado
+routerAdd("POST", "/api/abertocore/ia/rascunhos-agora", (e) => {
+  const I = require(`${__hooks}/ia.js`)
+  const empresaId = e.auth.getString("empresa")
+  I.precisaCfg(empresaId)
+  if (!I.internaLigada($app, empresaId)) throw new BadRequestError("A IA interna está desligada em Atendimento automático.")
+  const stats = {}
+  let n = 0
+  try { n = I.rodaRascunhosProspeccao($app, empresaId, stats) }
+  catch (err) { throw new BadRequestError(String(err.message || err)) }
+  return e.json(200, { geradas: n, puladas: stats })
+}, $apis.requireAuth("users"))
+
+// 22h de Brasília (1h UTC): deixa pronta a mensagem dos leads da Prospecção que serão trabalhados amanhã
+cronAdd("ia-rascunhos-prospeccao", "0 1 * * *", () => {
+  const I = require(`${__hooks}/ia.js`)
+  const n = I.rodaRascunhosProspeccao($app)
+  if (n) $app.logger().info("ia: rascunhos de prospecção", "n", n)
+})
 
 cronAdd("ia-aprendizado", "30 1 * * *", () => {
   const A = require(`${__hooks}/aprendizado.js`)
   const n = A.rodaAprendizado($app)
   if (n) $app.logger().info("ia: aprendizado rodou", "empresas", n)
+})
+
+// Contatos que pediram para parar de receber mensagens são arquivados (mesmo com a IA desligada ou pausada)
+cronAdd("ia-paradas", "*/10 * * * *", () => {
+  const n = require(`${__hooks}/atende.js`).rodaParadas($app)
+  if (n) $app.logger().info("atende: contatos arquivados por pedido de parada", "n", n)
 })

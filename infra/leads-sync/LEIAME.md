@@ -6,7 +6,7 @@ O script (`leads-sync.gs`) roda no Apps Script da conta da abertodigital (projet
 
 | Hora | Função | O que faz |
 |---|---|---|
-| 8h | `rotinaDiaria` | 1) busca no AbertoCore a situação das conversas e registra na aba Leads: 1ª DM e follow-ups enviados, resposta, resumo, resultado, perdido/cliente. 2) atualiza a aba **Painel** (estoque, follow-ups, frescor da auditoria). 3) monta a **Fila do dia** sem o texto das mensagens. 4) na sexta, pausa textos de abertura fracos e escreve o resumo semanal. |
+| 8h | `rotinaDiaria` | 0) envia ao AbertoCore os leads com Status Novo / Novo (EUA) ainda não enviados (coluna **Enviado ao AbertoCore em**, criada sozinha): viram contatos da Prospecção já com score, oportunidade e demais dados; quem já existe no app (telefone, @ ou nome) só recebe/atualiza os dados do lead (`POST /api/abertocore/leads-importar`, mesma chave). 1) busca no AbertoCore a situação das conversas e registra na aba Leads: 1ª DM e follow-ups enviados, resposta, resumo, resultado, perdido/cliente. 2) atualiza a aba **Painel** (estoque, follow-ups, frescor da auditoria). 3) monta a **Fila do dia** sem o texto das mensagens. 4) na sexta, pausa textos de abertura fracos e escreve o resumo semanal. |
 | ~9h | tarefa do Claude | varre perfis se o Painel mandar, captura a auditoria, escreve as mensagens (colunas G e H da Fila) e propõe argumentos. |
 | 10h às 18h, a cada 30 min | `enviarSeConfirmado` | só age se a tarefa do Claude gravou, no Painel, "Captura de auditorias concluída" com a data de hoje; então chama `enviarAuditorias` (manda ao AbertoCore as linhas com "Data da captura (auditoria)" preenchida) e grava "Auditorias enviadas ao AbertoCore em". Se o Claude confirmar de novo depois, reenvia. Sem confirmação, envia mesmo assim a partir das 15h e avisa no Painel. |
 
@@ -39,3 +39,7 @@ O servidor expõe `GET /api/abertocore/leads-status` (mesma chave, só leitura) 
 - "Enviado?" marcado na Fila: às 8h o script registra na aba Leads (Assumir: coluna "Assumido em", o lead some da fila por 3 dias; Novo: Contatado + Data 1º contato; Follow-up n: data do follow-up).
 - Coluna "Resumo da conversa" (criada sozinha): resumo da IA do AbertoCore + datas. Atualizada às 8h e às 19h (`atualizaResumos`). Texto que o Claude reescrever (sem o prefixo "AC:") não é sobrescrito.
 - Rode `criarDisparoDiario()` uma vez para criar o gatilho das 19h.
+
+
+## Rotina do meio do dia (09/12/2026)
+Fluxo: 10h30 Tarefa 1 (varredura), 12h Tarefa 2 (captura da auditoria e bios), ambas no Chrome do Julio com o computador ligado; 14h30 `rotinaEnvio` (envia os leads novos e o que a captura descobriu ao AbertoCore; rode `criarDisparoDiario` uma vez para criar o gatilho); 22h o servidor deixa pronta a mensagem (abertura ou follow-up) de cada lead da Prospecção que será trabalhado no dia seguinte. De manhã a lista já está pronta no app; os leads novos de hoje entram na lista para amanhã.

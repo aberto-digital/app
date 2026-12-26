@@ -37,6 +37,13 @@ routerAdd("POST", "/api/meta/webhook", (e) => {
   try {
     const n = M.processaWebhook($app, corpo)
     if (n) $app.logger().info("meta: mensagens recebidas", "n", n, "objeto", corpo.object)
+    // webhook que não gravou nenhuma mensagem: registra só o formato (tipos de evento), sem o texto, para descobrir por que uma resposta não entrou
+    else {
+      const forma = (corpo.entry || []).map((en) => ((en.messaging || []).concat(en.standby || []).map((ev) =>
+        ev.read ? "read" : ev.delivery ? "delivery" : ev.message ? ("message" + (ev.message.is_echo ? ":eco" : "") + (ev.message.mid ? "" : ":sem_mid") + (ev.message.text ? ":texto" : "") + ((ev.message.attachments || [])[0] ? ":" + ev.message.attachments[0].type : "") + (ev.message.is_deleted ? ":apagada" : "")) : "outro:" + Object.keys(ev).join("+")
+      ).concat((en.changes || []).map((ch) => "change:" + ch.field))).join(",")).join(" | ")
+      $app.logger().info("meta: webhook sem mensagem nova", "objeto", String(corpo.object), "forma", forma)
+    }
   } catch (err) { $app.logger().error("meta: erro ao processar webhook", "erro", String(err)) }
   return e.string(200, "ok")
 })
@@ -147,7 +154,7 @@ routerAdd("POST", "/api/abertocore/social/enviar", (e) => {
   try { mid = M.enviaSocial($app, canal, sid.slice(3), texto) }
   catch (err) {
     const msg = String(err.message || err)
-    if (/outside of allowed window|24|10 ?\(#10\)|2018278/i.test(msg)) throw new BadRequestError("Passaram 24 horas desde a última mensagem do cliente. A Meta só permite responder livremente dentro desse prazo.")
+    if (/outside of allowed window|\(#10\)|2018278|fora do período|fora da janela|24 ?h/i.test(msg)) throw new BadRequestError("Passaram 24 horas desde a última mensagem do cliente. A Meta só permite responder livremente dentro desse prazo.")
     throw new BadRequestError("A Meta recusou a mensagem: " + msg)
   }
   const d = W.lerDados(rec)
@@ -167,6 +174,33 @@ cronAdd("meta-assina", "23 */6 * * *", () => {
       try { M.assinaPagina($app, c.getString("page_id"), c.getString("access_token")) } catch (e) { $app.logger().warn("meta: reassinatura falhou", "erro", String(e)) }
     })
   } catch (e) {}
+})
+
+// Equipe ligou a chave da IA numa conversa (dados.iaRetoma): responde já a última mensagem do cliente, se ainda não foi respondida.
+cronAdd("ia-retoma", "* * * * *", () => {
+  const M = require(`${__hooks}/meta.js`), W = require(`${__hooks}/wa.js`)
+  let recs = []
+  try { recs = $app.findRecordsByFilter("contatos", "dados ~ '\"iaRetoma\":'", "-updated", 5, 0) } catch (e) { return }
+  recs.forEach((rec) => {
+    try {
+      const d = JSON.parse(rec.getString("dados") || "{}")
+      if (!d.iaRetoma) return
+      const ts = d.iaRetoma
+      delete d.iaRetoma
+      rec.set("dados", d); $app.save(rec)
+      const ult = (d.msgs || []).filter((m) => m.de !== "sis").pop()
+      if (!ult || ult.de !== "cli" || d.ignorado || d.iaModo !== "on" || Date.now() - ts > 6 * 3600000) return
+      const sid = rec.getString("social_id"), pre = sid.slice(0, 3), emp = rec.getString("empresa")
+      if (pre === "ig:" || pre === "fb:") {
+        const tipo = pre === "ig:" ? "instagram" : "messenger"
+        const canal = M.canalDaEmpresaTipo($app, emp, tipo)
+        if (canal) M.iaSocial($app, canal, tipo, rec, true)
+      } else if (rec.getString("wa_id")) {
+        const canal = W.canalDaEmpresa($app, emp)
+        if (canal) W.iaWhatsApp($app, canal, rec, true)
+      }
+    } catch (e) { $app.logger().warn("ia-retoma: falhou", "erro", String(e)) }
+  })
 })
 
 // A IA deu erro (Gemini sobrecarregado ou lento): tenta responder de novo no Instagram/Messenger,

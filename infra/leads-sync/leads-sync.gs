@@ -22,6 +22,7 @@ var ABA_RESULTADOS = 'Números';
 var URL_SYNC = 'https://api.abertodigital.com/api/abertocore/leads-auditoria/sync';
 var URL_STATUS = 'https://api.abertodigital.com/api/abertocore/leads-status';
 var URL_EDICOES = 'https://api.abertodigital.com/api/abertocore/leads-edicoes';
+var URL_IMPORTAR = 'https://api.abertodigital.com/api/abertocore/leads-importar';
 var TZ = 'America/Sao_Paulo';
 var ROT_CAPT = 'Captura de auditorias concluída (a tarefa do Claude grava AAAA-MM-DD HH:MM)';
 var ROT_ENV = 'Auditorias enviadas ao AbertoCore em';
@@ -198,6 +199,14 @@ function atualizacoes_(leads, contatos, varianteFila, hoje) {
         poe('Status', 'Cliente');
       }
     }
+    // auditoria prometida pela IA e ainda não enviada: a Tarefa 2 captura esses primeiro; o lead vira Interessado
+    if (L['Auditoria pedida em'] !== undefined) {
+      if (c.auditoriaPedida) {
+        poeVazio('Auditoria pedida em', diaBR_(c.auditoriaPedida));
+        var stP = String(L['Status'] || '').trim();
+        if (!statusFinal_(stP) && (STATUS_RANK[stP] || 0) < STATUS_RANK['Interessado']) poe('Status', 'Interessado');
+      } else if (String(L['Auditoria pedida em'] || '').trim() && /auditoria|audit/i.test(String((c.ultimas || []).filter(function (m) { return m.de === 'eq'; }).map(function (m) { return m.txt; }).join(' ')))) poe('Auditoria pedida em', 'enviada');
+    }
     if (L['Último contato'] !== undefined) poe('Último contato', ultimoContato_(L));
   });
   return { ups: ups, semLead: sem };
@@ -326,13 +335,98 @@ function garanteColuna_(aba, nome) {
   aba.getRange(1, aba.getLastColumn() + 1).setValue(nome);
 }
 
+/** Monta o lead no formato que o AbertoCore espera (os mesmos campos da importação de arquivo). */
+function leadParaApp_(l, hoje) {
+  var st = String(l['Status'] || '').trim(), lead = {};
+  for (var k in MAPA_LEAD_APP_) { var v = String(l[MAPA_LEAD_APP_[k]] || '').trim(); if (v) lead[k] = v; }
+  if (lead.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) delete lead.email; // telefone digitado na coluna E-mail não vira e-mail no app
+  var pc = String(l['Data 1º contato'] || '').trim(); if (pc) lead.primeiroContato = pc;
+  lead.status = st; lead.importado = hoje; lead.arquivo = 'Planilha de leads';
+  var sc = numero_(lead.score); if (lead.score) lead.prioridade = sc >= 8 ? 'A' : sc >= 5 ? 'B' : 'C';
+  var eua = String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0;
+  return { id: l['ID'], empresa: l['Empresa'], tel: [l['WhatsApp'], l['Telefone']].filter(function (v) { return /\d{8}/.test(String(v || '').replace(/\D/g, '')); })[0] || '', ig: l['Instagram'] || '', canal: l['Instagram'] ? 'Instagram' : 'WhatsApp', origem: eua ? 'Instagram' : 'Outro', nota: String(l['Próximo passo'] || ''), lead: lead };
+}
+
+/** Depois da captura da auditoria: telefone, dono, endereço, notas e site descobertos vão para o contato do app (só preenche o que estiver vazio lá). */
+function enriquecerLeadsApp_() {
+  var aba = planilha_().getSheetByName(ABA), L = lerAba_(aba), hoje = diaBR_(new Date()), lote = [];
+  L.linhas.forEach(function (l) {
+    if (!String(l['ID'] || '').trim() || !String(l['Empresa'] || '').trim()) return;
+    if (String(l['Data da captura (auditoria)'] || '').trim() !== hoje || statusFinal_(String(l['Status'] || '').trim())) return;
+    lote.push(leadParaApp_(l, hoje));
+  });
+  for (var j = 0; j < lote.length; j += 100) {
+    var res = UrlFetchApp.fetch(URL_IMPORTAR, { method: 'post', contentType: 'application/json', headers: { 'X-Sync-Key': chave_() }, payload: JSON.stringify({ leads: lote.slice(j, j + 100) }), muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    Logger.log(res.getContentText());
+  }
+  return lote.length;
+}
+
+/** Leads novos (Status Novo / Novo (EUA)) -> AbertoCore, já na Prospecção com score, oportunidade e demais dados. Cada lead vai uma vez (coluna "Enviado ao AbertoCore em"). */
+var COL_ENVIADO_APP_ = 'Enviado ao AbertoCore em';
+var MAPA_LEAD_APP_ = { contato: 'Contato (pessoa)', ramo: 'Ramo', servicoProduto: 'Serviço/produto', whatsapp: 'WhatsApp', telefone: 'Telefone', email: 'E-mail', insta: 'Instagram', site: 'Site', endereco: 'Endereço', bairro: 'Bairro', cidade: 'Cidade', uf: 'UF', pais: 'País', notaGoogle: 'Nota Google', avalGoogle: 'Avaliações Google', seguidores: 'Seguidores Instagram', fonte: 'Fonte', score: 'Score (0-10)', servicos: 'Serviços indicados', oportunidade: 'Oportunidade', capturado: 'Cadastrado em' };
+function enviarLeadsNovos_(seco) {
+  var aba = planilha_().getSheetByName(ABA);
+  if (!seco) garanteColuna_(aba, COL_ENVIADO_APP_);
+  var L = lerAba_(aba), hoje = diaBR_(new Date());
+  var pend = [];
+  L.linhas.forEach(function (l) {
+    var st = String(l['Status'] || '').trim();
+    // Contatado sem resposta também vai (uma vez): é o lead já abordado cuja conversa ficou sem nome no app ("Instagram 1234"); com os dados dele o app consegue parear
+    var abordado = st === 'Contatado' && !String(l['Respondeu em'] || '').trim() && !String(l['Motivo de perda'] || '').trim();
+    // Sem resposta, Interessado e Respondeu vão como "histórico": ficam em Arquivados só para o app reconhecer conversas soltas ("Instagram 1234") e guardar o que a planilha sabe
+    var historico = st === STATUS_SEM_RESPOSTA || st === 'Interessado' || st === 'Respondeu';
+    if (!String(l['ID'] || '').trim() || (st !== 'Novo' && st !== 'Novo (EUA)' && !abordado && !historico)) return;
+    if (!String(l['Empresa'] || '').trim() || String(l[COL_ENVIADO_APP_] || '').trim()) return;
+    if ((st === 'Novo (EUA)' || (abordado && String(l['Conta de envio'] || '').indexOf('jrfinetattoo') >= 0)) && !historico && !String(l['Instagram'] || '').trim()) return; // EUA: o primeiro contato é pelo Instagram, então sem @ o lead espera até alguém achar o perfil
+    var o = leadParaApp_(l, hoje); o._linha = l._linha; if (historico) o.historico = true; pend.push(o);
+  });
+  if (!pend.length) return 0;
+  if (seco) { Logger.log('[teste] ' + pend.length + ' lead(s) novo(s) iriam para o AbertoCore'); return pend.length; }
+  var cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getDisplayValues()[0], col = cab.indexOf(COL_ENVIADO_APP_) + 1;
+  for (var j = 0; j < pend.length; j += 100) {
+    var lote = pend.slice(j, j + 100);
+    var res = UrlFetchApp.fetch(URL_IMPORTAR, {
+      method: 'post', contentType: 'application/json', headers: { 'X-Sync-Key': chave_() },
+      payload: JSON.stringify({ leads: lote.map(function (x) { var o = {}; for (var k in x) if (k !== '_linha') o[k] = x[k]; return o; }) }), muteHttpExceptions: true
+    });
+    if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    Logger.log(res.getContentText());
+    lote.forEach(function (x) { var c = aba.getRange(x._linha, col); c.setNumberFormat('@'); c.setValue(hoje); });
+  }
+  return pend.length;
+}
+
+/** Fila do dia (aba Fila do dia, texto de copiar e colar) -> Prospecção do AbertoCore, para contatos que já existem lá. Só as linhas de hoje, ainda não enviadas. */
+var URL_FILA = 'https://api.abertodigital.com/api/abertocore/leads-fila';
+function enviarFilaAoApp_(seco) {
+  var fila = planilha_().getSheetByName(ABA_FILA); if (!fila) return 0;
+  var F = lerAba_(fila), hoje = diaBR_(Date.now()), itens = [];
+  F.linhas.forEach(function (f) {
+    if (String(f['Data da fila'] || '').trim() !== hoje || String(f['Enviado?']).toUpperCase() === 'TRUE') return;
+    var txt = String(f['Mensagem (copiar e colar)'] || '').trim();
+    if (!txt || /^N[ÃA]O ENVIAR/i.test(txt) || !String(f['Empresa'] || '').trim()) return;
+    itens.push({ empresa: String(f['Empresa']).trim(), ig: String(f['Instagram'] || '').trim(), tipo: String(f['Tipo'] || '').trim(), txt: txt });
+  });
+  if (seco) { Logger.log('[teste] ' + itens.length + ' texto(s) da Fila de hoje iriam para a Prospecção do AbertoCore'); return itens.length; }
+  for (var j = 0; j < itens.length; j += 100) {
+    var res = UrlFetchApp.fetch(URL_FILA, { method: 'post', contentType: 'application/json', headers: { 'X-Sync-Key': chave_() }, payload: JSON.stringify({ itens: itens.slice(j, j + 100) }), muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    Logger.log(res.getContentText());
+  }
+  return itens.length;
+}
+/** Manual: manda agora a Fila de hoje para a Prospecção do AbertoCore. */
+function enviarFilaHoje() { return enviarFilaAoApp_(false); }
+
 /** 1) Situação das conversas do AbertoCore -> aba Leads. */
 function puxarStatus_(seco) {
   var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
   var contatos = JSON.parse(res.getContentText()).contatos || [];
   var ss = planilha_(), aba = ss.getSheetByName(ABA);
-  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); garanteColuna_(aba, 'Mensagens enviadas'); garanteColuna_(aba, 'Últimas mensagens'); garanteColuna_(aba, 'Último contato'); }
+  if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); garanteColuna_(aba, 'Mensagens enviadas'); garanteColuna_(aba, 'Últimas mensagens'); garanteColuna_(aba, 'Último contato'); garanteColuna_(aba, 'Auditoria pedida em'); }
   var L = lerAba_(aba);
   ['ID', 'Empresa', 'Status', 'Último contato', 'Data 1º contato', 'Score (0-10)', 'Motivo de perda', 'Última mensagem do lead', 'Follow-up 1 (dia 3)'].forEach(function (n) { if (L.h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
   // variante do texto usada ontem (aba Fila do dia): coluna H, só das aberturas
@@ -551,9 +645,11 @@ function resumoSemanal_(seco) {
 function rotinaDiaria() {
   checaLayout_();
   try { aplicaEdicoes_(false); } catch (e) { Logger.log('Edições não aplicadas: ' + e.message); } // não derruba a rotina
+  try { enviarLeadsNovos_(false); } catch (e) { Logger.log('Leads novos não enviados ao AbertoCore: ' + e.message); } // não derruba a rotina
   puxarStatus_(false);
   painel_(false);
   montarFila_(false, false);
+  try { enviarFilaAoApp_(false); } catch (e) { Logger.log('Fila não enviada ao AbertoCore: ' + e.message); } // não derruba a rotina
   if (Number(Utilities.formatDate(new Date(), TZ, 'u')) === 5) { ajustaTextos_(false); resumoSemanal_(false); } // sexta
 }
 
@@ -561,9 +657,11 @@ function rotinaDiaria() {
 function rodarTeste() {
   checaLayout_();
   try { aplicaEdicoes_(true); } catch (e) { Logger.log('Edições: ' + e.message); }
+  try { enviarLeadsNovos_(true); } catch (e) { Logger.log('Leads novos: ' + e.message); }
   puxarStatus_(true);
   painel_(true);
   montarFila_(true, true);
+  try { enviarFilaAoApp_(true); } catch (e) { Logger.log('Fila: ' + e.message); }
   ajustaTextos_(true);
   resumoSemanal_(true);
 }
@@ -624,6 +722,7 @@ function enviarAuditorias() {
     if (res.getResponseCode() !== 200) throw new Error('Servidor respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
     Logger.log(res.getContentText());
   }
+  try { enriquecerLeadsApp_(); } catch (e) { Logger.log('Enriquecimento do app não enviado: ' + e.message); }
 }
 
 /** Rode uma vez para criar os disparos: 8h rotina diária e, a cada 30 min, a checagem de envio (age só das 10h às 18h). */
@@ -632,11 +731,21 @@ function atualizaResumos() { puxarStatus_(false); }
 
 function criarDisparoDiario() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['enviarAuditorias', 'enviarSeConfirmado', 'rotinaDiaria', 'atualizaResumos'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['enviarAuditorias', 'enviarSeConfirmado', 'rotinaDiaria', 'atualizaResumos', 'rotinaNoite', 'rotinaEnvio'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('rotinaDiaria').timeBased().inTimezone(TZ).everyDays(1).atHour(8).create();
   ScriptApp.newTrigger('atualizaResumos').timeBased().inTimezone(TZ).everyDays(1).atHour(19).create();
   ScriptApp.newTrigger('enviarSeConfirmado').timeBased().inTimezone(TZ).everyMinutes(30).create();
+  ScriptApp.newTrigger('rotinaEnvio').timeBased().inTimezone(TZ).everyDays(1).atHour(14).nearMinute(30).create();
+}
+
+/** 14h30: depois da varredura (10h30) e da captura da auditoria (12h), manda os leads e o que foi descoberto ao AbertoCore; às 22h o servidor deixa as mensagens prontas para o dia seguinte. */
+function rotinaEnvio() {
+  checaLayout_();
+  try { aplicaEdicoes_(false); } catch (e) { Logger.log('Edições não aplicadas: ' + e.message); }
+  try { enviarLeadsNovos_(false); } catch (e) { Logger.log('Leads novos não enviados ao AbertoCore: ' + e.message); }
+  try { enviarAuditorias(); } catch (e) { Logger.log('Auditorias não enviadas: ' + e.message); }
+  try { enviarFilaAoApp_(false); } catch (e) { Logger.log('Fila não enviada ao AbertoCore: ' + e.message); }
 }
 
 /** Rode uma vez para consertar a coluna F da Fila de hoje sem apagar as mensagens (G e H): refaz o link "Abrir DM" a partir do @ da coluna E. */

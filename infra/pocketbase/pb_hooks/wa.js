@@ -28,7 +28,17 @@ function unirMsgs(a, b) {
   const vistos = {}, out = []
   ;(a || []).concat(b || []).forEach((m) => {
     if (!m) return
-    const k = chaveMsg(m)
+    let k = chaveMsg(m)
+    if (vistos[k] === undefined) {
+      // a mesma mensagem enviada pelo app (chave k) e lida de volta do Instagram/WhatsApp (outro id e outro horário): conta uma vez só
+      const tn = String(m.txt || "").replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim()
+      if (tn && m.de === "eq") {
+        for (let j = 0; j < out.length; j++) {
+          const o = out[j]
+          if (o.de === "eq" && String(o.txt || "").replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim() === tn && Math.abs((o.ts || 0) - (m.ts || 0)) <= 20 * 60000 && (!!o.k !== !!m.k || !!o.wa !== !!m.wa)) { k = chaveMsg(o); break }
+        }
+      }
+    }
     if (vistos[k] !== undefined) {
       // a versão do servidor (com wa id / status) vence a otimista do app
       const i = vistos[k]
@@ -233,6 +243,10 @@ function processaWebhook(app, corpo) {
         ;(d.msgs || []).forEach((m) => {
           if (m.wa === s.id && m.st !== "read") {
             m.st = s.status
+            // horário real que a Meta informou (segundos): aparece ao lado dos tiques
+            const tsS = (parseInt(s.timestamp, 10) || 0) * 1000
+            if (tsS && s.status === "read") { m.lidoTs = tsS; if (!m.entregueTs) m.entregueTs = tsS }
+            else if (tsS && s.status === "delivered") m.entregueTs = tsS
             if (s.status === "failed") m.erro = (s.errors && s.errors[0] && (s.errors[0].title || s.errors[0].message)) || "Não entregue"
             mudou = true
           }
@@ -246,11 +260,10 @@ function processaWebhook(app, corpo) {
 
 
 // ---------- IA atendendo (quando o menu não respondeu) ----------
-function iaWhatsApp(app, canal, rec) {
+function iaWhatsApp(app, canal, rec, semEspera) {
   const A = require(`${__hooks}/atende.js`)
   // agrupa mensagens seguidas: só a chamada da última mensagem responde
-  rec = A.aguardaRajada(app, canal.getString("empresa"), rec)
-  if (!rec) return false
+  if (!semEspera) { rec = A.aguardaRajada(app, canal.getString("empresa"), rec); if (!rec) return false }
   const r = A.decide(app, canal.getString("empresa"), rec, "WhatsApp")
   if (!r) return false
   let waId = null, erro = null
@@ -425,4 +438,4 @@ function enviaMidia(app, canal, para, tipo, link, nome, legenda) {
   return j.messages[0].id
 }
 
-module.exports = { digitos, telBonito, mesmoNumero, lerDados, unirMsgs, metaApp, canalDaEmpresa, processaWebhook, enviaTexto, enviaMidia, decideBot, BOT_PADRAO }
+module.exports = { iaWhatsApp, digitos, telBonito, mesmoNumero, lerDados, unirMsgs, metaApp, canalDaEmpresa, processaWebhook, enviaTexto, enviaMidia, decideBot, BOT_PADRAO }

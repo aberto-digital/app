@@ -221,6 +221,7 @@
       done: 'Horário confirmado!', seeSide: 'Agora veja na agenda da sua empresa →', reviews: 'O que os clientes dizem', demoBy: 'Demonstração feita pela',
       onlinePay: 'Pagamento online', custom: 'Sob medida', full: 'Ocupado', pick: 'Escolha um horário para continuar.', err: 'Preencha nome e telefone.',
     };
+    if (N.moeda === 'usd' && !en) { tx.payPix = 'Pagar sinal online (cartão)'; tx.pixHelp = 'Pagamento de exemplo, não cobra nada.'; }
     var main = doc.getElementById('conteudo');
     var todos = []; N.categorias.forEach(function (c) { c.itens.forEach(function (i) { todos.push(i); }); });
     Comum.casca(doc, win, 'agendamento', en, todos);

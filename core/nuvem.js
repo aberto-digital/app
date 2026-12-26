@@ -30,14 +30,18 @@
   function ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   var setOriginal = Storage.prototype.setItem;
   function gravar(k, v) { setOriginal.call(localStorage, k, typeof v === 'string' ? v : JSON.stringify(v)); }
-  function hash(o) { var s = JSON.stringify(o), h = 0; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; } return String(h); }
+  function hash(o) { var s = JSON.stringify(o), h = 0; if (s === undefined) s = 'u'; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; } return String(h); }
 
+  // conta pedidos em andamento (a tela mostra uma barra fina se demorar)
+  var emAndamento = 0;
+  function ocupa(d) { emAndamento = Math.max(0, emAndamento + d); try { window.dispatchEvent(new CustomEvent('nuvem:ocupado', { detail: { n: emAndamento } })); } catch (e) {} }
   function api(metodo, caminho, corpo) {
     var op = { method: metodo, headers: {} };
     if (auth && auth.token) op.headers.Authorization = auth.token;
     if (typeof FormData !== 'undefined' && corpo instanceof FormData) op.body = corpo;
     else if (corpo !== undefined) { op.headers['Content-Type'] = 'application/json'; op.body = JSON.stringify(corpo); }
-    return fetch(BASE + caminho, op).then(function (r) {
+    ocupa(1);
+    return fetch(BASE + caminho, op).then(function (r) { ocupa(-1); return r; }, function (e) { ocupa(-1); throw e; }).then(function (r) {
       if (r.status === 401 || r.status === 403) { sairLocal(); throw new Error('Sessão expirada. Entre de novo.'); }
       if (r.status === 204) return null;
       return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || ('Erro ' + r.status)); return j; });
@@ -111,7 +115,7 @@
       var cfg = res[3][0];
       var c = (cfg && cfg.dados) || {};
       S.ia = c.ia; S.bot = c.bot; S.email = c.email; S.agenda = c.agenda; S.respostas = c.respostas; S.msgsCanal = c.msgsCanal || {}; S.prox = c.prox; S.catalogoV = c.catalogoV; S.fid = c.fid; S.enterpriseMigrado = c.enterpriseMigrado;
-      if (cfg) novoMapa.config = { rid: cfg.id, h: hash(c) };
+      if (cfg) novoMapa.config = { rid: cfg.id, h: hash(c), hk: hashesCfg(c) };
       return { S: S, mapa: novoMapa, contratada: c.contratada, vazio: !res.some(function (l) { return l.length; }) };
     });
   }
@@ -164,6 +168,27 @@
     if (col === 'eventos') return { titulo: item.titulo || '', data: item.data || '' };
     return { nome: item.nome || '', tipo: item.tipo || '' };
   }
+  /* Configuração (S.ia etc.) vai por campo: um aparelho com a cópia antiga não pode apagar o que outro salvou.
+     hk guarda o hash de cada chave (e de cada campo de ia) na última sincronização; só o que mudou aqui é enviado, o resto fica como está no servidor. */
+  function hashesCfg(c) {
+    var hk = { top: {}, ia: {} };
+    Object.keys(c || {}).forEach(function (k) { hk.top[k] = hash(c[k]); });
+    Object.keys((c && c.ia) || {}).forEach(function (f) { hk.ia[f] = hash(c.ia[f]); });
+    return hk;
+  }
+  function mesclaCfg(local, srv, base) {
+    var out = Object.assign({}, srv || {});
+    Object.keys(local).forEach(function (k) {
+      if (local[k] === undefined) return;
+      if (hash(local[k]) === (base.top || {})[k]) return; // não mudou aqui: vale o servidor
+      if (k === 'ia' && local.ia && typeof local.ia === 'object') {
+        var ia = Object.assign({}, out.ia || {});
+        Object.keys(local.ia).forEach(function (f) { if (hash(local.ia[f]) !== (base.ia || {})[f]) ia[f] = local.ia[f]; });
+        out.ia = ia;
+      } else out[k] = local[k];
+    });
+    return out;
+  }
   function enviarAgora(forcar) {
     if (!auth) return Promise.resolve();
     if (enviando || travado) { pendente = true; return emCurso || Promise.resolve(); }
@@ -194,10 +219,20 @@
     var cfg = configDe(S), hc = hash(cfg);
     if (forcar || !mapa.config || mapa.config.h !== hc) {
       ops.push(function () {
+        if (mapa.config && mapa.config.rid && mapa.config.hk){
+          // lê o que está no servidor agora e envia só o que mudou neste aparelho
+          return api('GET', '/api/collections/configuracoes/records/' + mapa.config.rid).then(function (srv) {
+            var fim = mesclaCfg(cfg, srv.dados || {}, mapa.config.hk);
+            return api('PATCH', '/api/collections/configuracoes/records/' + mapa.config.rid, { empresa: auth.empresa, dados: fim }).then(function (rec) {
+              // a base passa a ser o que ESTE aparelho tem (não o que veio do servidor): uma cópia antiga na memória nunca conta como mudança
+              mapa.config = { rid: rec.id, h: hc, hk: hashesCfg(cfg) };
+            });
+          });
+        }
         var corpo = { empresa: auth.empresa, dados: cfg };
         var p = mapa.config && mapa.config.rid ? api('PATCH', '/api/collections/configuracoes/records/' + mapa.config.rid, corpo)
           : api('POST', '/api/collections/configuracoes/records', corpo);
-        return p.then(function (rec) { mapa.config = { rid: rec.id, h: hc }; });
+        return p.then(function (rec) { mapa.config = { rid: rec.id, h: hc, hk: hashesCfg(cfg) }; });
       });
     }
     // em sequência, 4 por vez
@@ -221,6 +256,13 @@
     return (emCurso || Promise.resolve())
       .then(function () { return enviarAgora(false); })
       .then(function () { travado = true; return api('POST', '/api/abertocore/contatos/juntar', { manter: manter, juntar: juntar }); })
+      .then(function (r) { travado = false; agenda(); return r; }, function (e) { travado = false; agenda(); throw e; });
+  }
+  // Desfaz uma mescla: o servidor recria o contato juntado a partir da foto guardada na hora de juntar
+  function separarContato(contato, juntado) {
+    return (emCurso || Promise.resolve())
+      .then(function () { return enviarAgora(false); })
+      .then(function () { travado = true; return api('POST', '/api/abertocore/contatos/separar', { contato: contato, juntado: juntado }); })
       .then(function (r) { travado = false; agenda(); return r; }, function (e) { travado = false; agenda(); throw e; });
   }
   function agenda() { if (!auth) return; if (!pronto) { esperando = true; return; } clearTimeout(timer); timer = setTimeout(function () { enviarAgora(false); }, 1200); }
@@ -248,6 +290,19 @@
   }
   // Junta um contato que veio do servidor com o que está no navegador
   var ETAPAS_ORD = (function () { var p = ler(CHAVE_PERFIL); return p && p.etapas || ['Novo contato', 'Qualificado', 'Proposta enviada', 'Negociação', 'Fechado', 'Perdido']; })();
+  // canal da última mensagem do cliente (wamid = WhatsApp, em: = e-mail, o resto da Meta = Instagram ou Messenger)
+  function canalDaUltima(c) {
+    var m = (c.msgs || []).filter(function (x) { return x.de === 'cli'; }).pop();
+    var w = m ? String(m.wa || '') : '';
+    if (/^wamid/i.test(w)) return 'WhatsApp';
+    if (/^em:/.test(w)) return 'E-mail';
+    if (w && !/^cm:/.test(w)) {
+      var ids = (c.ids || []).concat([String(c.social || '').split(':')[0]]);
+      if (ids.indexOf('ig') >= 0) return 'Instagram';
+      if (ids.indexOf('fb') >= 0) return 'Messenger';
+    }
+    return c.canal || 'WhatsApp';
+  }
   function aplicaContato(rec) {
     var S = ler(CHAVE); if (!S || !S.contatos) return;
     var srv = rec.dados || {}; srv.id = rec.local_id;
@@ -279,6 +334,8 @@
         final.hist = hs.slice(-40);
         if (srv.etapaTs && srv.etapa === final.etapa && (final.etapaTs || 0) < srv.etapaTs) final.etapaTs = srv.etapaTs;
       }
+      // mensagem de prospecção que a IA deixou pronta à noite (some quando a equipe a usa)
+      if (srv.rascunho && srv.rascunho.txt && (!final.rascunho || (final.rascunho.ts || 0) < (srv.rascunho.ts || 0)) && (srv.rascunho.ts || 0) > (final.rascunhoUsado || 0) && (srv.rascunho.n || 0) === (final.msgs || []).filter(function (m) { return m.de === 'eq' && !m.erro; }).length) final.rascunho = srv.rascunho;
       // o que a IA preencheu no servidor vale sobre uma cópia local mais antiga
       if (srv.ia && (!final.ia || (final.ia.ts || 0) < (srv.ia.ts || 0))) {
         final.ia = srv.ia;
@@ -296,7 +353,7 @@
     // se o navegador tinha alterações que o servidor ainda não tem, envia
     if (hash(final) !== hash(srv)) agenda();
     var novas = (final.msgs || []).filter(function (m) { return m.de === 'cli'; }).length - cliAntes;
-    window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: { novas: novas > 0 && !final.ignorado ? novas : 0, nome: final.nome } }));
+    window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: { novas: novas > 0 && !final.ignorado ? novas : 0, nome: final.nome, canal: canalDaUltima(final) } }));
   }
   // evento criado ou mudado no servidor (agendamento online, cancelamento pelo cliente)
   function aplicaEvento(rec) {
@@ -467,9 +524,10 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciaUI); else iniciaUI();
 
-  window.Nuvem = { atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
+  window.Nuvem = { atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, separar: separarContato, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
     waConectado: function () { return !!wa.conectado; }, estado: function () { return estado; }, telaLogin: telaLogin,
     req: req, entrarComResposta: entrarComResposta,
+    site: function (metodo, caminho) { return api(metodo, '/api/abertocore/site-metricas' + (caminho || '')); },
     ia: function (metodo, caminho, corpo) { return api(metodo, '/api/abertocore/ia' + (caminho || ''), corpo); }, waNumero: function () { return wa.numero; }, enviarWhatsApp: enviarWhatsApp,
     canais: function () { return canaisSt; }, statusCanais: statusCanais, canalLigado: canalLigado,
     enviarSocial: function (localId, texto, k, via) { return enviarPorCanal('/api/abertocore/social/enviar', localId, { texto: texto, k: k, via: via }); },

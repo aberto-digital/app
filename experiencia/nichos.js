@@ -286,6 +286,30 @@
         { nome: 'Diego S.', canal: 'Site', txt: { pt: 'Aprovado, pode marcar.', en: 'Approved, go ahead and book.' } },
       ],
     },
+    tatuagem: {
+      // cliente nos EUA com texto em português: `moeda: 'usd'` mostra preço em dólar (os campos preco e sinal já estão em US$)
+      modelo: 'agendamento', moeda: 'usd', cor: '#C8C8C8', abre: 10, fecha: 19, fechado: [0, 1], sinal: 100, sinalUsd: 100,
+      textos: {
+        pt: { titulo: 'Reserve a sua sessão de tatuagem', chamada: 'Escolha o tipo de sessão, o dia e o horário. O sinal garante a data e abate do valor final.', tipo: 'Estúdio de tatuagem', info: 'Terça a sábado · 10h às 19h · com hora marcada' },
+        en: { titulo: 'Book your tattoo session', chamada: 'Pick the session type, the day and the time. The deposit holds the date and counts toward the final price.', tipo: 'Tattoo studio', info: 'Tuesday to Saturday · 10 am to 7 pm · by appointment' },
+      },
+      profissionais: [{ id: 'artista', nome: 'Artista' }],
+      categorias: [
+        { nome: { pt: 'Primeiro contato', en: 'First contact' }, itens: [
+          { id: 'consulta', img: '💬', nome: { pt: 'Consulta do projeto', en: 'Project consultation' }, ds: { pt: 'Conversa sobre a ideia, região e referências', en: 'Talk about the idea, area and references' }, dur: 30, preco: 0, precoUsd: 0 },
+        ] },
+        { nome: { pt: 'Sessões', en: 'Sessions' }, itens: [
+          { id: 'pequena', img: '🖤', nome: { pt: 'Peça pequena', en: 'Small piece' }, ds: { pt: 'Até 2 horas, preto e cinza', en: 'Up to 2 hours, black and grey' }, dur: 120, preco: 300, precoUsd: 300 },
+          { id: 'meiodia', img: '🌓', nome: { pt: 'Meio dia', en: 'Half day' }, ds: { pt: 'Cerca de 4 horas, realismo em preto e cinza', en: 'About 4 hours, black and grey realism' }, dur: 240, preco: 500, precoUsd: 500 },
+          { id: 'diainteiro', img: '💀', nome: { pt: 'Dia inteiro', en: 'Full day' }, ds: { pt: 'Cerca de 8 horas, para fechamento de braço ou perna', en: 'About 8 hours, for sleeves and legs' }, dur: 480, preco: 1000, precoUsd: 1000 },
+        ] },
+      ],
+      exemplos: [
+        { nome: 'Lucas P.', canal: 'Instagram', txt: { pt: 'Quero fechar o braço em preto e cinza. Tem data em janeiro?', en: 'I want a black and grey sleeve. Any date in January?' } },
+        { nome: 'Camila R.', canal: 'WhatsApp', txt: { pt: 'Posso mandar a referência do retrato?', en: 'Can I send the portrait reference?' } },
+        { nome: 'Diego S.', canal: 'Site', txt: { pt: 'Sinal pago, obrigado!', en: 'Deposit paid, thanks!' } },
+      ],
+    },
     vidracaria: {
       modelo: 'orcamento', cor: '#00838F',
       textos: {
@@ -338,6 +362,33 @@
         { nome: 'Marta G.', canal: 'WhatsApp', txt: { pt: 'Vocês fazem visita para medir?', en: 'Can you come to measure?' } },
         { nome: 'Paulo R.', canal: 'Instagram', txt: { pt: 'Quanto fica pintar um quarto?', en: 'How much to paint a bedroom?' } },
         { nome: 'Denise O.', canal: 'Site', txt: { pt: 'Serviço impecável, recomendo!', en: 'Spotless work, recommended!' } },
+      ],
+    },
+    // Loja de fios e cabos (Japa Fios e Cabos): sem tabela de preço ainda, tudo vai como pedido de orçamento (consulta: true).
+    cabos: {
+      modelo: 'orcamento', cor: '#FF6A13',
+      textos: {
+        pt: { titulo: 'Fios e cabos direto do fabricante', chamada: 'Cabo de rack, cabo manga e cabos de energia. Monte o pedido e finalize pelo WhatsApp.', tipo: 'Fios e cabos', info: 'Segunda a sábado · 8h às 18h' },
+        en: { titulo: 'Wires and cables direct from the maker', chamada: 'Rack cable, sleeved cable and power cables. Build your order and finish on WhatsApp.', tipo: 'Wires and cables', info: 'Monday to Saturday · 8 am to 6 pm' },
+      },
+      perguntas: [
+        { id: 'metros', rot: { pt: 'Quantos metros?', en: 'How many meters?' }, ph: { pt: 'Ex.: 50', en: 'E.g. 50' } },
+        { id: 'cidade', rot: { pt: 'Cidade de entrega', en: 'Delivery city' }, ph: { pt: 'Ex.: São Paulo', en: 'E.g. São Paulo' } },
+        { id: 'quando', rot: { pt: 'Para quando?', en: 'When do you need it?' }, op: { pt: ['Urgente', 'Esta semana', 'Estou pesquisando'], en: ['Urgent', 'This week', 'Just researching'] } },
+      ],
+      categorias: [
+        { nome: { pt: 'Fios e cabos', en: 'Wires and cables' }, itens: [
+          { id: 'rack2', img: '🔌', nome: { pt: 'Cabo de rack 2 vias', en: '2-core rack cable' }, ds: { pt: 'Iluminação e som, condutores de cobre', en: 'Lighting and sound, copper conductors' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+          { id: 'rack5', img: '🔌', nome: { pt: 'Cabo de rack 5 vias', en: '5-core rack cable' }, ds: { pt: 'Cobre com isolamento de PVC', en: 'Copper with PVC insulation' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+          { id: 'rack9', img: '🔌', nome: { pt: 'Cabo de rack 9 vias', en: '9-core rack cable' }, ds: { pt: 'Instalações profissionais', en: 'Professional installations' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+          { id: 'manga', img: '⚪', nome: { pt: 'Cabo manga', en: 'Sleeved multi-core cable' }, ds: { pt: 'Agrupa vários fios, cor branca', en: 'Bundles several wires, white' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+          { id: 'energia', img: '⚡', nome: { pt: 'Cabos de energia', en: 'Power cables' }, ds: { pt: 'Diversas bitolas, conforme as normas', en: 'Several gauges, to code' }, consulta: true, de: 0, ate: 0, deUsd: 0, ateUsd: 0 },
+        ] },
+      ],
+      exemplos: [
+        { nome: 'Carlos M.', canal: 'WhatsApp', txt: { pt: 'Tem cabo manga branco, 50 metros?', en: 'Do you have white sleeved cable, 50 m?' } },
+        { nome: 'Renata T.', canal: 'Instagram', txt: { pt: 'Vocês enviam para Campinas?', en: 'Do you ship to Campinas?' } },
+        { nome: 'Edu S.', canal: 'Site', txt: { pt: 'Pedido recebido, obrigado!', en: 'Order received, thanks!' } },
       ],
     },
   };

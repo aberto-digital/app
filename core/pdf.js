@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var q = new URLSearchParams(location.search);
-  if (q.get('pdf') !== '1') return;
+  if (q.get('pdf') !== '1' && !window.PDF_ESPERA) return; // a página da auditoria pode tirar o ?pdf=1 da URL ao salvar: vale a flag
   document.documentElement.removeAttribute('data-tema'); // sempre claro no PDF
   var css = 'body.modo-pdf{background:#fff!important;width:auto!important;margin:0;font-size:12.5px}' +
     /* largura útil do A4 com margem de 12 mm (186 mm ≈ 700 px): o html2canvas corta o que passar disso */
@@ -28,6 +28,7 @@
     return new Promise(function (ok, falha) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { falha(new Error('Não consegui carregar o gerador de PDF.')); }; document.head.appendChild(s); });
   }
   function gera() {
+    window.pdfJaIniciado = true;
     document.body.classList.add('modo-pdf');
     var el = document.querySelector('.rel') || document.querySelector('#doc');
     if (!el || !el.textContent.trim()) return devolve({ erro: 'O documento está vazio.' });
@@ -71,5 +72,10 @@
     }).then(function (blob) { devolve({ blob: blob, nome: nome }); })
       .catch(function (e) { devolve({ erro: e.message || String(e) }); });
   }
-  if (document.readyState === 'complete') setTimeout(gera, 700); else window.addEventListener('load', function () { setTimeout(gera, 700); });
+  // a página da auditoria pode pedir para esperar (PDF_ESPERA): ela mesma chama pdfGera() quando os dados estiverem prontos
+  window.pdfGera = function () { setTimeout(gera, 400); };
+  window.pdfErro = function (m) { devolve({ erro: m }); };
+  if (window.PDF_ESPERA) {
+    setTimeout(function () { if (!window.pdfJaIniciado) devolve({ erro: 'A auditoria demorou demais para ficar pronta.' }); }, 45000);
+  } else if (document.readyState === 'complete') setTimeout(gera, 700); else window.addEventListener('load', function () { setTimeout(gera, 700); });
 })();

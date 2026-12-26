@@ -62,6 +62,43 @@ function nomePerfil(app, canal, tipo, pessoaId) {
   } catch (e) { return { nome: "", usuario: "" } }
 }
 
+function normIg(v) { return String(v || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[\/?#].*$/, "") }
+
+// contato da empresa que já tem este @ do Instagram (no campo usuário ou no @ do lead). Só vale se for um só.
+function acharPorUsuario(app, empresaId, usuario) {
+  const u = normIg(usuario)
+  if (!u) return null
+  let recs = []
+  try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ {:u}", "", 20, 0, { e: empresaId, u: u }) } catch (e) { return null }
+  const certos = recs.filter((r) => { const d = W.lerDados(r); return normIg(d.usuario) === u || normIg(d.lead && d.lead.insta) === u })
+  return certos.length === 1 ? certos[0] : null
+}
+
+// plano B quando o Instagram não revela o @: o nome do perfil bate com o nome do negócio de UM lead que ainda não tem conversa ligada
+function normNome(v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() }
+function acharLeadPorNome(app, empresaId, nome) {
+  const n = normNome(nome)
+  if (n.length < 4) return null
+  let recs = []
+  try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ {:l} && social_id = ''", "", 500, 0, { e: empresaId, l: '"lead"' }) } catch (e) { return null }
+  const certos = recs.filter((r) => { const d = W.lerDados(r); const L = d.lead || {}; return normNome(d.negocio) === n || normNome(L.negocio) === n || normNome(r.getString("nome")) === n })
+  return certos.length === 1 ? certos[0] : null
+}
+
+// liga uma identidade do Instagram a um contato que já existe (como o e-mail faz)
+function ligaSocial(rec, sid, usuario) {
+  if (rec.getString("social_id") !== sid && (rec.getString("aliases") || "").indexOf(" " + sid + " ") < 0) {
+    if (!rec.getString("social_id")) rec.set("social_id", sid)
+    else rec.set("aliases", " " + (rec.getString("aliases") || "").split(" ").filter(Boolean).concat([sid]).join(" ") + " ")
+  }
+  const d = W.lerDados(rec)
+  const k = sid.slice(0, 2)
+  d.ids = [].concat(d.ids || []).concat(d.ids && d.ids.indexOf(k) >= 0 ? [] : [k])
+  if (!d.usuario && usuario) d.usuario = usuario
+  d.social = d.social || sid
+  rec.set("dados", d)
+}
+
 function contatoSocial(app, canal, tipo, pessoaId) {
   const empresaId = canal.getString("empresa")
   const sid = (tipo === "instagram" ? "ig:" : "fb:") + pessoaId
@@ -69,6 +106,15 @@ function contatoSocial(app, canal, tipo, pessoaId) {
   const S = require(`${__hooks}/site.js`)
   const p = nomePerfil(app, canal, tipo, pessoaId)
   const rotulo = ROTULO[tipo]
+  // o mesmo @ já está em um contato (ex.: lead importado ou conversa do WhatsApp): a conversa cai nele em vez de criar outro
+  if (tipo === "instagram" && p.usuario) {
+    const ja = acharPorUsuario(app, empresaId, p.usuario)
+    if (ja) { ligaSocial(ja, sid, p.usuario); return ja }
+  }
+  if (tipo === "instagram" && p.nome) {
+    const ja = acharLeadPorNome(app, empresaId, p.nome)
+    if (ja) { ligaSocial(ja, sid, p.usuario); return ja }
+  }
   const rec = S.novoContato(app, empresaId, { nome: p.nome || (rotulo + " " + pessoaId.slice(-4)), canal: rotulo, origem: rotulo,
     nota: p.usuario ? "@" + p.usuario : "" })
   rec.set("social_id", sid)
@@ -125,7 +171,7 @@ function telefoneNoTexto(txt) {
 // Confirmação de entrega/leitura (Messenger: watermark; Instagram: mid da mensagem vista).
 // Marca as nossas mensagens até aquele ponto como entregues/lidas (os dois tiques).
 const NIVEL = { sent: 1, delivered: 2, read: 3 }
-function marcaStatus(app, canal, tipo, pessoaId, st, info) {
+function marcaStatus(app, canal, tipo, pessoaId, st, info, tsEvento) {
   if (!pessoaId || pessoaId === "undefined") return
   const sid = (tipo === "instagram" ? "ig:" : "fb:") + pessoaId
   let rec
@@ -138,7 +184,12 @@ function marcaStatus(app, canal, tipo, pessoaId, st, info) {
   let mudou = false
   msgs.forEach((m) => {
     if (m.de === "cli" || m.de === "sis" || m.erro || (m.ts || 0) > corte) return
-    if ((NIVEL[m.st] || 0) < NIVEL[st]) { m.st = st; mudou = true }
+    if ((NIVEL[m.st] || 0) < NIVEL[st]) {
+      m.st = st; mudou = true
+      // horário real em que a Meta avisou (em ms)
+      const t = parseInt(tsEvento, 10) || 0
+      if (t) { if (st === "read") { m.lidoTs = t; if (!m.entregueTs) m.entregueTs = t } else if (st === "delivered") m.entregueTs = t }
+    }
   })
   if (!mudou) return
   rec.set("dados", d)
@@ -159,7 +210,7 @@ function processaWebhook(app, corpo) {
       try { if (comentario(app, canal, String(entry.id), ch.value)) n++ } catch (e) { app.logger().error("automação: erro no comentário", "erro", String(e)) }
     })
     ;(entry.messaging || []).concat(entry.standby || []).forEach((ev) => {
-      if (ev.read || ev.delivery) { try { marcaStatus(app, canal, tipo, String(ev.sender && ev.sender.id), ev.read ? "read" : "delivered", ev.read || ev.delivery) } catch (e) {} return }
+      if (ev.read || ev.delivery) { try { marcaStatus(app, canal, tipo, String(ev.sender && ev.sender.id), ev.read ? "read" : "delivered", ev.read || ev.delivery, ev.timestamp) } catch (e) {} return }
       const msg = ev.message
       if (!msg || !msg.mid) return
       const eco = !!msg.is_echo
@@ -193,6 +244,20 @@ function processaWebhook(app, corpo) {
         else d.bot = Object.assign({}, d.bot || {}, { modo: "humano", ate: Date.now() + (d.prospeccao ? 30 * 60000 : 12 * 3600000) })
         // sem resposta ainda, o contato fica na aba Prospecção; a Entrada é só de quem respondeu
         d.status = clienteJaFalou ? "esperando" : "prospeccao"
+        // DM mandada direto no app do Instagram para um lead da Prospecção: agenda o próximo retorno (3, 7 e 14 dias desde a abertura), como o AbertoCore faz
+        if (!clienteJaFalou && d.lead && !d.optout) {
+          const hojeD = new Date(Date.now() - 3 * 3600000)
+          const hojeIso = hojeD.toISOString().slice(0, 10)
+          if (!d.followup || d.followup < hojeIso) {
+            const nEq = (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length
+            const soma = nEq === 1 ? 3 : nEq === 2 ? 4 : nEq === 3 ? 7 : 0
+            if (soma) {
+              const t = new Date(hojeD.getTime()); let falta = soma
+              while (falta > 0) { t.setUTCDate(t.getUTCDate() + 1); const w = t.getUTCDay(); if (w !== 0 && w !== 6) falta-- }
+              d.followup = t.toISOString().slice(0, 10)
+            } else d.followup = null
+          }
+        }
       } else {
         d.naoLidas = (d.naoLidas || 0) + 1
         // a pessoa passou um WhatsApp: guarda no contato, e a conversa do WhatsApp cai neste mesmo contato

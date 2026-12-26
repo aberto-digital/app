@@ -38,6 +38,8 @@ function fatosDoContato(d, canalNome) {
     d.email ? "E-mail: " + limpa(d.email, 80) : "",
     d.ia && d.ia.resumo ? "Resumo da conversa até aqui: " + limpa(d.ia.resumo, 300) : "",
     d.ia && d.ia.interesse ? "Interesse: " + limpa(d.ia.interesse, 120) : "",
+    d.ia && d.ia.jaFeito ? "JÁ FEITO nesta conversa (NÃO repita oferta, pedido nem pergunta; se já ofereceu a auditoria ou já perguntou algo, não ofereça nem pergunte de novo, continue a partir da resposta do cliente): " + limpa(d.ia.jaFeito, 500) : "",
+    d.ia && d.ia.proximo ? "Próximo passo sugerido rumo ao objetivo: " + limpa(d.ia.proximo, 200) : "",
   ].filter(Boolean)
   const regra = "Esta conversa está acontecendo pelo " + canalNome + (canalNome === "Instagram" ? ", direto no perfil da própria pessoa: nunca pergunte o @ nem o perfil de quem está falando" : "") +
     ". Nunca pergunte de novo nem peça para confirmar nome, @ do Instagram, site, telefone, e-mail ou negócio que já estejam nos dados do contato ou na conversa. Use esses dados naturalmente (por exemplo, cite o negócio ou o @ quando ajudar). Se faltar algo de que você precisa, pergunte só o que falta."
@@ -45,7 +47,7 @@ function fatosDoContato(d, canalNome) {
 }
 
 // Interruptores por recurso (configuracoes.dados.ia.<chave>): ligados por padrão; só "false" desliga.
-// Chaves: prospeccao, site, transcrever, assistente, ajuda, alertas, automacoes (geral das automações do Instagram), interna (geral da IA interna).
+// Chaves: esperaEquipe (a IA espera 30 min quando a equipe responde), prospeccao, site, transcrever, assistente, ferramentas (a IA interna consulta o CRM por ferramentas), ajuda, alertas, automacoes (geral das automações do Instagram), interna (geral da IA interna).
 function liga(at, chave) { return !at || at[chave] !== false }
 function recursoLigado(app, empresaId, chave) { return liga(cfgAtendimento(app, empresaId), chave) }
 
@@ -82,6 +84,88 @@ function ultimaDoCliente(d) {
   return ms.length ? ms[ms.length - 1] : null
 }
 
+
+// ---------- retorno automático e pedido de parada ----------
+// Dia útil (seg a sex) a N dias úteis de hoje, no fuso de Brasília (AAAA-MM-DD).
+function diaUtilBR(n) {
+  const t = new Date(Date.now() - 3 * 3600000)
+  let falta = n
+  while (falta > 0) { t.setUTCDate(t.getUTCDate() + 1); const w = t.getUTCDay(); if (w !== 0 && w !== 6) falta-- }
+  return t.toISOString().slice(0, 10)
+}
+function hojeBR() { return new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10) }
+
+// Lead que já respondeu e ficou sem resposta depois da nossa: volta à Prospecção em 3, 4 e 7 dias úteis
+// (mesma cadência de quando a equipe envia à mão); na 4ª tentativa fica em Esgotados e volta em 30 dias úteis.
+// Não mexe em retorno combinado (adiado) nem em retorno que ainda vale e foi marcado pela equipe.
+function agendaRetornoSemResposta(d) {
+  if (d.tipo === "Cliente" || d.optout || d.ignorado || d.status === "finalizado" || d.retomar) return
+  const ms = (d.msgs || []).filter((m) => m.de !== "sis")
+  let k = 0
+  for (let i = ms.length - 1; i >= 0; i--) { if (ms[i].de === "cli") break; if (!ms[i].erro) k++ }
+  if (!k || !ms.some((m) => m.de === "cli")) return
+  const hoje = hojeBR()
+  if (d.followup && d.followup > hoje && !d.fuAuto) return
+  if (k >= 4) { d.esgotado = true; d.followup = diaUtilBR(30) }
+  else { d.esgotado = false; d.followup = diaUtilBR(k <= 1 ? 3 : k === 2 ? 4 : 7) }
+  d.fuAuto = true
+}
+
+// Pedido claro de parar (conservador: "não quero" sozinho é objeção, não é parada).
+const PARADA = [
+  /\bn[aã]o\s+(me\s+)?(mand[ea]|envi[ea]|chame|chama|procure|escreva|ligue|incomode)\s+mais\b/i,
+  /\bn[aã]o\s+quero\s+(mais\s+)?(receber|mensagens?|contato|ser\s+contatad)/i,
+  /\b(pare|parar|para)\s+de\s+(me\s+)?(mandar|enviar|chamar|escrever|ligar|incomodar)\b/i,
+  /\b(tire|tira|remova|remove|exclua|retire)\b.{0,25}\b(lista|contatos?|mensagens?|disparos?)\b/i,
+  /\bdescadastr/i,
+  /\bunsubscribe\b/i,
+  /\bremove\s+me\b/i,
+  /\b(stop|don'?t|do\s+not)\b.{0,20}\b(text|texting|messag|contact|email|call)/i,
+  /\bno\s+me\s+(escribas|env[ií]es|contactes|llames)\s+m[aá]s\b/i,
+  /^\s*(stop|pare|parar|sair|cancelar|cancel|unsubscribe)\s*[.!]*\s*$/i,
+]
+function pedidoDeParada(txt) {
+  const t = String(txt || "").replace(/\s+/g, " ").trim()
+  return !!t && PARADA.some((re) => re.test(t))
+}
+
+// Arquiva o contato que pediu para parar: perdido, ignorado, sem avisos e sem IA. A equipe pode desarquivar.
+function marcaParada(app, rec) {
+  const atual = app.findRecordById("contatos", rec.id), d = lerDados(atual)
+  if (d.optout || d.ignorado || d.tipo === "Cliente") return false
+  const c = ultimaDoCliente(d)
+  if (!c || !pedidoDeParada(textoCli(c))) return false
+  const IA = require(`${__hooks}/ia.js`)
+  let perdido = "Perdido"
+  try { perdido = IA.contextoEmpresa(app, atual.getString("empresa")).finais[1] || perdido } catch (e) {}
+  const agora = Date.now()
+  d.optout = true; d.ignorado = true; d.status = "finalizado"; d.etapa = perdido; d.motivoPerda = "Pediu para não receber mensagens"
+  d.followup = null; d.retomar = false; d.esgotado = false; d.naoLidas = 0; d.paradaTs = c.ts || agora
+  d.etapaTs = agora
+  d.hist = (Array.isArray(d.hist) ? d.hist : []).concat([{ e: perdido, ts: agora, ia: true }]).slice(-40)
+  d.msgs = (d.msgs || []).concat([{ de: "sis", txt: "Pediu para não receber mais mensagens: contato arquivado automaticamente. Para voltar, abra o contato e desfaça o ignorar.", ts: agora }])
+  atual.set("etapa", perdido)
+  atual.set("dados", d); app.save(atual)
+  return true
+}
+function textoCli(m) { return m && m.transcricao ? m.transcricao : String((m && m.txt) || "") }
+
+// A cada 10 minutos: contatos com mensagem recente do cliente pedindo para parar, mesmo com a IA desligada ou pausada.
+function rodaParadas(app) {
+  const desde = new Date(Date.now() - 2 * 86400000).toISOString().replace("T", " ")
+  let n = 0
+  app.findRecordsByFilter("contatos", "updated >= {:t}", "-updated", 500, 0, { t: desde }).forEach((rec) => {
+    try {
+      const d = lerDados(rec)
+      if (d.optout || d.ignorado || d.tipo === "Cliente") return
+      const c = ultimaDoCliente(d)
+      if (!c || (c.ts || 0) <= (d.paradaTs || 0) || !pedidoDeParada(textoCli(c))) return
+      if (marcaParada(app, rec)) n++
+    } catch (e) { app.logger().warn("atende: parada não aplicada", "erro", String(e)) }
+  })
+  return n
+}
+
 // Devolve { texto, chamar, motivo } ou null (a IA fica quieta).
 // Guarda no contato por que a IA ficou quieta (aparece na conversa para a equipe).
 function quieta(app, rec, motivo, erro) {
@@ -106,15 +190,20 @@ function decide(app, empresaId, rec, canalNome) {
   if (pausa) return quieta(app, rec, "A franquia de IA do mês passou de 120% (" + pausa.uso + " de " + pausa.franquia + " ações). O atendimento automático volta no dia 1º ou com um pacote extra; fale com a abertodigital.")
   const d = lerDados(rec)
   const agora = Date.now()
+  // o cliente pediu para parar: arquiva e não responde (nem com argumento de objeção)
+  if (!d.optout && !d.ignorado && pedidoDeParada(textoCli(ultimaDoCliente(d)))) { try { if (marcaParada(app, rec)) return null } catch (e) { app.logger().warn("atende: parada não aplicada", "erro", String(e)) } }
+  // chave da conversa (caixa de mensagem): "off" a IA não responde; "on" ela responde mesmo com a equipe tendo escrito
+  const modo = d.iaModo === "on" || d.iaModo === "off" ? d.iaModo : ""
+  if (modo === "off") return quieta(app, rec, "A IA está desligada nesta conversa (chave na caixa de mensagem).")
   // equipe escreveu há pouco? (ignora cópias de respostas da própria IA)
   const daIa = new Set((d.msgs || []).filter((m) => m.de === "ia").map((m) => m.txt))
   // só conta a equipe que respondeu depois que o cliente já falou (a abordagem de prospecção não tira a IA)
   const msgs = d.msgs || [], primeiraCli = msgs.findIndex((m) => m.de === "cli")
-  if (msgs.some((m, i) => i > primeiraCli && primeiraCli >= 0 && m.de === "eq" && !daIa.has(m.txt) && agora - (m.ts || 0) < 30 * 60000)) return quieta(app, rec, "A equipe respondeu há menos de 30 minutos; a IA espera para não atropelar.")
-  if (d.bot && d.bot.modo === "humano" && agora < (d.bot.ate || 0)) return quieta(app, rec, "A conversa está com a equipe (modo humano) até " + new Date(d.bot.ate - 3 * 3600000).toISOString().slice(11, 16) + ".")
-  if (d.iaPausa && agora < d.iaPausa) return quieta(app, rec, "A IA está pausada nesta conversa.")
+  if (modo !== "on" && liga(at, "esperaEquipe") && msgs.some((m, i) => i > primeiraCli && primeiraCli >= 0 && m.de === "eq" && !daIa.has(m.txt) && agora - (m.ts || 0) < 30 * 60000)) return quieta(app, rec, "A equipe respondeu há menos de 30 minutos; a IA espera para não atropelar.")
+  if (modo !== "on" && d.bot && d.bot.modo === "humano" && agora < (d.bot.ate || 0)) return quieta(app, rec, "A conversa está com a equipe (modo humano) até " + new Date(d.bot.ate - 3 * 3600000).toISOString().slice(11, 16) + ".")
+  if (modo !== "on" && d.iaPausa && agora < d.iaPausa) return quieta(app, rec, "A IA está pausada nesta conversa.")
   if (d.ignorado) return null // contato ignorado: a IA não responde
-  if (d.prospeccao && !liga(at, "prospeccao")) return quieta(app, rec, "A IA não continua conversas de prospecção (desligado em Atendimento automático → Responder leads de prospecção).")
+  if (modo !== "on" && d.prospeccao && !liga(at, "prospeccao")) return quieta(app, rec, "A IA não continua conversas de prospecção (desligado em Atendimento automático → Responder leads de prospecção).")
   // Áudio do cliente ainda sem resposta: transcreve antes de responder, para a IA saber o que foi dito.
   // Grava a transcrição no próprio rec (quem chama salva a resposta nele depois).
   const pendentes = []
@@ -144,14 +233,17 @@ function decide(app, empresaId, rec, canalNome) {
       break
     }
   }
+  const hojeIso = IA.diaBR(), SEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"]
+  const hojeExtenso = SEM[new Date(hojeIso + "T12:00:00Z").getUTCDay()] + ", " + hojeIso.slice(8, 10) + "/" + hojeIso.slice(5, 7) + "/" + hojeIso.slice(0, 4)
   const sistema = [
     "Você é " + (at.nome || "o atendente virtual") + ", " + (limpa(at.papel, 160) || "atendente de " + ctx.nome) + " no " + canalNome + ". Responda no idioma em que o cliente escreveu a ÚLTIMA mensagem (português do Brasil por padrão), " + curto + ", tom " + tom + ", como alguém da equipe.",
     "Use só as informações abaixo. Nunca invente preços, prazos, descontos ou promessas.",
+    "HOJE É " + hojeExtenso + " (horário de Brasília). Essa é a data real: nunca suponha outra, não diga que mês ou ano já chegou se não chegou. As datas entre colchetes na conversa (dd/mm hh:mm) já passaram. Se o cliente pedir para falarmos mais tarde (\"em janeiro\", \"na segunda semana de janeiro\", \"depois do feriado\"), confirme em UMA frase curta que retomamos nessa época, sem puxar o assunto antes e sem fazer pergunta nova; a equipe retoma na data combinada.",
     eqTxt ? "ATENÇÃO, a equipe (uma pessoa) escreveu à mão nesta conversa em " + eqData + ", depois da abordagem inicial: \"" + eqTxt + "\". Isso vale mais que qualquer roteiro: continue a partir dessa mensagem e NUNCA volte à oferta inicial nem repita a abordagem. Se a equipe combinou algo (horário, videochamada, apresentação, material) e o cliente respondeu de forma vaga (\"beleza\", \"fala\", \"ok\"), responda curto retomando exatamente o que a equipe combinou, sem oferecer nada novo. Se não souber qual é o próximo passo, devolva resposta vazia e marque chamar_equipe = true." : "",
     "Objeções: quando o cliente trouxer uma objeção, dúvida de venda ou recusa educada de momento (já tenho, caro, vou pensar, não sei se preciso, não vejo valor, agora não), NUNCA responda só \"sem problema\" nem desista. Procure nos ARGUMENTOS APROVADOS abaixo o que bate com a situação dele e use UM, adaptado ao caso (cite o negócio ou o que a conversa mostrou), sem despejar vários. Reconheça o que ele tem, não contrarie nem critique ferramenta ou agência dele, e termine com UMA pergunta ou um passo leve (por exemplo, mandar uma análise sem compromisso). Se não houver argumento aprovado que bata, responda com o que as informações permitem ou devolva resposta vazia e marque chamar_equipe = true. Você pode contrapor até 2 vezes na conversa, cada vez com um argumento DIFERENTE e de forma leve e natural (nunca repita o mesmo argumento nem o mesmo tom). Conte quantas respostas suas anteriores já contrapuseram uma objeção; na terceira recusa ou insistência, agradeça e pare (parar = true). Isso nunca vale depois de uma recusa firme ou de pedido para parar, e no máximo 2 contraposições por conversa.",
     "Idioma: responda sempre no idioma da última mensagem do cliente (inglês, espanhol, italiano etc.), mesmo que as mensagens anteriores, nossas ou as informações abaixo, estejam em português. Traduza naturalmente o que for usar. Se a pessoa mudar de idioma, mude junto.",
     d.prospeccao
-      ? "Esta conversa começou com uma mensagem NOSSA de prospecção (a pessoa não nos procurou). Objetivo: aquecer o contato com calma. Responda ao que ela disse, mostre interesse genuíno pelo negócio dela, faça no máximo uma pergunta por vez e ofereça a auditoria gratuita ou uma conversa rápida de 15 minutos com a equipe de " + ctx.nome + ". Não despeje preços nem pacotes; fale de preço só se perguntarem, com os valores das informações. Não prometa resultados. Recusa firme (\"não tenho interesse\", \"não quero\", \"pare\", \"não me chame\", ou pedido para não receber mensagens): agradeça com educação, peça desculpas pelo incômodo, diga que não vai mais mandar mensagens, NÃO argumente e marque parar = true. Recusa educada de momento (\"agora não\", \"talvez mais pra frente\", \"agradeço mas agora não\"): conta como objeção: responda com gentileza e sem pressão, usando um argumento aprovado que bata com o negócio dela (regra de objeções abaixo) e deixando a porta aberta; não marque parar. Você pode contrapor até 2 vezes na conversa; se ela recusar ou insistir no não depois da segunda, agradeça e marque parar = true. Objeção NÃO é recusa: \"já tenho agência/sistema\", \"está caro\", \"não sei se preciso\", \"vou pensar\", \"como funciona?\" pedem resposta (veja a regra de objeções abaixo). Marque chamar_equipe = true quando ela aceitar a auditoria ou a conversa, pedir proposta, preço fechado ou reunião. Se a última mensagem for uma resposta automática da empresa (saudação padrão, cardápio, horário, cartão com telefone, \"fale pelo WhatsApp\" ou \"agende pelo link da bio\", em qualquer idioma), não responda: devolva resposta vazia, porque quem decide o próximo passo é a equipe."
+      ? "Esta conversa começou com uma mensagem NOSSA de prospecção (a pessoa não nos procurou). Objetivo da empresa nas conversas (vem do Conhecimento da IA, sempre persiga este): " + campo(at, "objetivo", 300) + ". Para chegar lá, aqueça o contato com calma. Responda ao que ela disse, mostre interesse genuíno pelo negócio dela, faça no máximo uma pergunta por vez e use a auditoria gratuita ou uma conversa rápida de 15 minutos como porta de entrada para o objetivo, com a equipe de " + ctx.nome + ". Não despeje preços nem pacotes; fale de preço só se perguntarem, com os valores das informações. Não prometa resultados. Recusa firme (\"não tenho interesse\", \"não quero\", \"pare\", \"não me chame\", ou pedido para não receber mensagens): agradeça com educação, peça desculpas pelo incômodo, diga que não vai mais mandar mensagens, NÃO argumente e marque parar = true. Recusa educada de momento (\"agora não\", \"talvez mais pra frente\", \"agradeço mas agora não\"): conta como objeção: responda com gentileza e sem pressão, usando um argumento aprovado que bata com o negócio dela (regra de objeções abaixo) e deixando a porta aberta; não marque parar. Você pode contrapor até 2 vezes na conversa; se ela recusar ou insistir no não depois da segunda, agradeça e marque parar = true. Objeção NÃO é recusa: \"já tenho agência/sistema\", \"está caro\", \"não sei se preciso\", \"vou pensar\", \"como funciona?\" pedem resposta (veja a regra de objeções abaixo). Marque chamar_equipe = true quando ela aceitar a auditoria ou a conversa, pedir proposta, preço fechado ou reunião. Quando ela aceitar a auditoria (\"claro\", \"pode\", \"quero\"), responda curto que a equipe de " + ctx.nome + " vai preparar a auditoria e enviar por aqui em até 2 dias úteis (esse é o ÚNICO prazo que você pode dar), marque chamar_equipe = true e NÃO faça pergunta de descoberta. NUNCA diga que você mesmo está preparando, analisando ou vai mandar, NUNCA ofereça \"mandar agora\" nem \"avisar quando estiver pronta\", e NUNCA dê outro prazo (\"em instantes\", \"em 15 minutos\", \"hoje\"), porque a auditoria é feita à mão pela equipe. Se ela só perguntar sobre a auditoria (\"é gratuita?\", \"como funciona?\"), responda a dúvida com as informações e pergunte se ela quer que a equipe prepare; só diga o prazo de 2 dias úteis depois que ela topar. Se já combinou isso antes, não repita a oferta de envio. Respostas curtas como \"no momento não tenho\", \"não\" ou \"nenhum\" a uma PERGUNTA SUA são resposta à pergunta, não recusa: reconheça o que ela disse e siga com um passo leve ou um argumento aprovado, sem se despedir nem dizer \"sem problemas, quando precisar é só chamar\". Só trate como recusa o que for dito sobre receber nossas mensagens ou a oferta. Só faça pergunta que combine com o que ela acabou de dizer. Se a última mensagem for uma resposta automática da empresa (saudação padrão, cardápio, horário, cartão com telefone, \"fale pelo WhatsApp\" ou \"agende pelo link da bio\", em qualquer idioma), não responda: devolva resposta vazia, porque quem decide o próximo passo é a equipe."
       : "Objetivo: " + campo(at, "objetivo", 300) + ".",
     "Como atender (instruções do negócio, siga na ordem):\n" + campo(at, "comportamento", 3000),
     "NUNCA faça isto, em nenhuma circunstância: " + campo(at, "nunca", 1000) + ". Se a conversa pedir algo dessa lista, não faça, avise que a equipe responde e marque chamar_equipe = true.",
@@ -160,7 +252,7 @@ function decide(app, empresaId, rec, canalNome) {
     "Mensagens marcadas como [áudio transcrito] são áudios do cliente já transcritos: responda ao que ele falou, como se tivesse ouvido.",
     at.humano === false ? "" : "Marque chamar_equipe = true quando: " + campo(at, "chamar", 1000) + ". Mesmo assim, responda na mesma mensagem tudo o que as informações abaixo permitem.",
     (d.iaChamou && agora - d.iaChamou < 12 * 3600000) ? "A equipe JÁ foi avisada nesta conversa. Continue respondendo as dúvidas objetivas (preço, opções, prazos, como funciona) com as informações abaixo; não ofereça de novo falar com a equipe e não repita que vai chamar alguém. Se não souber, diga que a equipe responde em breve." : "",
-    'Devolva só JSON: {"resposta":"...","chamar_equipe":false,"parar":false,"pessoal":false,"motivo":"","crm":{"resumo":"até 2 frases: o que o cliente quer e em que pé está","interesse":"produto/serviço ou vazio","valor":null,"proximo_retorno":null,"etapa":"uma de ' + JSON.stringify(ctx.etapas || []) + '"}}. Em crm não invente valores nem datas (null se não houver).',
+    'Marque auditoria_aceita = true só na resposta em que o cliente aceita receber a auditoria gratuita (\"pode\", \"quero\", \"claro\"); nas outras, false. ' + 'Devolva só JSON: {"resposta":"...","chamar_equipe":false,"auditoria_aceita":false,"parar":false,"pessoal":false,"motivo":"","crm":{"resumo":"até 4 frases: quem é, o que quer, o que já foi combinado e em que pé está, atualizando o resumo anterior","ja_feito":"até 4 itens curtos: o que já oferecemos ou perguntamos e o que o cliente já respondeu","proximo_passo":"uma frase rumo ao objetivo, sem repetir o que já foi feito","interesse":"produto/serviço ou vazio","valor":null,"proximo_retorno":null,"etapa":"uma de ' + JSON.stringify(ctx.etapas || []) + '"}}. Em crm não invente valores; proximo_retorno (AAAA-MM-DD) só quando o cliente combinou uma época para voltarmos a falar (ex.: "segunda semana de janeiro" = a segunda segunda-feira desse mês, contando a partir de HOJE), senão null.',
     "", fatosDoContato(d, canalNome),
     "", "Informações do negócio:", limpa(at.base || ctx.base, 3000),
     ctx.playbook ? "\nPlaybook comercial (use quando o assunto for iFood, apps de entrega, Cardápio Web ou concorrentes; argumente com estes fatos, sem despejar tudo de uma vez):\n" + ctx.playbook : "",
@@ -171,7 +263,7 @@ function decide(app, empresaId, rec, canalNome) {
   if (r && r.pessoal) return quieta(app, rec, "A IA entendeu que é uma conversa pessoal, sem relação com o negócio, e deixou para a equipe responder.")
   const texto = limpa(r && r.resposta, canalNome === "E-mail" ? 4000 : 1000)
   if (!texto) return quieta(app, rec, "A IA leu a mensagem e preferiu não responder (parece resposta automática ou não havia o que responder).")
-  return { texto: texto, chamar: !!r.chamar_equipe, parar: !!r.parar, motivo: limpa(r.motivo, 160), crm: (r.crm && typeof r.crm === "object") ? r.crm : null, ctx: ctx }
+  return { texto: texto, chamar: !!r.chamar_equipe, auditoria: !!r.auditoria_aceita, parar: !!r.parar, motivo: limpa(r.motivo, 160), crm: (r.crm && typeof r.crm === "object") ? r.crm : null, ctx: ctx }
 }
 
 // Grava a resposta da IA na conversa (e o aviso para a equipe, se for o caso).
@@ -193,7 +285,11 @@ function registra(app, rec, r, extra) {
   // a IA continua atendendo depois de chamar a equipe; quem pausa a IA é a equipe ao escrever na conversa
   const jaAvisou = d.iaChamou && Date.now() - d.iaChamou < 6 * 3600000
   if (r.chamar && !jaAvisou) d.iaChamou = Date.now()
+  if (r.auditoria && !d.auditoriaPedida) d.auditoriaPedida = Date.now() // a equipe prometeu a auditoria: a planilha e a Tarefa 2 passam a tratar como prioridade
   if (r.chamar) d.status = "entrada"
+  // a IA respondeu e a pessoa tem o que ler: sai da Entrada e fica aguardando; se calar, volta à Prospecção no prazo
+  else if (d.status === "entrada" && !r.parar && !(d.ia && d.ia.atencao) && d.tipo !== "Cliente") d.status = "esperando"
+  if (!r.parar) agendaRetornoSemResposta(d)
   if (r.parar) { // pediu para não receber mensagens: perdido e ignorado (sem avisos, sem IA)
     d.optout = true; d.ignorado = true; d.etapa = "Perdido"; d.motivoPerda = "Pediu para não receber mensagens"; d.status = "finalizado"
   }
@@ -211,4 +307,4 @@ function registra(app, rec, r, extra) {
   app.save(rec)
 }
 
-module.exports = { fatosDoContato, PADRAO, liga, recursoLigado, decide, registra, cfgAtendimento, aguardaRajada, segundosDeEspera }
+module.exports = { diaUtilBR, agendaRetornoSemResposta, pedidoDeParada, marcaParada, rodaParadas, fatosDoContato, PADRAO, liga, recursoLigado, decide, registra, cfgAtendimento, aguardaRajada, segundosDeEspera }

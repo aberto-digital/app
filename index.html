@@ -3592,7 +3592,7 @@
   function posEnvio(c, daProsp){
     if (daProsp && abaDe(c) !== 'prospeccao'){
       aba = 'prospeccao'; var p = filtrados().filter(function(x){ return x.id !== c.id; })[0]; sel = p ? p.id : null;
-      convMovel = false; appEl.classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
+      convMovel = false; $('#app').classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
       vaiParaAba(aba, false); desenhaDetalhe();
     } else { aba = abaDe(c); vaiParaAba(aba, false); }
   }

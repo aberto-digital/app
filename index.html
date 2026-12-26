@@ -200,6 +200,27 @@
   .lista .busca .busca-x:hover{background:var(--linha)}
   .lista .busca .busca-x[hidden]{display:none}
   .lista .busca .busca-x svg{width:15px;height:15px}
+
+  /* busca + novo contato; linha de Arquivados; caixa de comentários */
+  .busca-linha{display:flex;align-items:center;gap:8px;margin:14px 14px 8px}
+  .busca-linha .busca{flex:1;min-width:0;margin:0!important}
+  .lista-novo{width:40px;height:40px;border:0;cursor:pointer}
+  .arq-linha{display:flex;align-items:center;gap:8px;width:100%;padding:8px 14px;background:var(--papel);border:0;border-bottom:1px solid var(--linha);color:var(--sec);font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+  .arq-linha svg{width:16px;height:16px;flex:none}
+  .arq-linha small{margin-left:auto;font-size:11px;background:var(--linha);color:var(--sec);border-radius:8px;padding:1px 7px}
+  .arq-linha.volta span{font-weight:600}.arq-linha.volta b{margin-left:auto;color:var(--ink)}
+  .abas .aba-com{position:relative}.abas .aba-com small{position:absolute;top:1px;right:1px;margin:0;padding:0 5px;font-size:10px}
+  .com-barra{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;font-size:12.5px;color:var(--sec)}
+  .com{padding:12px 14px;border-bottom:1px solid var(--linha)}.com.oculto{opacity:.72}
+  .com-cab{display:flex;align-items:center;gap:8px;font-size:13px}.com-cab span:not(.chip){color:var(--muted);margin-right:auto;font-size:12px}
+  .com-tx{margin:6px 0 8px;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+  .com-post{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sec);text-decoration:none;background:var(--papel);border-radius:8px;padding:5px 8px;max-width:100%}
+  .com-post img{width:28px;height:28px;border-radius:5px;object-fit:cover;flex:none}.com-post span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .com-resps{margin:8px 0 0 10px;padding-left:10px;border-left:2px solid var(--linha);display:grid;gap:6px;font-size:13px}
+  .com-resp.eu b{color:var(--ceu)}
+  .com-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.com-acoes .btn svg{width:15px;height:15px}
+  .com-acoes .perigo{color:#C0392B}
+  .com-form textarea{width:100%;margin-top:10px;border:1px solid var(--linha2);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
   .abas-linha{position:relative;display:flex;gap:8px;margin:0 14px;padding-bottom:12px;border-bottom:1px solid var(--linha)}
   .abas{flex:1;display:flex;background:var(--papel);border-radius:10px;padding:4px;gap:2px;min-width:0}
   .btn-filtro{position:relative;flex:none;width:44px;border-radius:10px;border:1px solid var(--linha2);background:var(--branco);display:grid;place-items:center;color:var(--slate)}
@@ -1521,7 +1542,11 @@
     x:'<path d="M6 6l12 12M18 6 6 18"/>',
     config:'<path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     filtro:'<path d="M4 6h16M7 12h10M10 18h4"/>',
-    arquivo:'<path d="M3 4h18v4H3z"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/>'
+    arquivo:'<path d="M3 4h18v4H3z"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/>',
+    comentario:'<path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.4A7.5 7.5 0 1 1 20 11.5z"/><path d="M9 10.5h6M9 13.5h3.5"/>',
+    olho:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    olhoOff:'<path d="M3 3l18 18"/><path d="M10.6 6a9.6 9.6 0 0 1 1.4-.1c6.4 0 10 6.1 10 6.1a17 17 0 0 1-3.3 4M6.5 7.6A17 17 0 0 0 2 12s3.6 6.5 10 6.5a9.6 9.6 0 0 0 3.6-.7M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    lixo:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/>'
   };
   function ic(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -1908,7 +1933,7 @@
   function desenha(){
     var v = VISTAS.filter(function(x){ return x.id === atual; })[0];
     $('#titulo').textContent = v.nome; $('#subtitulo').textContent = v.sub;
-    var tn = $('#topoNovo'); if (tn) tn.hidden = atual !== 'mensagens';
+    var tn = $('#topoNovo'); if (tn) tn.hidden = true; // o botão de novo contato agora fica ao lado da busca, na lista de Conversas
     document.title = v.nome + ' | ' + CONFIG.sistema;
     desenhaNav();
     $('#app').classList.remove('rolou');
@@ -2282,7 +2307,7 @@
       '<div class="imp-res"><div><b>' + novos.length + '</b>novos</div><div><b>' + dups.length + '</b>já cadastrados</div><div><b>' + porPri.A + '</b>score 8 ou mais</div></div>' +
       (novos.length ? '<div class="imp-lista">' + novos.slice(0, 60).map(function(o){ return '<div><span>' + esc(o.empresa) + (o.ramo ? ' <em>· ' + esc(o.ramo) + '</em>' : '') + '</span><em>' + esc(o.score != null && o.score !== '' ? o.score : '-') + '</em></div>'; }).join('') + (novos.length > 60 ? '<div><em>e mais ' + (novos.length - 60) + '</em></div>' : '') + '</div>' : '<p>Nenhum lead novo nesse arquivo.</p>') +
       (dups.length ? '<p class="nota-bot">Os já cadastrados (mesmo WhatsApp, Instagram ou nome) ficam de fora, para não duplicar.</p>' : '') +
-      '<p class="nota-bot">Os novos entram na aba <b>Prospecção</b> da Entrada, como lead na primeira etapa do funil. Nenhuma mensagem é enviada.</p>' +
+      '<p class="nota-bot">Os novos entram na aba <b>Leads</b>, como lead na primeira etapa do funil. Nenhuma mensagem é enviada.</p>' +
       '<div class="bts"><button class="btn" value="cancelar" formnovalidate>Cancelar</button>' + (novos.length ? '<button class="btn pri" value="ok">Importar ' + novos.length + '</button>' : '') + '</div></form>';
     M.onclose = function(){
       M.onclose = null; if (M.returnValue !== 'ok') return;
@@ -2290,7 +2315,7 @@
       novos.forEach(function(o){ S.contatos.push(leadParaContato(o, id++, arquivo)); });
       S.prox.c = id; salva();
       aba = 'prospeccao'; busca = ''; canaisSel = []; sel = null;
-      aviso('<b>' + novos.length + ' leads</b> importados para a aba Prospecção.', {v:'mensagens'});
+      aviso('<b>' + novos.length + ' leads</b> importados para a aba Leads.', {v:'mensagens'});
       vai('mensagens');
     };
     M.returnValue = ''; M.showModal();
@@ -2546,7 +2571,9 @@
   }
 
   /* ========== MENSAGENS ========== */
-  var ABAS = [['entrada','Entrada'],['prospeccao','Prospecção'],['finalizado','Arquivados']];
+  var ABAS = [['entrada','Entrada'],['prospeccao','Leads'],['comentarios','Comentários'],['finalizado','Arquivados']];
+  var abaAnt = 'entrada'; // de onde o usuário abriu os Arquivados (o botão Voltar leva para lá)
+  var COM = {itens:null, carregando:false, erro:'', status:'todos', post:'', aberto:'', ocupado:{}}; // caixa de comentários do Instagram
   function idxAba(a){ for (var i = 0; i < ABAS.length; i++) if (ABAS[i][0] === a) return i; return 0; }
   function vaiParaAba(a, suave){
     var car = $('#itens'); if (!car) return;
@@ -2597,7 +2624,8 @@
     V.innerHTML = '<div class="inbox' + (convMovel && sel ? ' mostra-conv' : '') + '" id="inbox">' +
       '<section class="lista" aria-label="Conversas">' +
         '<div class="ptr" id="ptr" role="status" aria-live="polite" data-e="idle"><span class="ptr-ic" aria-hidden="true"></span><span class="ptr-tx"></span></div>' +
-        '<label class="busca">' + ic('busca') + '<input id="busca" type="search" placeholder="Buscar por nome, negócio ou telefone" value="' + esc(busca) + '"><button type="button" class="busca-x" id="buscaX" aria-label="Limpar a busca" title="Limpar"' + (busca ? '' : ' hidden') + '>' + ic('x') + '</button></label>' +
+        '<div class="busca-linha"><label class="busca">' + ic('busca') + '<input id="busca" type="search" placeholder="Buscar por nome, negócio ou telefone" value="' + esc(busca) + '"><button type="button" class="busca-x" id="buscaX" aria-label="Limpar a busca" title="Limpar"' + (busca ? '' : ' hidden') + '>' + ic('x') + '</button></label>' +
+          '<button class="topo-novo lista-novo" id="listaNovo" type="button" aria-label="Novo contato" title="Novo contato">' + ic('mais') + '</button></div>' +
         '<div class="abas-linha"><div class="abas" role="tablist" id="abas"></div><button class="btn-filtro" id="btnFiltro" aria-expanded="false" aria-label="Filtrar conversas"></button><div class="pop-filtro" id="popFiltro" hidden></div></div>' +
         '<div class="faixa-fix" id="faixaFix" aria-hidden="true"></div>' +
         '<div class="itens carrossel" id="itens">' + ABAS.map(function(a){ return '<div class="pane" data-pane="' + a[0] + '"></div>'; }).join('') + '</div>' +
@@ -2610,18 +2638,22 @@
     ligaLargura();
     $('#busca').addEventListener('input', function(e){ busca = e.target.value; $('#buscaX').hidden = !busca; limLista = {entrada:PAG, prospeccao:PAG, finalizado:PAG}; desenhaLista(); });
     $('#buscaX').onclick = function(){ var i = $('#busca'); i.value = ''; i.dispatchEvent(new Event('input')); i.focus(); };
+    $('#listaNovo').onclick = function(){ modalContato(); };
+    ligaComentarios();
     $('#itens').addEventListener('click', function(e){ if (e.target.closest('#vazioNovo')) modalContato(); });
     $('#abas').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b){
-      aba = b.getAttribute('data-a'); travaAba = Date.now() + 500; desenhaAbas(); restauraPos();
+      aba = b.getAttribute('data-a'); if (aba === 'comentarios') carregaComentarios(); travaAba = Date.now() + 500; desenhaAbas(); restauraPos();
       vaiParaAba(aba, false); // direto, sem animação: com listas grandes a animação travava no meio e a aba marcada não era a exibida
       setTimeout(function(){ vaiParaAba(aba, false); }, 520);
     } });
     var bf = $('#btnFiltro'), pf = $('#popFiltro');
     bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
     pf.addEventListener('click', function(e){ e.stopPropagation(); });
-    pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; desenhaLista(); } });
+    pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
     pf.addEventListener('change', function(e){
       var v = e.target.value;
+      if (e.target.name === 'fComSt'){ COM.status = v; desenhaLista(); return; }
+      if (e.target.name === 'fComPost'){ COM.post = v; desenhaLista(); return; }
       if (e.target.name === 'fResp'){ respSel = v; desenhaLista(); return; }
       if (e.target.hasAttribute('data-tipo')){ tipoSel = $$('input[data-tipo]:checked', pf).map(function(i){ return i.value; }); desenhaLista(); return; }
       if (e.target.hasAttribute('data-rasc')){ soRasc = e.target.checked; desenhaLista(); return; }
@@ -2756,11 +2788,115 @@
       return ultima(x).ts - ultima(y).ts;
     });
   }
+  /* ---------- linha de Arquivados no topo de cada caixa ---------- */
+  function nArquivados(){ return S.contatos.filter(function(c){ return abaDe(c) === 'finalizado'; }).length; }
+  function linhaTopoPane(k){
+    if (k === 'finalizado') return '<button type="button" class="arq-linha volta" data-volta-arq>' + ic('voltar') + '<span>Voltar</span><b>Arquivados</b></button>';
+    var n = nArquivados();
+    return '<button type="button" class="arq-linha" data-ir-arq>' + ic('arquivo') + '<span>Arquivados</span>' + (n ? '<small>' + n + '</small>' : '') + '</button>';
+  }
+  function trocaAba(a){
+    aba = a; travaAba = Date.now() + 500; desenhaAbas(); desenhaLista(); restauraPos();
+    vaiParaAba(aba, false);
+    setTimeout(function(){ vaiParaAba(aba, false); }, 520);
+    if (a === 'comentarios') carregaComentarios();
+  }
+
+  /* ---------- caixa de comentários do Instagram ---------- */
+  function carregaComentarios(forca){
+    if (COM.carregando || (!forca && COM.itens)) return;
+    if (!(window.Nuvem && Nuvem.logado())){ COM.itens = []; COM.erro = 'Entre na sua conta e ligue o Instagram em Configurações → Canais para ver os comentários dos seus posts.'; desenhaLista(); return; }
+    COM.carregando = true; COM.erro = ''; desenhaLista();
+    Nuvem.req('GET', '/api/abertocore/comentarios').then(function(j){ COM.itens = j.comentarios || []; COM.carregando = false; desenhaLista(); })
+      .catch(function(err){ COM.carregando = false; COM.itens = COM.itens || []; COM.erro = err.message; desenhaLista(); });
+  }
+  function comFiltrados(){
+    var q = norm(busca.trim());
+    return (COM.itens || []).filter(function(c){
+      if (COM.post && c.post.id !== COM.post) return false;
+      if (COM.status === 'sem' && (c.respondido || c.oculto)) return false;
+      if (COM.status === 'resp' && !c.respondido) return false;
+      if (COM.status === 'oculto' && !c.oculto) return false;
+      return !q || norm(c.usuario + ' ' + c.texto + ' ' + c.post.legenda).indexOf(q) >= 0;
+    });
+  }
+  function popFiltroCom(nFil){
+    var posts = [], vistos = {};
+    (COM.itens || []).forEach(function(c){ if (!vistos[c.post.id]){ vistos[c.post.id] = 1; posts.push(c.post); } });
+    var st = [['todos', 'Todos'], ['sem', 'Sem resposta'], ['resp', 'Respondidos'], ['oculto', 'Ocultos']];
+    $('#popFiltro').innerHTML = '<div class="tt">Comentários</div>' + st.map(function(o){
+        return '<label><input type="radio" name="fComSt" value="' + o[0] + '"' + (COM.status === o[0] ? ' checked' : '') + '>' + o[1] + '</label>'; }).join('') +
+      (posts.length ? '<div class="tt">Post</div><label><input type="radio" name="fComPost" value=""' + (!COM.post ? ' checked' : '') + '>Todos os posts</label>' + posts.map(function(p){
+        return '<label><input type="radio" name="fComPost" value="' + esc(p.id) + '"' + (COM.post === p.id ? ' checked' : '') + '>' + esc(p.legenda ? p.legenda.slice(0, 34) + (p.legenda.length > 34 ? '…' : '') : 'Post sem legenda') + '</label>'; }).join('') : '') +
+      (nFil ? '<button type="button" class="btn peq fil-limpa" id="filLimpa">Limpar filtros</button>' : '');
+  }
+  function cardComentario(c){
+    var ts = c.ts ? new Date(c.ts).getTime() : 0, ocup = COM.ocupado[c.id];
+    var resp = c.respostas.map(function(r){ return '<div class="com-resp' + (r.propria ? ' eu' : '') + '"><b>' + (r.propria ? 'Você' : '@' + esc(r.usuario)) + '</b> ' + esc(r.texto) + '</div>'; }).join('');
+    return '<article class="com' + (c.oculto ? ' oculto' : '') + '" data-cid="' + esc(c.id) + '">' +
+      '<div class="com-cab"><b>@' + esc(c.usuario || 'usuário') + '</b><span>' + (ts ? quando(ts) : '') + '</span>' +
+        (c.respondido ? '<span class="chip">Respondido</span>' : '') + (c.oculto ? '<span class="chip">Oculto</span>' : '') + '</div>' +
+      '<p class="com-tx">' + esc(c.texto) + '</p>' +
+      '<a class="com-post" href="' + esc(c.post.link || '#') + '" target="_blank" rel="noopener">' + (c.post.img ? '<img src="' + esc(c.post.img) + '" alt="" loading="lazy">' : '') +
+        '<span>' + esc(c.post.legenda || 'Post sem legenda') + '</span></a>' +
+      (resp ? '<div class="com-resps">' + resp + '</div>' : '') +
+      (COM.aberto === c.id ? '<form class="com-form" data-com-form="' + esc(c.id) + '"><textarea rows="2" maxlength="2200" placeholder="Escreva a resposta pública" aria-label="Resposta ao comentário"></textarea>' +
+        '<div class="com-acoes"><button class="btn peq" type="button" data-com-cancela>Cancelar</button><button class="btn peq pri" type="submit"' + (ocup ? ' disabled' : '') + '>' + ic('enviar') + 'Responder</button></div></form>'
+      : '<div class="com-acoes"><button class="btn peq" type="button" data-com-resp="' + esc(c.id) + '">' + ic('msg') + 'Responder</button>' +
+        '<button class="btn peq" type="button" data-com-oc="' + esc(c.id) + '"' + (ocup ? ' disabled' : '') + '>' + ic(c.oculto ? 'olho' : 'olhoOff') + (c.oculto ? 'Mostrar' : 'Ocultar') + '</button>' +
+        '<button class="btn peq perigo" type="button" data-com-del="' + esc(c.id) + '"' + (ocup ? ' disabled' : '') + '>' + ic('lixo') + 'Excluir</button></div>') +
+    '</article>';
+  }
+  function htmlComentarios(){
+    var topo = '<div class="com-barra"><span>' + (COM.itens ? comFiltrados().length + ' de ' + COM.itens.length + ' comentários' : '') + '</span><button type="button" class="btn peq" data-com-recarga' + (COM.carregando ? ' disabled' : '') + '>' + (COM.carregando ? 'Atualizando…' : 'Atualizar') + '</button></div>';
+    if (COM.carregando && !COM.itens) return topo + '<div class="vazio">Carregando os comentários…</div>';
+    if (COM.erro) return topo + '<div class="vazio">' + esc(COM.erro) + '</div>';
+    if (!COM.itens) return topo + '<div class="vazio">Toque em Atualizar para ver os comentários dos seus posts.</div>';
+    var L = comFiltrados();
+    return topo + (L.length ? L.map(cardComentario).join('') : '<div class="vazio">' + (COM.itens.length ? 'Nenhum comentário com esse filtro.' : 'Nenhum comentário nos últimos posts.') + '</div>');
+  }
+  function comAcao(c, caminho, corpo, ok){
+    COM.ocupado[c.id] = true; desenhaLista();
+    return Nuvem.req('POST', caminho, corpo).then(function(r){ delete COM.ocupado[c.id]; ok(r); desenhaAbas(); desenhaLista(); })
+      .catch(function(err){ delete COM.ocupado[c.id]; desenhaLista(); aviso(esc(err.message)); });
+  }
+  function ligaComentarios(){
+    var it = $('#itens');
+    it.addEventListener('click', function(e){
+      var t = e.target;
+      if (t.closest('[data-ir-arq]')){ abaAnt = aba; trocaAba('finalizado'); return; }
+      if (t.closest('[data-volta-arq]')){ trocaAba(abaAnt || 'entrada'); return; }
+      if (t.closest('[data-com-recarga]')){ carregaComentarios(true); return; }
+      var b;
+      if ((b = t.closest('[data-com-resp]'))){ COM.aberto = b.getAttribute('data-com-resp'); desenhaLista(); var ta = it.querySelector('.com-form textarea'); if (ta) ta.focus(); return; }
+      if (t.closest('[data-com-cancela]')){ COM.aberto = ''; desenhaLista(); return; }
+      var find = function(id){ return (COM.itens || []).filter(function(c){ return c.id === id; })[0]; };
+      if ((b = t.closest('[data-com-oc]'))){
+        var c1 = find(b.getAttribute('data-com-oc')); if (!c1) return;
+        comAcao(c1, '/api/abertocore/comentarios/ocultar', {id:c1.id, oculto:!c1.oculto}, function(r){ c1.oculto = !!r.oculto; aviso(c1.oculto ? 'Comentário ocultado no Instagram.' : 'Comentário visível de novo.'); });
+        return;
+      }
+      if ((b = t.closest('[data-com-del]'))){
+        var c2 = find(b.getAttribute('data-com-del')); if (!c2) return;
+        if (!confirm('Excluir o comentário de @' + c2.usuario + '?\n\nEle some do post no Instagram e não dá para desfazer.')) return;
+        comAcao(c2, '/api/abertocore/comentarios/excluir', {id:c2.id}, function(){ COM.itens = COM.itens.filter(function(x){ return x.id !== c2.id; }); aviso('Comentário excluído.'); });
+      }
+    });
+    it.addEventListener('submit', function(e){
+      var f = e.target.closest('[data-com-form]'); if (!f) return;
+      e.preventDefault();
+      var c = (COM.itens || []).filter(function(x){ return x.id === f.getAttribute('data-com-form'); })[0], txt = f.querySelector('textarea').value.trim();
+      if (!c || !txt) return;
+      comAcao(c, '/api/abertocore/comentarios/responder', {id:c.id, texto:txt}, function(){
+        c.respondido = true; c.respostas.push({id:'novo' + Date.now(), texto:txt, usuario:'', ts:'', propria:true}); COM.aberto = ''; aviso('Resposta publicada no Instagram.'); });
+    });
+  }
   function desenhaAbas(){
     var cont = {entrada:0, esperando:0, finalizado:0, prospeccao:0};
     S.contatos.forEach(function(c){ if (!c.ignorado) cont[stDe(c)]++; });
-    $('#abas').innerHTML = ABAS.map(function(a){
-      if (a[0] === 'finalizado') return '<button role="tab" class="aba-ic" data-a="' + a[0] + '" aria-selected="' + (aba === a[0]) + '" aria-label="Arquivados" title="Arquivados">' + ic('arquivo') + '</button>';
+    var nCom = (COM.itens || []).filter(function(c){ return !c.respondido && !c.oculto; }).length;
+    $('#abas').innerHTML = ABAS.filter(function(a){ return a[0] !== 'finalizado'; }).map(function(a){ // Arquivados abre pela linha no topo da lista
+      if (a[0] === 'comentarios') return '<button role="tab" class="aba-ic aba-com" data-a="' + a[0] + '" aria-selected="' + (aba === a[0]) + '" aria-label="Comentários" title="Comentários do Instagram">' + ic('comentario') + (nCom ? '<small>' + nCom + '</small>' : '') + '</button>';
       return '<button role="tab" data-a="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + (a[0] === 'entrada' && cont.entrada ? '<small>' + cont.entrada + '</small>' : '') + (a[0] === 'prospeccao' && cont.prospeccao ? '<small class="cinza">' + cont.prospeccao + '</small>' : '') + '</button>';
     }).join('');
     $$('.pane').forEach(function(p){ p.classList.toggle('ativa', p.getAttribute('data-pane') === aba); });
@@ -2769,7 +2905,7 @@
       if (ini < barra.scrollLeft) barra.scrollLeft = ini; else if (fim > barra.scrollLeft + barra.clientWidth) barra.scrollLeft = fim - barra.clientWidth;
     }
   }
-  /* ---------- Ligação (aba Prospecção) ----------
+  /* ---------- Ligação (aba Leads) ----------
      O funil não muda: cada tentativa fica em c.lig.t e o retorno usa o próprio c.followup. */
   var LIG_MAX = 3; // tentativas sem atender antes de o lead ir para o fim da lista
   var LIG_RES = [
@@ -2975,7 +3111,7 @@
   function desenhaLista(){
     if (!$('#itens')) return;
     desenhaAbas();
-    var nFil = canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length + (soRasc ? 1 : 0);
+    var nFil = aba === 'comentarios' ? (COM.status !== 'todos' ? 1 : 0) + (COM.post ? 1 : 0) : canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length + (soRasc ? 1 : 0);
     $('#btnFiltro').innerHTML = ic('filtro') + (nFil ? '<span class="n">' + nFil + '</span>' : '');
     $('#btnFiltro').classList.toggle('ativo', nFil > 0);
     var etqs = todasEtiquetas();
@@ -2983,19 +3119,21 @@
     $('#popFiltro').innerHTML = '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
       Object.keys(CANAIS).map(function(k){ return '<label><input type="checkbox" data-canal value="' + k + '"' + (canaisSel.indexOf(k) >= 0 ? ' checked' : '') + '>' + chipCanal(k) + '</label>'; }).join('') +
       '<div class="tt">Mensagem</div><label><input type="checkbox" data-rasc' + (soRasc ? ' checked' : '') + '>Só com mensagem pronta</label>' +
-      '<div class="tt">Seção da Prospecção</div>' + ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados'].map(function(x, i){ return '<label><input type="checkbox" data-sec value="' + i + '"' + (secSel.indexOf(i) >= 0 ? ' checked' : '') + '>' + x + '</label>'; }).join('') +
+      '<div class="tt">Seção de Leads</div>' + ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados'].map(function(x, i){ return '<label><input type="checkbox" data-sec value="' + i + '"' + (secSel.indexOf(i) >= 0 ? ' checked' : '') + '>' + x + '</label>'; }).join('') +
       '<div class="tt">Tipo</div>' + ['Lead', 'Cliente'].map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') +
       '<div class="tt">Etapa</div>' + ETAPAS.map(function(x){ return '<label><input type="checkbox" data-etapa value="' + esc(x) + '"' + (etapaSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') +
       '<div class="tt">Responsável</div>' + [['', 'Todos'], ['eu', 'Minhas conversas'], ['sem', 'Sem responsável']].concat((EQUIPE || []).filter(function(p){ return p.id !== MEU_ID; }).map(function(p){ return [p.id, p.nome]; })).map(function(o){
         return '<label><input type="radio" name="fResp" value="' + esc(o[0]) + '"' + (respSel === o[0] ? ' checked' : '') + '>' + esc(o[1]) + '</label>'; }).join('') +
       (etqs.length ? '<div class="tt">Etiquetas</div>' + etqs.map(function(e){ return '<label><input type="checkbox" data-etiq value="' + esc(e) + '"' + (etiqSel.indexOf(e) >= 0 ? ' checked' : '') + '><span class="chip etq">' + esc(e) + '</span></label>'; }).join('') : '') +
       (nFil ? '<button type="button" class="btn peq fil-limpa" id="filLimpa">Limpar filtros</button>' : '');
+    if (aba === 'comentarios') popFiltroCom(nFil); // na caixa de comentários o filtro tem as opções dela
     var q = busca.trim().toLowerCase();
     var fixo = iaLogado() && (!q || ('assistente abertocore ia ' + nomeIA().toLowerCase()).indexOf(q) >= 0) ? itemIA() : ''; // fixo no topo da Entrada
     var nSug = sugestoesJuntar().length;
     var avisoSug = nSug ? '<button type="button" class="sug-junta" data-sugj>🔗 <span><b>' + nSug + (nSug === 1 ? ' par de contatos parece' : ' pares de contatos parecem') + ' a mesma pessoa.</b> Revisar e juntar</span></button>' : '';
     ABAS.forEach(function(a){
       var pane = document.querySelector('.pane[data-pane="' + a[0] + '"]'); if (!pane) return;
+      if (a[0] === 'comentarios'){ var yc = pane.scrollTop; pane.innerHTML = linhaTopoPane('comentarios') + htmlComentarios(); pane.scrollTop = yc; return; }
       var L = filtrados(a[0]), y = pane.scrollTop, lisEl = ehMovel() ? $('.lista') : null, yl = lisEl ? lisEl.scrollTop : 0;
       var lim = limLista[a[0]] || PAG, resto = lim, fatia = function(v){ var r = v.slice(0, Math.max(resto, 0)); resto -= r.length; return r; };
       var html = '';
@@ -3003,7 +3141,7 @@
         var resp = L.filter(function(c){ return c.status === 'entrada'; }), esp = L.filter(function(c){ return c.status === 'esperando'; }), outras = L.filter(function(c){ return c.status !== 'entrada' && c.status !== 'esperando'; });
         html = (resp.length ? '<div class="div-lista">Para responder <span>' + resp.length + '</span></div>' + fatia(resp).map(itemContato).join('') : '<div class="div-lista">Para responder <span>0</span></div><div class="vazio peq">Ninguém esperando sua resposta.</div>') +
           (esp.length ? '<div class="div-lista esp">Aguardando retorno do cliente <span>' + esp.length + '</span></div><div class="grupo-esp">' + fatia(esp).map(itemContato).join('') + '</div>' : '') +
-          (outras.length ? '<div class="div-lista esp">Em Prospecção ou Arquivados <span>' + outras.length + '</span></div>' + fatia(outras).map(itemContato).join('') : '');
+          (outras.length ? '<div class="div-lista esp">Em Leads ou Arquivados <span>' + outras.length + '</span></div>' + fatia(outras).map(itemContato).join('') : '');
         if (!resp.length && !esp.length && outras.length) html = html.replace('<div class="div-lista">Para responder <span>0</span></div><div class="vazio peq">Ninguém esperando sua resposta.</div>', '');
       }
       if (a[0] === 'prospeccao' && L.length){
@@ -3011,7 +3149,7 @@
         L.forEach(function(c){ grp[ligGrupo(c)].push(c); });
         html = ligResumo() + grp.map(function(g, i){ return g.length ? '<div class="div-lista' + (i >= 2 ? ' esp' : '') + '">' + rotG[i] + ' <span>' + g.length + '</span></div>' + fatia(g).map(itemContato).join('') : ''; }).join('');
       }
-      pane.innerHTML = (a[0] === 'entrada' ? fixo : '') + ((a[0] === 'entrada' || a[0] === 'prospeccao') ? avisoSug : '') + (html ? html : L.length ? fatia(L).map(itemContato).join('') :
+      pane.innerHTML = linhaTopoPane(a[0]) + (a[0] === 'entrada' ? fixo : '') + ((a[0] === 'entrada' || a[0] === 'prospeccao') ? avisoSug : '') + (html ? html : L.length ? fatia(L).map(itemContato).join('') :
         (S.contatos.length ? '<div class="vazio">Nenhuma conversa ' + {entrada:'na entrada', esperando:'esperando o cliente', finalizado:'arquivada', prospeccao:'em prospecção'}[a[0]] + '.' + (a[0] === 'prospeccao' ? '<br>Importe uma lista de leads em <b>Ajustes</b>.' : '') + '</div>' :
           '<div class="vazio">Nenhum contato ainda.<br>Cadastre o primeiro cliente ou lead.<br><button class="btn pri" id="vazioNovo">' + ic('mais') + 'Novo contato</button></div>'));
       var lgG = pane.querySelector('#lgGera');
@@ -3188,7 +3326,7 @@
     ACOES.prospeccao = function(){
       c.status = 'prospeccao'; c.prospeccao = true; salva(); aba = 'prospeccao'; sel = c.id;
       desenhaLista(); desenhaConversa(); desenhaDetalhe(); desenhaNav(); vaiParaAba(aba, false);
-      aviso('<b>' + esc(c.nome) + '</b> voltou para a Prospecção.');
+      aviso('<b>' + esc(c.nome) + '</b> voltou para Leads.');
     };
     ACOES.reabrir = function(){ c.status = 'entrada'; salva(); aba = 'entrada'; desenhaLista(); desenhaConversa(); desenhaDetalhe(); aviso('Conversa com <b>' + esc(c.nome) + '</b> de volta na Entrada.'); };
     ligaSwipe(box);
@@ -4147,7 +4285,7 @@
       '</div></div>' +
       '<div class="det-barra"><div class="det-esq">' +
         '<button class="btn peq" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar</button>' +
-        (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Prospecção">Voltar à Prospecção</button>' : '') +
+        (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Leads">Voltar para Leads</button>' : '') +
         '<button class="btn peq" type="button" id="dIgnora" title="' + (c.ignorado ? 'Voltar a receber avisos deste contato' : 'Sem avisos e sem resposta automática para este contato') + '">' + (c.ignorado ? 'Parar de ignorar' : ic('x') + 'Ignorar') + '</button>' +
         (c.ignorado ? '' : c.status !== 'finalizado' ? '<button class="btn peq" type="button" id="dArquiva">' + ic('arquivo') + 'Arquivar</button>' : '<button class="btn peq" type="button" id="dReabre">Desarquivar</button>') +
       '</div><button class="btn peq" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div>';
@@ -6093,6 +6231,14 @@
       legendaCanais() + '</div>';
     VA().onclick = function(e){
       if (e.target.closest('#emAssAbre')){ abreAssinatura(); return; }
+      if (e.target.closest('#waTSalva')){
+        var bt = e.target.closest('#waTSalva'); bt.disabled = true;
+        Nuvem.api('POST', '/api/abertocore/canais/whatsapp-teste', {phone_number_id:$('#waTId').value.trim(), waba_id:$('#waTWaba').value.trim(), token:$('#waTTok').value.trim()})
+          .then(function(j){ aviso('Conectado: <b>' + j.ligados.map(esc).join(', ') + '</b>.'); return Nuvem.statusCanais(); })
+          .then(function(){ vCanaisReal(); })
+          .catch(function(err){ bt.disabled = false; aviso(esc(err.message || 'Não consegui conectar.')); });
+        return;
+      }
       if (e.target.closest('#waTSalva')){
         var bt = e.target.closest('#waTSalva'); bt.disabled = true;
         Nuvem.api('POST', '/api/abertocore/canais/whatsapp-teste', {phone_number_id:$('#waTId').value.trim(), waba_id:$('#waTWaba').value.trim(), token:$('#waTTok').value.trim()})

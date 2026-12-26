@@ -29,6 +29,13 @@ function graphPost(app, caminho, token, corpo) {
   return res.json || {}
 }
 
+function graphDelete(app, caminho, token) {
+  const res = $http.send({ url: url(app, caminho), method: "DELETE",
+    headers: { "Authorization": "Bearer " + token }, timeout: 20 })
+  if (res.statusCode >= 300) throw new Error(erroGraph(res))
+  return res.json || {}
+}
+
 // ---------- canais ----------
 function canalSocial(app, tipo, contaId) {
   const campo = tipo === "instagram" ? "ig_id" : "page_id"
@@ -493,4 +500,4 @@ function ligaWhatsAppComToken(app, empresaId, tok, wabaId, phoneId) {
   return "WhatsApp " + (numero || phoneId)
 }
 
-module.exports = { comentario, iaSocial, contatoSocial, graphPost, assinaPagina, processaWebhook, enviaSocial, enviaAnexoSocial, canalSocial, canaisDaEmpresa, canalDaEmpresaTipo, trocaCodigo, paginasDoToken, ligaPagina, ligaWhatsApp, ligaWhatsAppComToken, graphGet, ROTULO }
+module.exports = { graphDelete, comentario, iaSocial, contatoSocial, graphPost, assinaPagina, processaWebhook, enviaSocial, enviaAnexoSocial, canalSocial, canaisDaEmpresa, canalDaEmpresaTipo, trocaCodigo, paginasDoToken, ligaPagina, ligaWhatsApp, ligaWhatsAppComToken, graphGet, ROTULO }

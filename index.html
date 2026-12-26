@@ -209,7 +209,7 @@
   .arq-linha svg{width:16px;height:16px;flex:none}
   .arq-linha small{margin-left:auto;font-size:11px;background:var(--linha);color:var(--sec);border-radius:8px;padding:1px 7px}
   .arq-linha.volta span{font-weight:600}.arq-linha.volta b{margin-left:auto;color:var(--ink)}
-  .abas .aba-com{position:relative}.abas .aba-com small{position:absolute;top:1px;right:1px;margin:0;padding:0 5px;font-size:10px}
+  .abas .aba-com{position:relative}
   .com-barra{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;font-size:12.5px;color:var(--sec)}
   .com{padding:12px 14px;border-bottom:1px solid var(--linha)}.com.oculto{opacity:.72}
   .com-cab{display:flex;align-items:center;gap:8px;font-size:13px}.com-cab span:not(.chip){color:var(--muted);margin-right:auto;font-size:12px}
@@ -2916,7 +2916,7 @@
     S.contatos.forEach(function(c){ if (!c.ignorado) cont[stDe(c)]++; });
     var nCom = (COM.itens || []).filter(function(c){ return !c.respondido && !c.oculto; }).length;
     $('#abas').innerHTML = ABAS.filter(function(a){ return a[0] !== 'finalizado'; }).map(function(a){ // Arquivados abre pela linha no topo da lista
-      if (a[0] === 'comentarios') return '<button role="tab" class="aba-ic aba-com" data-a="' + a[0] + '" aria-selected="' + (aba === a[0]) + '" aria-label="Comentários" title="Comentários do Instagram">' + ic('comentario') + (nCom ? '<small>' + nCom + '</small>' : '') + '</button>';
+      if (a[0] === 'comentarios') return '<button role="tab" class="aba-com" data-a="' + a[0] + '" aria-selected="' + (aba === a[0]) + '" title="Comentários do Instagram">Comentários' + (nCom ? '<small>' + nCom + '</small>' : '') + '</button>';
       return '<button role="tab" data-a="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + (a[0] === 'entrada' && cont.entrada ? '<small>' + cont.entrada + '</small>' : '') + (a[0] === 'prospeccao' && cont.prospeccao ? '<small class="cinza">' + cont.prospeccao + '</small>' : '') + '</button>';
     }).join('');
     $$('.pane').forEach(function(p){ p.classList.toggle('ativa', p.getAttribute('data-pane') === aba); });

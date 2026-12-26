@@ -217,6 +217,24 @@ function acaoSocial(app, canal, pessoaId, acao, extra) {
     Object.assign({ recipient: { id: pessoaId }, sender_action: acao }, extra || {}))
 }
 
+// Acha o contato, a identidade (ig/fb) e o canal para uma ação social (reagir, marcar como visto).
+function alvoSocial(app, e, b) {
+  const empresaId = e.auth.getString("empresa")
+  const localId = parseInt(b.contato, 10)
+  if (!localId) throw new BadRequestError("Contato inválido.")
+  let rec
+  try { rec = app.findFirstRecordByFilter("contatos", "empresa = {:e} && local_id = {:l}", { e: empresaId, l: localId }) }
+  catch (err) { throw new NotFoundError("Contato não encontrado no servidor.") }
+  const todos = [rec.getString("social_id")].concat((rec.getString("aliases") || "").split(" ")).filter(Boolean)
+  const pref = b.via === "fb" ? "fb:" : b.via === "ig" ? "ig:" : null
+  const sid = todos.find((x) => pref ? x.indexOf(pref) === 0 : (x.indexOf("ig:") === 0 || x.indexOf("fb:") === 0)) || ""
+  const tipo = sid.indexOf("ig:") === 0 ? "instagram" : sid.indexOf("fb:") === 0 ? "messenger" : null
+  if (!tipo) throw new BadRequestError("Este contato não veio do Instagram nem do Messenger.")
+  const canal = canalDaEmpresaTipo(app, empresaId, tipo)
+  if (!canal) throw new BadRequestError("O canal desta empresa não está conectado.")
+  return { rec: rec, canal: canal, pessoa: sid.slice(3) }
+}
+
 // Processa o webhook (object = "page" ou "instagram"). Retorna quantas mensagens foram gravadas.
 function processaWebhook(app, corpo) {
   const tipo = corpo.object === "instagram" ? "instagram" : corpo.object === "page" ? "messenger" : null
@@ -524,4 +542,4 @@ function ligaWhatsAppComToken(app, empresaId, tok, wabaId, phoneId) {
   return "WhatsApp " + (numero || phoneId)
 }
 
-module.exports = { acaoSocial, graphDelete, comentario, iaSocial, contatoSocial, graphPost, assinaPagina, processaWebhook, enviaSocial, enviaAnexoSocial, canalSocial, canaisDaEmpresa, canalDaEmpresaTipo, trocaCodigo, paginasDoToken, ligaPagina, ligaWhatsApp, ligaWhatsAppComToken, graphGet, ROTULO }
+module.exports = { alvoSocial, acaoSocial, graphDelete, comentario, iaSocial, contatoSocial, graphPost, assinaPagina, processaWebhook, enviaSocial, enviaAnexoSocial, canalSocial, canaisDaEmpresa, canalDaEmpresaTipo, trocaCodigo, paginasDoToken, ligaPagina, ligaWhatsApp, ligaWhatsAppComToken, graphGet, ROTULO }

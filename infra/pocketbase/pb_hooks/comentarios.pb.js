@@ -39,6 +39,7 @@ routerAdd("POST", "/api/abertocore/comentarios/ocultar", (e) => {
     M.graphPost($app, id + "?hide=" + (b.oculto ? "true" : "false"), canal.getString("access_token"), {})
     const conf = M.graphGet($app, id, canal.getString("access_token"), { fields: "hidden" })
     if (conf && typeof conf.hidden === "boolean" && conf.hidden !== !!b.oculto) throw new Error("a Meta respondeu que deu certo, mas o comentário continua " + (conf.hidden ? "oculto" : "visível"))
+    if (b.oculto) C.guardaOculto($app, canal, id); else C.tiraOculto($app, canal, id)
     return e.json(200, { ok: true, oculto: !!b.oculto })
   } catch (err) { C.falha(err, b.oculto ? "ocultar" : "mostrar de novo") }
 }, $apis.requireAuth("users"))
@@ -52,6 +53,7 @@ routerAdd("POST", "/api/abertocore/comentarios/excluir", (e) => {
   const id = C.idValido(b.id)
   try {
     M.graphDelete($app, id, canal.getString("access_token"))
+    try { C.tiraOculto($app, canal, id) } catch (x) {}
     return e.json(200, { ok: true })
   } catch (err) { C.falha(err, "excluir") }
 }, $apis.requireAuth("users"))

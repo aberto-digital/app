@@ -455,7 +455,7 @@
   .arq-sobe{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:11px;border:1.5px dashed var(--linha);border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
   .arq-sobe:hover{border-color:var(--azul,#2F6FED)}
   .arq-txt{width:100%;margin-top:10px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:var(--branco);color:inherit}
-  .rascunho-ia{margin:10px 14px;padding:10px 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2,rgba(47,111,237,.06))}.rascunho-ia .rr-t{font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:6px}.rascunho-ia .rr-t svg{width:16px;height:16px}.rascunho-ia .rr-txt{white-space:pre-wrap;font-size:14px;line-height:1.45}.rascunho-ia .rr-bt{display:flex;gap:8px;margin-top:8px}.chip.pronta{color:#157347;border-color:rgba(21,115,71,.4)}
+  .rascunho-ia{margin:10px 14px;padding:10px 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2,rgba(47,111,237,.06))}.rascunho-ia .rr-t{font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:6px}.rascunho-ia .rr-t svg{width:16px;height:16px}.rascunho-ia .rr-txt{white-space:pre-wrap;font-size:14px;line-height:1.45;max-height:7.5em;overflow-y:auto}.rascunho-ia .rr-bt{display:flex;gap:8px;margin-top:8px}.chip.pronta{color:#157347;border-color:rgba(21,115,71,.4)}
   .cab-lead{margin-top:12px;text-align:left;font-size:13px}.cab-lead .dado{padding:5px 0}
   .ed-perigo{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--linha)}.ed-perigo #cExclui{color:#B42318;border-color:rgba(180,35,24,.35)}
   .ed-lead{grid-template-columns:1fr 1fr}
@@ -4109,7 +4109,8 @@
     $('#cxNota').onclick = function(e){ e.stopPropagation(); mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota'); };
     ligaChaveIA(c);
     // lead da Prospecção com mensagem pronta (feita pela IA à noite): já abre escrita na caixa, é só revisar e enviar
-    if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' && modoCx !== 'nota' && !ta.value && rascunhoNaCaixa[c.id] !== c.rascunho.ts){
+    var acabouDeEnviar = (c.msgs || []).some(function(m){ return m.de === 'eq' && !m.erro && Date.now() - m.ts < 6 * 3600000; }); // a mensagem pronta nova é para o próximo follow-up, não para já: fica só no card
+    if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' && modoCx !== 'nota' && !ta.value && !acabouDeEnviar && rascunhoNaCaixa[c.id] !== c.rascunho.ts){
       rascunhoNaCaixa[c.id] = c.rascunho.ts; ta.value = c.rascunho.txt; ta.dispatchEvent(new Event('input')); setTimeout(function(){ cresceCx(ta); }, 60);
     }
     // auditoria pedida que o app já gerou em PDF: o link (e o PDF, no WhatsApp e e-mail) já vêm na caixa, é só revisar e enviar

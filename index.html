@@ -238,6 +238,10 @@
   .abas button[aria-selected="true"]{background:var(--branco);color:var(--ink);box-shadow:0 1px 2px rgba(16,26,44,.12)}
   .abas small{font-size:11px;background:var(--ceu);color:#fff;border-radius:8px;padding:1px 6px;margin-left:4px}
   .itens{overflow:auto;flex:1}
+  .subir{position:fixed;z-index:30;width:44px;height:44px;border-radius:50%;border:1px solid var(--linha);background:var(--branco);color:var(--texto,#1b2433);box-shadow:0 4px 14px rgba(15,27,45,.18);display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .15s ease,transform .15s ease}
+  .subir.on{opacity:1;transform:none;pointer-events:auto}
+  .subir svg{width:20px;height:20px}
+  @media (prefers-reduced-motion:reduce){.subir{transition:none}}
   .ptr,.faixa-fix{display:none}
   /* carregar mais ao chegar no fim da lista */
   .mais-rod{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 14px 22px;color:var(--sec);font-size:13px;font-weight:600}
@@ -1543,6 +1547,7 @@
     config:'<path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     filtro:'<path d="M4 6h16M7 12h10M10 18h4"/>',
     arquivo:'<path d="M3 4h18v4H3z"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/>',
+    cima:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
     comentario:'<path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.4A7.5 7.5 0 1 1 20 11.5z"/><path d="M9 10.5h6M9 13.5h3.5"/>',
     olho:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
     olhoOff:'<path d="M3 3l18 18"/><path d="M10.6 6a9.6 9.6 0 0 1 1.4-.1c6.4 0 10 6.1 10 6.1a17 17 0 0 1-3.3 4M6.5 7.6A17 17 0 0 0 2 12s3.6 6.5 10 6.5a9.6 9.6 0 0 0 3.6-.7M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
@@ -2680,6 +2685,8 @@
       aoRolarLista(e.target);
     }, {passive:true, capture:true});
     var lis = $('.lista'); lis.addEventListener('scroll', function(){ aoRolarLista(lis); }, {passive:true});
+    if (!$('#subir')){ var sb = document.createElement('button'); sb.id = 'subir'; sb.type = 'button'; sb.className = 'subir'; sb.setAttribute('aria-label', 'Voltar ao topo'); sb.title = 'Voltar ao topo'; sb.innerHTML = ic('cima'); sb.onclick = subirAoTopo; lis.appendChild(sb); }
+    window.addEventListener('resize', atualizaSubir);
     $('#itens').addEventListener('click', function(e){ var m = e.target.closest('[data-mais-btn]'); if (m) carregaMais(m.closest('[data-mais]').getAttribute('data-mais')); });
     ligaPuxar(lis);
     window.addEventListener('resize', function(){ vaiParaAba(aba, false); });
@@ -2705,10 +2712,23 @@
     var h = atual.outerHTML; if (f._h !== h){ f.innerHTML = h; f._h = h; }
     f.classList.add('on');
   }
+  /* Botão "voltar ao topo": aparece quando a lista rolou mais de uma tela (no celular a lista toda rola; no computador, só a aba aberta). */
+  function elRolagem(){ var l = $('.lista'); return ehMovel() ? l : document.querySelector('.pane.ativa'); }
+  function atualizaSubir(){
+    var b = $('#subir'), l = $('.lista'), r = elRolagem(); if (!b || !l || !r) return;
+    var mostra = r.scrollTop > (r.clientHeight || 600) * 0.8;
+    if (mostra){ var q = l.getBoundingClientRect(); b.style.left = Math.max(q.right - 60, q.left) + 'px'; b.style.top = Math.max(Math.min(q.bottom, window.innerHeight) - (ehMovel() ? 160 : 76), 0) + 'px'; }
+    b.classList.toggle('on', mostra);
+  }
+  function subirAoTopo(){
+    var r = elRolagem(); if (!r) return;
+    var reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (r.scrollTo) r.scrollTo({top:0, behavior: reduz ? 'auto' : 'smooth'}); else r.scrollTop = 0;
+  }
   function aoRolarLista(el){
     var k = el.classList.contains('pane') ? el.getAttribute('data-pane') : aba;
     posLista[k] = el.scrollTop;
-    atualizaFaixa();
+    atualizaFaixa(); atualizaSubir();
     if (el.scrollHeight - el.clientHeight - el.scrollTop < 500) carregaMais(k);
   }
   /* Mostra mais conversas quando a rolagem chega perto do fim. */

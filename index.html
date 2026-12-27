@@ -2900,6 +2900,7 @@
       if (e.target.name === 'fComSt'){ COM.status = v; desenhaLista(); return; }
       if (e.target.name === 'fComPost'){ COM.post = v; desenhaLista(); return; }
       if (e.target.name === 'fResp'){ respSel = v; desenhaLista(); return; }
+      if (e.target.name === 'fOrd'){ ordemLeads = +v; try { localStorage.setItem('abertocore-ordem-leads', String(ordemLeads)); } catch (x){} desenhaLista(); return; }
       if (e.target.hasAttribute('data-tipo')){ tipoSel = $$('input[data-tipo]:checked', pf).map(function(i){ return i.value; }); desenhaLista(); return; }
       if (e.target.hasAttribute('data-rasc')){ soRasc = e.target.checked; desenhaLista(); return; }
       if (e.target.hasAttribute('data-sec')){ secSel = $$('input[data-sec]:checked', pf).map(function(i){ return +i.value; }); desenhaLista(); return; }
@@ -3432,10 +3433,11 @@
   function nFiltros(){ return aba === 'comentarios' ? (COM.status !== 'todos' ? 1 : 0) + (COM.post ? 1 : 0) : canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length + (soRasc ? 1 : 0); }
   /* menu do filtro: cada grupo vira uma seção que abre e fecha (começam fechadas) */
   var pfAberto = {};
+  var ordemLeads = (function(){ try { var v = parseInt(localStorage.getItem('abertocore-ordem-leads'), 10); return v >= 0 && v <= 3 ? v : -1; } catch (e){ return -1; } })();
   function agrupaPop(){
     var pf = $('#popFiltro'); if (!pf) return;
     var itens = [].slice.call(pf.children), grupo = null, saida = document.createDocumentFragment();
-    function fecha(){ if (!grupo) return; var ativo = grupo.querySelector('input:checked:not([value=""]):not([value="Todos"]):not([value="todos"])'); if (ativo) grupo.querySelector('summary').classList.add('com-filtro'); saida.appendChild(grupo); grupo = null; }
+    function fecha(){ if (!grupo) return; var ativo = grupo.querySelector('input:checked:not([value=""]):not([value="Todos"]):not([value="todos"]):not([value="-1"])'); if (ativo) grupo.querySelector('summary').classList.add('com-filtro'); saida.appendChild(grupo); grupo = null; }
     itens.forEach(function(el){
       if (el.classList.contains('tt')){
         fecha(); var nome = el.textContent;
@@ -3452,9 +3454,9 @@
     etiqSel = etiqSel.filter(function(x){ return etqs.indexOf(x) >= 0; });
     $('#popFiltro').innerHTML = '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
       Object.keys(CANAIS).map(function(k){ return '<label><input type="checkbox" data-canal value="' + k + '"' + (canaisSel.indexOf(k) >= 0 ? ' checked' : '') + '>' + chipCanal(k) + '</label>'; }).join('') +
-      '<div class="tt">Mensagem</div><label><input type="checkbox" data-rasc' + (soRasc ? ' checked' : '') + '>Só com mensagem pronta</label>' +
-      '<div class="tt">Seção de Leads</div>' + ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados'].map(function(x, i){ return '<label><input type="checkbox" data-sec value="' + i + '"' + (secSel.indexOf(i) >= 0 ? ' checked' : '') + '>' + x + '</label>'; }).join('') +
-      '<div class="tt">Tipo</div>' + ['Lead', 'Cliente'].map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') +
+      (aba === 'prospeccao' ? '<div class="tt">Ordenar</div><label><input type="radio" name="fOrd" value="-1"' + (ordemLeads < 0 ? ' checked' : '') + '>Padrão</label>' + ['Retornar agora primeiro', 'Ligar primeiro', 'Voltam em outro dia primeiro', 'Esgotados primeiro'].map(function(x, i){ return '<label><input type="radio" name="fOrd" value="' + i + '"' + (ordemLeads === i ? ' checked' : '') + '>' + x + '</label>'; }).join('') : '') +
+      (aba === 'prospeccao' ? '<div class="tt">Mensagem</div><label><input type="checkbox" data-rasc' + (soRasc ? ' checked' : '') + '>Só com mensagem pronta</label>' : '') +
+      (aba === 'entrada' ? '<div class="tt">Tipo</div>' + ['Lead', 'Cliente'].map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') : '') +
       '<div class="tt">Etapa</div>' + ETAPAS.map(function(x){ return '<label><input type="checkbox" data-etapa value="' + esc(x) + '"' + (etapaSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') +
       '<div class="tt">Responsável</div>' + [['', 'Todos'], ['eu', 'Minhas conversas'], ['sem', 'Sem responsável']].concat((EQUIPE || []).filter(function(p){ return p.id !== MEU_ID; }).map(function(p){ return [p.id, p.nome]; })).map(function(o){
         return '<label><input type="radio" name="fResp" value="' + esc(o[0]) + '"' + (respSel === o[0] ? ' checked' : '') + '>' + esc(o[1]) + '</label>'; }).join('') +
@@ -3490,7 +3492,8 @@
       if (a[0] === 'prospeccao' && L.length){
         var rotG = ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados (' + LIG_MAX + ' tentativas)'], grp = [[], [], [], []];
         L.forEach(function(c){ grp[ligGrupo(c)].push(c); });
-        html = grp.map(function(g, i){ return g.length ? '<div class="div-lista' + (i >= 2 ? ' esp' : '') + '">' + rotG[i] + ' <span>' + g.length + '</span></div>' + fatia(g).map(itemContato).join('') : ''; }).join('');
+        var ordem = [0, 1, 2, 3]; if (ordemLeads >= 0){ ordem.splice(ordem.indexOf(ordemLeads), 1); ordem.unshift(ordemLeads); }
+        html = ordem.map(function(i){ var g = grp[i]; return g.length ? '<div class="div-lista' + (i >= 2 ? ' esp' : '') + '">' + rotG[i] + ' <span>' + g.length + '</span></div>' + fatia(g).map(itemContato).join('') : ''; }).join('');
       }
       pane.innerHTML = linhaTopoPane(a[0]) + (a[0] === 'entrada' ? fixo : '') + ((a[0] === 'entrada' || a[0] === 'prospeccao') ? avisoSug : '') + (html ? html : L.length ? fatia(L).map(itemContato).join('') :
         (S.contatos.length ? '<div class="vazio">Nenhuma conversa ' + {entrada:'na entrada', esperando:'esperando o cliente', finalizado:'arquivada', prospeccao:'em prospecção'}[a[0]] + '.' + (a[0] === 'prospeccao' ? '<br>Importe uma lista de leads em <b>Ajustes</b>.' : '') + '</div>' :

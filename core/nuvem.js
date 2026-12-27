@@ -76,6 +76,10 @@
   // resposta de login do PocketBase (senha ou convite)
   function entrarComResposta(j) {
     if (!j || !j.record || !j.record.empresa) throw new Error('Este usuário ainda não está ligado a uma empresa.');
+    // entrou numa empresa diferente da última deste navegador: nada da anterior pode ficar nem subir para a nova
+    var ult = localStorage.getItem('abertocore-ult-empresa');
+    if (ult && ult !== j.record.empresa) limpaDados();
+    localStorage.setItem('abertocore-ult-empresa', j.record.empresa);
     auth = { token: j.token, id: j.record.id, email: j.record.email, empresa: j.record.empresa, papel: j.record.papel };
     gravar(CHAVE_AUTH, auth);
     mapa = {}; gravar(CHAVE_SYNC, mapa); pronto = true;
@@ -105,7 +109,14 @@
     });
   }
   function sairLocal() { auth = null; localStorage.removeItem(CHAVE_AUTH); localStorage.removeItem(CHAVE_SYNC); localStorage.removeItem(CHAVE_PERFIL); localStorage.removeItem('abertocore-empresa-nome'); mapa = {}; marca('local'); }
-  function sair() { sairLocal(); location.reload(); }
+  // dados de uma empresa neste navegador: contatos, mensagens, avisos, perfil. Preferências do aparelho (tema, idioma, largura) ficam.
+  var CHAVES_DADOS = ['abertocore-demo-v1', 'abertocore-contratada-v1', 'abertocore-notifs', 'abertocore-vistos', 'abertocore-aba', 'abertocore-dash-p', 'abertocore-push-prefs', 'abertocore-ult-empresa'];
+  function limpaDados() { sairLocal(); CHAVES_DADOS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); }
+  function sair() {
+    // envia o que ainda não foi salvo, apaga tudo deste navegador e recarrega
+    var fim = function () { limpaDados(); location.reload(); };
+    try { enviarAgora(true).then(fim, fim); } catch (e) { fim(); }
+  }
 
   /* ---------- baixar do servidor ---------- */
   function baixar() {

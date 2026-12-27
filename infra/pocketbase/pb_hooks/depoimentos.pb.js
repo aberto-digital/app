@@ -98,3 +98,31 @@ routerAdd("POST", "/api/abertocore/depoimentos/decide", (e) => {
 cronAdd("depoimentos-video", "* * * * *", () => {
   require(`${__hooks}/depoimentos.js`).processaFila()
 })
+
+// Vídeo para story: o painel manda a camada de texto (PNG em base64); o servidor junta com o vídeo da cliente (ffmpeg).
+
+routerAdd("POST", "/api/abertocore/depoimentos/story-video", (e) => {
+  const D = require(`${__hooks}/depoimentos.js`)
+  const b = e.requestInfo().body || {}
+  const rec = D.recDaEmpresa(e.auth, b.id)
+  if (rec.getString("midia_tipo") !== "video" || !rec.getString("midia")) throw new BadRequestError("Este depoimento não tem vídeo.")
+  if (rec.getBool("processando")) throw new BadRequestError("O vídeo ainda está sendo preparado.")
+  if (!b.overlay || String(b.overlay).length < 1000 || String(b.overlay).length > 12 * 1024 * 1024) throw new BadRequestError("Imagem do texto inválida.")
+  D.pedeStory(rec.id, String(b.overlay))
+  return e.json(200, { ok: true, estado: "fila" })
+}, $apis.bodyLimit(16 * 1024 * 1024), $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/abertocore/depoimentos/story-video", (e) => {
+  const D = require(`${__hooks}/depoimentos.js`)
+  const q = e.request.url.query()
+  const rec = D.recDaEmpresa(e.auth, q.get("id"))
+  const estado = D.estadoStory(rec.id)
+  if (q.get("baixar") !== "1") return e.json(200, { estado: estado })
+  if (estado !== "pronto") throw new NotFoundError("O vídeo ainda não está pronto.")
+  e.response.header().set("Content-Disposition", 'attachment; filename="depoimento-story.mp4"')
+  return e.blob(200, "video/mp4", $os.readFile(D.dirStory() + "/" + rec.id + ".mp4"))
+}, $apis.requireAuth("users"))
+
+cronAdd("depoimentos-story", "* * * * *", () => {
+  require(`${__hooks}/depoimentos.js`).processaStory()
+})

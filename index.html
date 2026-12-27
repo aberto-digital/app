@@ -1563,6 +1563,17 @@
   .det-topo-ed .nm-ed,.det-topo-ed .ng-ed{padding:6px 0}
   .det-barra .ed-exclui{color:#B42318}
   .det-barra .det-linha3 .btn{flex:1}
+  .pop-filtro .pf-sec{border-top:1px solid var(--linha)}
+  .pop-filtro .pf-sec:first-child{border-top:0}
+  .pop-filtro .pf-sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 10px;font-size:13.5px;font-weight:700;color:var(--ink);border-radius:9px}
+  .pop-filtro .pf-sec>summary::-webkit-details-marker{display:none}
+  .pop-filtro .pf-sec>summary::after{content:'›';font-size:20px;line-height:1;color:var(--sec);transform:rotate(90deg);transition:transform .15s}
+  .pop-filtro .pf-sec[open]>summary::after{transform:rotate(-90deg)}
+  .pop-filtro .pf-sec>summary.com-filtro::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ceu);margin-right:8px;order:-1}
+  .pop-filtro .pf-sec>summary.com-filtro{justify-content:flex-start}
+  .pop-filtro .pf-sec>summary.com-filtro::after{margin-left:auto}
+  .pop-filtro .pf-sec>summary:hover{background:var(--papel)}
+  .pop-filtro .pf-sec[open]{padding-bottom:4px}
 </style>
 </head>
 <body>
@@ -2880,8 +2891,9 @@
       setTimeout(function(){ vaiParaAba(aba, false); }, 520);
     } });
     var bf = $('#btnFiltro'), pf = $('#popFiltro');
-    bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; if (abre) acoesProspeccao(); pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
+    bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; if (abre){ montaPop(nFiltros()); acoesProspeccao(); } pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
     pf.addEventListener('click', function(e){ e.stopPropagation(); });
+    pf.addEventListener('toggle', function(e){ var d = e.target; if (d && d.classList && d.classList.contains('pf-sec')) pfAberto[d.getAttribute('data-nome')] = d.open; }, true);
     pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
     pf.addEventListener('change', function(e){
       var v = e.target.value;
@@ -3417,12 +3429,25 @@
         if (alvo){ abre(alvo.id); abreLigacao(alvo); } else aviso('Nenhum lead da lista tem telefone válido.');
       };
   }
-  function desenhaLista(){
-    if (!$('#itens')) return;
-    desenhaAbas();
-    var nFil = aba === 'comentarios' ? (COM.status !== 'todos' ? 1 : 0) + (COM.post ? 1 : 0) : canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length + (soRasc ? 1 : 0);
-    $('#btnFiltro').innerHTML = ic('filtro') + (nFil ? '<span class="n">' + nFil + '</span>' : '');
-    $('#btnFiltro').classList.toggle('ativo', nFil > 0);
+  function nFiltros(){ return aba === 'comentarios' ? (COM.status !== 'todos' ? 1 : 0) + (COM.post ? 1 : 0) : canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length + (soRasc ? 1 : 0); }
+  /* menu do filtro: cada grupo vira uma seção que abre e fecha (começam fechadas) */
+  var pfAberto = {};
+  function agrupaPop(){
+    var pf = $('#popFiltro'); if (!pf) return;
+    var itens = [].slice.call(pf.children), grupo = null, saida = document.createDocumentFragment();
+    function fecha(){ if (!grupo) return; var ativo = grupo.querySelector('input:checked:not([value=""]):not([value="Todos"]):not([value="todos"])'); if (ativo) grupo.querySelector('summary').classList.add('com-filtro'); saida.appendChild(grupo); grupo = null; }
+    itens.forEach(function(el){
+      if (el.classList.contains('tt')){
+        fecha(); var nome = el.textContent;
+        grupo = document.createElement('details'); grupo.className = 'pf-sec'; grupo.setAttribute('data-nome', nome); if (pfAberto[nome]) grupo.open = true;
+        var sm = document.createElement('summary'); sm.textContent = nome; grupo.appendChild(sm);
+        return;
+      }
+      if (grupo && !el.classList.contains('fil-limpa') && !el.classList.contains('pf-box')) grupo.appendChild(el); else { fecha(); saida.appendChild(el); }
+    });
+    fecha(); pf.innerHTML = ''; pf.appendChild(saida);
+  }
+  function montaPop(nFil){
     var etqs = todasEtiquetas();
     etiqSel = etiqSel.filter(function(x){ return etqs.indexOf(x) >= 0; });
     $('#popFiltro').innerHTML = '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
@@ -3436,6 +3461,15 @@
       (etqs.length ? '<div class="tt">Etiquetas</div>' + etqs.map(function(e){ return '<label><input type="checkbox" data-etiq value="' + esc(e) + '"' + (etiqSel.indexOf(e) >= 0 ? ' checked' : '') + '><span class="chip etq">' + esc(e) + '</span></label>'; }).join('') : '') +
       (nFil ? '<button type="button" class="btn peq fil-limpa" id="filLimpa">Limpar filtros</button>' : '');
     if (aba === 'comentarios') popFiltroCom(nFil); // na caixa de comentários o filtro tem as opções dela
+    agrupaPop();
+  }
+  function desenhaLista(){
+    if (!$('#itens')) return;
+    desenhaAbas();
+    var nFil = nFiltros();
+    $('#btnFiltro').innerHTML = ic('filtro') + (nFil ? '<span class="n">' + nFil + '</span>' : '');
+    $('#btnFiltro').classList.toggle('ativo', nFil > 0);
+    montaPop(nFil);
     var q = busca.trim().toLowerCase();
     var fixo = iaLogado() && (!q || ('assistente abertocore ia ' + nomeIA().toLowerCase()).indexOf(q) >= 0) ? itemIA() : ''; // fixo no topo da Entrada
     var nSug = sugestoesJuntar().length;
@@ -5021,7 +5055,7 @@
       '</div><div id="cDup"></div>' +
       (ehLead ? '<div class="lead-opo"><b>Oportunidade</b><textarea id="cl_oportunidade" rows="3" placeholder="O que falta no digital deste lead">' + V(ld.oportunidade) + '</textarea></div>' : '') +
       '</div></form>' +
-      '<div class="det-barra"><div class="det-linha3"><button class="btn peq" type="button" id="edCancela">Cancelar</button><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar</button><button class="btn peq ed-exclui" type="button" id="cExclui">' + ic('x') + 'Excluir</button></div><button class="btn pri det-editar" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
+      '<div class="det-barra"><div class="det-linha3"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">' + ic('pessoas') + 'Mesclar</button><button class="btn peq ed-exclui" type="button" id="cExclui">' + ic('lixo') + 'Excluir</button></div><button class="btn pri det-editar" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
     var dup = null;
     function confere(){
       var d = soDigitos($('#cTel').value); dup = null;
@@ -5032,8 +5066,17 @@
     $('#cTel').addEventListener('input', confere); confere();
     $('#cJunta').onclick = function(){ detEdita = false; modalJuntar(c.id); };
     $('#cExclui').onclick = function(){ detEdita = false; excluiConversa(c); };
-    $('#edCancela').onclick = function(){ detEdita = false; desenhaDetalhe(); };
+    /* um botão só: Salvar quando algo mudou, Cancelar (fechar a edição) quando nada mudou */
+    function fotoForm(){ return [].map.call(box.querySelectorAll('#fCt input, #fCt textarea, #fCt select, .det-topo input'), function(el){ return el.value; }).join('\u0001'); }
+    var foto0 = fotoForm();
+    function atualizaBotao(){
+      var b = $('#edSalva'); if (!b) return; var mudou = fotoForm() !== foto0;
+      b.innerHTML = mudou ? ic('ok') + 'Salvar' : ic('x') + 'Cancelar';
+      b.classList.toggle('pri', mudou); b.setAttribute('data-mudou', mudou ? '1' : '0');
+    }
+    box.oninput = atualizaBotao; atualizaBotao();
     $('#edSalva').onclick = function(){
+      if (this.getAttribute('data-mudou') !== '1'){ detEdita = false; desenhaDetalhe(); return; }
       var nome = $('#cNome').value.trim(); if (!nome){ aviso('Escreva o nome da pessoa.'); $('#cNome').focus(); return; }
       c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim();
       c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;

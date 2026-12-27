@@ -2127,7 +2127,6 @@
           '<div style="color:#B9772E;letter-spacing:2px">' + '★★★★★'.slice(0, d.nota) + '<span style="opacity:.3">' + '★★★★★'.slice(d.nota) + '</span></div>' +
           '<p style="margin:6px 0;white-space:pre-wrap">' + esc(d.texto) + '</p>' +
           '<small style="display:block;color:var(--mudo,#777)">' + esc(d.metodo || 'Sem método') + ' · ' + new Date(d.ts).toLocaleDateString('pt-BR') + (d.origem && d.origem !== 'site' ? ' · veio por ' + esc(d.origem) : '') + (d.marcou ? ' · diz que marcou a empresa' : '') + '</small>' +
-          (d.link_post ? '<small><a href="' + esc(d.link_post) + '" target="_blank" rel="noopener">Ver o post no Instagram ↗</a></small>' : '') +
           '<div class="doc-bts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
           (d.status !== 'aprovado' ? '<button type="button" class="btn peq pri" data-dac="aprovar" data-did="' + esc(d.id) + '">Aprovar</button>' : '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Tirar do site</button>') +
           (d.status === 'pendente' ? '<button type="button" class="btn peq" data-dac="recusar" data-did="' + esc(d.id) + '">Recusar</button>' : '') +

@@ -1468,6 +1468,24 @@
     .inbox>.conversa .conv-topo{border-bottom:1px solid var(--linha)}
     html[data-tema="escuro"] .inbox>.lista,html[data-tema="escuro"] .inbox>.conversa,html[data-tema="escuro"] .inbox>.detalhe{box-shadow:0 6px 22px rgba(0,0,0,.35)}
   }
+  /* detalhes do contato: no computador largo ficam recolhidos e abrem ao clicar no nome da conversa */
+  @media (min-width:1181px){
+    .inbox:not(.mostra-det){grid-template-columns:var(--wl) 1fr}
+    .inbox:not(.mostra-det)>.detalhe,.inbox:not(.mostra-det)>.rz-d{display:none}
+    .conv-quem{cursor:pointer}
+    .det-abas .det-x{flex:none;width:34px;height:34px;padding:0;margin:6px 0 0 4px;display:grid;place-items:center;border-radius:50%;border-bottom:0;color:var(--sec)}
+    .det-abas .det-x:hover{background:var(--papel)}
+    .det-abas .det-x svg{width:16px;height:16px}
+  }
+  @media (max-width:1180px){.det-abas .det-x{display:none}}
+  .det-barra{flex-direction:column;align-items:stretch;gap:8px}
+  .det-linha3{display:flex;gap:6px}
+  .det-linha3 .btn{flex:1 1 auto;justify-content:center;text-align:center;font-size:12px;padding:8px 6px;line-height:1.2;white-space:nowrap}
+  .det-linha3 #dProsp{white-space:normal}
+  .det-barra .det-editar{width:100%;justify-content:center;height:44px;font-size:14.5px}
+  .det-barra .det-editar svg{width:17px;height:17px}
+  .rs-et em{display:flex;align-items:center;gap:5px;font-style:normal;font-size:12px;color:var(--sec);margin-top:2px}
+  .rs-et em svg{width:14px;height:14px}
 </style>
 </head>
 <body>
@@ -1551,6 +1569,7 @@
 
   /* ---------- utilidades ---------- */
   var IC = {
+    relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     estoque:'<path d="M12 2.5l9 4.8-9 4.8-9-4.8 9-4.8z"/><path d="M3 12l9 4.8 9-4.8"/><path d="M3 16.7l9 4.8 9-4.8"/>',
     tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
     ig:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>',
@@ -1769,7 +1788,7 @@
   }
   function abreIA(){
     sel = 'ia'; iaMarcaLido(); desenhaNav(); desenhaLista(); desenhaConversa(); desenhaDetalhe();
-    convMovel = true; var ib = $('#inbox'); if (ib){ ib.classList.add('mostra-conv'); ib.classList.remove('mostra-det'); }
+    convMovel = true; var ib = $('#inbox'); if (ib){ ib.classList.add('mostra-conv'); if (!detLargo()) ib.classList.remove('mostra-det'); }
     var f = $('#fio'); if (f) fimConversa(f);
     if (!iaChatOk) carregaChatIA().then(function(){ iaMarcaLido(); desenhaNav(); if (sel === 'ia'){ desenhaLista(); desenhaConversa(); } }).catch(function(){});
   }
@@ -2478,7 +2497,7 @@
     salva();
     sel = null; convMovel = false;
     $('#app').classList.remove('rolou-conv');
-    $('#inbox').classList.remove('mostra-det'); $('#inbox').classList.remove('mostra-conv');
+    fechaDetMovel(); $('#inbox').classList.remove('mostra-conv');
     var p = filtrados()[0]; sel = p ? p.id : null;
     desenhaLista(); desenhaConversa(); desenhaDetalhe();
     aviso('Conversa com <b>' + esc(nome) + '</b> exclu\u00edda.');
@@ -3189,7 +3208,7 @@
   function abreLigacao(c, aba){
     salva(); ligPainelId = c.id; ligAba = aba || 0;
     if (sel !== c.id) sel = c.id;
-    var ib = $('#inbox'); if (ib){ ib.classList.add('mostra-conv'); ib.classList.remove('mostra-det'); convMovel = true; }
+    var ib = $('#inbox'); if (ib){ ib.classList.add('mostra-conv'); fechaDetMovel(); convMovel = true; }
     desenhaConversa();
   }
   var ligPulados = {}; /* leads pulados nesta sessão: o Pular não volta a eles (senão dois leads de retorno ficam alternando) */
@@ -3472,13 +3491,13 @@
     var cvl = $('#cvLigar'); if (cvl) cvl.onclick = function(){ if (ligPainelId !== c.id) abreLigacao(c); };
     var cvm = $('#cvMsg'); if (cvm) cvm.onclick = function(){ if (ligPainelId === c.id) fechaLigPainel(); };
     box.querySelectorAll('[data-lighist]').forEach(function(b){ b.onclick = function(){ abreLigacao(c, 1); }; });
-    $('#verDet').onclick = function(){ appEl.classList.remove('rolou-conv', 'rolou'); $('#inbox').classList.add('mostra-det'); };
+    $('#verDet').onclick = function(){ appEl.classList.remove('rolou-conv', 'rolou'); var ibx = $('#inbox'); if (detLargo()) ibx.classList.toggle('mostra-det'); else ibx.classList.add('mostra-det'); };
     ACOES.arquivar = function(){
       c.status = 'finalizado'; salva();
       aviso('Conversa com <b>' + esc(c.nome) + '</b> arquivada. Ela volta para a Entrada se o cliente escrever de novo.');
       // fica na aba em que você estava: no celular fecha a conversa; no computador abre a próxima da mesma aba
       convMovel = false; appEl.classList.remove('rolou-conv');
-      $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
+      $('#inbox').classList.remove('mostra-conv'); fechaDetMovel();
       if (aba === 'finalizado') aba = 'entrada'; // arquivar já na aba Arquivados não faz sentido: volta à Entrada
       var p = filtrados()[0]; sel = p ? p.id : null;
       desenhaLista(); desenhaConversa(); desenhaDetalhe();
@@ -3497,7 +3516,7 @@
       c.ignorado = true; c.naoLidas = 0; salva();
       aviso('<b>' + esc(c.nome) + '</b> ignorado. A conversa fica em Arquivados.');
       convMovel = false; appEl.classList.remove('rolou-conv');
-      $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
+      $('#inbox').classList.remove('mostra-conv'); fechaDetMovel();
       aba = abaAnt; var p = filtrados()[0]; sel = p ? p.id : null;
       desenhaLista(); desenhaConversa(); desenhaDetalhe(); desenhaNav();
       if (typeof vaiParaAba === 'function') vaiParaAba(abaAnt, false);
@@ -3712,7 +3731,7 @@
   function posEnvio(c, daProsp){
     if (daProsp && abaDe(c) !== 'prospeccao'){
       aba = 'prospeccao'; var p = filtrados().filter(function(x){ return x.id !== c.id; })[0]; sel = p ? p.id : null;
-      convMovel = false; $('#app').classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); $('#inbox').classList.remove('mostra-det');
+      convMovel = false; $('#app').classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); fechaDetMovel();
       vaiParaAba(aba, false); desenhaDetalhe();
     } else { aba = abaDe(c); vaiParaAba(aba, false); }
   }
@@ -4421,6 +4440,8 @@
     return n == null ? '' : '<div class="cab-prio"><span class="chip pri-lead ' + scoreCls(n) + '" title="Score do lead (0 a 10)">Score ' + esc(String(c.lead.score).replace('.', ',')) + '</span></div>';
   }
   var detPg = 0, detPgId = null;
+  function detLargo(){ return matchMedia('(min-width:1181px)').matches; } // no computador largo o painel de detalhes abre e fecha pelo nome, sem fechar ao trocar de conversa
+  function fechaDetMovel(){ if (!detLargo()){ var ib = $('#inbox'); if (ib) ib.classList.remove('mostra-det'); } }
   function canalOrigem(c){
     return '<div class="dado"><span>Fala com você por</span><span>' + esc(c.canal || '-') + '</span></div><div class="dado"><span>Como chegou</span><span>' + esc(c.origem || '-') + '</span></div>';
   }
@@ -4428,9 +4449,9 @@
     var r = pessoa(c.resp), d = String(chipDias(c) || '').replace(/<[^>]*>/g, '').replace(/ na etapa/i, '');
     function it(t, v){ return '<div class="rs-it"><span>' + t + '</span><b>' + v + '</b></div>'; }
     return '<div class="det-resumo">' +
-      it('Classificação', esc(c.tipo || '-')) + it('Etapa', esc(c.etapa || '-')) +
-      it('Responsável', r ? esc(r.nome) : 'Ninguém') + it('Próximo retorno', c.followup ? dataCurta(c.followup) : '-') +
-      it('Valor', c.valor ? 'R$ ' + esc(String(c.valor)) : '-') + it('Na etapa', d ? d : '-') + '</div>' +
+      '<div class="rs-it rs-et"><span>Etapa</span><b>' + esc(c.etapa || '-') + '</b>' + (d ? '<em title="Tempo nesta etapa">' + ic('relogio') + esc(d) + '</em>' : '') + '</div>' +
+      it('Próximo retorno', c.followup ? dataCurta(c.followup) : '-') +
+      it('Responsável', r ? esc(r.nome) : 'Ninguém') + it('Valor', c.valor ? 'R$ ' + esc(String(c.valor)) : '-') + '</div>' +
       ((c.etiquetas || []).length ? '<div class="det-etq-ro">' + c.etiquetas.map(function(e){ return '<span class="chip etq">' + esc(e) + '</span>'; }).join('') + '</div>' : '') +
       (c.nota ? '<div class="det-nota-ro">' + esc(c.nota) + '</div>' : '');
   }
@@ -4444,15 +4465,13 @@
     if (detPgId !== c.id){ detPgId = c.id; detPg = 0; topos = [0, 0]; }
     box.classList.add('det2');
     box.innerHTML = '<div class="det-topo"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.negocio) + '</div>' : '') + '</div>' + prioContato(c) + '</div>' +
-        '<div class="det-abas" role="tablist"><button type="button" role="tab" data-pg="0" aria-selected="' + (detPg === 0) + '">Resumo</button><button type="button" role="tab" data-pg="1" aria-selected="' + (detPg === 1) + '">Atualizar</button></div></div>' +
+        '<div class="det-abas" role="tablist"><button type="button" role="tab" data-pg="0" aria-selected="' + (detPg === 0) + '">Resumo</button><button type="button" role="tab" data-pg="1" aria-selected="' + (detPg === 1) + '">Atualizar</button><button type="button" class="det-x" id="detFecha" aria-label="Fechar detalhes" title="Fechar detalhes">' + ic('x') + '</button></div></div>' +
       '<div class="det-pgs" id="detPgs">' +
-      '<div class="det-pg" data-pg="0">' + viaContato(c) + canalOrigem(c) + blocoLead(c) + '<div id="detResumo">' + resumoDet(c) + '</div>' +
+      '<div class="det-pg" data-pg="0">' + viaContato(c) + blocoLead(c) + '<div id="detResumo">' + resumoDet(c) + '</div>' +
       '<div class="det-acoes">' +
       '</div>' +
       (BELEZA ? '' : blocoDocs(c)) +
       ((c.canais || []).length > 1 ? '<div class="dado"><span>Canais</span><span>' + c.canais.map(function(k){ return chipCanal(k); }).join(' ') + '</span></div>' : '') +
-      (evs.length ? '<div class="grupo-t">Próximos compromissos</div>' + evs.map(function(e){ return '<div class="dado"><span>' + esc(e.titulo) + '</span><span>' + dataCurta(e.data) + ' ' + e.hora + '</span></div>'; }).join('') : '') +
-      (window.Nuvem && Nuvem.logado() ? '<div class="dado" id="dCustoIA" hidden style="margin-top:14px"><span>Custo da IA</span><span></span></div>' : '') +
       fonteLead(c) +
       '</div>' +
       '<div class="det-pg" data-pg="1">' +
@@ -4471,16 +4490,15 @@
       (BELEZA ? blocoFicha(c) : '') +
       ((c.juntados || []).length && window.Nuvem && Nuvem.logado() && Nuvem.separar ? '<button class="btn peq" type="button" id="dSepara" style="margin:0 0 12px" title="Desfaz uma mescla: as conversas voltam a ser dois contatos">Separar conversas juntadas</button>' : '') +
       '</div></div>' +
-      '<div class="det-barra"><div class="det-esq">' +
-        '<button class="btn peq" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar</button>' +
-        (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Leads">Voltar para Leads</button>' : '') +
+      '<div class="det-barra"><div class="det-linha3">' +
         '<button class="btn peq" type="button" id="dIgnora" title="' + (c.ignorado ? 'Voltar a receber avisos deste contato' : 'Sem avisos e sem resposta automática para este contato') + '">' + (c.ignorado ? 'Parar de ignorar' : ic('x') + 'Ignorar') + '</button>' +
         (c.ignorado ? '' : c.status !== 'finalizado' ? '<button class="btn peq" type="button" id="dArquiva">' + ic('arquivo') + 'Arquivar</button>' : '<button class="btn peq" type="button" id="dReabre">Desarquivar</button>') +
-      '</div><button class="btn peq" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div>';
+      (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Leads">Voltar para Leads</button>' : '') +
+      '</div><button class="btn pri det-editar" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar contato</button><button class="btn peq" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div>';
     var pgs = $('#detPgs');
     pgs.scrollLeft = detPg * pgs.clientWidth; [].forEach.call(pgs.children, function(x, i){ x.scrollTop = topos[i] || 0; });
-    function marcaAba(i){ detPg = i; box.querySelectorAll('.det-abas button').forEach(function(b){ b.setAttribute('aria-selected', String(+b.getAttribute('data-pg') === i)); }); }
-    box.querySelectorAll('.det-abas button').forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-pg'); marcaAba(i); pgs.scrollTo({left: i * pgs.clientWidth, behavior: 'smooth'}); }; });
+    function marcaAba(i){ detPg = i; box.querySelectorAll('.det-abas button[data-pg]').forEach(function(b){ b.setAttribute('aria-selected', String(+b.getAttribute('data-pg') === i)); }); }
+    box.querySelectorAll('.det-abas button[data-pg]').forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-pg'); marcaAba(i); pgs.scrollTo({left: i * pgs.clientWidth, behavior: 'smooth'}); }; });
     pgs.onscroll = function(){ var i = Math.round(pgs.scrollLeft / Math.max(1, pgs.clientWidth)); if (i !== detPg) marcaAba(i); };
     function atualizaResumo(){ var r = $('#detResumo'); if (r) r.innerHTML = resumoDet(c); }
     var sujo = false, bt = $('#salvaDet');
@@ -4490,8 +4508,8 @@
     [['#dIgnora', 'ignorar'], ['#dArquiva', 'arquivar'], ['#dReabre', 'reabrir'], ['#dProsp', 'prospeccao']].forEach(function(x){ var b = $(x[0]); if (b) b.onclick = function(){ if (sel === c.id && ACOES[x[1]]) ACOES[x[1]](); }; });
     box.querySelectorAll('[data-envdoc]').forEach(function(b){ b.onclick = function(){ enviaDoc(b.getAttribute('data-envdoc'), c.id, b); }; });
     box.querySelectorAll('[data-daud]').forEach(function(b){ b.onclick = function(){ if (window.AudDados) AudDados.modal(c); }; });
+    $('#detFecha').onclick = function(){ $('#inbox').classList.remove('mostra-det'); };
     var bSep = $('#dSepara'); if (bSep) bSep.onclick = function(){ modalSeparar(c.id); };
-    custoIA(c.id);
     $('#dNomeEd').onclick = function(){ detEdita = true; desenhaDetalhe(); var f = $('#cNome'); if (f) f.focus(); };
     window.FidUI.liga(c);
     $('#salvaDet').onclick = function(){

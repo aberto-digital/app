@@ -42,17 +42,19 @@ routerAdd("POST", "/api/site/depoimento", (e) => {
   try { arquivos = e.findUploadedFiles("midia") } catch (err) { arquivos = [] }
   if (arquivos.length) {
     const f = arquivos[0]
-    const DEP_LIMITE_MB = 60
+    const DEP_LIMITE_MB = 400
     if (f.size > DEP_LIMITE_MB * 1024 * 1024) throw new BadRequestError("O arquivo passa de " + DEP_LIMITE_MB + " MB. Envie um menor.")
     const t = D.tipoMidia(f.name)
     if (!t) throw new BadRequestError("Envie uma foto (JPG, PNG, WebP) ou um vídeo (MP4, MOV, WebM).")
     rec.set("midia", f)
     rec.set("midia_tipo", t)
+    if (t === "video") rec.set("processando", true)
   }
   $app.save(rec)
+  // o vídeo é convertido pela fila abaixo (cron de 1 minuto)
   S.avisaEquipe($app, empresaId, "Novo depoimento para aprovar: " + nome + " (@" + ig + "), " + nota + " estrela" + (nota > 1 ? "s" : "") + ". Veja em Ajustes > Depoimentos.", 0)
   return e.json(200, { ok: true })
-})
+}, $apis.bodyLimit(410 * 1024 * 1024))
 
 routerAdd("GET", "/api/site/depoimentos", (e) => {
   const S = require(`${__hooks}/site.js`)
@@ -84,8 +86,15 @@ routerAdd("POST", "/api/abertocore/depoimentos/decide", (e) => {
   const mapa = { aprovar: "aprovado", recusar: "recusado", pendente: "pendente" }
   const novo = mapa[String(b.acao)]
   if (!novo) throw new BadRequestError("Ação inválida.")
+  if (novo === "aprovado" && rec.getBool("processando")) throw new BadRequestError("O vídeo ainda está sendo preparado. Tente de novo em alguns minutos.")
   rec.set("status", novo)
   rec.set("ts_decisao", Date.now())
   $app.save(rec)
   return e.json(200, { ok: true, status: novo })
 }, $apis.requireAuth("users"))
+
+// Fila de conversão de vídeo: a cada minuto pega 1 depoimento com "processando" e converte.
+// O bloqueio (pasta temporária) impede duas conversões do mesmo vídeo se uma passar de 1 minuto.
+cronAdd("depoimentos-video", "* * * * *", () => {
+  require(`${__hooks}/depoimentos.js`).processaFila()
+})

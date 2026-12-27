@@ -1540,6 +1540,7 @@
 
   /* ---------- utilidades ---------- */
   var IC = {
+    estoque:'<path d="M12 2.5l9 4.8-9 4.8-9-4.8 9-4.8z"/><path d="M3 12l9 4.8 9-4.8"/><path d="M3 16.7l9 4.8 9-4.8"/>',
     tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
     ig:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>',
   wa:'<path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 18.8z"/><path d="M9 9c0 3 3 6 6 6l1-1.6-2-1-1 .8c-.8-.4-1.600-1.200-2-2l.8-1-1-2z"/>',
@@ -1869,7 +1870,7 @@
     {id:'ajustes', grupo:'config', cat:'Conta', curto:'Conta', nome:'Conta e aparência', ic:'config', sub:'Sua conta, tema e notificações'},
     {id:'produtos', grupo:'config', cat:'Negócio', curto:'Produtos', nome:'Produtos e serviços', ic:'prod', sub:'O que você vende e por quanto'},
     {id:'fidelidade', grupo:'config', cat:'Negócio', curto:'Recompensas', nome:'Recompensas e indicações', ic:'gift', sub:'Brindes para quem volta, código de desconto e indicações'},
-    {id:'estoque', grupo:'config', cat:'Negócio', curto:'Estoque', nome:'Estoque', ic:'prod', sub:'Saldo dos produtos, entradas e aviso de estoque baixo'},
+    {id:'estoque', grupo:'config', cat:'Negócio', curto:'Estoque', nome:'Estoque', ic:'estoque', sub:'Saldo dos produtos, entradas e aviso de estoque baixo'},
     {id:'notas', grupo:'config', cat:'Negócio', curto:'Notas', nome:'Notas fiscais', ic:'arquivo', sub:'Rascunho, espelho e emissão das notas'},
     {id:'agendamento', grupo:'config', cat:'Negócio', curto:'Agendamento', nome:'Agendamento online', ic:'agenda', sub:'Página para o cliente marcar horário, com lembretes'},
     {id:'leads', grupo:'config', cat:'Negócio', curto:'Leads', nome:'Importar leads', ic:'funil', sub:'Listas de prospecção em Excel ou CSV'},
@@ -1900,7 +1901,7 @@
   function itensTrilhoCfg(){
     if (!desktopLargo()) return '';
     return itensCfg(true).map(function(g){
-      var its = g.itens.filter(function(i){ return i.id !== 'ajustes'; });
+      var its = g.itens.filter(function(i){ return i.id !== 'ajustes' && !GRUPO_DESK[i.id]; });
       if (!its.length) return '';
       return '<span class="tr-cat" aria-hidden="true">' + esc(g.cat) + '</span>' + its.map(function(i){
         var rot = '<span class="rot">' + esc(i.curto || i.nome) + '</span><span class="dica">' + esc(i.nome) + '</span>';
@@ -1936,8 +1937,20 @@
   /* abas que aparecem embaixo de Conversas, Calendário e Painel (barra aberta, no computador) */
   var SUBS_NAV = {mensagens:[['entrada','Entrada'], ['prospeccao','Leads'], ['comentarios','Comentários']], agenda:[['sem','Próximos 7 dias'], ['fu','Follow-ups'], ['atr','Atrasados']], dashboard:[['dashboard','Geral'], ['dash-site','Site'], ['dash-ads','Anúncios']]};
   var subFechado = {};
-  function grupoNav(id){ return id === 'dash-site' || id === 'dash-ads' ? 'dashboard' : id; }
-  function subAtivo(g, k){ return g === 'mensagens' ? atual === 'mensagens' && aba === k : g === 'dashboard' ? atual === k : false; }
+  function grupoNav(id){ return id === 'dash-site' || id === 'dash-ads' ? 'dashboard' : GRUPO_DESK[id] ? GRUPO_DESK[id][0].toLowerCase() : id; }
+  function subAtivo(g, k){ return g === 'mensagens' ? atual === 'mensagens' && aba === k : g === 'agenda' ? false : atual === k; }
+  function subsCfg(g){ return itensCfg(true).filter(function(x){ return x.cat.toLowerCase() === g; }).reduce(function(a, x){ return a.concat(x.itens.filter(function(i){ return !i.link; }).map(function(i){ return [i.id, i.curto || i.nome]; })); }, []); }
+  function htmlSubs(g, L, aberto){ return '<div class="tr-sub' + (aberto ? ' ab' : '') + '" data-grupo="' + g + '">' + L.map(function(x){ return '<button type="button" class="sub" data-sub="' + g + ':' + x[0] + '"' + (subAtivo(g, x[0]) ? ' aria-current="true"' : '') + '><span class="rot">' + esc(x[1]) + '</span></button>'; }).join('') + '</div>'; }
+  function gruposCfgNav(){
+    if (!desktopLargo()) return '';
+    var h = '';
+    GRUPOS_CFG.forEach(function(g){
+      var L = subsCfg(g[0]); if (!L.length) return;
+      var no = grupoNav(atual) === g[0];
+      h += '<button data-g="' + g[0] + '" class="cfg"' + (no ? ' aria-current="page"' : '') + ' aria-expanded="' + (no && !subFechado[g[0]]) + '" aria-label="' + g[1] + '">' + ic(g[2]) + '<span class="rot">' + g[1] + '</span><span class="dica">' + g[1] + '</span></button>' + htmlSubs(g[0], L, no && !subFechado[g[0]]);
+    });
+    return h ? '<span class="tr-cat" aria-hidden="true"></span>' + h : '';
+  }
   window.atualizaSub = function(){ $$('#nav .sub').forEach(function(b){ var a = b.getAttribute('data-sub').split(':'); if (subAtivo(a[0], a[1])) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); };
   function irSub(g, k){
     subFechado[g] = false;
@@ -1957,9 +1970,9 @@
       var nl = naoLidasTotal(), b = v.id === 'mensagens' && nl ? '<span class="bolha">' + nl + '</span>' : '';
       var noGrupo = grupoNav(atual) === v.id, sub = SUBS_NAV[v.id] && desktopLargo();
       return '<button data-v="' + v.id + '" class="' + (v.fim ? 'fim ' : '') + (v.grupo ? 'cfg' : '') + '"' + (noGrupo ? ' aria-current="page"' : '') + (sub ? ' aria-expanded="' + (noGrupo && !subFechado[v.id]) + '"' : '') + ' aria-label="' + v.nome + '">' + ic(v.ic) + b + '<span class="rot">' + v.curto + '</span><span class="dica">' + v.nome + '</span></button>' +
-        (sub ? '<div class="tr-sub' + (noGrupo && !subFechado[v.id] ? ' ab' : '') + '" data-grupo="' + v.id + '">' + SUBS_NAV[v.id].map(function(x){ return '<button type="button" class="sub" data-sub="' + v.id + ':' + x[0] + '"' + (subAtivo(v.id, x[0]) ? ' aria-current="true"' : '') + '><span class="rot">' + x[1] + '</span></button>'; }).join('') + '</div>' : '');
+        (sub ? htmlSubs(v.id, SUBS_NAV[v.id], noGrupo && !subFechado[v.id]) : '');
     }).join('') +
-      itensTrilhoCfg() +
+      gruposCfgNav() + itensTrilhoCfg() +
       '<button data-v="config" class="fim cfg-rail"' + (naCfg ? ' aria-current="page"' : '') + ' aria-label="Configurações">' + ic('config') + '<span class="rot">Ajustes</span><span class="dica">Configurações</span></button>';
     marcaNovos();
     var tu = $('#trUser'); if (tu){ if (atual === 'ajustes') tu.setAttribute('aria-current', 'page'); else tu.removeAttribute('aria-current'); }
@@ -1980,6 +1993,11 @@
   }
   $('#nav').addEventListener('click', function(e){
     var sb = e.target.closest('button[data-sub]'); if (sb){ var a = sb.getAttribute('data-sub').split(':'); irSub(a[0], a[1]); return; }
+    var gb = e.target.closest('button[data-g]'); if (gb){
+      var g = gb.getAttribute('data-g');
+      if (grupoNav(atual) === g && $('.trilho').classList.contains('aberta')){ subFechado[g] = !subFechado[g]; desenhaNav(); return; }
+      subFechado[g] = false; var L = subsCfg(g); if (L.length) vai(L[0][0]); return;
+    }
     var b = e.target.closest('button[data-v]'); if (!b) return;
     var id = b.getAttribute('data-v');
     if (SUBS_NAV[id] && desktopLargo() && grupoNav(atual) === id && $('.trilho').classList.contains('aberta')){ subFechado[id] = !subFechado[id]; desenhaNav(); return; } // clicar de novo em Conversas, Calendário ou Painel recolhe as abas
@@ -2103,7 +2121,8 @@
     return ehAgencia() && !!u && impressao(u.email) === '1mqs0ld';
   }
   /* barra lateral do computador: Editar (o que se cadastra) e Atendimento; no celular a lista continua como era */
-  var GRUPO_DESK = {produtos:['Editar',0], estoque:['Editar',1], notas:['Editar',2], fidelidade:['Editar',3], assistente:['Atendimento',0], agendamento:['Atendimento',1], leads:['Atendimento',2], depoimentos:['Atendimento',3]};
+  var GRUPO_DESK = {produtos:['Editar',0], estoque:['Editar',1], notas:['Editar',2], assistente:['Atendimento',0], agendamento:['Atendimento',1], leads:['Atendimento',2], fidelidade:['Atendimento',3], depoimentos:['Atendimento',4]};
+  var GRUPOS_CFG = [['atendimento', 'Atendimento', 'ia'], ['editar', 'Editar', 'edita']];
   function itensCfg(desk){
     var L = VISTAS.filter(function(v){ return v.grupo === 'config' && (!v.agencia || ehAgencia()) && (!v.suporte || ehSuporte()); });
     if (desk) L = L.map(function(v){ var g = GRUPO_DESK[v.id]; return g ? Object.assign({}, v, {cat:g[0], _o:g[1]}) : v; }).map(function(v, i){ var ci = ['Conta', 'Editar', 'Atendimento'].indexOf(v.cat); return {v:v, k:(ci < 0 ? 9 : ci) * 1000 + (v._o != null ? v._o : 500) * 10 + i / 1000}; }).sort(function(a, b){ return a.k - b.k; }).map(function(x){ return x.v; });

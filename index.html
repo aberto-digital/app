@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>AbertoCore | abertodigital</title>
 <meta name="description" content="AbertoCore, o sistema integrado da abertodigital: mensagens, funil, agenda, assistente de IA e relatórios num só lugar.">
 <meta name="theme-color" content="#FFFFFF" id="corTema">
@@ -227,7 +227,7 @@
   .btn-filtro svg{width:19px;height:19px}
   .btn-filtro[aria-expanded="true"],.btn-filtro.ativo{border-color:var(--ceu);color:var(--ceu);background:#EEF3FF}
   .btn-filtro .n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--ceu);color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 4px}
-  .pop-filtro{position:absolute;right:0;top:calc(100% - 4px);z-index:30;width:230px;background:var(--branco);border:1px solid var(--linha2);border-radius:14px;box-shadow:0 12px 32px rgba(16,26,44,.18);padding:8px}
+  .pop-filtro{position:absolute;right:0;top:calc(100% - 4px);z-index:30;width:270px;background:var(--branco);border:1px solid var(--linha2);border-radius:14px;box-shadow:0 12px 32px rgba(16,26,44,.18);padding:8px}
   .pop-filtro .tt{font-size:12px;font-weight:700;color:var(--sec);padding:6px 10px 4px}
   .pop-filtro label{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font-weight:600;font-size:14.5px;cursor:pointer}
   .pop-filtro label:hover{background:var(--papel)}
@@ -1546,6 +1546,23 @@
   .doc-copia svg{width:18px;height:18px}
   .doc-copia:hover{background:var(--fundo-2,#F4F6FA)}
   .doc-copia[disabled]{opacity:.5}
+  .pop-filtro .pf-acoes{display:flex;flex-direction:column;gap:2px;padding:0 4px 4px}
+  .pop-filtro .pf-acoes small{font-size:12px;color:var(--sec);padding:0 6px 4px}
+  .pop-filtro .pf-acoes button{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0;background:transparent;border-radius:9px;font:inherit;font-weight:600;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+  .pop-filtro .pf-acoes button:hover{background:var(--papel)}
+  .pop-filtro .pf-acoes button svg{width:18px;height:18px;flex:none;color:var(--sec)}
+  html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+  button,a,label,select,summary,[role=button]{touch-action:manipulation}
+  .det-pgs-ed .cab-via{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;justify-content:stretch;margin-top:6px}
+  .det-pgs-ed .cab-via .via-ed{display:flex;align-items:center;gap:8px;grid-column:1 / -1;min-width:0}
+  .det-pgs-ed .cab-via .via-ed input{flex:1;min-width:0;width:100% !important;padding:6px 0}
+  .det-pgs-ed .cab-via .via-ed.goo{grid-column:span 2}
+  .det-pgs-ed .cab-via .via-ed:has(#cl_seguidores){grid-column:span 2}
+  .det-pgs-ed .cab-via .via-quebra{display:none}
+  .det-topo-ed .cab-id{display:block}
+  .det-topo-ed .nm-ed,.det-topo-ed .ng-ed{padding:6px 0}
+  .det-barra .ed-exclui{color:#B42318}
+  .det-barra .det-linha3 .btn{flex:1}
 </style>
 </head>
 <body>
@@ -2863,7 +2880,7 @@
       setTimeout(function(){ vaiParaAba(aba, false); }, 520);
     } });
     var bf = $('#btnFiltro'), pf = $('#popFiltro');
-    bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
+    bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; if (abre) acoesProspeccao(); pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
     pf.addEventListener('click', function(e){ e.stopPropagation(); });
     pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
     pf.addEventListener('change', function(e){
@@ -3189,7 +3206,7 @@
       if (x.r === 'naodono' || x.r === 'retornar' || x.r === 'sem' || x.r === 'reuniao') at++;
       if (x.r === 'reuniao') re++;
     }); });
-    return '<div class="lig-resumo"><span><b>Hoje</b> ' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + at + (at === 1 ? ' atendeu' : ' atenderam') + ' · ' + re + (re === 1 ? ' reunião' : ' reuniões') + '</span><span style="display:flex;gap:8px"><button class="lig-tel" id="lgGera" type="button" aria-label="Gerar mensagens agora" title="Gerar as mensagens prontas agora (mesma regra da noite)" style="background:var(--roxo,#7c5cff)">' + ic('ia') + '</button><button class="lig-tel" id="lgLista" type="button" aria-label="Ligar para os leads da lista" title="Ligar para os leads da lista">' + ic('tel') + '</button></span></div>';
+    return '<b>Hoje</b> ' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + at + (at === 1 ? ' atendeu' : ' atenderam') + ' · ' + re + (re === 1 ? ' reunião' : ' reuniões');
   }
   function chipLig(c){
     var n = ligTent(c).length; if (!n || stDe(c) !== 'prospeccao') return '';
@@ -3363,6 +3380,43 @@
       '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span></span>' +
       '<span class="l3" title="' + esc([c.etapa, c.followup && diffDias(c.followup) < 0 ? 'Retorno atrasado' : ''].filter(Boolean).join(' · ')) + '">' + scoreLista + chipPrincipal(c) + respMini(c) + '</span></button>';
   }
+  /* Ligações e mensagens prontas: ficam discretas no menu do filtro da aba Leads */
+  function acoesProspeccao(){
+    var pf = $('#popFiltro'); if (!pf) return;
+    var velho = pf.querySelector('.pf-box'); if (velho) velho.remove();
+    if (aba !== 'prospeccao') return;
+    pf.insertAdjacentHTML('afterbegin', '<div class="pf-box"><div class="tt">Prospecção</div><div class="pf-acoes"><small>' + ligResumo() + '</small><button type="button" id="lgLista">' + ic('tel') + 'Ligar para os leads da lista</button><button type="button" id="lgGera">' + ic('ia') + 'Gerar mensagens prontas agora</button></div></div>');
+      var lgG = document.querySelector('#popFiltro #lgGera');
+      if (lgG) lgG.onclick = function(){
+        $('#popFiltro').hidden = true; $('#btnFiltro').setAttribute('aria-expanded', 'false');
+        if (!iaLogado() || !(iaSt && iaSt.conectada)){ aviso('Conecte a IA em Atendimento da IA para gerar as mensagens.'); return; }
+        if (lgG.disabled) return; lgG.disabled = true; lgG.style.opacity = '.5';
+        aviso('Gerando as mensagens prontas… pode levar alguns minutos, a tela continua funcionando.');
+        Promise.resolve(Nuvem.enviar ? Nuvem.enviar() : null).then(function(){ return Nuvem.ia('POST', '/rascunhos-agora'); }).then(function(j){
+          var p = j.puladas || {}, mot = [];
+          if (p.pausada) mot.push('a IA está pausada');
+          if (p.retorno_futuro) mot.push(p.retorno_futuro + ' com retorno só mais para frente');
+          if (p.sem_retorno_vencido) mot.push(p.sem_retorno_vencido + ' esperando o retorno vencer');
+          if (p.abordado_fora) mot.push(p.abordado_fora + ' abordados fora do app sem envio registrado');
+          if (p.quatro_envios) mot.push(p.quatro_envios + ' no limite de envios');
+          if (p.canal) mot.push(p.canal + ' de outro canal');
+          if (p.fase_desligada) mot.push(p.fase_desligada + ' em fase desligada');
+          if (p.score_baixo) mot.push(p.score_baixo + ' abaixo do score mínimo');
+          if (p.ja_tinha) mot.push(p.ja_tinha + ' já tinham mensagem pronta');
+          if (p.ia_vazia) mot.push(p.ia_vazia + ' em que a IA não escreveu');
+          if (p.erro) mot.push(p.erro + ' com erro');
+          aviso('<b>' + (j.geradas || 0) + '</b> ' + (j.geradas === 1 ? 'mensagem pronta gerada' : 'mensagens prontas geradas') + '.' + (mot.length ? ' Puladas: ' + mot.join('; ') + '.' : ''));
+          return Promise.resolve(Nuvem.atualizar ? Nuvem.atualizar() : null);
+        }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ var g2 = document.querySelector('#popFiltro #lgGera'); if (g2){ g2.disabled = false; g2.style.opacity = ''; } });
+      };
+      var lgL = document.querySelector('#popFiltro #lgLista');
+      if (lgL) lgL.onclick = function(){
+        $('#popFiltro').hidden = true; $('#btnFiltro').setAttribute('aria-expanded', 'false');
+        var L = S.contatos.filter(function(x){ return abaDe(x) === 'prospeccao'; });
+        var ord = L.slice().sort(function(x, y){ return ligGrupo(x) - ligGrupo(y); }), alvo = ord.filter(function(x){ return ligGrupo(x) <= 1 && foneWa(x.tel) && !ehEUA(x); })[0] || ord.filter(function(x){ return foneWa(x.tel) && !ehEUA(x); })[0];
+        if (alvo){ abre(alvo.id); abreLigacao(alvo); } else aviso('Nenhum lead da lista tem telefone válido.');
+      };
+  }
   function desenhaLista(){
     if (!$('#itens')) return;
     desenhaAbas();
@@ -3402,38 +3456,11 @@
       if (a[0] === 'prospeccao' && L.length){
         var rotG = ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados (' + LIG_MAX + ' tentativas)'], grp = [[], [], [], []];
         L.forEach(function(c){ grp[ligGrupo(c)].push(c); });
-        html = ligResumo() + grp.map(function(g, i){ return g.length ? '<div class="div-lista' + (i >= 2 ? ' esp' : '') + '">' + rotG[i] + ' <span>' + g.length + '</span></div>' + fatia(g).map(itemContato).join('') : ''; }).join('');
+        html = grp.map(function(g, i){ return g.length ? '<div class="div-lista' + (i >= 2 ? ' esp' : '') + '">' + rotG[i] + ' <span>' + g.length + '</span></div>' + fatia(g).map(itemContato).join('') : ''; }).join('');
       }
       pane.innerHTML = linhaTopoPane(a[0]) + (a[0] === 'entrada' ? fixo : '') + ((a[0] === 'entrada' || a[0] === 'prospeccao') ? avisoSug : '') + (html ? html : L.length ? fatia(L).map(itemContato).join('') :
         (S.contatos.length ? '<div class="vazio">Nenhuma conversa ' + {entrada:'na entrada', esperando:'esperando o cliente', finalizado:'arquivada', prospeccao:'em prospecção'}[a[0]] + '.' + (a[0] === 'prospeccao' ? '<br>Importe uma lista de leads em <b>Ajustes</b>.' : '') + '</div>' :
           '<div class="vazio">Nenhum contato ainda.<br>Cadastre o primeiro cliente ou lead.<br><button class="btn pri" id="vazioNovo">' + ic('mais') + 'Novo contato</button></div>'));
-      var lgG = pane.querySelector('#lgGera');
-      if (lgG) lgG.onclick = function(){
-        if (!iaLogado() || !(iaSt && iaSt.conectada)){ aviso('Conecte a IA em Atendimento da IA para gerar as mensagens.'); return; }
-        if (lgG.disabled) return; lgG.disabled = true; lgG.style.opacity = '.5';
-        aviso('Gerando as mensagens prontas… pode levar alguns minutos, a tela continua funcionando.');
-        Promise.resolve(Nuvem.enviar ? Nuvem.enviar() : null).then(function(){ return Nuvem.ia('POST', '/rascunhos-agora'); }).then(function(j){
-          var p = j.puladas || {}, mot = [];
-          if (p.pausada) mot.push('a IA está pausada');
-          if (p.retorno_futuro) mot.push(p.retorno_futuro + ' com retorno só mais para frente');
-          if (p.sem_retorno_vencido) mot.push(p.sem_retorno_vencido + ' esperando o retorno vencer');
-          if (p.abordado_fora) mot.push(p.abordado_fora + ' abordados fora do app sem envio registrado');
-          if (p.quatro_envios) mot.push(p.quatro_envios + ' no limite de envios');
-          if (p.canal) mot.push(p.canal + ' de outro canal');
-          if (p.fase_desligada) mot.push(p.fase_desligada + ' em fase desligada');
-          if (p.score_baixo) mot.push(p.score_baixo + ' abaixo do score mínimo');
-          if (p.ja_tinha) mot.push(p.ja_tinha + ' já tinham mensagem pronta');
-          if (p.ia_vazia) mot.push(p.ia_vazia + ' em que a IA não escreveu');
-          if (p.erro) mot.push(p.erro + ' com erro');
-          aviso('<b>' + (j.geradas || 0) + '</b> ' + (j.geradas === 1 ? 'mensagem pronta gerada' : 'mensagens prontas geradas') + '.' + (mot.length ? ' Puladas: ' + mot.join('; ') + '.' : ''));
-          return Promise.resolve(Nuvem.atualizar ? Nuvem.atualizar() : null);
-        }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ lgG.disabled = false; lgG.style.opacity = ''; });
-      };
-      var lgL = pane.querySelector('#lgLista');
-      if (lgL) lgL.onclick = function(){
-        var ord = L.slice().sort(function(x, y){ return ligGrupo(x) - ligGrupo(y); }), alvo = ord.filter(function(x){ return ligGrupo(x) <= 1 && foneWa(x.tel) && !ehEUA(x); })[0] || ord.filter(function(x){ return foneWa(x.tel) && !ehEUA(x); })[0];
-        if (alvo){ abre(alvo.id); abreLigacao(alvo); } else aviso('Nenhum lead da lista tem telefone válido.');
-      };
       var mostradas = lim - resto;
       if (L.length > mostradas) pane.insertAdjacentHTML('beforeend', '<div class="mais-rod" data-mais="' + a[0] + '"><span class="spin" aria-hidden="true"></span><button type="button" class="btn peq" data-mais-btn>Mostrar mais conversas (' + (L.length - mostradas) + ')</button></div>');
       pane.scrollTop = y; if (lisEl){ lisEl.scrollTop = yl; atualizaFaixa(); }
@@ -4978,8 +5005,8 @@
     var dt = String(ld.capturado || ''), m = dt.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) dt = m[3] + '/' + m[2] + '/' + m[1];
     var tem = c.negocio && c.negocio !== c.nome;
     box.classList.add('det2');
-    box.innerHTML = '<div class="det-topo det-topo-ed"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><input class="nm nm-ed" id="cNome" autocomplete="off" value="' + V(c.nome) + '" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><input class="ng ng-ed" id="cNeg" autocomplete="off" value="' + V(c.negocio) + '" placeholder="' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '" aria-label="Empresa ou negócio"></div>' +
-        (ehLead ? '<div class="cab-prio"><span class="chip pri-lead">Score <input id="cl_score" class="sc-ed" autocomplete="off" inputmode="decimal" value="' + V(ld.score) + '" placeholder="0-10" aria-label="Score (0 a 10)"></span></div>' : '') + '</div>' +
+    box.innerHTML = '<div class="det-topo det-topo-ed"><div class="cab-id"><div class="cab-tx"><input class="nm nm-ed" id="cNome" autocomplete="off" value="' + V(c.nome) + '" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><input class="ng ng-ed" id="cNeg" autocomplete="off" value="' + V(c.negocio) + '" placeholder="' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '" aria-label="Empresa ou negócio"></div>' +
+        '</div>' +
         '<div class="det-abas"><span class="det-tit">Editar contato</span></div></div>' +
       '<form class="det-pgs det-pgs-ed" id="fCt" onsubmit="return false"><div class="det-pg">' +
       '<div class="cab-via">' +
@@ -4993,9 +5020,8 @@
           '<span class="via-quebra"></span>' + vi('info', '', 'cl_ramo', ld.ramo, 'ramo', 24) + vi('info', '', 'cl_servicoProduto', ld.servicoProduto, 'serviço', 10) : '') +
       '</div><div id="cDup"></div>' +
       (ehLead ? '<div class="lead-opo"><b>Oportunidade</b><textarea id="cl_oportunidade" rows="3" placeholder="O que falta no digital deste lead">' + V(ld.oportunidade) + '</textarea></div>' : '') +
-      '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' +
       '</div></form>' +
-      '<div class="det-barra"><button class="btn peq" type="button" id="edCancela">Cancelar</button><button class="btn pri peq" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
+      '<div class="det-barra"><div class="det-linha3"><button class="btn peq" type="button" id="edCancela">Cancelar</button><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar</button><button class="btn peq ed-exclui" type="button" id="cExclui">' + ic('x') + 'Excluir</button></div><button class="btn pri det-editar" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
     var dup = null;
     function confere(){
       var d = soDigitos($('#cTel').value); dup = null;
@@ -6837,6 +6863,8 @@
   ligaVivo();
   if (CONVITE) telaConvite(CONVITE);
   if (vivo) setTimeout(chega, 6000);
+  // sem zoom por pinça ou toque duplo: o layout do aplicativo fica fixo
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(t){ document.addEventListener(t, function(e){ e.preventDefault(); }); });
 })();
 </script>
 </body>

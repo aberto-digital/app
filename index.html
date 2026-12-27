@@ -2360,7 +2360,7 @@
      Quadro 1080x1920 com as margens de segurança do Instagram: nada importante nos 270 px de cima
      nem nos 340 px de baixo (o espaço de baixo fica livre para o adesivo de link). */
   function depDesenha(d, foto, soTexto){
-    var W = 1080, H = 1920, SEG_TOPO = 270, FIM = H - 340, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var W = 1080, H = 1920, SEG_TOPO = 270, FIM = H - 250, c = document.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d'), SER = 'Marcellus, Georgia, serif', SAN = 'Figtree, "Segoe UI", system-ui, sans-serif';
     var video = d.midia_tipo === 'video', temMidia = !!foto || video || !!soTexto, txt = String(d.texto || '').trim(), MX = 84, larg = W - MX * 2;
     x.textBaseline = 'alphabetic';

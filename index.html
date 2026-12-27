@@ -2360,7 +2360,7 @@
      Quadro 1080x1920 com as margens de segurança do Instagram: nada importante nos 270 px de cima
      nem nos 340 px de baixo (o espaço de baixo fica livre para o adesivo de link). */
   function depDesenha(d, foto, soTexto){
-    var W = 1080, H = 1920, SEG_TOPO = 270, FIM = H - 250, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var W = 1080, H = 1920, SEG_TOPO = 270, FIM = H - 130, c = document.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d'), SER = 'Marcellus, Georgia, serif', SAN = 'Figtree, "Segoe UI", system-ui, sans-serif';
     var video = d.midia_tipo === 'video', temMidia = !!foto || video || !!soTexto, txt = String(d.texto || '').trim(), MX = 84, larg = W - MX * 2;
     x.textBaseline = 'alphabetic';
@@ -2401,8 +2401,8 @@
     }
     /* degradê só atrás do bloco de texto: o meio da mídia fica sem nada por cima */
     if (temMidia){
-      var gi = y0 - 170, gf = FIM + 130, gr = x.createLinearGradient(0, gi, 0, gf);
-      gr.addColorStop(0, 'rgba(20,12,9,0)'); gr.addColorStop(.3, 'rgba(20,12,9,.78)'); gr.addColorStop(.8, 'rgba(20,12,9,.82)'); gr.addColorStop(1, 'rgba(20,12,9,0)');
+      var gi = y0 - 300, gf = H, gr = x.createLinearGradient(0, gi, 0, gf);
+      gr.addColorStop(0, 'rgba(20,12,9,0)'); gr.addColorStop(.45, 'rgba(20,12,9,.62)'); gr.addColorStop(.8, 'rgba(20,12,9,.88)'); gr.addColorStop(1, 'rgba(20,12,9,.94)');
       x.fillStyle = gr; x.fillRect(0, gi, W, gf - gi);
     }
     /* linha do autor: nome e @ à esquerda, estrelas à direita, colada no comentário */
@@ -2432,7 +2432,7 @@
     o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(20,14,11,.78);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
     o.innerHTML = '<div style="background:#fff;border-radius:16px;padding:14px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px">' +
       '<img src="' + png + '" alt="Prévia do story" style="width:100%;max-height:62vh;object-fit:contain;border-radius:10px;background:#EEE8E2">' +
-      '<small style="color:#5A3D2E">Publique no story e coloque o adesivo de link no espaço livre de baixo, com o endereço copiado pelo botão \"Copiar link do adesivo\". Ele abre este depoimento no site.</small>' +
+      '<small style="color:#5A3D2E">Publique no story e coloque o adesivo de link logo acima do texto, com o endereço copiado pelo botão \"Copiar link do adesivo\". Ele abre este depoimento no site.</small>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-a="comp">Compartilhar</button><button type="button" class="btn" data-a="baixa">Baixar imagem</button><button type="button" class="btn" data-a="link">Copiar link do adesivo</button><button type="button" class="btn" data-a="fecha">Fechar</button></div></div>';
     document.body.appendChild(o);
     function fecha(){ o.remove(); document.removeEventListener('keydown', tecla); }
@@ -2467,7 +2467,7 @@
     function botFechar(){ return '<button type="button" class="btn" data-a="fecha">Fechar</button>'; }
     function espera(msg){ caixa('<b>' + msg + '</b><small style="color:#5A3D2E">Pode fechar esta janela e voltar depois, clicando de novo em "Vídeo para story". Vídeos longos levam alguns minutos.</small><div>' + botFechar() + '</div>'); }
     function pronto(){
-      caixa('<b>Vídeo pronto</b><small style="color:#5A3D2E">Publique no story e coloque o adesivo de link no espaço livre de baixo, com o endereço copiado pelo botão "Copiar link do adesivo".</small>' +
+      caixa('<b>Vídeo pronto</b><small style="color:#5A3D2E">Publique no story e coloque o adesivo de link logo acima do texto, com o endereço copiado pelo botão "Copiar link do adesivo".</small>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-a="comp">Compartilhar</button><button type="button" class="btn" data-a="baixa">Baixar vídeo</button><button type="button" class="btn" data-a="link">Copiar link do adesivo</button><button type="button" class="btn" data-a="refaz">Gerar de novo</button>' + botFechar() + '</div>');
     }
     function erro(msg){ caixa('<b>' + esc(msg) + '</b><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-a="refaz">Tentar de novo</button>' + botFechar() + '</div>'); }

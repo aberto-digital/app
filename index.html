@@ -1481,7 +1481,6 @@
   .det-barra{flex-direction:column;align-items:stretch;gap:8px}
   .det-linha3{display:flex;gap:6px}
   .det-linha3 .btn{flex:1 1 auto;justify-content:center;text-align:center;font-size:12px;padding:8px 6px;line-height:1.2;white-space:nowrap}
-  .det-linha3 #dProsp{white-space:normal}
   .det-barra .det-editar{width:100%;justify-content:center;height:44px;font-size:14.5px}
   .det-barra .det-editar svg{width:17px;height:17px}
   .rs-et em{display:flex;align-items:center;gap:5px;font-style:normal;font-size:12px;color:var(--sec);margin-top:2px}
@@ -1569,6 +1568,7 @@
 
   /* ---------- utilidades ---------- */
   var IC = {
+    retorna:'<path d="M3 12a9 9 0 1 0 2.7-6.4"/><path d="M3 4v5h5"/>',
     relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     estoque:'<path d="M12 2.5l9 4.8-9 4.8-9-4.8 9-4.8z"/><path d="M3 12l9 4.8 9-4.8"/><path d="M3 16.7l9 4.8 9-4.8"/>',
     tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
@@ -4493,7 +4493,7 @@
       '<div class="det-barra"><div class="det-linha3">' +
         '<button class="btn peq" type="button" id="dIgnora" title="' + (c.ignorado ? 'Voltar a receber avisos deste contato' : 'Sem avisos e sem resposta automática para este contato') + '">' + (c.ignorado ? 'Parar de ignorar' : ic('x') + 'Ignorar') + '</button>' +
         (c.ignorado ? '' : c.status !== 'finalizado' ? '<button class="btn peq" type="button" id="dArquiva">' + ic('arquivo') + 'Arquivar</button>' : '<button class="btn peq" type="button" id="dReabre">Desarquivar</button>') +
-      (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Tira da Entrada e leva para a aba Leads">Voltar para Leads</button>' : '') +
+      (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Voltar para Leads: tira da Entrada e leva para a aba Leads" aria-label="Voltar para Leads">' + ic('retorna') + 'Leads</button>' : '') +
       '</div><button class="btn pri det-editar" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar contato</button><button class="btn peq" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div>';
     var pgs = $('#detPgs');
     pgs.scrollLeft = detPg * pgs.clientWidth; [].forEach.call(pgs.children, function(x, i){ x.scrollTop = topos[i] || 0; });

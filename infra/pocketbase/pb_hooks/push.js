@@ -8,11 +8,14 @@ function chavePublica() {
 }
 
 // tipo: "mensagem" (cliente escreveu) ou "ia" (avisos do Assistente). Cada aparelho pode desligar um dos dois.
-function notifica(app, empresaId, tipo, mensagem) {
+// Devolve o detalhe: quantas inscrições havia, quantas receberam, quais expiraram e por que as outras falharam.
+function envia(app, empresaId, tipo, mensagem) {
+  const r0 = { inscritas: 0, enviadas: 0, expiradas: 0, falhas: [] }
   let inscs = []
-  try { inscs = app.findRecordsByFilter("push_inscricoes", "empresa = {:e}", "", 200, 0, { e: empresaId }) } catch (e) { return 0 }
+  try { inscs = app.findRecordsByFilter("push_inscricoes", "empresa = {:e}", "", 200, 0, { e: empresaId }) } catch (e) { return r0 }
   inscs = inscs.filter((r) => { let p = {}; try { p = JSON.parse(r.getString("prefs") || "{}") || {} } catch (e) {} return p[tipo] !== false })
-  if (!inscs.length) return 0
+  r0.inscritas = inscs.length
+  if (!inscs.length) return r0
   let res
   try {
     res = $http.send({
@@ -23,13 +26,18 @@ function notifica(app, empresaId, tipo, mensagem) {
         mensagem: mensagem,
       }),
     })
-  } catch (e) { app.logger().warn("push: serviço fora do ar", "erro", String(e)); return 0 }
+  } catch (e) { app.logger().warn("push: serviço fora do ar", "erro", String(e)); r0.falhas.push({ status: 0, msg: "serviço de notificações fora do ar" }); return r0 }
   const j = res.json || {}
+  if (res.statusCode !== 200) r0.falhas.push({ status: res.statusCode, msg: "serviço de notificações respondeu com erro" })
   ;(j.expiradas || []).forEach((ep) => {
     try { app.delete(app.findFirstRecordByFilter("push_inscricoes", "endpoint = {:p}", { p: ep })) } catch (e) {}
   })
-  return j.enviadas || 0
+  r0.enviadas = j.enviadas || 0
+  r0.expiradas = (j.expiradas || []).length
+  r0.falhas = r0.falhas.concat(j.falhas || [])
+  return r0
 }
+function notifica(app, empresaId, tipo, mensagem) { return envia(app, empresaId, tipo, mensagem).enviadas }
 
 function lerDados(rec) { try { return JSON.parse(rec.getString("dados") || "{}") || {} } catch (e) { return {} } }
 
@@ -56,4 +64,4 @@ function avisaMensagemNova(app, rec, antes) {
   })
 }
 
-module.exports = { chavePublica, notifica, avisaMensagemNova }
+module.exports = { chavePublica, envia, notifica, avisaMensagemNova }

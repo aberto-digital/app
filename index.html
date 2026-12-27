@@ -3767,7 +3767,7 @@
         } else window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
         try { localStorage.setItem('abertocore_volta', JSON.stringify({id:c.id, ts:Date.now()})); } catch (e) {} // ao voltar do Instagram/WhatsApp, reabre este contato
         c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = ''; posEnvio(c, daProsp); novoRascunho(c);
-        desenhaLista(); desenhaConversa(); aviso(igFora ? 'Copiei a mensagem e abri o Instagram. É só colar e enviar lá.' : 'Abri o WhatsApp com a mensagem pronta. É só tocar em enviar lá.');
+        desenhaLista(); desenhaConversa();
         return;
       }
       var m = {de:'eq', txt:t, ts:agoraMs()};

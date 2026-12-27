@@ -1478,7 +1478,7 @@
 <div class="barra-ocupado" id="barraOcupado" hidden aria-hidden="true"><i></i></div>
 <div class="aviso" id="aviso" aria-live="polite"></div>
 
-<script src="core/i18n.js?v=7"></script>
+<script src="core/i18n.js?v=8"></script>
 <script src="core/dados.js?v=3"></script>
 <script src="core/nuvem.js?v=23"></script>
 <script src="core/fidelidade.js?v=4"></script>
@@ -6298,7 +6298,7 @@
     fbSdk = new Promise(function(ok, falha){
       window.fbAsyncInit = function(){ FB.init({appId:meta.app_id, autoLogAppEvents:false, xfbml:false, version:meta.versao || 'v25.0'}); ok(window.FB); };
       var sc = document.createElement('script'); sc.async = true; sc.defer = true; sc.crossOrigin = 'anonymous';
-      sc.src = 'https://connect.facebook.net/pt_BR/sdk.js'; sc.onerror = function(){ fbSdk = null; falha(new Error('Não consegui abrir o login da Meta. Verifique a conexão e tente de novo.')); };
+      sc.src = 'https://connect.facebook.net/' + (window.I18n && I18n.idioma() === 'en' ? 'en_US' : 'pt_BR') + '/sdk.js'; sc.onerror = function(){ fbSdk = null; falha(new Error('Não consegui abrir o login da Meta. Verifique a conexão e tente de novo.')); };
       document.head.appendChild(sc);
     });
     return fbSdk;

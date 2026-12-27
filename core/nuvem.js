@@ -49,7 +49,7 @@
     else if (corpo !== undefined) { op.headers['Content-Type'] = 'application/json'; op.body = JSON.stringify(corpo); }
     ocupa(1);
     return fetch(BASE + caminho, op).then(function (r) { ocupa(-1); return r; }, function (e) { ocupa(-1); throw e; }).then(function (r) {
-      if (r.status === 401 || r.status === 403) { sairLocal(); throw new Error('Sessão expirada. Entre de novo.'); }
+      if (r.status === 401 || r.status === 403) { limpaDados(); setTimeout(function () { location.reload(); }, 1500); throw new Error('Sessão expirada. Entre de novo.'); }
       if (r.status === 204) return null;
       return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || ('Erro ' + r.status)); return j; });
     });
@@ -112,6 +112,8 @@
   // dados de uma empresa neste navegador: contatos, mensagens, avisos, perfil. Preferências do aparelho (tema, idioma, largura) ficam.
   var CHAVES_DADOS = ['abertocore-demo-v1', 'abertocore-contratada-v1', 'abertocore-notifs', 'abertocore-vistos', 'abertocore-aba', 'abertocore-dash-p', 'abertocore-push-prefs', 'abertocore-ult-empresa'];
   function limpaDados() { sairLocal(); CHAVES_DADOS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); }
+  // sem login mas com dados de uma empresa neste navegador (sessão expirada, saída interrompida): volta para a demonstração com o mockup
+  if (!auth && localStorage.getItem('abertocore-ult-empresa')) limpaDados();
   function sair() {
     // envia o que ainda não foi salvo, apaga tudo deste navegador e recarrega
     var fim = function () { limpaDados(); location.reload(); };

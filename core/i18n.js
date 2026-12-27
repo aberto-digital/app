@@ -252,10 +252,22 @@
     'Use um arquivo .xlsx ou .csv.': 'Use an .xlsx or .csv file.', 'Nenhum lead novo nesse arquivo.': 'No new leads in this file.',
     '+ Nova empresa…': '+ New company…', 'Nome da empresa nova': 'New company name', 'Criar acesso e gerar link': 'Create access and generate link',
     'Acesso criado': 'Access created', 'Novo link gerado': 'New link generated', 'Acesso': 'Access',
-    'Disponível só para a equipe da abertodigital.': 'Available only to the abertodigital team.'
-  };
+    'Disponível só para a equipe da abertodigital.': 'Available only to the abertodigital team.',
+    // comentários do Instagram
+    'Comentários': 'Comments', 'Atualizar': 'Refresh', 'Atualizando…': 'Refreshing…', 'Responder': 'Reply', 'Respondido': 'Replied', 'Respondidos': 'Replied',
+    'Sem resposta': 'No reply', 'Todos': 'All', 'Todos os posts': 'All posts', 'Oculto': 'Hidden', 'Ocultos': 'Hidden', 'Ocultar': 'Hide', 'Mostrar': 'Show',
+    'Você': 'You', 'Post': 'Post', 'Post sem legenda': 'Post without caption', 'Voltar': 'Back', 'agora': 'now', 'Limpar filtros': 'Clear filters',
+    'Carregando os comentários…': 'Loading comments…', 'Toque em Atualizar para ver os comentários dos seus posts.': 'Tap Refresh to see the comments on your posts.',
+    'Nenhum comentário com esse filtro.': 'No comments match this filter.', 'Nenhum comentário nos últimos posts.': 'No comments on your latest posts.',
+    'Escreva a resposta pública': 'Write your public reply', 'Resposta ao comentário': 'Reply to the comment',
+    'Comentário ocultado no Instagram.': 'Comment hidden on Instagram.', 'Comentário visível de novo.': 'Comment visible again.',
+    'Comentário excluído.': 'Comment deleted.', 'Resposta publicada no Instagram.': 'Reply published on Instagram.',
+      };
 
   var REGRAS = [
+    [/^há (\d+) (min|h|d)$/, function (m) { return m[1] + (m[2] === 'd' ? ' d' : ' ' + m[2]) + ' ago'; }],
+    [/^(\d+) de (\d+) comentários$/, function (m) { return m[1] + ' of ' + m[2] + ' comments'; }],
+    [/^Excluir o comentário de @(.+)\?\n\nEle some do post no Instagram e não dá para desfazer\.$/, function (m) { return 'Delete the comment by @' + m[1] + '?\n\nIt disappears from the Instagram post and this cannot be undone.'; }],
     [/^Tudo salvo no servidor\. (.*)$/, function () { return 'Everything saved on the server. The dot next to the AbertoCore name shows this: green saved, yellow saving, red offline.'; }],
     [/^Ativar (.+)$/, function (m) { return 'Enable ' + tr(m[1]); }],
     [/^Excluir (.+)$/, function (m) { return 'Delete ' + tr(m[1]); }],

@@ -2925,17 +2925,19 @@
         (bloq ? '<p class="nota-bot" style="color:#B42318">O aparelho bloqueou as notificações do AbertoCore. Libere em Ajustes do iPhone → Notificações → AbertoCore e volte aqui.</p>' : '') +
         '<div class="linha-ch"><div><div class="t">Mensagens de clientes</div><div class="d">WhatsApp, Instagram, Messenger, e-mail e chat do site</div></div><button class="chave" role="switch" id="pMsg" aria-label="Mensagens de clientes" aria-checked="' + (ligado && pr.mensagem !== false) + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">Avisos do Assistente de IA</div><div class="d">Cliente sem resposta, pedido para falar com a equipe</div></div><button class="chave" role="switch" id="pIa" aria-label="Avisos do Assistente de IA" aria-checked="' + (ligado && pr.ia !== false) + '"></button></div>' +
+        (BELEZA ? '<div class="linha-ch"><div><div class="t">Depoimentos novos</div><div class="d">Quando uma cliente envia um depoimento para você aprovar</div></div><button class="chave" role="switch" id="pDep" aria-label="Depoimentos novos" aria-checked="' + (ligado && pr.depoimento !== false) + '"></button></div>' : '') +
         (ligado ? '<button class="btn" id="pTeste" style="margin-top:10px">Enviar notificação de teste</button>' : '');
+      function lePrefs(){ var d = $('#pDep'); return {mensagem:$('#pMsg').getAttribute('aria-checked') === 'true', ia:$('#pIa').getAttribute('aria-checked') === 'true', depoimento:d ? d.getAttribute('aria-checked') === 'true' : pr.depoimento !== false}; }
       function muda(){
         this.setAttribute('aria-checked', String(this.getAttribute('aria-checked') !== 'true'));
-        var p = {mensagem:$('#pMsg').getAttribute('aria-checked') === 'true', ia:$('#pIa').getAttribute('aria-checked') === 'true'};
-        var acao = (p.mensagem || p.ia) ? pushLiga(p) : pushDesliga().then(function(){ localStorage.setItem('abertocore-push-prefs', JSON.stringify(p)); });
-        acao.then(function(){ aviso((p.mensagem || p.ia) ? 'Notificações atualizadas neste aparelho.' : 'Notificações desligadas neste aparelho.'); painelPush(); })
+        var p = lePrefs();
+        var acao = (p.mensagem || p.ia || p.depoimento) ? pushLiga(p) : pushDesliga().then(function(){ localStorage.setItem('abertocore-push-prefs', JSON.stringify(p)); });
+        acao.then(function(){ aviso((p.mensagem || p.ia || p.depoimento) ? 'Notificações atualizadas neste aparelho.' : 'Notificações desligadas neste aparelho.'); painelPush(); })
           .catch(function(err){ aviso(esc(err.message || String(err))); painelPush(); });
       }
-      $('#pMsg').onclick = muda; $('#pIa').onclick = muda;
+      $('#pMsg').onclick = muda; $('#pIa').onclick = muda; if ($('#pDep')) $('#pDep').onclick = muda;
       var t = $('#pTeste'); if (t) t.onclick = function(){
-        var prefsAtuais = {mensagem:$('#pMsg').getAttribute('aria-checked') === 'true', ia:$('#pIa').getAttribute('aria-checked') === 'true'};
+        var prefsAtuais = lePrefs();
         function testa(){ return Nuvem.api('POST', '/api/abertocore/push/teste', {}); }
         function motivo(j){
           var f = (j.falhas || [])[0];
@@ -2959,6 +2961,7 @@
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('message', function(e){
       var d = e.data || {}; if (!d.abertocoreNotif) return;
+      if (d.destino === 'depoimentos' && BELEZA){ vai('depoimentos'); return; }
       if (d.ia){ if (atual !== 'mensagens') vai('mensagens'); abreIA(); return; }
       if (d.contato && contato(d.contato)){ if (atual !== 'mensagens') vai('mensagens'); abre(d.contato); }
     });

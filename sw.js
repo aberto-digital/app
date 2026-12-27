@@ -24,7 +24,7 @@ self.addEventListener('notificationclick', function (e) {
     for (var i = 0; i < lista.length; i++) {
       var c = lista[i];
       if (c.url.indexOf(self.registration.scope) === 0) {
-        c.postMessage({ abertocoreNotif: true, contato: d.contato, ia: d.ia });
+        c.postMessage({ abertocoreNotif: true, contato: d.contato, ia: d.ia, destino: String(d.url || '').split('#')[1] || '' });
         return c.focus();
       }
     }

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>AbertoCore | abertodigital</title>
 <meta name="description" content="AbertoCore, o sistema integrado da abertodigital: mensagens, funil, agenda, assistente de IA e relatórios num só lugar.">
 <meta name="theme-color" content="#FFFFFF" id="corTema">
@@ -227,7 +227,7 @@
   .btn-filtro svg{width:19px;height:19px}
   .btn-filtro[aria-expanded="true"],.btn-filtro.ativo{border-color:var(--ceu);color:var(--ceu);background:#EEF3FF}
   .btn-filtro .n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--ceu);color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 4px}
-  .pop-filtro{position:absolute;right:0;top:calc(100% - 4px);z-index:30;width:230px;background:var(--branco);border:1px solid var(--linha2);border-radius:14px;box-shadow:0 12px 32px rgba(16,26,44,.18);padding:8px}
+  .pop-filtro{position:absolute;right:0;top:calc(100% - 4px);z-index:30;width:270px;background:var(--branco);border:1px solid var(--linha2);border-radius:14px;box-shadow:0 12px 32px rgba(16,26,44,.18);padding:8px}
   .pop-filtro .tt{font-size:12px;font-weight:700;color:var(--sec);padding:6px 10px 4px}
   .pop-filtro label{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font-weight:600;font-size:14.5px;cursor:pointer}
   .pop-filtro label:hover{background:var(--papel)}
@@ -1546,6 +1546,39 @@
   .doc-copia svg{width:18px;height:18px}
   .doc-copia:hover{background:var(--fundo-2,#F4F6FA)}
   .doc-copia[disabled]{opacity:.5}
+  .pop-filtro .pf-acoes{display:flex;flex-direction:column;gap:2px;padding:0 4px 4px}
+  .pop-filtro .pf-acoes small{font-size:12px;color:var(--sec);padding:0 6px 4px}
+  .pop-filtro .pf-acoes button{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0;background:transparent;border-radius:9px;font:inherit;font-weight:600;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+  .pop-filtro .pf-acoes button:hover{background:var(--papel)}
+  .pop-filtro .pf-acoes button svg{width:18px;height:18px;flex:none;color:var(--sec)}
+  html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+  button,a,label,select,summary,[role=button]{touch-action:manipulation}
+  .det-pgs-ed .cab-via{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;justify-content:stretch;margin-top:6px}
+  .det-pgs-ed .cab-via .via-ed{display:flex;align-items:center;gap:8px;grid-column:1 / -1;min-width:0}
+  .det-pgs-ed .cab-via .via-ed input{flex:1;min-width:0;width:100% !important;padding:6px 0}
+  .det-pgs-ed .cab-via .via-ed.goo{grid-column:span 2}
+  .det-pgs-ed .cab-via .via-ed:has(#cl_seguidores){grid-column:span 2}
+  .det-pgs-ed .cab-via .via-quebra{display:none}
+  .det-topo-ed .cab-id{display:block}
+  .det-topo-ed .nm-ed,.det-topo-ed .ng-ed{padding:6px 0}
+  .det-barra .ed-exclui{color:#B42318}
+  .det-barra .det-linha3 .btn{flex:1}
+  .pop-filtro .pf-sec{border-top:1px solid var(--linha)}
+  .pop-filtro .pf-sec:first-child{border-top:0}
+  .pop-filtro .pf-sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 10px;font-size:13.5px;font-weight:700;color:var(--ink);border-radius:9px}
+  .pop-filtro .pf-sec>summary::-webkit-details-marker{display:none}
+  .pop-filtro .pf-sec>summary::after{content:'›';font-size:20px;line-height:1;color:var(--sec);transform:rotate(90deg);transition:transform .15s}
+  .pop-filtro .pf-sec[open]>summary::after{transform:rotate(-90deg)}
+  .pop-filtro .pf-sec>summary.com-filtro::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ceu);margin-right:8px;order:-1}
+  .pop-filtro .pf-sec>summary.com-filtro{justify-content:flex-start}
+  .pop-filtro .pf-sec>summary.com-filtro::after{margin-left:auto}
+  .pop-filtro .pf-sec>summary:hover{background:var(--papel)}
+  .pop-filtro .pf-sec[open]{padding-bottom:4px}
+  .pop-filtro label .pf-nm{flex:1}
+  .pop-filtro .pf-topo{flex:none;margin-left:auto;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--sec);display:grid;place-items:center;cursor:pointer}
+  .pop-filtro .pf-topo svg{width:17px;height:17px}
+  .pop-filtro .pf-topo:hover{background:var(--linha)}
+  .pop-filtro .pf-topo.on{background:var(--ceu);color:#fff}
 </style>
 </head>
 <body>
@@ -2863,9 +2896,10 @@
       setTimeout(function(){ vaiParaAba(aba, false); }, 520);
     } });
     var bf = $('#btnFiltro'), pf = $('#popFiltro');
-    bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
+    bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; if (abre){ montaPop(nFiltros()); acoesProspeccao(); } pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
     pf.addEventListener('click', function(e){ e.stopPropagation(); });
-    pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
+    pf.addEventListener('toggle', function(e){ var d = e.target; if (d && d.classList && d.classList.contains('pf-sec')) pfAberto[d.getAttribute('data-nome')] = d.open; }, true);
+    pf.addEventListener('click', function(e){ var bo = e.target.closest('[data-ord]'); if (bo){ e.preventDefault(); var k = +bo.getAttribute('data-ord'); ordemLeads = ordemLeads === k ? -1 : k; try { localStorage.setItem('abertocore-ordem-leads', String(ordemLeads)); } catch (x){} desenhaLista(); acoesProspeccao(); return; } if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
     pf.addEventListener('change', function(e){
       var v = e.target.value;
       if (e.target.name === 'fComSt'){ COM.status = v; desenhaLista(); return; }
@@ -3189,7 +3223,7 @@
       if (x.r === 'naodono' || x.r === 'retornar' || x.r === 'sem' || x.r === 'reuniao') at++;
       if (x.r === 'reuniao') re++;
     }); });
-    return '<div class="lig-resumo"><span><b>Hoje</b> ' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + at + (at === 1 ? ' atendeu' : ' atenderam') + ' · ' + re + (re === 1 ? ' reunião' : ' reuniões') + '</span><span style="display:flex;gap:8px"><button class="lig-tel" id="lgGera" type="button" aria-label="Gerar mensagens agora" title="Gerar as mensagens prontas agora (mesma regra da noite)" style="background:var(--roxo,#7c5cff)">' + ic('ia') + '</button><button class="lig-tel" id="lgLista" type="button" aria-label="Ligar para os leads da lista" title="Ligar para os leads da lista">' + ic('tel') + '</button></span></div>';
+    return '<b>Hoje</b> ' + n + (n === 1 ? ' ligação' : ' ligações') + ' · ' + at + (at === 1 ? ' atendeu' : ' atenderam') + ' · ' + re + (re === 1 ? ' reunião' : ' reuniões');
   }
   function chipLig(c){
     var n = ligTent(c).length; if (!n || stDe(c) !== 'prospeccao') return '';
@@ -3363,25 +3397,105 @@
       '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span></span>' +
       '<span class="l3" title="' + esc([c.etapa, c.followup && diffDias(c.followup) < 0 ? 'Retorno atrasado' : ''].filter(Boolean).join(' · ')) + '">' + scoreLista + chipPrincipal(c) + respMini(c) + '</span></button>';
   }
-  function desenhaLista(){
-    if (!$('#itens')) return;
-    desenhaAbas();
-    var nFil = aba === 'comentarios' ? (COM.status !== 'todos' ? 1 : 0) + (COM.post ? 1 : 0) : canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length + (soRasc ? 1 : 0);
-    $('#btnFiltro').innerHTML = ic('filtro') + (nFil ? '<span class="n">' + nFil + '</span>' : '');
-    $('#btnFiltro').classList.toggle('ativo', nFil > 0);
-    var etqs = todasEtiquetas();
-    etiqSel = etiqSel.filter(function(x){ return etqs.indexOf(x) >= 0; });
-    $('#popFiltro').innerHTML = '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
-      Object.keys(CANAIS).map(function(k){ return '<label><input type="checkbox" data-canal value="' + k + '"' + (canaisSel.indexOf(k) >= 0 ? ' checked' : '') + '>' + chipCanal(k) + '</label>'; }).join('') +
-      '<div class="tt">Mensagem</div><label><input type="checkbox" data-rasc' + (soRasc ? ' checked' : '') + '>Só com mensagem pronta</label>' +
-      '<div class="tt">Seção de Leads</div>' + ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados'].map(function(x, i){ return '<label><input type="checkbox" data-sec value="' + i + '"' + (secSel.indexOf(i) >= 0 ? ' checked' : '') + '>' + x + '</label>'; }).join('') +
-      '<div class="tt">Tipo</div>' + ['Lead', 'Cliente'].map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') +
-      '<div class="tt">Etapa</div>' + ETAPAS.map(function(x){ return '<label><input type="checkbox" data-etapa value="' + esc(x) + '"' + (etapaSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') +
-      '<div class="tt">Responsável</div>' + [['', 'Todos'], ['eu', 'Minhas conversas'], ['sem', 'Sem responsável']].concat((EQUIPE || []).filter(function(p){ return p.id !== MEU_ID; }).map(function(p){ return [p.id, p.nome]; })).map(function(o){
-        return '<label><input type="radio" name="fResp" value="' + esc(o[0]) + '"' + (respSel === o[0] ? ' checked' : '') + '>' + esc(o[1]) + '</label>'; }).join('') +
+  /* Ligações e mensagens prontas: ficam discretas no menu do filtro da aba Leads */
+  function acoesProspeccao(){
+    var pf = $('#popFiltro'); if (!pf) return;
+    var velho = pf.querySelector('.pf-box'); if (velho) velho.remove();
+    if (aba !== 'prospeccao') return;
+    pf.insertAdjacentHTML('afterbegin', '<div class="pf-box"><div class="tt">Prospecção</div><div class="pf-acoes"><small>' + ligResumo() + '</small><button type="button" id="lgLista">' + ic('tel') + 'Ligar para os leads da lista</button><button type="button" id="lgGera">' + ic('ia') + 'Gerar mensagens prontas agora</button></div></div>');
+      var lgG = document.querySelector('#popFiltro #lgGera');
+      if (lgG) lgG.onclick = function(){
+        $('#popFiltro').hidden = true; $('#btnFiltro').setAttribute('aria-expanded', 'false');
+        if (!iaLogado() || !(iaSt && iaSt.conectada)){ aviso('Conecte a IA em Atendimento da IA para gerar as mensagens.'); return; }
+        if (lgG.disabled) return; lgG.disabled = true; lgG.style.opacity = '.5';
+        aviso('Gerando as mensagens prontas… pode levar alguns minutos, a tela continua funcionando.');
+        Promise.resolve(Nuvem.enviar ? Nuvem.enviar() : null).then(function(){ return Nuvem.ia('POST', '/rascunhos-agora'); }).then(function(j){
+          var p = j.puladas || {}, mot = [];
+          if (p.pausada) mot.push('a IA está pausada');
+          if (p.retorno_futuro) mot.push(p.retorno_futuro + ' com retorno só mais para frente');
+          if (p.sem_retorno_vencido) mot.push(p.sem_retorno_vencido + ' esperando o retorno vencer');
+          if (p.abordado_fora) mot.push(p.abordado_fora + ' abordados fora do app sem envio registrado');
+          if (p.quatro_envios) mot.push(p.quatro_envios + ' no limite de envios');
+          if (p.canal) mot.push(p.canal + ' de outro canal');
+          if (p.fase_desligada) mot.push(p.fase_desligada + ' em fase desligada');
+          if (p.score_baixo) mot.push(p.score_baixo + ' abaixo do score mínimo');
+          if (p.ja_tinha) mot.push(p.ja_tinha + ' já tinham mensagem pronta');
+          if (p.ia_vazia) mot.push(p.ia_vazia + ' em que a IA não escreveu');
+          if (p.erro) mot.push(p.erro + ' com erro');
+          aviso('<b>' + (j.geradas || 0) + '</b> ' + (j.geradas === 1 ? 'mensagem pronta gerada' : 'mensagens prontas geradas') + '.' + (mot.length ? ' Puladas: ' + mot.join('; ') + '.' : ''));
+          return Promise.resolve(Nuvem.atualizar ? Nuvem.atualizar() : null);
+        }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ var g2 = document.querySelector('#popFiltro #lgGera'); if (g2){ g2.disabled = false; g2.style.opacity = ''; } });
+      };
+      var lgL = document.querySelector('#popFiltro #lgLista');
+      if (lgL) lgL.onclick = function(){
+        $('#popFiltro').hidden = true; $('#btnFiltro').setAttribute('aria-expanded', 'false');
+        var L = S.contatos.filter(function(x){ return abaDe(x) === 'prospeccao'; });
+        var ord = L.slice().sort(function(x, y){ return ligGrupo(x) - ligGrupo(y); }), alvo = ord.filter(function(x){ return ligGrupo(x) <= 1 && foneWa(x.tel) && !ehEUA(x); })[0] || ord.filter(function(x){ return foneWa(x.tel) && !ehEUA(x); })[0];
+        if (alvo){ abre(alvo.id); abreLigacao(alvo); } else aviso('Nenhum lead da lista tem telefone válido.');
+      };
+  }
+  function nFiltros(){ return aba === 'comentarios' ? (COM.status !== 'todos' ? 1 : 0) + (COM.post ? 1 : 0) : canaisSel.length + (respSel ? 1 : 0) + etiqSel.length + tipoSel.length + etapaSel.length + secSel.length + (soRasc ? 1 : 0); }
+  /* menu do filtro: cada grupo vira uma seção que abre e fecha (começam fechadas) */
+  var pfAberto = {};
+  var ordemLeads = (function(){ try { var v = parseInt(localStorage.getItem('abertocore-ordem-leads'), 10); return v >= 0 && v <= 3 ? v : -1; } catch (e){ return -1; } })();
+  function agrupaPop(){
+    var pf = $('#popFiltro'); if (!pf) return;
+    var itens = [].slice.call(pf.children), grupo = null, saida = document.createDocumentFragment();
+    function fecha(){ if (!grupo) return; var ativo = grupo.querySelector('input:checked:not([value=""]):not([value="Todos"]):not([value="todos"]):not([value="-1"])'); if (ativo) grupo.querySelector('summary').classList.add('com-filtro'); saida.appendChild(grupo); grupo = null; }
+    itens.forEach(function(el){
+      if (el.classList.contains('tt')){
+        fecha(); var nome = el.textContent;
+        grupo = document.createElement('details'); grupo.className = 'pf-sec'; grupo.setAttribute('data-nome', nome); if (pfAberto[nome]) grupo.open = true;
+        var sm = document.createElement('summary'); sm.textContent = nome; grupo.appendChild(sm);
+        return;
+      }
+      if (grupo && !el.classList.contains('fil-limpa') && !el.classList.contains('pf-box')) grupo.appendChild(el); else { fecha(); saida.appendChild(el); }
+    });
+    fecha(); pf.innerHTML = ''; pf.appendChild(saida);
+  }
+  function montaPop(nFil){
+    /* só aparece o que existe na caixa aberta: origens, etapas, responsáveis, etiquetas e tipos que ninguém tem ficam de fora */
+    var base = aba === 'comentarios' ? [] : S.contatos.filter(function(c){ return abaDe(c) === aba; });
+    var secoes = [], secHa = {};
+    if (aba === 'prospeccao') base.forEach(function(c){ if (!c.ignorado) secHa[ligGrupo(c)] = 1; });
+    [0, 1, 2, 3].forEach(function(i){ if (secHa[i] || secSel.indexOf(i) >= 0) secoes.push(i); });
+    var canaisHa = {}, etapasHa = {}, respHa = {}, tiposHa = {}, etqHa = {}, temRasc = false, semResp = false;
+    base.forEach(function(c){
+      if (c.canal) canaisHa[c.canal] = 1; if (c.etapa) etapasHa[c.etapa] = 1; if (c.tipo) tiposHa[c.tipo] = 1;
+      if (c.resp) respHa[c.resp] = 1; else semResp = true;
+      if (c.rascunho && c.rascunho.txt) temRasc = true;
+      (c.etiquetas || []).forEach(function(e){ etqHa[e] = 1; });
+    });
+    var etqs = todasEtiquetas().filter(function(e){ return etqHa[e] || etiqSel.indexOf(e) >= 0; });
+    etiqSel = etiqSel.filter(function(x){ return todasEtiquetas().indexOf(x) >= 0; });
+    var canais = Object.keys(CANAIS).filter(function(k){ return canaisHa[k] || canaisSel.indexOf(k) >= 0; });
+    var etapas = ETAPAS.filter(function(x){ return etapasHa[x] || etapaSel.indexOf(x) >= 0; });
+    var tipos = ['Lead', 'Cliente'].filter(function(x){ return tiposHa[x] || tipoSel.indexOf(x) >= 0; });
+    var resps = [['', 'Todos']];
+    if (respHa[MEU_ID] || respSel === 'eu') resps.push(['eu', 'Minhas conversas']);
+    if (semResp || respSel === 'sem') resps.push(['sem', 'Sem responsável']);
+    (EQUIPE || []).filter(function(p){ return p.id !== MEU_ID && (respHa[p.id] || respSel === p.id); }).forEach(function(p){ resps.push([p.id, p.nome]); });
+    var mostraResp = resps.length > 2 || (resps.length === 2 && (respHa[MEU_ID] || Object.keys(respHa).length) && semResp) || respSel;
+    $('#popFiltro').innerHTML = (canais.length > 1 || canaisSel.length ? '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
+      canais.map(function(k){ return '<label><input type="checkbox" data-canal value="' + k + '"' + (canaisSel.indexOf(k) >= 0 ? ' checked' : '') + '>' + chipCanal(k) + '</label>'; }).join('') : '') +
+      (aba === 'prospeccao' && (secoes.length > 1 || secSel.length) ? '<div class="tt">Seção</div>' + secoes.map(function(i){ var nm = ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados'][i]; return '<label><input type="checkbox" data-sec value="' + i + '"' + (secSel.indexOf(i) >= 0 ? ' checked' : '') + '><span class="pf-nm">' + nm + '</span><button type="button" class="pf-topo' + (ordemLeads === i ? ' on' : '') + '" data-ord="' + i + '" title="' + (ordemLeads === i ? 'Voltar à ordem padrão' : 'Mostrar esta seção primeiro') + '" aria-label="Mostrar ' + nm + ' primeiro" aria-pressed="' + (ordemLeads === i) + '">' + ic('cima') + '</button></label>'; }).join('') : '') +
+      (aba === 'prospeccao' && (temRasc || soRasc) ? '<div class="tt">Mensagem</div><label><input type="checkbox" data-rasc' + (soRasc ? ' checked' : '') + '>Só com mensagem pronta</label>' : '') +
+      (tipos.length > 1 || tipoSel.length ? '<div class="tt">Tipo</div>' + tipos.map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') : '') +
+      (etapas.length > 1 || etapaSel.length ? '<div class="tt">Etapa</div>' + etapas.map(function(x){ return '<label><input type="checkbox" data-etapa value="' + esc(x) + '"' + (etapaSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') : '') +
+      (mostraResp ? '<div class="tt">Responsável</div>' + resps.map(function(o){
+        return '<label><input type="radio" name="fResp" value="' + esc(o[0]) + '"' + (respSel === o[0] ? ' checked' : '') + '>' + esc(o[1]) + '</label>'; }).join('') : '') +
       (etqs.length ? '<div class="tt">Etiquetas</div>' + etqs.map(function(e){ return '<label><input type="checkbox" data-etiq value="' + esc(e) + '"' + (etiqSel.indexOf(e) >= 0 ? ' checked' : '') + '><span class="chip etq">' + esc(e) + '</span></label>'; }).join('') : '') +
       (nFil ? '<button type="button" class="btn peq fil-limpa" id="filLimpa">Limpar filtros</button>' : '');
     if (aba === 'comentarios') popFiltroCom(nFil); // na caixa de comentários o filtro tem as opções dela
+    agrupaPop();
+  }
+  function desenhaLista(){
+    if (!$('#itens')) return;
+    desenhaAbas();
+    var nFil = nFiltros();
+    $('#btnFiltro').innerHTML = ic('filtro') + (nFil ? '<span class="n">' + nFil + '</span>' : '');
+    $('#btnFiltro').classList.toggle('ativo', nFil > 0);
+    montaPop(nFil);
     var q = busca.trim().toLowerCase();
     var fixo = iaLogado() && (!q || ('assistente abertocore ia ' + nomeIA().toLowerCase()).indexOf(q) >= 0) ? itemIA() : ''; // fixo no topo da Entrada
     var nSug = sugestoesJuntar().length;
@@ -3402,38 +3516,12 @@
       if (a[0] === 'prospeccao' && L.length){
         var rotG = ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados (' + LIG_MAX + ' tentativas)'], grp = [[], [], [], []];
         L.forEach(function(c){ grp[ligGrupo(c)].push(c); });
-        html = ligResumo() + grp.map(function(g, i){ return g.length ? '<div class="div-lista' + (i >= 2 ? ' esp' : '') + '">' + rotG[i] + ' <span>' + g.length + '</span></div>' + fatia(g).map(itemContato).join('') : ''; }).join('');
+        var ordem = [0, 1, 2, 3]; if (ordemLeads >= 0){ ordem.splice(ordem.indexOf(ordemLeads), 1); ordem.unshift(ordemLeads); }
+        html = ordem.map(function(i){ var g = grp[i]; return g.length ? '<div class="div-lista' + (i >= 2 ? ' esp' : '') + '">' + rotG[i] + ' <span>' + g.length + '</span></div>' + fatia(g).map(itemContato).join('') : ''; }).join('');
       }
       pane.innerHTML = linhaTopoPane(a[0]) + (a[0] === 'entrada' ? fixo : '') + ((a[0] === 'entrada' || a[0] === 'prospeccao') ? avisoSug : '') + (html ? html : L.length ? fatia(L).map(itemContato).join('') :
         (S.contatos.length ? '<div class="vazio">Nenhuma conversa ' + {entrada:'na entrada', esperando:'esperando o cliente', finalizado:'arquivada', prospeccao:'em prospecção'}[a[0]] + '.' + (a[0] === 'prospeccao' ? '<br>Importe uma lista de leads em <b>Ajustes</b>.' : '') + '</div>' :
           '<div class="vazio">Nenhum contato ainda.<br>Cadastre o primeiro cliente ou lead.<br><button class="btn pri" id="vazioNovo">' + ic('mais') + 'Novo contato</button></div>'));
-      var lgG = pane.querySelector('#lgGera');
-      if (lgG) lgG.onclick = function(){
-        if (!iaLogado() || !(iaSt && iaSt.conectada)){ aviso('Conecte a IA em Atendimento da IA para gerar as mensagens.'); return; }
-        if (lgG.disabled) return; lgG.disabled = true; lgG.style.opacity = '.5';
-        aviso('Gerando as mensagens prontas… pode levar alguns minutos, a tela continua funcionando.');
-        Promise.resolve(Nuvem.enviar ? Nuvem.enviar() : null).then(function(){ return Nuvem.ia('POST', '/rascunhos-agora'); }).then(function(j){
-          var p = j.puladas || {}, mot = [];
-          if (p.pausada) mot.push('a IA está pausada');
-          if (p.retorno_futuro) mot.push(p.retorno_futuro + ' com retorno só mais para frente');
-          if (p.sem_retorno_vencido) mot.push(p.sem_retorno_vencido + ' esperando o retorno vencer');
-          if (p.abordado_fora) mot.push(p.abordado_fora + ' abordados fora do app sem envio registrado');
-          if (p.quatro_envios) mot.push(p.quatro_envios + ' no limite de envios');
-          if (p.canal) mot.push(p.canal + ' de outro canal');
-          if (p.fase_desligada) mot.push(p.fase_desligada + ' em fase desligada');
-          if (p.score_baixo) mot.push(p.score_baixo + ' abaixo do score mínimo');
-          if (p.ja_tinha) mot.push(p.ja_tinha + ' já tinham mensagem pronta');
-          if (p.ia_vazia) mot.push(p.ia_vazia + ' em que a IA não escreveu');
-          if (p.erro) mot.push(p.erro + ' com erro');
-          aviso('<b>' + (j.geradas || 0) + '</b> ' + (j.geradas === 1 ? 'mensagem pronta gerada' : 'mensagens prontas geradas') + '.' + (mot.length ? ' Puladas: ' + mot.join('; ') + '.' : ''));
-          return Promise.resolve(Nuvem.atualizar ? Nuvem.atualizar() : null);
-        }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ lgG.disabled = false; lgG.style.opacity = ''; });
-      };
-      var lgL = pane.querySelector('#lgLista');
-      if (lgL) lgL.onclick = function(){
-        var ord = L.slice().sort(function(x, y){ return ligGrupo(x) - ligGrupo(y); }), alvo = ord.filter(function(x){ return ligGrupo(x) <= 1 && foneWa(x.tel) && !ehEUA(x); })[0] || ord.filter(function(x){ return foneWa(x.tel) && !ehEUA(x); })[0];
-        if (alvo){ abre(alvo.id); abreLigacao(alvo); } else aviso('Nenhum lead da lista tem telefone válido.');
-      };
       var mostradas = lim - resto;
       if (L.length > mostradas) pane.insertAdjacentHTML('beforeend', '<div class="mais-rod" data-mais="' + a[0] + '"><span class="spin" aria-hidden="true"></span><button type="button" class="btn peq" data-mais-btn>Mostrar mais conversas (' + (L.length - mostradas) + ')</button></div>');
       pane.scrollTop = y; if (lisEl){ lisEl.scrollTop = yl; atualizaFaixa(); }
@@ -4978,8 +5066,8 @@
     var dt = String(ld.capturado || ''), m = dt.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) dt = m[3] + '/' + m[2] + '/' + m[1];
     var tem = c.negocio && c.negocio !== c.nome;
     box.classList.add('det2');
-    box.innerHTML = '<div class="det-topo det-topo-ed"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><input class="nm nm-ed" id="cNome" autocomplete="off" value="' + V(c.nome) + '" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><input class="ng ng-ed" id="cNeg" autocomplete="off" value="' + V(c.negocio) + '" placeholder="' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '" aria-label="Empresa ou negócio"></div>' +
-        (ehLead ? '<div class="cab-prio"><span class="chip pri-lead">Score <input id="cl_score" class="sc-ed" autocomplete="off" inputmode="decimal" value="' + V(ld.score) + '" placeholder="0-10" aria-label="Score (0 a 10)"></span></div>' : '') + '</div>' +
+    box.innerHTML = '<div class="det-topo det-topo-ed"><div class="cab-id"><div class="cab-tx"><input class="nm nm-ed" id="cNome" autocomplete="off" value="' + V(c.nome) + '" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><input class="ng ng-ed" id="cNeg" autocomplete="off" value="' + V(c.negocio) + '" placeholder="' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '" aria-label="Empresa ou negócio"></div>' +
+        '</div>' +
         '<div class="det-abas"><span class="det-tit">Editar contato</span></div></div>' +
       '<form class="det-pgs det-pgs-ed" id="fCt" onsubmit="return false"><div class="det-pg">' +
       '<div class="cab-via">' +
@@ -4993,9 +5081,8 @@
           '<span class="via-quebra"></span>' + vi('info', '', 'cl_ramo', ld.ramo, 'ramo', 24) + vi('info', '', 'cl_servicoProduto', ld.servicoProduto, 'serviço', 10) : '') +
       '</div><div id="cDup"></div>' +
       (ehLead ? '<div class="lead-opo"><b>Oportunidade</b><textarea id="cl_oportunidade" rows="3" placeholder="O que falta no digital deste lead">' + V(ld.oportunidade) + '</textarea></div>' : '') +
-      '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' +
       '</div></form>' +
-      '<div class="det-barra"><button class="btn peq" type="button" id="edCancela">Cancelar</button><button class="btn pri peq" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
+      '<div class="det-barra"><div class="det-linha3"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">' + ic('pessoas') + 'Mesclar</button><button class="btn peq ed-exclui" type="button" id="cExclui">' + ic('lixo') + 'Excluir</button></div><button class="btn pri det-editar" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
     var dup = null;
     function confere(){
       var d = soDigitos($('#cTel').value); dup = null;
@@ -5006,8 +5093,17 @@
     $('#cTel').addEventListener('input', confere); confere();
     $('#cJunta').onclick = function(){ detEdita = false; modalJuntar(c.id); };
     $('#cExclui').onclick = function(){ detEdita = false; excluiConversa(c); };
-    $('#edCancela').onclick = function(){ detEdita = false; desenhaDetalhe(); };
+    /* um botão só: Salvar quando algo mudou, Cancelar (fechar a edição) quando nada mudou */
+    function fotoForm(){ return [].map.call(box.querySelectorAll('#fCt input, #fCt textarea, #fCt select, .det-topo input'), function(el){ return el.value; }).join('\u0001'); }
+    var foto0 = fotoForm();
+    function atualizaBotao(){
+      var b = $('#edSalva'); if (!b) return; var mudou = fotoForm() !== foto0;
+      b.innerHTML = mudou ? ic('ok') + 'Salvar' : ic('x') + 'Cancelar';
+      b.classList.toggle('pri', mudou); b.setAttribute('data-mudou', mudou ? '1' : '0');
+    }
+    box.oninput = atualizaBotao; atualizaBotao();
     $('#edSalva').onclick = function(){
+      if (this.getAttribute('data-mudou') !== '1'){ detEdita = false; desenhaDetalhe(); return; }
       var nome = $('#cNome').value.trim(); if (!nome){ aviso('Escreva o nome da pessoa.'); $('#cNome').focus(); return; }
       c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim();
       c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
@@ -6837,6 +6933,8 @@
   ligaVivo();
   if (CONVITE) telaConvite(CONVITE);
   if (vivo) setTimeout(chega, 6000);
+  // sem zoom por pinça ou toque duplo: o layout do aplicativo fica fixo
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(t){ document.addEventListener(t, function(e){ e.preventDefault(); }); });
 })();
 </script>
 </body>

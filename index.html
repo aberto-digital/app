@@ -1457,6 +1457,17 @@
     html[data-tema="escuro"] .tr-av{background:#2F6FED}
     html[data-tema="escuro"] .trilho.aberta .tr-nome b,html[data-tema="escuro"] .tr-user .tx b{color:#fff}
   }
+  /* Conversas no computador: lista, conversa e detalhes viram cartões arredondados que flutuam, no mesmo estilo da barra lateral */
+  @media (min-width:761px){
+    .inbox{gap:12px;padding:2px 12px 12px 4px}
+    .inbox>.lista,.inbox>.conversa,.inbox>.detalhe{border:1px solid var(--linha);border-radius:24px;overflow:hidden;box-shadow:0 4px 18px rgba(16,26,44,.06)}
+    .inbox>.lista{background:var(--branco)}
+    .inbox>.conversa{background:var(--branco)}
+    .inbox>.detalhe{overflow:auto}
+    .inbox>.conversa .compor{border-top:0;padding:8px 14px 14px}
+    .inbox>.conversa .conv-topo{border-bottom:1px solid var(--linha)}
+    html[data-tema="escuro"] .inbox>.lista,html[data-tema="escuro"] .inbox>.conversa,html[data-tema="escuro"] .inbox>.detalhe{box-shadow:0 6px 22px rgba(0,0,0,.35)}
+  }
 </style>
 </head>
 <body>

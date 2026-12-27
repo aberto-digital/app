@@ -154,7 +154,7 @@
     // canais
     'Conexão com a Meta': 'Meta connection', 'Não conectado': 'Not connected', 'Conectado:': 'Connected:', 'Ativo:': 'Active:',
     'Conectar WhatsApp': 'Connect WhatsApp', 'Conectar Instagram e Facebook': 'Connect Instagram and Facebook', 'Conectar e-mail': 'Connect email',
-    'Chat do site': 'Website chat', 'Facebook Messenger': 'Facebook Messenger', 'Instagram Direct': 'Instagram Direct',
+    'Chat do site': 'Website chat', 'Instagram e Facebook': 'Instagram and Facebook', 'Não veio junto com a Página. O perfil precisa ser profissional e estar ligado à Página; depois conecte de novo.': 'It did not come along with the Page. The profile must be professional and linked to the Page; then connect again.', 'Facebook Messenger': 'Facebook Messenger', 'Instagram Direct': 'Instagram Direct',
     'Conectado: Direct': 'Connected: Direct', 'Conectado: página da empresa': 'Connected: business Page',
     'Mensagens, áudios e fotos chegam na central. Assistente de IA ativo.': 'Messages, audio and photos arrive in the inbox. AI assistant on.',
     'Mensagens chegam na central e a IA ou o menu respondem. O número continua funcionando no app WhatsApp Business do celular.': 'Messages arrive in the inbox and the AI or the menu replies. The number keeps working in the WhatsApp Business app on the phone.',
@@ -297,6 +297,8 @@
   };
 
   var REGRAS = [
+    [/^(Instagram|Facebook \(Página\)): Não conectado$/, function (m) { return m[1].replace('Página', 'Page') + ': Not connected'; }],
+    [/^(Instagram|Facebook \(Página\)): (.+)$/, function (m) { return m[1].replace('Página', 'Page') + ': ' + (tr(m[2]) || m[2]); }],
     [/^Uso da IA em (.+)$/, function (m) { var M = {janeiro:'January',fevereiro:'February','março':'March',abril:'April',maio:'May',junho:'June',julho:'July',agosto:'August',setembro:'September',outubro:'October',novembro:'November',dezembro:'December'}; return 'AI usage in ' + (M[m[1].toLowerCase()] || m[1]); }],
     [/^de ([\d.]+)$/, function (m) { return 'of ' + m[1].replace('.', ','); }],
     [/^(\d+)% da franquia do plano$/, function (m) { return m[1] + '% of the plan allowance'; }],

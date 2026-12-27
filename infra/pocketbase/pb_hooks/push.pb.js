@@ -37,8 +37,8 @@ routerAdd("POST", "/api/abertocore/push/sai", (e) => {
 
 routerAdd("POST", "/api/abertocore/push/teste", (e) => {
   const P = require(`${__hooks}/push.js`)
-  const n = P.notifica($app, e.auth.getString("empresa"), "teste", { titulo: "AbertoCore", corpo: "Notificações ligadas neste aparelho ✅", url: "/#mensagens", tag: "teste" })
-  return e.json(200, { enviadas: n })
+  const r = P.envia($app, e.auth.getString("empresa"), "teste", { titulo: "AbertoCore", corpo: "Notificações ligadas neste aparelho ✅", url: "/#mensagens", tag: "teste" })
+  return e.json(200, r)
 }, $apis.requireAuth("users"))
 
 // cliente escreveu: notifica

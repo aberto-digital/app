@@ -30,7 +30,7 @@ http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/envia') {
       const b = await corpo(req);
       const msg = JSON.stringify(b.mensagem || {});
-      const expiradas = [];
+      const expiradas = [], falhas = [];
       let enviadas = 0;
       await Promise.all((b.inscricoes || []).map(async (s) => {
         try {
@@ -38,10 +38,10 @@ http.createServer(async (req, res) => {
           enviadas++;
         } catch (e) {
           if (e.statusCode === 404 || e.statusCode === 410) expiradas.push(s.endpoint);
-          else console.log('push: falhou', e.statusCode || '', String(e.body || e.message).slice(0, 200));
+          else { falhas.push({ status: e.statusCode || 0, msg: String(e.body || e.message).slice(0, 120) }); console.log('push: falhou', e.statusCode || '', String(e.body || e.message).slice(0, 200)); }
         }
       }));
-      return json(res, 200, { enviadas, expiradas });
+      return json(res, 200, { enviadas, expiradas, falhas });
     }
     json(res, 404, { erro: 'não encontrado' });
   } catch (e) { json(res, 500, { erro: String(e.message || e) }); }

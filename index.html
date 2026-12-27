@@ -2157,7 +2157,7 @@
   function salvaNotifs(){ try { localStorage.setItem('abertocore-notifs', JSON.stringify(NOTIFS.slice(0, 60))); } catch (e){} }
   function guardaNotif(html, alvo){
     var txt = String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!txt || /copiad|salv[ao]s?\b|Gerando|Lendo|neste aparelho/i.test(txt)) return;
+    if (!txt || /copiad|salv[ao]s?\b|Gerando|Lendo|Refazendo|neste aparelho/i.test(txt)) return;
     NOTIFS.unshift({id: Date.now() + '' + Math.floor(Math.random() * 1000), h: String(html), ts: Date.now(), a: alvo || null, nova: true});
     NOTIFS = NOTIFS.slice(0, 60); salvaNotifs(); desenhaSino();
   }
@@ -2934,7 +2934,25 @@
           .catch(function(err){ aviso(esc(err.message || String(err))); painelPush(); });
       }
       $('#pMsg').onclick = muda; $('#pIa').onclick = muda;
-      var t = $('#pTeste'); if (t) t.onclick = function(){ Nuvem.api('POST', '/api/abertocore/push/teste', {}).then(function(j){ aviso(j.enviadas ? 'Teste enviado. Deve chegar em segundos.' : 'Nenhum aparelho inscrito recebeu.'); }).catch(function(err){ aviso(esc(err.message)); }); };
+      var t = $('#pTeste'); if (t) t.onclick = function(){
+        var prefsAtuais = {mensagem:$('#pMsg').getAttribute('aria-checked') === 'true', ia:$('#pIa').getAttribute('aria-checked') === 'true'};
+        function testa(){ return Nuvem.api('POST', '/api/abertocore/push/teste', {}); }
+        function motivo(j){
+          var f = (j.falhas || [])[0];
+          if (!j.inscritas) return 'Este aparelho não está inscrito no servidor.';
+          if (j.expiradas) return 'A inscrição deste aparelho expirou.';
+          return 'O envio falhou' + (f ? ' (' + (f.status ? 'código ' + f.status + (f.msg ? ', ' + f.msg : '') : f.msg) + ')' : '') + '.';
+        }
+        t.disabled = true;
+        testa().then(function(j){
+          if (j.enviadas) return aviso('Teste enviado. Deve chegar em segundos.');
+          /* sem entrega: refaz a inscrição deste aparelho do zero (descarta a antiga) e testa de novo */
+          aviso('Refazendo a inscrição deste aparelho…');
+          return pushDesliga().catch(function(){}).then(function(){ return pushLiga(prefsAtuais); }).then(testa).then(function(j2){
+            aviso(j2.enviadas ? 'Inscrição refeita. Teste enviado, deve chegar em segundos.' : esc(motivo(j2)) + ' Se persistir, me avise.');
+          });
+        }).catch(function(err){ aviso(esc(err.message || String(err))); }).then(function(){ t.disabled = false; });
+      };
     });
   }
   // clique numa notificação com o app aberto: abre a conversa ou o assistente

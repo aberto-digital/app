@@ -2304,6 +2304,131 @@
 
   /* ---------- Depoimentos do site: aprovar ou recusar antes de aparecer ---------- */
   var DEP = {st:'pendente', itens:null, cont:{pendente:0, aprovado:0, recusado:0}, erro:''};
+  /* ---------- Imagem de depoimento para stories (1080x1920) ---------- */
+  var DEP_SITE = 'https://megahairmarcela.com.br', DEP_FONTES = false;
+  function depFontes(){
+    var css = new Promise(function(r){
+      if (DEP_FONTES){ r(); return; }
+      DEP_FONTES = true; var l = document.createElement('link'); l.rel = 'stylesheet'; l.onload = l.onerror = function(){ r(); };
+      l.href = 'https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;600;700&display=swap'; document.head.appendChild(l);
+    });
+    var limite = new Promise(function(r){ setTimeout(r, 4000); });
+    return Promise.race([css.then(function(){ return Promise.all([document.fonts.load('48px Marcellus'), document.fonts.load('400 32px Figtree'), document.fonts.load('600 32px Figtree'), document.fonts.load('700 32px Figtree')]); }), limite]).catch(function(){});
+  }
+  function depImagem(src){
+    return new Promise(function(r){ var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function(){ r(i); }; i.onerror = function(){ r(null); }; i.src = src; });
+  }
+  function depRect(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  function depLinhas(x, txt, larg){
+    var out = [];
+    var resto = String(txt).replace(/\s*\n\s*/g, ' \n ').split(' ').reduce(function(lin, w){
+      if (w === '\n'){ out.push(lin); return ''; }
+      var t = lin ? lin + ' ' + w : w;
+      if (x.measureText(t).width > larg && lin){ out.push(lin); return w; }
+      return t;
+    }, '');
+    if (resto) out.push(resto);
+    return out;
+  }
+  /* d: depoimento; foto: Image ou null. Devolve o canvas pronto. */
+  function depDesenha(d, foto){
+    var W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), SER = 'Marcellus, Georgia, serif', SAN = 'Figtree, "Segoe UI", system-ui, sans-serif';
+    x.fillStyle = '#EEE8E2'; x.fillRect(0, 0, W, H);
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillStyle = '#8A561C'; x.font = '600 32px ' + SAN; if ('letterSpacing' in x) x.letterSpacing = '6px';
+    x.fillText('O QUE DIZEM AS CLIENTES', W / 2, 232); if ('letterSpacing' in x) x.letterSpacing = '0px';
+    /* cartão */
+    var cx = 70, cy = 290, cw = 940, ch = 1260;
+    x.save(); x.shadowColor = 'rgba(42,30,25,.16)'; x.shadowBlur = 50; x.shadowOffsetY = 18; x.fillStyle = '#FAF7F3'; depRect(x, cx, cy, cw, ch, 48); x.fill(); x.restore();
+    var ty = cy + 50, temMidia = !!foto || d.midia_tipo === 'video', desl = 0, txt = String(d.texto || '').trim(), larg = cw - 150, base = cy + ch - 150;
+    if (!temMidia){
+      /* sem foto nem vídeo: centraliza o conjunto (aspas, estrelas e texto) no cartão */
+      var t0 = 64, l0, m0, tp0 = cy + 330 + 130;
+      while (true){ x.font = '400 ' + t0 + 'px ' + SAN; l0 = depLinhas(x, txt, larg); m0 = Math.floor((base - tp0) / (t0 * 1.38)); if (l0.length <= m0 || t0 <= 30) break; t0 -= 2; }
+      desl = Math.max(0, Math.floor((base - (tp0 + Math.min(l0.length, m0) * t0 * 1.38)) * 0.45));
+    }
+    if (temMidia){
+      var mx = cx + 40, my = cy + 40, mw = cw - 80, mh = 640;
+      x.save(); depRect(x, mx, my, mw, mh, 32); x.clip();
+      if (foto){
+        var k = Math.max(mw / foto.width, mh / foto.height), w = foto.width * k, h = foto.height * k;
+        x.drawImage(foto, mx + (mw - w) / 2, my + Math.min(0, (mh - h) * 0.3), w, h);
+      } else {
+        var g = x.createLinearGradient(0, my, 0, my + mh); g.addColorStop(0, '#5A3D2E'); g.addColorStop(1, '#2A1E19'); x.fillStyle = g; x.fillRect(mx, my, mw, mh);
+      }
+      x.restore();
+      if (!foto){
+        var px = mx + mw / 2, py = my + mh / 2 - 20;
+        x.fillStyle = '#B9772E'; x.beginPath(); x.arc(px, py, 120, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#FAF7F3'; x.beginPath(); x.moveTo(px - 36, py - 58); x.lineTo(px - 36, py + 58); x.lineTo(px + 62, py); x.closePath(); x.fill();
+        x.fillStyle = '#E8C38F'; x.font = '600 34px ' + SAN; x.fillText('Depoimento em vídeo', px, py + 210);
+      }
+      ty = my + mh + 40;
+    } else {
+      x.fillStyle = '#E8C38F'; x.font = '400 260px ' + SER; x.fillText('\u201C', W / 2, cy + 360 + desl); ty = cy + 330 + desl;
+    }
+    /* estrelas */
+    x.font = '400 78px ' + SAN; var esp = 84, ex = W / 2 - esp * 2;
+    for (var i = 0; i < 5; i++){ x.fillStyle = i < d.nota ? '#B9772E' : '#DCD1C7'; x.fillText('\u2605', ex + i * esp, ty + 70); }
+    /* comentário: reduz a letra até caber */
+    var topo = ty + 130, tam = temMidia ? 42 : 64, lin, max;
+    while (true){
+      x.font = '400 ' + tam + 'px ' + SAN; lin = depLinhas(x, txt, larg); max = Math.floor((base - topo) / (tam * 1.38));
+      if (lin.length <= max || tam <= 30) break;
+      tam -= 2;
+    }
+    if (lin.length > max){
+      lin = lin.slice(0, Math.max(1, max)); var u = lin.length - 1;
+      while (lin[u].length > 1 && x.measureText(lin[u] + '…').width > larg) lin[u] = lin[u].replace(/\s*\S+$/, '');
+      lin[u] = lin[u].replace(/[.,;:!?\s]+$/, '') + '…';
+    }
+    x.fillStyle = '#2A1E19'; var ly = topo + tam;
+    lin.forEach(function(t, j){ x.fillText(t, W / 2, ly + j * tam * 1.38); });
+    /* autora */
+    x.font = '700 40px ' + SAN; x.fillStyle = '#2A1E19'; x.fillText(d.nome, W / 2, cy + ch - 84);
+    x.font = '400 34px ' + SAN; x.fillStyle = '#8A561C'; x.fillText('@' + d.instagram, W / 2, cy + ch - 36);
+    /* chamada para o site */
+    x.fillStyle = '#2A1E19'; x.font = '400 62px ' + SER; x.fillText('Veja todos os depoimentos', W / 2, 1688);
+    x.fillStyle = '#8A561C'; x.font = '600 38px ' + SAN; x.fillText(DEP_SITE.replace('https://', '') + '/depoimentos', W / 2, 1750);
+    x.fillStyle = '#5A3D2E'; x.font = '400 28px ' + SAN; x.fillText('Mega hair em Arujá \u00B7 Marcela Pereira', W / 2, 1806);
+    return c;
+  }
+  function depStory(d, api){
+    aviso('Montando a imagem…');
+    depFontes().then(function(){ return d.midia && d.midia_tipo !== 'video' ? depImagem(api + d.midia) : null; }).then(function(foto){
+      var c = depDesenha(d, foto), png;
+      try { png = c.toDataURL('image/png'); } catch (e) { c = depDesenha(d, null); png = c.toDataURL('image/png'); }
+      depModal(d, c, png);
+    });
+  }
+  function depModal(d, c, png){
+    var link = DEP_SITE + '/depoimentos/#' + d.id, nomeArq = 'depoimento-' + String(d.nome || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+    var o = document.createElement('div'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Imagem para story');
+    o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(20,14,11,.78);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
+    o.innerHTML = '<div style="background:#fff;border-radius:16px;padding:14px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px">' +
+      '<img src="' + png + '" alt="Prévia do story" style="width:100%;max-height:62vh;object-fit:contain;border-radius:10px;background:#EEE8E2">' +
+      '<small style="color:#5A3D2E">No Instagram, publique a imagem no story e adicione o adesivo de link com o endereço abaixo.</small>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-a="comp">Compartilhar</button><button type="button" class="btn" data-a="baixa">Baixar imagem</button><button type="button" class="btn" data-a="link">Copiar link do adesivo</button><button type="button" class="btn" data-a="fecha">Fechar</button></div></div>';
+    document.body.appendChild(o);
+    function fecha(){ o.remove(); document.removeEventListener('keydown', tecla); }
+    function tecla(e){ if (e.key === 'Escape') fecha(); }
+    document.addEventListener('keydown', tecla);
+    function blob(cb){ c.toBlob(cb, 'image/png'); }
+    o.addEventListener('click', function(e){
+      if (e.target === o){ fecha(); return; }
+      var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a');
+      if (a === 'fecha') fecha();
+      else if (a === 'baixa') blob(function(bl){ var u = URL.createObjectURL(bl), l = document.createElement('a'); l.href = u; l.download = nomeArq; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); });
+      else if (a === 'link') { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function(){ aviso('Link copiado: ' + link); }).catch(function(){ prompt('Copie o link:', link); }); }
+      else if (a === 'comp') blob(function(bl){
+        var arq = new File([bl], nomeArq, {type: 'image/png'});
+        if (navigator.canShare && navigator.canShare({files: [arq]})) navigator.share({files: [arq]}).catch(function(){});
+        else aviso('Seu navegador não abre o compartilhamento. Use "Baixar imagem".');
+      });
+    });
+  }
+
   function vDepoimentos(){
     var N = window.Nuvem, api = localStorage.getItem('abertocore-api') || 'https://api.abertodigital.com';
     var ABAS_D = [['pendente','Para aprovar'], ['aprovado','Aprovados'], ['recusado','Recusados']];
@@ -2324,6 +2449,7 @@
           '<small style="display:block;color:var(--mudo,#777)">' + esc(d.metodo || 'Sem método') + ' · ' + new Date(d.ts).toLocaleDateString('pt-BR') + (d.origem && d.origem !== 'site' ? ' · veio por ' + esc(d.origem) : '') + (d.marcou ? ' · diz que marcou a empresa' : '') + '</small>' +
           '<div class="doc-bts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
           (d.processando ? '<small>Preparando o vídeo… volte em alguns minutos para aprovar.</small>' : d.status !== 'aprovado' ? '<button type="button" class="btn peq pri" data-dac="aprovar" data-did="' + esc(d.id) + '">Aprovar</button>' : '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Tirar do site</button>') +
+          (d.status === 'aprovado' && !d.processando ? '<button type="button" class="btn peq" data-dstory="' + esc(d.id) + '">Imagem para story</button>' : '') +
           (d.status === 'pendente' ? '<button type="button" class="btn peq" data-dac="recusar" data-did="' + esc(d.id) + '">Recusar</button>' : '') +
           (d.status === 'recusado' ? '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Voltar para aprovar</button>' : '') +
           '</div></div></div>'; }).join('') + '</div>';
@@ -2337,6 +2463,8 @@
     }
     VA().onclick = function(e){
       var t = e.target.closest('[data-dst]'); if (t){ DEP.st = t.getAttribute('data-dst'); carrega(); return; }
+      var sb = e.target.closest('[data-dstory]');
+      if (sb){ var dd = (DEP.itens || []).filter(function(i){ return i.id === sb.getAttribute('data-dstory'); })[0]; if (dd) depStory(dd, api); return; }
       var b = e.target.closest('[data-dac]'); if (!b) return;
       b.disabled = true;
       N.req('POST', '/api/abertocore/depoimentos/decide', {id: b.getAttribute('data-did'), acao: b.getAttribute('data-dac')})

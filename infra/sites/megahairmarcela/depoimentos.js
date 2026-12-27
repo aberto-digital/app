@@ -250,5 +250,11 @@
   fetch(API + '/api/site/depoimentos?chave=' + CHAVE).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
     if (!j || !j.total) return;
     D = j; monta();
+    /* links dos stories: #todos abre o visualizador; #d-<id> abre aquele depoimento */
+    var m = location.hash.match(/^#(todos|d-([A-Za-z0-9]+))$/);
+    if (m){
+      var alvo = m[2] ? D.itens.filter(function(i){ return i.id === m[2]; })[0] : null;
+      abre(D.itens, alvo ? D.itens.indexOf(alvo) : 0);
+    }
   }).catch(function(){});
 })();

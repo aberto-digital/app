@@ -1574,6 +1574,11 @@
   .pop-filtro .pf-sec>summary.com-filtro::after{margin-left:auto}
   .pop-filtro .pf-sec>summary:hover{background:var(--papel)}
   .pop-filtro .pf-sec[open]{padding-bottom:4px}
+  .pop-filtro label .pf-nm{flex:1}
+  .pop-filtro .pf-topo{flex:none;margin-left:auto;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--sec);display:grid;place-items:center;cursor:pointer}
+  .pop-filtro .pf-topo svg{width:17px;height:17px}
+  .pop-filtro .pf-topo:hover{background:var(--linha)}
+  .pop-filtro .pf-topo.on{background:var(--ceu);color:#fff}
 </style>
 </head>
 <body>
@@ -2894,13 +2899,12 @@
     bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; if (abre){ montaPop(nFiltros()); acoesProspeccao(); } pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
     pf.addEventListener('click', function(e){ e.stopPropagation(); });
     pf.addEventListener('toggle', function(e){ var d = e.target; if (d && d.classList && d.classList.contains('pf-sec')) pfAberto[d.getAttribute('data-nome')] = d.open; }, true);
-    pf.addEventListener('click', function(e){ if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
+    pf.addEventListener('click', function(e){ var bo = e.target.closest('[data-ord]'); if (bo){ e.preventDefault(); var k = +bo.getAttribute('data-ord'); ordemLeads = ordemLeads === k ? -1 : k; try { localStorage.setItem('abertocore-ordem-leads', String(ordemLeads)); } catch (x){} desenhaLista(); acoesProspeccao(); return; } if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
     pf.addEventListener('change', function(e){
       var v = e.target.value;
       if (e.target.name === 'fComSt'){ COM.status = v; desenhaLista(); return; }
       if (e.target.name === 'fComPost'){ COM.post = v; desenhaLista(); return; }
       if (e.target.name === 'fResp'){ respSel = v; desenhaLista(); return; }
-      if (e.target.name === 'fOrd'){ ordemLeads = +v; try { localStorage.setItem('abertocore-ordem-leads', String(ordemLeads)); } catch (x){} desenhaLista(); return; }
       if (e.target.hasAttribute('data-tipo')){ tipoSel = $$('input[data-tipo]:checked', pf).map(function(i){ return i.value; }); desenhaLista(); return; }
       if (e.target.hasAttribute('data-rasc')){ soRasc = e.target.checked; desenhaLista(); return; }
       if (e.target.hasAttribute('data-sec')){ secSel = $$('input[data-sec]:checked', pf).map(function(i){ return +i.value; }); desenhaLista(); return; }
@@ -3452,6 +3456,9 @@
   function montaPop(nFil){
     /* só aparece o que existe na caixa aberta: origens, etapas, responsáveis, etiquetas e tipos que ninguém tem ficam de fora */
     var base = aba === 'comentarios' ? [] : S.contatos.filter(function(c){ return abaDe(c) === aba; });
+    var secoes = [], secHa = {};
+    if (aba === 'prospeccao') base.forEach(function(c){ if (!c.ignorado) secHa[ligGrupo(c)] = 1; });
+    [0, 1, 2, 3].forEach(function(i){ if (secHa[i] || secSel.indexOf(i) >= 0) secoes.push(i); });
     var canaisHa = {}, etapasHa = {}, respHa = {}, tiposHa = {}, etqHa = {}, temRasc = false, semResp = false;
     base.forEach(function(c){
       if (c.canal) canaisHa[c.canal] = 1; if (c.etapa) etapasHa[c.etapa] = 1; if (c.tipo) tiposHa[c.tipo] = 1;
@@ -3471,7 +3478,7 @@
     var mostraResp = resps.length > 2 || (resps.length === 2 && (respHa[MEU_ID] || Object.keys(respHa).length) && semResp) || respSel;
     $('#popFiltro').innerHTML = (canais.length > 1 || canaisSel.length ? '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
       canais.map(function(k){ return '<label><input type="checkbox" data-canal value="' + k + '"' + (canaisSel.indexOf(k) >= 0 ? ' checked' : '') + '>' + chipCanal(k) + '</label>'; }).join('') : '') +
-      (aba === 'prospeccao' ? '<div class="tt">Ordenar</div><label><input type="radio" name="fOrd" value="-1"' + (ordemLeads < 0 ? ' checked' : '') + '>Padrão</label>' + ['Retornar agora primeiro', 'Ligar primeiro', 'Voltam em outro dia primeiro', 'Esgotados primeiro'].map(function(x, i){ return '<label><input type="radio" name="fOrd" value="' + i + '"' + (ordemLeads === i ? ' checked' : '') + '>' + x + '</label>'; }).join('') : '') +
+      (aba === 'prospeccao' && (secoes.length > 1 || secSel.length) ? '<div class="tt">Seção</div>' + secoes.map(function(i){ var nm = ['Retornar agora', 'Ligar', 'Voltam em outro dia', 'Esgotados'][i]; return '<label><input type="checkbox" data-sec value="' + i + '"' + (secSel.indexOf(i) >= 0 ? ' checked' : '') + '><span class="pf-nm">' + nm + '</span><button type="button" class="pf-topo' + (ordemLeads === i ? ' on' : '') + '" data-ord="' + i + '" title="' + (ordemLeads === i ? 'Voltar à ordem padrão' : 'Mostrar esta seção primeiro') + '" aria-label="Mostrar ' + nm + ' primeiro" aria-pressed="' + (ordemLeads === i) + '">' + ic('cima') + '</button></label>'; }).join('') : '') +
       (aba === 'prospeccao' && (temRasc || soRasc) ? '<div class="tt">Mensagem</div><label><input type="checkbox" data-rasc' + (soRasc ? ' checked' : '') + '>Só com mensagem pronta</label>' : '') +
       (tipos.length > 1 || tipoSel.length ? '<div class="tt">Tipo</div>' + tipos.map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') : '') +
       (etapas.length > 1 || etapaSel.length ? '<div class="tt">Etapa</div>' + etapas.map(function(x){ return '<label><input type="checkbox" data-etapa value="' + esc(x) + '"' + (etapaSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') : '') +

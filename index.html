@@ -1705,6 +1705,14 @@
   var CHAVE = CONFIG.sistema.toLowerCase() + '-demo-v1';
   var S;
   try { S = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { S = null; }
+  // sem login a demonstração mostra só o mockup: contatos que não são do exemplo (sobras de uma conta) são descartados
+  if (S && S.contatos && !(window.Nuvem && Nuvem.logado && Nuvem.logado())) {
+    var nomesDemo = semente().contatos.map(function(x){ return x.nome; });
+    if (S.contatos.some(function(x){ return nomesDemo.indexOf(x.nome) < 0; })) {
+      S = null;
+      try { localStorage.removeItem(CHAVE); localStorage.removeItem('abertocore-contratada-v1'); localStorage.removeItem('abertocore-sync-v1'); } catch (e) {}
+    }
+  }
   if (!S || !S.contatos || !S.ia) S = (function(n){ if (S && S.contatos){ n.contatos = S.contatos.concat(n.contatos.filter(function(x){ return !S.contatos.some(function(y){ return y.id === x.id; }); })); } return n; })(semente());
   Core.garante(S);
   try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch (e) {}

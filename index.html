@@ -1525,6 +1525,8 @@
   .item .l3 .chip.ic-so{padding:2px 6px}
   .item .av-col{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
   .item .av-col .chip{padding:1px 8px;font-size:12px}
+  .item .l3 .resp-mini{margin-left:auto;flex:none}
+  .item .l3 .resp-mini + .cont{margin-left:6px}
 </style>
 </head>
 <body>
@@ -3325,8 +3327,8 @@
   function chipPrincipal(c){
     if (c.ignorado) return '<span class="chip">Ignorado</span>';
     var h = '<span class="chip etapa">' + esc(c.etapa) + '</span>';
-    if (c.followup && diffDias(c.followup) < 0) h += '<span class="chip atraso mini" title="Retorno atrasado">' + ic('relogio') + 'Atrasado</span>';
-    if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao') h += '<span class="chip pronta-ic" title="Mensagem pronta: escrita pela IA, é só revisar e enviar" aria-label="Mensagem pronta">' + ic('msg') + ic('ia') + '</span>';
+    if (c.followup && diffDias(c.followup) < 0) h += '<span class="chip atraso mini ic-so" title="Retorno atrasado" aria-label="Retorno atrasado">' + ic('relogio') + '</span>';
+    if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao') h += '<span class="chip pronta-ic" title="Mensagem pronta: escrita pela IA, é só revisar e enviar" aria-label="Mensagem pronta">' + ic('msg') + '</span>';
     if (auditoriaProntaPend(c)) h += '<span class="chip mini ic-so" title="O PDF da auditoria já foi gerado: abra a conversa e envie" aria-label="Auditoria pronta">' + ic('arquivo') + '</span>';
     return h;
   }
@@ -3336,10 +3338,10 @@
     var txt = u.txt.replace(/^Assunto: /, '').replace(/\n+/g, ' ');
     var achou = trechoBusca(c); if (achou){ pre = 'Achou: '; txt = achou; }
     var scoreLista = scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead (0 a 10)">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '';
-    return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '"><span class="av-col">' + avatar(c) + scoreLista + '</span>' +
+    return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + avatar(c) +
       '<span class="mid"><span class="l1"><span class="nome">' + esc(c.nome) + '</span><span class="hora' + (novo ? ' nova' : '') + '">' + quando(u.ts) + '</span></span>' +
       '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span>' +
-      '<span class="l3" title="' + esc([c.etapa, c.followup && diffDias(c.followup) < 0 ? 'Retorno atrasado' : ''].filter(Boolean).join(' · ')) + '">' + chipPrincipal(c) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
+      '<span class="l3" title="' + esc([c.etapa, c.followup && diffDias(c.followup) < 0 ? 'Retorno atrasado' : ''].filter(Boolean).join(' · ')) + '">' + scoreLista + chipPrincipal(c) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
   }
   function desenhaLista(){
     if (!$('#itens')) return;

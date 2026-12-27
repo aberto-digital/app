@@ -262,9 +262,53 @@
     'Escreva a resposta pública': 'Write your public reply', 'Resposta ao comentário': 'Reply to the comment',
     'Comentário ocultado no Instagram.': 'Comment hidden on Instagram.', 'Comentário visível de novo.': 'Comment visible again.',
     'Comentário excluído.': 'Comment deleted.', 'Resposta publicada no Instagram.': 'Reply published on Instagram.',
-      };
+    // canais, conversa, calendário e painel (tela em inglês sem português sobrando)
+    'Calendário': 'Calendar', 'Recompensas e indicações': 'Rewards and referrals', 'Estoque': 'Inventory', 'Notas fiscais': 'Invoices', 'Atendimento da IA': 'AI assistant',
+    'Configurações gerais': 'General settings', 'Modo noturno': 'Night mode', 'Demonstração': 'Demo', 'Entre para salvar seus dados': 'Sign in to save your data',
+    'WhatsApp, Instagram, Messenger, e-mail e chat do site.': 'WhatsApp, Instagram, Messenger, email and website chat.',
+    'Mensagens chegam na central e a IA ou o menu respondem. O número continua funcionando no app WhatsApp Business do celular.': 'Messages arrive in the inbox and the AI or the menu replies. The number keeps working in the WhatsApp Business app on the phone.',
+    'Conectar WhatsApp': 'Connect WhatsApp', 'Conectar outra conta': 'Connect another account', 'Conectar número de teste': 'Connect test number',
+    'Número de teste da Meta': 'Meta test number',
+    'Para gravar o vídeo da revisão da Meta. No painel do app, em WhatsApp, Etapa 1, copie o ID do número, o ID da conta e gere o token (vale cerca de 24 horas). O token fica só no servidor.': 'For recording the Meta review video. In the app dashboard, under WhatsApp, Step 1, copy the phone number ID and the account ID, and generate the token (valid for about 24 hours). The token stays on the server only.',
+    'ID do número de telefone': 'Phone number ID', 'ID da conta do WhatsApp Business': 'WhatsApp Business account ID', 'Token de acesso': 'Access token',
+    'Mensagens do Direct do Instagram e do Messenger da Página, respostas, menções em stories e comentários. Um só login da Meta liga os dois. O perfil precisa ser profissional e estar ligado a uma Página do Facebook.': 'Instagram Direct messages and Page Messenger messages, replies, story mentions and comments. A single Meta login connects both. The profile must be professional and linked to a Facebook Page.',
+    'Recebe os e-mails da caixa da empresa e responde daqui. Cada remetente vira um contato no funil.': 'Receives the company mailbox emails and replies from here. Each sender becomes a contact in the pipeline.',
+    'Chat do site': 'Website chat', 'site da empresa': 'company website',
+    'Conversas da janela do site e do formulário caem aqui. A IA atende 24h quando ligada.': 'Conversations from the website widget and the form land here. The AI answers 24/7 when on.',
+    'Conexão com a Meta': 'Connection with Meta', 'Não conectado': 'Not connected',
+    'A abertodigital está concluindo a configuração do app na Meta. Assim que terminar, os botões de conectar aparecem aqui.': 'abertodigital is finishing the app setup on Meta. As soon as it is done, the connect buttons will appear here.',
+    'Ícones ao lado de "Responder"': 'Icons next to "Reply"', 'Cor do canal:': 'Channel color:', 'Amarelo com ↗:': 'Yellow with ↗:', 'Cinza:': 'Gray:',
+    'envia sozinho (o cliente escreveu há menos de 24 h).': 'sends directly (the customer wrote less than 24 h ago).',
+    'passou de 24 h. Abre o app com a mensagem pronta.': 'more than 24 h have passed. Opens the app with the message ready.',
+    'disponível, não escolhido.': 'available, not selected.',
+    'Conexão cancelada.': 'Connection cancelled.', 'Não consegui conectar.': 'Could not connect.', 'Nenhuma Página escolhida.': 'No Page selected.',
+    'Não consegui abrir o login da Meta. Verifique a conexão e tente de novo.': 'Could not open the Meta login. Check your connection and try again.',
+    ' O Instagram não veio junto: confira se o perfil é profissional e está ligado à Página.': ' Instagram did not come along: check that the profile is professional and linked to the Page.',
+    'Fala com você por': 'Talks to you via', 'Responsável': 'Owner', 'Ninguém': 'Nobody', 'Sem responsável': 'No owner', 'Na etapa': 'In stage', 'Hoje na etapa': 'Today in stage',
+    'Voltar para Leads': 'Back to Leads', 'Só com mensagem pronta': 'Only with a ready message', 'Seção de Leads': 'Leads section',
+    'Nota privada: só a equipe vê': 'Private note: only the team sees it', 'Nota privada': 'Private note', 'Editar nome e dados do contato': 'Edit the contact name and details',
+    'Tira da Entrada e leva para a aba Leads': 'Removes from Inbox and moves to the Leads tab', 'Comentários do Instagram': 'Instagram comments',
+    'Próximos 3 dias': 'Next 3 days', 'Amanhã': 'Tomorrow', 'Hoje': 'Today',
+    'Clientes sem resposta da equipe ou da IA': 'Customers with no reply from the team or the AI', 'Leads por canal': 'Leads by channel',
+    'Leads que chegaram sozinhos nos últimos 30 dias.': 'Leads that arrived on their own in the last 30 days.', 'Funil e conversão': 'Funnel and conversion',
+    'Taxa de ganho': 'Win rate', 'Agente de IA': 'AI agent', 'Tempo até a 1ª resposta (mediana)': 'Time to 1st reply (median)',
+    'Conta a primeira resposta depois de cada mensagem do cliente no período.': 'Counts the first reply after each customer message in the period.',
+    'Só contatos que já conversaram, que entraram no período. Quantos chegaram a cada etapa e quantos passaram para a seguinte.': 'Only contacts who have already talked, who joined in the period. How many reached each stage and how many moved to the next.'
+  };
 
   var REGRAS = [
+    [/^Uso da IA em (.+)$/, function (m) { var M = {janeiro:'January',fevereiro:'February','março':'March',abril:'April',maio:'May',junho:'June',julho:'July',agosto:'August',setembro:'September',outubro:'October',novembro:'November',dezembro:'December'}; return 'AI usage in ' + (M[m[1].toLowerCase()] || m[1]); }],
+    [/^de ([\d.]+)$/, function (m) { return 'of ' + m[1].replace('.', ','); }],
+    [/^(\d+)% da franquia do plano$/, function (m) { return m[1] + '% of the plan allowance'; }],
+    [/^máx\. (\d+) por dia$/, function (m) { return 'max. ' + m[1] + ' per day'; }],
+    [/^(\d+) agora · média (?:menos de (\d+) dias?|(\d+) dias?) na etapa$/, function (m) { return m[1] + ' now · average ' + (m[2] ? 'under ' + m[2] + ' day' : m[3] + (m[3] === '1' ? ' day' : ' days')) + ' in stage'; }],
+    [/^Desligar (.+)\? As mensagens já recebidas continuam no AbertoCore\.$/, function (m) { return 'Disconnect ' + m[1] + '? Messages already received stay in AbertoCore.'; }],
+    [/^Desligar (.+)$/, function (m) { return 'Disconnect ' + m[1]; }],
+    [/^(\d+) ligações · (\d+) (?:atenderam|atendidas) · (\d+) reuniões$/, function (m) { return m[1] + ' calls · ' + m[2] + ' answered · ' + m[3] + ' meetings'; }],
+    [/^(\d+) retornos? mais adiante$/, function (m) { return m[1] + (m[1] === '1' ? ' follow-up' : ' follow-ups') + ' later on'; }],
+    [/^(\d+) negócios? abertos?$/, function (m) { return m[1] + (m[1] === '1' ? ' open deal' : ' open deals'); }],
+    [/^\+?(-?\d+)% sobre os 30 dias anteriores$/, function (m) { return m[0].split(' ')[0] + ' vs. the previous 30 days'; }],
+    [/^(\d+)% avançam$/, function (m) { return m[1] + '% move on'; }],
     [/^há (\d+) (min|h|d)$/, function (m) { return m[1] + (m[2] === 'd' ? ' d' : ' ' + m[2]) + ' ago'; }],
     [/^(\d+) de (\d+) comentários$/, function (m) { return m[1] + ' of ' + m[2] + ' comments'; }],
     [/^Excluir o comentário de @(.+)\?\n\nEle some do post no Instagram e não dá para desfazer\.$/, function (m) { return 'Delete the comment by @' + m[1] + '?\n\nIt disappears from the Instagram post and this cannot be undone.'; }],
@@ -337,5 +381,10 @@
     muda: function (novo) { try { localStorage.setItem(CHAVE, novo === 'en' ? 'en' : 'pt'); } catch (e) {} location.reload(); }
   };
   if (idioma !== 'en') return;
+  // caixas de diálogo do navegador (confirm, alert, prompt) também saem em inglês
+  ['confirm', 'alert', 'prompt'].forEach(function (nome) {
+    var orig = window[nome]; if (!orig) return;
+    window[nome] = function (msg) { var a = Array.prototype.slice.call(arguments); if (typeof msg === 'string') a[0] = trTexto(msg); return orig.apply(window, a); };
+  });
   if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
 })();

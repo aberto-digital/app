@@ -2121,14 +2121,14 @@
       else if (!DEP.itens) h += '<p class="nota-bot">Carregando…</p>';
       else if (!DEP.itens.length) h += '<p class="nota-bot">' + (DEP.st === 'pendente' ? 'Nenhum depoimento esperando aprovação.' : 'Nada por aqui ainda.') + '</p>';
       else h += '<div class="docs">' + DEP.itens.map(function(d){
-        var midia = d.midia ? (d.midia_tipo === 'video' ? '<video src="' + esc(api + d.midia) + '#t=0.1" controls preload="metadata" playsinline style="width:140px;max-height:240px;border-radius:10px;background:#000"></video>' : '<img src="' + esc(api + d.midia) + '" alt="" style="width:140px;max-height:240px;object-fit:cover;border-radius:10px">') : '';
+        var midia = d.processando ? '' : d.midia ? (d.midia_tipo === 'video' ? '<video src="' + esc(api + d.midia) + '#t=0.1" controls preload="metadata" playsinline style="width:140px;max-height:240px;border-radius:10px;background:#000"></video>' : '<img src="' + esc(api + d.midia) + '" alt="" style="width:140px;max-height:240px;object-fit:cover;border-radius:10px">') : '';
         return '<div class="doc-l" style="align-items:flex-start;gap:14px;flex-wrap:wrap">' + (midia ? '<div>' + midia + '</div>' : '') +
           '<div style="flex:1;min-width:220px"><b>' + esc(d.nome) + '</b> <a href="https://instagram.com/' + esc(d.instagram) + '" target="_blank" rel="noopener">@' + esc(d.instagram) + '</a>' +
           '<div style="color:#B9772E;letter-spacing:2px">' + '★★★★★'.slice(0, d.nota) + '<span style="opacity:.3">' + '★★★★★'.slice(d.nota) + '</span></div>' +
           '<p style="margin:6px 0;white-space:pre-wrap">' + esc(d.texto) + '</p>' +
           '<small style="display:block;color:var(--mudo,#777)">' + esc(d.metodo || 'Sem método') + ' · ' + new Date(d.ts).toLocaleDateString('pt-BR') + (d.origem && d.origem !== 'site' ? ' · veio por ' + esc(d.origem) : '') + (d.marcou ? ' · diz que marcou a empresa' : '') + '</small>' +
           '<div class="doc-bts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
-          (d.status !== 'aprovado' ? '<button type="button" class="btn peq pri" data-dac="aprovar" data-did="' + esc(d.id) + '">Aprovar</button>' : '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Tirar do site</button>') +
+          (d.processando ? '<small>Preparando o vídeo… volte em alguns minutos para aprovar.</small>' : d.status !== 'aprovado' ? '<button type="button" class="btn peq pri" data-dac="aprovar" data-did="' + esc(d.id) + '">Aprovar</button>' : '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Tirar do site</button>') +
           (d.status === 'pendente' ? '<button type="button" class="btn peq" data-dac="recusar" data-did="' + esc(d.id) + '">Recusar</button>' : '') +
           (d.status === 'recusado' ? '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Voltar para aprovar</button>' : '') +
           '</div></div></div>'; }).join('') + '</div>';

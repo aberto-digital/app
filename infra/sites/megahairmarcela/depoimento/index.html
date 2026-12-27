@@ -82,37 +82,31 @@
     <div class="topo"><a href="../"><b>Marcela Pereira</b><small>Mega hair em Arujá</small></a></div>
     <main class="miolo">
       <form id="f" novalidate>
-        <div id="cab"><div class="prog" aria-hidden="true"><i class="d"></i><i></i><i></i></div><div class="et" id="et" aria-live="polite">Etapa 1 de 3 · Seu depoimento</div></div>
+        <div id="cab"><div class="prog" aria-hidden="true"><i class="d"></i><i></i></div><div class="et" id="et" aria-live="polite">Etapa 1 de 2 · Seu depoimento</div></div>
 
         <section class="passo" id="p1" aria-labelledby="h1a">
-          <h2 id="h1a">Como foi seu mega hair?</h2><p class="lead">Leva 1 minuto. Seu depoimento pode aparecer no site da Marcela.</p>
+          <h2 id="h1a">Como foi seu mega hair?</h2><p class="lead">Leva 1 minuto. Seu depoimento e seu @ podem aparecer no site da Marcela.</p>
           <label class="l" for="nome">Seu nome</label>
           <input type="text" id="nome" name="nome" maxlength="80" autocomplete="name" placeholder="Como quer aparecer (ex.: Ana C.)">
+          <label class="l" for="ig">Seu @ do Instagram (obrigatório)</label>
+          <input type="text" id="ig" name="instagram" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seuinstagram">
           <label class="l" id="lnota">Sua nota</label>
           <div class="nota" role="radiogroup" aria-labelledby="lnota" id="nota"></div>
           <label class="l" for="texto">Seu depoimento</label>
           <textarea id="texto" name="texto" maxlength="1200" placeholder="Conte como foi o atendimento e o resultado no seu cabelo…"></textarea>
+          <label class="chk"><input type="checkbox" id="marcou"><span class="box" aria-hidden="true">✓</span><span>Marquei a <b>@megahairmarcela</b> no meu post ou Reels</span></label>
           <div class="erro" id="e1" role="alert"></div>
           <div class="bts"><button type="button" class="btn" data-vai="2">Continuar</button></div>
         </section>
 
         <section class="passo" id="p2" aria-labelledby="h2a" hidden>
-          <h2 id="h2a">Marque a Marcela e apareça no site</h2><p class="lead">Seu @ aparece junto do depoimento.</p>
-          <label class="l" for="ig">Seu @ do Instagram (obrigatório)</label>
-          <input type="text" id="ig" name="instagram" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seuinstagram">
-          <label class="chk"><input type="checkbox" id="marcou"><span class="box" aria-hidden="true">✓</span><span>Marquei a <b>@megahairmarcela</b> no meu post ou Reels</span></label>
-          <div class="erro" id="e2" role="alert"></div>
-          <div class="bts"><button type="button" class="btn o" data-vai="1">Voltar</button><button type="button" class="btn" data-vai="3">Continuar</button></div>
-        </section>
-
-        <section class="passo" id="p3" aria-labelledby="h3a" hidden>
-          <h2 id="h3a">Quer mostrar seu cabelo?</h2><p class="lead">Foto ou vídeo na vertical ficam melhores. Pode pular esta etapa.</p>
-          <label class="up" for="midia" id="up">＋ Enviar foto do cabelo ou vídeo<small>JPG, PNG, MP4 ou MOV · até 60 MB</small><input type="file" id="midia" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"></label>
+          <h2 id="h2a">Quer mostrar seu cabelo?</h2><p class="lead">Foto ou vídeo na vertical ficam melhores. Pode pular esta etapa.</p>
+          <label class="up" for="midia" id="up">＋ Enviar foto do cabelo ou vídeo<small>JPG, PNG, MP4 ou MOV · vídeos grandes são otimizados</small><input type="file" id="midia" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"></label>
           <div class="prev" id="prev"></div><button type="button" class="prev-bt" id="tira">Trocar ou remover</button>
           <label class="chk"><input type="checkbox" id="aut"><span class="box" aria-hidden="true">✓</span><span>Autorizo a Marcela a mostrar meu depoimento, meu @ e minha foto/vídeo no site dela</span></label>
           <div class="armadilha" aria-hidden="true"><label for="site_url">Não preencha</label><input type="text" id="site_url" tabindex="-1" autocomplete="off"></div>
-          <div class="erro" id="e3" role="alert"></div>
-          <div class="bts"><button type="button" class="btn o" data-vai="2">Voltar</button><button type="submit" class="btn go" id="env">Enviar depoimento</button></div>
+          <div class="erro" id="e2" role="alert"></div>
+          <div class="bts"><button type="button" class="btn o" data-vai="1">Voltar</button><button type="submit" class="btn go" id="env">Enviar depoimento</button></div>
         </section>
 
         <section class="passo fim" id="fim" hidden aria-live="polite">
@@ -129,11 +123,11 @@
 (function(){
   'use strict';
   var API = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? 'http://127.0.0.1:8099' : 'https://api.abertodigital.com';
-  var CHAVE = 'megahairmarcela', LIM = 60 * 1024 * 1024;
+  var CHAVE = 'megahairmarcela', LIM = 400 * 1024 * 1024;
   var $ = function(i){ return document.getElementById(i); };
   var f = $('f'), passo = 1, nota = 0, arq = null, urlPrev = '';
   var fonte = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
-  var TIT = ['', 'Seu depoimento', 'Seu Instagram', 'Foto ou vídeo (opcional)'];
+  var TIT = ['', 'Seu depoimento', 'Foto ou vídeo (opcional)'];
 
   /* estrelas */
   var nb = $('nota');
@@ -147,18 +141,16 @@
     if (n === 1){
       if (!$('nome').value.trim()) return 'Escreva seu nome.';
       if (!nota) return 'Escolha uma nota de 1 a 5 estrelas.';
-      if ($('texto').value.trim().length < 10) return 'Conte um pouco mais no seu depoimento.';
-    }
-    if (n === 2){
       if (!arroba($('ig').value)) return 'Informe seu @ do Instagram (só letras, números, ponto e sublinhado).';
+      if ($('texto').value.trim().length < 10) return 'Conte um pouco mais no seu depoimento.';
     }
     return '';
   }
   function mostra(n){
     passo = n;
-    [1, 2, 3].forEach(function(i){ $('p' + i).hidden = i !== n; });
+    [1, 2].forEach(function(i){ $('p' + i).hidden = i !== n; });
     [].forEach.call(document.querySelectorAll('.prog i'), function(x, i){ x.classList.toggle('d', i < n); });
-    $('et').textContent = 'Etapa ' + n + ' de 3 · ' + TIT[n];
+    $('et').textContent = 'Etapa ' + n + ' de 2 · ' + TIT[n];
     scrollTo({top: 0, behavior: 'smooth'});
     var h = $('p' + n).querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus({preventScroll: true});
   }
@@ -168,15 +160,15 @@
     if (alvo > passo){ var er = valida(passo); erro(passo, er); if (er) return; }
     mostra(alvo);
   });
-  f.addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && passo < 3){ e.preventDefault(); var er = valida(passo); erro(passo, er); if (!er) mostra(passo + 1); } });
+  f.addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && passo < 2){ e.preventDefault(); var er = valida(passo); erro(passo, er); if (!er) mostra(passo + 1); } });
 
   /* foto ou vídeo */
   function limpaPrev(){ if (urlPrev) URL.revokeObjectURL(urlPrev); urlPrev = ''; arq = null; $('midia').value = ''; $('prev').innerHTML = ''; $('prev').style.display = 'none'; $('tira').style.display = 'none'; $('up').style.display = 'block'; }
   $('midia').addEventListener('change', function(){
-    var x = this.files && this.files[0]; erro(3, '');
+    var x = this.files && this.files[0]; erro(2, '');
     if (!x) return;
-    if (!/^(image\/(jpeg|png|webp)|video\/(mp4|quicktime|webm))$/.test(x.type)){ erro(3, 'Envie uma foto (JPG, PNG, WebP) ou um vídeo (MP4, MOV, WebM).'); this.value = ''; return; }
-    if (x.size > LIM){ erro(3, 'O arquivo passa de 60 MB. Envie um menor.'); this.value = ''; return; }
+    if (!/^(image\/(jpeg|png|webp)|video\/(mp4|quicktime|webm))$/.test(x.type)){ erro(2, 'Envie uma foto (JPG, PNG, WebP) ou um vídeo (MP4, MOV, WebM).'); this.value = ''; return; }
+    if (x.size > LIM){ erro(2, 'O arquivo passa de 400 MB. Envie um menor.'); this.value = ''; return; }
     arq = x; urlPrev = URL.createObjectURL(x);
     var v = /^video/.test(x.type);
     $('prev').innerHTML = v ? '<video src="' + urlPrev + '" controls playsinline muted></video>' : '<img src="' + urlPrev + '" alt="Prévia da foto escolhida">';
@@ -186,11 +178,10 @@
 
   /* envio */
   f.addEventListener('submit', function(e){
-    e.preventDefault(); erro(3, '');
-    var e1 = valida(1), e2 = valida(2);
+    e.preventDefault(); erro(2, '');
+    var e1 = valida(1);
     if (e1){ mostra(1); erro(1, e1); return; }
-    if (e2){ mostra(2); erro(2, e2); return; }
-    if (!$('aut').checked){ erro(3, 'Marque a autorização para mostrar seu depoimento no site.'); return; }
+    if (!$('aut').checked){ erro(2, 'Marque a autorização para mostrar seu depoimento no site.'); return; }
     var fd = new FormData();
     fd.append('chave', CHAVE); fd.append('nome', $('nome').value.trim()); fd.append('nota', nota); fd.append('texto', $('texto').value.trim());
     fd.append('instagram', arroba($('ig').value)); fd.append('marcou', $('marcou').checked);
@@ -202,11 +193,11 @@
     xhr.onload = function(){
       var j = {}; try { j = JSON.parse(xhr.responseText); } catch (x) {}
       if (xhr.status >= 200 && xhr.status < 300){
-        [1, 2, 3].forEach(function(i){ $('p' + i).hidden = true; }); $('cab').hidden = true; $('mini').hidden = true; $('fim').hidden = false;
+        [1, 2].forEach(function(i){ $('p' + i).hidden = true; }); $('cab').hidden = true; $('mini').hidden = true; $('fim').hidden = false;
         scrollTo({top: 0}); var h = $('fim').querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus({preventScroll: true});
-      } else { bt.disabled = false; bt.textContent = 'Enviar depoimento'; erro(3, j.message || 'Não deu para enviar agora. Tente de novo em instantes.'); }
+      } else { bt.disabled = false; bt.textContent = 'Enviar depoimento'; erro(2, j.message || 'Não deu para enviar agora. Tente de novo em instantes.'); }
     };
-    xhr.onerror = function(){ bt.disabled = false; bt.textContent = 'Enviar depoimento'; erro(3, 'Sem conexão. Confira a internet e tente de novo.'); };
+    xhr.onerror = function(){ bt.disabled = false; bt.textContent = 'Enviar depoimento'; erro(2, 'Sem conexão. Confira a internet e tente de novo.'); };
     xhr.send(fd);
   });
 })();

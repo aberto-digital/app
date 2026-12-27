@@ -1518,6 +1518,11 @@
   .item .l3{flex-wrap:nowrap;overflow:hidden}
   .item .l3 .chip{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .item .l3 .cont{margin-left:auto;flex:none}
+  .item .l3 .chip.mini{display:inline-flex;align-items:center;gap:3px;flex:none}
+  .item .l3 .chip.mini svg,.item .l3 .chip.pronta-ic svg{width:13px;height:13px;flex:none}
+  .item .l3 .chip.pronta-ic{display:inline-flex;align-items:center;gap:2px;flex:none;padding:2px 6px;background:#E3F6EA;color:#1B7F44}
+  html[data-tema="escuro"] .item .l3 .chip.pronta-ic{background:rgba(31,175,90,.2);color:#6FE3A1}
+  .item .l3 .chip.ic-so{padding:2px 6px}
 </style>
 </head>
 <body>
@@ -3317,10 +3322,11 @@
   /* na lista de conversas cada contato mostra só o aviso mais importante, para o cartão ficar em 3 linhas */
   function chipPrincipal(c){
     if (c.ignorado) return '<span class="chip">Ignorado</span>';
-    if (c.followup && diffDias(c.followup) < 0) return '<span class="chip atraso">Retorno atrasado</span>';
-    if (auditoriaProntaPend(c)) return '<span class="chip" title="O PDF da auditoria já foi gerado: abra a conversa e envie">📄 Auditoria pronta</span>';
-    if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao') return '<span class="chip etapa pronta">Mensagem pronta</span>';
-    return '<span class="chip etapa">' + esc(c.etapa) + '</span>';
+    var h = '<span class="chip etapa">' + esc(c.etapa) + '</span>';
+    if (c.followup && diffDias(c.followup) < 0) h += '<span class="chip atraso mini" title="Retorno atrasado">' + ic('relogio') + 'Atrasado</span>';
+    if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao') h += '<span class="chip pronta-ic" title="Mensagem pronta: escrita pela IA, é só revisar e enviar" aria-label="Mensagem pronta">' + ic('msg') + ic('ia') + '</span>';
+    if (auditoriaProntaPend(c)) h += '<span class="chip mini ic-so" title="O PDF da auditoria já foi gerado: abra a conversa e envie" aria-label="Auditoria pronta">' + ic('arquivo') + '</span>';
+    return h;
   }
   function itemContato(c){
     var u = ultima(c), novo = c.naoLidas > 0 && !c.ignorado;

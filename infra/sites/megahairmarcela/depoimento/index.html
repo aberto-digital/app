@@ -101,9 +101,6 @@
           <label class="l" for="ig">Seu @ do Instagram (obrigatório)</label>
           <input type="text" id="ig" name="instagram" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seuinstagram">
           <label class="chk"><input type="checkbox" id="marcou"><span class="box" aria-hidden="true">✓</span><span>Marquei a <b>@megahairmarcela</b> no meu post ou Reels</span></label>
-          <label class="l" for="link">Link do post ou Reels (opcional)</label>
-          <input type="url" id="link" name="link_post" maxlength="300" inputmode="url" autocapitalize="none" placeholder="https://instagram.com/reel/…">
-          <p class="dica">Postou um vídeo ou foto marcando a Marcela? Cole o link e ele pode aparecer no site também.</p>
           <div class="erro" id="e2" role="alert"></div>
           <div class="bts"><button type="button" class="btn o" data-vai="1">Voltar</button><button type="button" class="btn" data-vai="3">Continuar</button></div>
         </section>
@@ -154,7 +151,6 @@
     }
     if (n === 2){
       if (!arroba($('ig').value)) return 'Informe seu @ do Instagram (só letras, números, ponto e sublinhado).';
-      var l = $('link').value.trim(); if (l && !/^(https?:\/\/)?(www\.)?instagram\.com\//i.test(l)) return 'O link do post precisa ser do Instagram (instagram.com).';
     }
     return '';
   }
@@ -180,7 +176,7 @@
     var x = this.files && this.files[0]; erro(3, '');
     if (!x) return;
     if (!/^(image\/(jpeg|png|webp)|video\/(mp4|quicktime|webm))$/.test(x.type)){ erro(3, 'Envie uma foto (JPG, PNG, WebP) ou um vídeo (MP4, MOV, WebM).'); this.value = ''; return; }
-    if (x.size > LIM){ erro(3, 'O arquivo passa de 60 MB. Envie um menor ou cole o link do post do Instagram na etapa anterior.'); this.value = ''; return; }
+    if (x.size > LIM){ erro(3, 'O arquivo passa de 60 MB. Envie um menor.'); this.value = ''; return; }
     arq = x; urlPrev = URL.createObjectURL(x);
     var v = /^video/.test(x.type);
     $('prev').innerHTML = v ? '<video src="' + urlPrev + '" controls playsinline muted></video>' : '<img src="' + urlPrev + '" alt="Prévia da foto escolhida">';
@@ -197,7 +193,7 @@
     if (!$('aut').checked){ erro(3, 'Marque a autorização para mostrar seu depoimento no site.'); return; }
     var fd = new FormData();
     fd.append('chave', CHAVE); fd.append('nome', $('nome').value.trim()); fd.append('nota', nota); fd.append('texto', $('texto').value.trim());
-    fd.append('instagram', arroba($('ig').value)); fd.append('marcou', $('marcou').checked); fd.append('link_post', $('link').value.trim());
+    fd.append('instagram', arroba($('ig').value)); fd.append('marcou', $('marcou').checked);
     fd.append('autorizou', true); fd.append('site_url', $('site_url').value); if (fonte) fd.append('fonte', fonte);
     if (arq) fd.append('midia', arq, arq.name);
     var bt = $('env'); bt.disabled = true; bt.textContent = 'Enviando…';

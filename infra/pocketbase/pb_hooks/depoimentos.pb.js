@@ -24,8 +24,6 @@ routerAdd("POST", "/api/site/depoimento", (e) => {
   if (!ig) throw new BadRequestError("Informe seu @ do Instagram (só letras, números, ponto e sublinhado).")
   const aut = String(b.autorizou) === "true" || b.autorizou === true || b.autorizou === "on"
   if (!aut) throw new BadRequestError("Marque a autorização para mostrar seu depoimento no site.")
-  const link = D.linkInstagram(b.link_post)
-  if (S.limpa(b.link_post, 300) && !link) throw new BadRequestError("O link do post precisa ser do Instagram (instagram.com).")
 
   const empresaId = c.getString("empresa")
   const rec = new Record($app.findCollectionByNameOrId("depoimentos"))
@@ -35,7 +33,6 @@ routerAdd("POST", "/api/site/depoimento", (e) => {
   rec.set("nota", nota)
   rec.set("texto", texto)
   rec.set("metodo", S.limpa(b.metodo, 60))
-  rec.set("link_post", link)
   rec.set("marcou", String(b.marcou) === "true" || b.marcou === true || b.marcou === "on")
   rec.set("autorizou", true)
   rec.set("status", "pendente")
@@ -46,7 +43,7 @@ routerAdd("POST", "/api/site/depoimento", (e) => {
   if (arquivos.length) {
     const f = arquivos[0]
     const DEP_LIMITE_MB = 60
-    if (f.size > DEP_LIMITE_MB * 1024 * 1024) throw new BadRequestError("O arquivo passa de " + DEP_LIMITE_MB + " MB. Envie um menor ou cole o link do post do Instagram.")
+    if (f.size > DEP_LIMITE_MB * 1024 * 1024) throw new BadRequestError("O arquivo passa de " + DEP_LIMITE_MB + " MB. Envie um menor.")
     const t = D.tipoMidia(f.name)
     if (!t) throw new BadRequestError("Envie uma foto (JPG, PNG, WebP) ou um vídeo (MP4, MOV, WebM).")
     rec.set("midia", f)

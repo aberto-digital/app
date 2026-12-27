@@ -1483,8 +1483,8 @@
   .det-linha3 .btn{flex:1 1 auto;justify-content:center;text-align:center;font-size:12px;padding:8px 6px;line-height:1.2;white-space:nowrap}
   .det-barra .det-editar{width:100%;justify-content:center;height:44px;font-size:14.5px}
   .det-barra .det-editar svg{width:17px;height:17px}
-  .rs-et em{display:flex;align-items:center;gap:5px;font-style:normal;font-size:12px;color:var(--sec);margin-top:2px}
-  .rs-et em svg{width:14px;height:14px}
+  .rs-ed em{display:flex;align-items:center;gap:5px;font-style:normal;font-size:12px;color:var(--sec);margin-top:2px}
+  .rs-ed em svg{width:14px;height:14px}
   /* detalhes do contato: campos editáveis no próprio resumo e conteúdo que se ajusta à largura da coluna */
   .det-abas{align-items:center;justify-content:space-between}
   .det-tit{font-size:14px;font-weight:700;padding:12px 4px 10px;color:var(--ink)}
@@ -1515,6 +1515,37 @@
   }
   .conv-agenda{flex:none}
   @media (max-width:760px){.conv-agenda span{display:none}.conv-agenda{padding:0 10px}}
+  .item .l3{flex-wrap:nowrap;overflow:hidden}
+  .item .l3 .chip{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item .l3 .cont{margin-left:auto;flex:none}
+  .item .l3 .chip.mini{display:inline-flex;align-items:center;gap:3px;flex:none}
+  .item .l3 .chip.mini svg,.item .l3 .chip.pronta-ic svg{width:13px;height:13px;flex:none}
+  .item .l3 .chip.pronta-ic{display:inline-flex;align-items:center;gap:2px;flex:none;padding:2px 6px;background:#E3F6EA;color:#1B7F44}
+  html[data-tema="escuro"] .item .l3 .chip.pronta-ic{background:rgba(31,175,90,.2);color:#6FE3A1}
+  .item .l3 .chip.ic-so{padding:2px 6px}
+  .item .av-col{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+  .item .av-col .chip{padding:1px 8px;font-size:12px}
+  .item .l3 .resp-mini{margin-left:auto;flex:none}
+  .item .l3 .resp-mini + .cont{margin-left:6px}
+  .item.item3{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:8px;align-items:start}
+  .item.item3 .l3{grid-column:1 / -1;min-width:0}
+  .item .av .cont-av{background:var(--ceu);width:auto;min-width:20px;height:20px;padding:0 5px;border-radius:10px;font-size:11px;right:-6px;bottom:-4px}
+  .doc-l.doc-card{text-decoration:none;color:var(--ink);cursor:pointer;align-items:center}
+  .doc-l.doc-card:hover{background:var(--fundo-2,#F4F6FA);border-color:var(--ceu)}
+  .doc-l.doc-card:active{transform:scale(.99)}
+  .doc-seta{font-size:22px;line-height:1;color:var(--sec);flex:none}
+  .detalhe .doc-l.doc-card{flex-direction:row;align-items:center;gap:10px}
+  .doc-extras{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  @media (min-width:1181px){.det-topo.det-topo-ed{padding-top:14px}.det-topo.det-topo-ed .cab-id{display:flex}}
+  .doc-l.doc-card{padding:0;gap:0;align-items:stretch}
+  .doc-card-a{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;text-decoration:none;color:var(--ink);border-radius:10px}
+  .doc-card-a b{display:block;font-size:13.5px}
+  .doc-card-a small{font-size:12px;color:var(--sec)}
+  .doc-card-a small.ok{color:var(--verde)}
+  .doc-copia{flex:none;width:44px;border:0;border-left:1px solid var(--linha);background:transparent;color:var(--ceu);display:grid;place-items:center;cursor:pointer;border-radius:0 10px 10px 0}
+  .doc-copia svg{width:18px;height:18px}
+  .doc-copia:hover{background:var(--fundo-2,#F4F6FA)}
+  .doc-copia[disabled]{opacity:.5}
 </style>
 </head>
 <body>
@@ -1600,6 +1631,7 @@
   var IC = {
     retorna:'<path d="M3 12a9 9 0 1 0 2.7-6.4"/><path d="M3 4v5h5"/>',
     relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    prancheta:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 11h6M9 15h4"/>',
     estoque:'<path d="M12 2.5l9 4.8-9 4.8-9-4.8 9-4.8z"/><path d="M3 12l9 4.8 9-4.8"/><path d="M3 16.7l9 4.8 9-4.8"/>',
     tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
     ig:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>',
@@ -3311,15 +3343,25 @@
     }
     return '';
   }
+  /* na lista de conversas cada contato mostra só o aviso mais importante, para o cartão ficar em 3 linhas */
+  function chipPrincipal(c){
+    if (c.ignorado) return '<span class="chip">Ignorado</span>';
+    var h = '<span class="chip etapa">' + esc(c.etapa) + '</span>';
+    if (c.followup && diffDias(c.followup) < 0) h += '<span class="chip atraso mini ic-so" title="Retorno atrasado" aria-label="Retorno atrasado">' + ic('relogio') + '</span>';
+    if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao') h += '<span class="chip pronta-ic" title="Mensagem pronta: escrita pela IA, é só revisar e enviar" aria-label="Mensagem pronta">' + ic('msg') + '</span>';
+    if (auditoriaProntaPend(c)) h += '<span class="chip mini ic-so" title="O PDF da auditoria já foi gerado: abra a conversa e envie" aria-label="Auditoria pronta">' + ic('arquivo') + '</span>';
+    return h;
+  }
   function itemContato(c){
     var u = ultima(c), novo = c.naoLidas > 0 && !c.ignorado;
     var pre = u.de === 'ia' ? 'IA: ' : u.de === 'bot' ? 'Bot: ' : u.de === 'eq' ? 'Você: ' : u.nota ? 'Nota: ' : u.de === 'sis' ? '• ' : '';
     var txt = u.txt.replace(/^Assunto: /, '').replace(/\n+/g, ' ');
     var achou = trechoBusca(c); if (achou){ pre = 'Achou: '; txt = achou; }
-    return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + avatar(c) +
+    var scoreLista = scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead (0 a 10)">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '';
+    return '<button class="item item3" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + (novo ? avatar(c, true).replace('</span>', '<span class="sel cont-av" title="' + c.naoLidas + ' mensagem(ns) nova(s) em ' + esc(c.canal || '') + '">' + (c.naoLidas > 99 ? '99+' : c.naoLidas) + '</span></span>') : avatar(c)) +
       '<span class="mid"><span class="l1"><span class="nome">' + esc(c.nome) + '</span><span class="hora' + (novo ? ' nova' : '') + '">' + quando(u.ts) + '</span></span>' +
-      '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span>' +
-      '<span class="l3">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + (c.ignorado ? '<span class="chip">Ignorado</span>' : chipTipo(c.tipo) + '<span class="chip etapa">' + c.etapa + '</span>' + chipAtraso(c) + (auditoriaProntaPend(c) ? '<span class="chip" title="O PDF da auditoria já foi gerado: abra a conversa e envie">📄 Auditoria pronta</span>' : '') + (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' ? '<span class="chip etapa pronta">Mensagem pronta</span>' : '') + chipsEtiq(c, 2)) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
+      '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span></span>' +
+      '<span class="l3" title="' + esc([c.etapa, c.followup && diffDias(c.followup) < 0 ? 'Retorno atrasado' : ''].filter(Boolean).join(' · ')) + '">' + scoreLista + chipPrincipal(c) + respMini(c) + '</span></button>';
   }
   function desenhaLista(){
     if (!$('#itens')) return;
@@ -3493,7 +3535,7 @@
         '<button class="voltar" id="voltar" aria-label="Voltar para a lista">' + ic('voltar') + '</button>' +
         '<button type="button" class="conv-quem" id="verDet" aria-label="Ver dados de ' + esc(c.nome) + '">' + avatar(c) +
         '<span class="conv-tx"><span class="nm">' + esc(c.nome) + '</span><span class="ng">' + (scoreNum(c.lead) != null ? esc(c.negocio && c.negocio !== c.nome ? c.negocio + ' · ' : '') + '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead (0 a 10)">Score ' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : esc([c.negocio && c.negocio !== c.nome ? c.negocio : '', c.canal].filter(Boolean).join(' · '))) + '</span></span></button>' +
-        (foneWa(c.tel) ? (true ? '<div class="conv-modo" role="group" aria-label="Mensagem ou ligação"><button type="button" id="cvMsg" aria-pressed="' + (ligPainelId !== c.id) + '">' + ic('msg') + '<span>Mensagem</span></button><button type="button" id="cvLigar" aria-pressed="' + (ligPainelId === c.id) + '">' + ic('tel') + '<span>Ligação</span></button></div>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '<button type="button" class="btn peq conv-agenda" id="cvAgenda" title="Agendar um compromisso com este contato" aria-label="Agendar compromisso">' + ic('agenda') + '<span>Agendar</span></button></div>' +
+        (foneWa(c.tel) ? (true ? '<div class="conv-modo" role="group" aria-label="Mensagem ou ligação"><button type="button" id="cvMsg" aria-pressed="' + (ligPainelId !== c.id) + '">' + ic('msg') + '<span>Mensagem</span></button><button type="button" id="cvLigar" aria-pressed="' + (ligPainelId === c.id) + '">' + ic('tel') + '<span>Ligação</span></button></div>' : '<a class="conv-tel" href="tel:+' + foneWa(c.tel) + '" aria-label="Ligar para ' + esc(c.nome) + '" title="Ligar">' + ic('tel') + '</a>') : '') + '</div>' +
       (ligPainelId === c.id ? '<div class="lig-painel">' + ligPainelHtml(c) + '</div>' : '') + resumoIA(c) +
       '<div class="fio" id="fio">' + html + iaQuietaHtml(c) + '</div>' +
       '<div class="compor">' +
@@ -3506,6 +3548,7 @@
             '<button type="button" class="cx-bt" id="cxEmoji" title="Emoji" aria-label="Emoji" aria-expanded="false">' + icx('emoji') + '</button>' +
             '<button type="button" class="cx-bt cx-ia" id="cxIA" title="Assistência de IA" aria-label="Assistência de IA" aria-expanded="false">' + icx('brilho') + '</button>' +
             '<button type="button" class="cx-bt" id="cxRap" title="Respostas rápidas" aria-label="Respostas rápidas" aria-expanded="false">' + icx('rapida') + '</button>' +
+            '<button type="button" class="cx-bt" id="cxAgenda" title="Agendar compromisso com este contato" aria-label="Agendar compromisso">' + ic('agenda') + '</button>' +
             '<button type="button" class="cx-bt cx-nota" id="cxNota" title="Nota privada: só a equipe vê" aria-label="Nota privada" aria-pressed="' + (modoCx === 'nota') + '">Nota</button>' +
             '<span class="cx-esp"></span>' +
             '<button type="button" class="cx-bt" id="cxMic" title="Gravar áudio" aria-label="Gravar áudio">' + icx('mic') + '</button>' +
@@ -3518,7 +3561,7 @@
     if (rolar) rolar.el = null;
     fio.addEventListener('scroll', function(){ barraRolagem(fio, 'rolou-conv', {mostraNoFundo:true}); }, {passive:true});
     $('#voltar').onclick = function(){ convMovel = false; appEl.classList.remove('rolou-conv'); $('#inbox').classList.remove('mostra-conv'); };
-    var cva = $('#cvAgenda'); if (cva) cva.onclick = function(){ modalEvento(c.id); };
+    var cxa = $('#cxAgenda'); if (cxa) cxa.onclick = function(){ modalEvento(c.id); };
     var cvl = $('#cvLigar'); if (cvl) cvl.onclick = function(){ if (ligPainelId !== c.id) abreLigacao(c); };
     var cvm = $('#cvMsg'); if (cvm) cvm.onclick = function(){ if (ligPainelId === c.id) fechaLigPainel(); };
     box.querySelectorAll('[data-lighist]').forEach(function(b){ b.onclick = function(){ abreLigacao(c, 1); }; });
@@ -3769,17 +3812,17 @@
   function enviaDoc(tipo, cid, btn){
     var c = contato(cid); if (!c) return;
     if (!viaDe(c)){ aviso('Este contato não tem um canal conectado para envio.'); return; }
-    if (btn){ btn.disabled = true; btn.textContent = 'Gerando PDF…'; }
+    if (btn){ btn.disabled = true; if (!btn.classList.contains('doc-copia')) btn.textContent = 'Gerando PDF…'; }
     if (Nuvem.enviar) Nuvem.enviar();
     mostraCarregaDoc(cid, tipo);
     geraPdfDoc(tipo, c).then(function(arq){
-      if (btn) btn.textContent = 'Enviando…';
+      if (btn && !btn.classList.contains('doc-copia')) btn.textContent = 'Enviando…';
       var link = Nuvem.urlArquivo(arq), via = viaDe(c);
       // Em todos os canais o texto vai para a caixa de mensagem e o Julio revisa e envia.
       // Instagram: só o link. WhatsApp: o PDF fica anexado e vai com o texto e o link. E-mail: o PDF fica anexado e vai com o texto.
       var anexa = via === 'wa' || via === 'em';
       return poeNaCaixa(cid, via === 'em' ? textoDoc(tipo, c) : link, anexa ? arq : null);
-    }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ tiraCarregaDoc(); if (btn){ btn.disabled = false; btn.textContent = 'Enviar'; } });
+    }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ tiraCarregaDoc(); if (btn){ btn.disabled = false; if (!btn.classList.contains('doc-copia')) btn.textContent = 'Enviar'; } });
   }
   var docCarrega = null;
   function pintaCarregaDoc(){
@@ -4595,7 +4638,11 @@
     var e = c.empresa || {}, b = c.briefing || {}, a = c.auditoria, p = c.proposta, k = c.contrato;
     var nb = Object.keys(b).filter(function(x){ return x !== 'materiais' && x !== 'atualizado' && b[x]; }).length;
     var podeEnviar = !!viaDe(c);
-    function lin(nome, st, url, acao, ok, doc){ return '<div class="doc-l"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-bts">' + (doc === 'auditoria' && c.tipo !== 'Cliente' ? '<button type="button" class="btn peq" data-daud="1" title="Dados levantados do Google, Instagram e WhatsApp">Dados</button>' : '') + '<a class="btn peq" target="_blank" rel="noopener" href="' + url + '?c=' + c.id + '">' + acao + '</a>' + (doc && ok && podeEnviar ? '<button type="button" class="btn peq pri" data-envdoc="' + doc + '">Enviar</button>' : '') + '</span></div>'; }
+    function lin(nome, st, url, acao, ok, doc){
+      var link = '<a class="doc-card-a" target="_blank" rel="noopener" href="' + url + '?c=' + c.id + '" title="' + acao + ' ' + nome.toLowerCase() + '"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-seta" aria-hidden="true">›</span></a>';
+      var env = doc === 'auditoria' && ok && podeEnviar ? '<button type="button" class="doc-copia" data-envdoc="auditoria" title="Colocar o link da auditoria na caixa de mensagem" aria-label="Colocar o link da auditoria na caixa de mensagem">' + ic('prancheta') + '</button>' : '';
+      return '<div class="doc-l doc-card">' + link + env + '</div>';
+    }
     if (!ehAgencia()) {
       // os modelos de auditoria, briefing, proposta e contrato são da abertodigital; cada empresa terá os seus
       return '<div class="grupo-t">Empresa e documentos</div><div class="docs">' +
@@ -4605,11 +4652,12 @@
     // lead (Novo contato, Qualificado) vê só a Auditoria; o resto aparece de Proposta enviada em diante
     // (e sempre que o documento já existir, para nunca esconder algo que já foi feito)
     var avancado = ETAPAS.indexOf(c.etapa) >= 2 && c.etapa !== CONFIG.etapaPerda;
-    return '<div class="grupo-t">Empresa e documentos</div><div class="docs">' +
+    var htmlDocs = '<div class="docs">' +
       lin('Auditoria', a ? 'Nota ' + a.geral + ' em ' + Core.dataBR(a.data) : 'Não feita', 'auditoria/', a ? 'Abrir' : 'Fazer', !!a, 'auditoria') +
       (avancado || nb ? lin('Briefing', nb ? nb + ' respostas' + (b.atualizado ? ', ' + quando(b.atualizado) : '') : 'Não preenchido', 'briefing/', nb ? 'Abrir' : 'Preencher', nb > 0) : '') +
       (avancado || p ? lin('Proposta', p ? p.numero + ', ' + Core.brl(p.setup) : 'Não gerada', 'proposta/', p ? 'Abrir' : 'Gerar', !!p, 'proposta') : '') +
-      (avancado || k ? lin('Contrato', k ? 'Gerado ' + quando(k.gerado || Date.now()) : 'Não gerado', 'contrato/', k ? 'Abrir' : 'Gerar', !!k) : '') + '</div>' +
+      (avancado || k ? lin('Contrato', k ? 'Gerado ' + quando(k.gerado || Date.now()) : 'Não gerado', 'contrato/', k ? 'Abrir' : 'Gerar', !!k) : '') + '</div>';
+    return '<div class="grupo-t">Empresa e documentos</div>' + htmlDocs + 
       (e.razao || e.cnpj ? '<div class="dado"><span>Razão social</span><span>' + esc(e.razao || '-') + '</span></div><div class="dado"><span>CNPJ</span><span>' + esc(e.cnpj || '-') + '</span></div>' : '') +
       (e.responsaveis && e.responsaveis.length > 1 ? '<div class="dado"><span>Responsáveis</span><span>' + e.responsaveis.map(function(r){ return esc(r.nome); }).join(', ') + '</span></div>' : '');
   }
@@ -4930,9 +4978,9 @@
     var dt = String(ld.capturado || ''), m = dt.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) dt = m[3] + '/' + m[2] + '/' + m[1];
     var tem = c.negocio && c.negocio !== c.nome;
     box.classList.add('det2');
-    box.innerHTML = '<div class="det-topo"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><input class="nm nm-ed" id="cNome" autocomplete="off" value="' + V(c.nome) + '" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><input class="ng ng-ed" id="cNeg" autocomplete="off" value="' + V(c.negocio) + '" placeholder="' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '" aria-label="Empresa ou negócio"></div>' +
+    box.innerHTML = '<div class="det-topo det-topo-ed"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><input class="nm nm-ed" id="cNome" autocomplete="off" value="' + V(c.nome) + '" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><input class="ng ng-ed" id="cNeg" autocomplete="off" value="' + V(c.negocio) + '" placeholder="' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '" aria-label="Empresa ou negócio"></div>' +
         (ehLead ? '<div class="cab-prio"><span class="chip pri-lead">Score <input id="cl_score" class="sc-ed" autocomplete="off" inputmode="decimal" value="' + V(ld.score) + '" placeholder="0-10" aria-label="Score (0 a 10)"></span></div>' : '') + '</div>' +
-        '<div class="det-abas" role="tablist"><button type="button" role="tab" aria-selected="true">Resumo</button><button type="button" role="tab" aria-selected="false" disabled>Atualizar</button></div></div>' +
+        '<div class="det-abas"><span class="det-tit">Editar contato</span></div></div>' +
       '<form class="det-pgs det-pgs-ed" id="fCt" onsubmit="return false"><div class="det-pg">' +
       '<div class="cab-via">' +
         vi('ig', 'ig', 'cIg', usu ? '@' + usu : '', '@instagram', 13) +
@@ -4944,11 +4992,7 @@
           vi('info', 'ig', 'cl_seguidores', ld.seguidores, 'seguid.', 7) +
           '<span class="via-quebra"></span>' + vi('info', '', 'cl_ramo', ld.ramo, 'ramo', 24) + vi('info', '', 'cl_servicoProduto', ld.servicoProduto, 'serviço', 10) : '') +
       '</div><div id="cDup"></div>' +
-      '<div class="dado"><span>Fala com você por</span><span><select id="cCanal">' + opcoesCt(Object.keys(CANAIS), c.canal) + '</select></span></div>' +
-      '<div class="dado"><span>Como chegou</span><span><select id="cOrig">' + opcoesCt(ORIGENS.indexOf(c.origem) < 0 && c.origem ? ORIGENS.concat([c.origem]) : ORIGENS, c.origem) + '</select></span></div>' +
       (ehLead ? '<div class="lead-opo"><b>Oportunidade</b><textarea id="cl_oportunidade" rows="3" placeholder="O que falta no digital deste lead">' + V(ld.oportunidade) + '</textarea></div>' : '') +
-      '<div id="detResumo">' + resumoDet(c) + '</div>' +
-      (ehLead ? '<div class="dado"><span>Fonte</span><span><input id="cl_fonte" class="fonte-ed" autocomplete="off" value="' + V(ld.fonte) + '" placeholder="de onde veio"></span></div>' : '') +
       '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' +
       '</div></form>' +
       '<div class="det-barra"><button class="btn peq" type="button" id="edCancela">Cancelar</button><button class="btn pri peq" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
@@ -4965,7 +5009,7 @@
     $('#edCancela').onclick = function(){ detEdita = false; desenhaDetalhe(); };
     $('#edSalva').onclick = function(){
       var nome = $('#cNome').value.trim(); if (!nome){ aviso('Escreva o nome da pessoa.'); $('#cNome').focus(); return; }
-      c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim(); c.canal = $('#cCanal').value; c.origem = $('#cOrig').value;
+      c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim();
       c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
       c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.site = $('#cSite').value.trim() || undefined;
       var en = $('#cEnd').value.trim(); if (en !== endAtual) c.endereco = en || undefined;

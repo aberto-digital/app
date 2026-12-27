@@ -57,7 +57,11 @@ onRecordAfterCreateSuccess((e) => {
     const r = e.record
     if (r.getString("de") === "ia" && r.getString("tipo") === "aviso") {
       const t = r.getString("txt")
-      require(`${__hooks}/push.js`).notifica(e.app, r.getString("empresa"), "ia", {
+      // o aviso de depoimento novo (feito pelo formulário do site) tem interruptor e destino próprios
+      const dep = /^Novo depoimento/.test(t)
+      require(`${__hooks}/push.js`).notifica(e.app, r.getString("empresa"), dep ? "depoimento" : "ia", dep ? {
+        titulo: "Novo depoimento", corpo: t.length > 180 ? t.slice(0, 177) + "…" : t, url: "/#depoimentos", tag: "depoimento",
+      } : {
         titulo: "Assistente AbertoCore", corpo: t.length > 180 ? t.slice(0, 177) + "…" : t, url: "/#mensagens", tag: "ia", ia: true,
         contato: r.getInt("contato") || null,
       })

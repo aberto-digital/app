@@ -1536,6 +1536,7 @@
   .doc-seta{font-size:22px;line-height:1;color:var(--sec);flex:none}
   .detalhe .doc-l.doc-card{flex-direction:row;align-items:center;gap:10px}
   .doc-extras{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  @media (min-width:1181px){.det-topo.det-topo-ed{padding-top:14px}.det-topo.det-topo-ed .cab-id{display:flex}}
 </style>
 </head>
 <body>
@@ -4968,9 +4969,9 @@
     var dt = String(ld.capturado || ''), m = dt.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) dt = m[3] + '/' + m[2] + '/' + m[1];
     var tem = c.negocio && c.negocio !== c.nome;
     box.classList.add('det2');
-    box.innerHTML = '<div class="det-topo"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><input class="nm nm-ed" id="cNome" autocomplete="off" value="' + V(c.nome) + '" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><input class="ng ng-ed" id="cNeg" autocomplete="off" value="' + V(c.negocio) + '" placeholder="' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '" aria-label="Empresa ou negócio"></div>' +
+    box.innerHTML = '<div class="det-topo det-topo-ed"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><input class="nm nm-ed" id="cNome" autocomplete="off" value="' + V(c.nome) + '" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><input class="ng ng-ed" id="cNeg" autocomplete="off" value="' + V(c.negocio) + '" placeholder="' + esc(CONFIG.rotuloNegocio || 'Empresa ou negócio') + '" aria-label="Empresa ou negócio"></div>' +
         (ehLead ? '<div class="cab-prio"><span class="chip pri-lead">Score <input id="cl_score" class="sc-ed" autocomplete="off" inputmode="decimal" value="' + V(ld.score) + '" placeholder="0-10" aria-label="Score (0 a 10)"></span></div>' : '') + '</div>' +
-        '<div class="det-abas" role="tablist"><button type="button" role="tab" aria-selected="true">Resumo</button><button type="button" role="tab" aria-selected="false" disabled>Atualizar</button></div></div>' +
+        '<div class="det-abas"><span class="det-tit">Editar contato</span></div></div>' +
       '<form class="det-pgs det-pgs-ed" id="fCt" onsubmit="return false"><div class="det-pg">' +
       '<div class="cab-via">' +
         vi('ig', 'ig', 'cIg', usu ? '@' + usu : '', '@instagram', 13) +
@@ -4982,11 +4983,7 @@
           vi('info', 'ig', 'cl_seguidores', ld.seguidores, 'seguid.', 7) +
           '<span class="via-quebra"></span>' + vi('info', '', 'cl_ramo', ld.ramo, 'ramo', 24) + vi('info', '', 'cl_servicoProduto', ld.servicoProduto, 'serviço', 10) : '') +
       '</div><div id="cDup"></div>' +
-      '<div class="dado"><span>Fala com você por</span><span><select id="cCanal">' + opcoesCt(Object.keys(CANAIS), c.canal) + '</select></span></div>' +
-      '<div class="dado"><span>Como chegou</span><span><select id="cOrig">' + opcoesCt(ORIGENS.indexOf(c.origem) < 0 && c.origem ? ORIGENS.concat([c.origem]) : ORIGENS, c.origem) + '</select></span></div>' +
       (ehLead ? '<div class="lead-opo"><b>Oportunidade</b><textarea id="cl_oportunidade" rows="3" placeholder="O que falta no digital deste lead">' + V(ld.oportunidade) + '</textarea></div>' : '') +
-      '<div id="detResumo">' + resumoDet(c) + '</div>' +
-      (ehLead ? '<div class="dado"><span>Fonte</span><span><input id="cl_fonte" class="fonte-ed" autocomplete="off" value="' + V(ld.fonte) + '" placeholder="de onde veio"></span></div>' : '') +
       '<div class="ed-perigo"><button class="btn peq" type="button" id="cJunta" title="Une este contato a outro que seja a mesma pessoa">Mesclar com outro contato</button><button class="btn peq" type="button" id="cExclui">' + ic('x') + 'Excluir conversa</button></div>' +
       '</div></form>' +
       '<div class="det-barra"><button class="btn peq" type="button" id="edCancela">Cancelar</button><button class="btn pri peq" type="button" id="edSalva">' + ic('ok') + 'Salvar</button></div>';
@@ -5003,7 +5000,7 @@
     $('#edCancela').onclick = function(){ detEdita = false; desenhaDetalhe(); };
     $('#edSalva').onclick = function(){
       var nome = $('#cNome').value.trim(); if (!nome){ aviso('Escreva o nome da pessoa.'); $('#cNome').focus(); return; }
-      c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim(); c.canal = $('#cCanal').value; c.origem = $('#cOrig').value;
+      c.nome = nome; c.negocio = $('#cNeg').value.trim(); c.tel = $('#cTel').value.trim();
       c.usuario = $('#cIg').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '') || undefined;
       c.email = $('#cMail').value.trim().toLowerCase() || undefined; c.site = $('#cSite').value.trim() || undefined;
       var en = $('#cEnd').value.trim(); if (en !== endAtual) c.endereco = en || undefined;

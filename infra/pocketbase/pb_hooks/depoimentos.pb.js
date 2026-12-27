@@ -1,0 +1,94 @@
+/// <reference path="../pb_data/types.d.ts" />
+// AbertoCore: depoimentos de clientes no site (ex.: megahairmarcela.com.br)
+//   POST /api/site/depoimento          cliente envia (formulário/QR Code): texto, nota, @ do Instagram, foto/vídeo opcional
+//   GET  /api/site/depoimentos         site lista só os APROVADOS (?chave=)
+//   GET  /api/abertocore/depoimentos   equipe lista (?status=pendente|aprovado|recusado|todos)
+//   POST /api/abertocore/depoimentos/decide  { id, acao: aprovar | recusar | pendente }
+// Todo depoimento entra "pendente" e só aparece no site depois que a empresa aprova.
+
+routerAdd("POST", "/api/site/depoimento", (e) => {
+  const S = require(`${__hooks}/site.js`)
+  const D = require(`${__hooks}/depoimentos.js`)
+  const b = e.requestInfo().body || {}
+  if (b.site_url) return e.json(200, { ok: true }) // armadilha para robôs
+  const c = S.canal($app, b.chave)
+  S.limita($app, "dep|" + e.realIP(), 4, 3600000)
+
+  const nome = S.limpa(b.nome, 80)
+  const texto = S.limpa(b.texto, 1200)
+  const nota = parseInt(b.nota, 10)
+  const ig = D.arroba(b.instagram)
+  if (!nome) throw new BadRequestError("Escreva seu nome.")
+  if (!(nota >= 1 && nota <= 5)) throw new BadRequestError("Escolha uma nota de 1 a 5 estrelas.")
+  if (texto.length < 10) throw new BadRequestError("Conte um pouco mais no seu depoimento.")
+  if (!ig) throw new BadRequestError("Informe seu @ do Instagram (só letras, números, ponto e sublinhado).")
+  const aut = String(b.autorizou) === "true" || b.autorizou === true || b.autorizou === "on"
+  if (!aut) throw new BadRequestError("Marque a autorização para mostrar seu depoimento no site.")
+  const link = D.linkInstagram(b.link_post)
+  if (S.limpa(b.link_post, 300) && !link) throw new BadRequestError("O link do post precisa ser do Instagram (instagram.com).")
+
+  const empresaId = c.getString("empresa")
+  const rec = new Record($app.findCollectionByNameOrId("depoimentos"))
+  rec.set("empresa", empresaId)
+  rec.set("nome", nome)
+  rec.set("instagram", ig)
+  rec.set("nota", nota)
+  rec.set("texto", texto)
+  rec.set("metodo", S.limpa(b.metodo, 60))
+  rec.set("link_post", link)
+  rec.set("marcou", String(b.marcou) === "true" || b.marcou === true || b.marcou === "on")
+  rec.set("autorizou", true)
+  rec.set("status", "pendente")
+  rec.set("origem", String(b.fonte || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40) || "site")
+
+  let arquivos = []
+  try { arquivos = e.findUploadedFiles("midia") } catch (err) { arquivos = [] }
+  if (arquivos.length) {
+    const f = arquivos[0]
+    const DEP_LIMITE_MB = 60
+    if (f.size > DEP_LIMITE_MB * 1024 * 1024) throw new BadRequestError("O arquivo passa de " + DEP_LIMITE_MB + " MB. Envie um menor ou cole o link do post do Instagram.")
+    const t = D.tipoMidia(f.name)
+    if (!t) throw new BadRequestError("Envie uma foto (JPG, PNG, WebP) ou um vídeo (MP4, MOV, WebM).")
+    rec.set("midia", f)
+    rec.set("midia_tipo", t)
+  }
+  $app.save(rec)
+  S.avisaEquipe($app, empresaId, "Novo depoimento para aprovar: " + nome + " (@" + ig + "), " + nota + " estrela" + (nota > 1 ? "s" : "") + ". Veja em Ajustes > Depoimentos.", 0)
+  return e.json(200, { ok: true })
+})
+
+routerAdd("GET", "/api/site/depoimentos", (e) => {
+  const S = require(`${__hooks}/site.js`)
+  const D = require(`${__hooks}/depoimentos.js`)
+  const c = S.canal($app, e.request.url.query().get("chave"))
+  const empresaId = c.getString("empresa")
+  const recs = $app.findRecordsByFilter("depoimentos", "empresa = {:e} && status = 'aprovado'", "-created", 200, 0, { e: empresaId })
+  e.response.header().set("Cache-Control", "public, max-age=60")
+  return e.json(200, D.publica(recs))
+})
+
+routerAdd("GET", "/api/abertocore/depoimentos", (e) => {
+  const D = require(`${__hooks}/depoimentos.js`)
+  const empresaId = e.auth.getString("empresa")
+  const st = String(e.request.url.query().get("status") || "pendente")
+  const filtro = st === "todos" ? "empresa = {:e}" : "empresa = {:e} && status = {:s}"
+  const recs = $app.findRecordsByFilter("depoimentos", filtro, "-created", 200, 0, { e: empresaId, s: st })
+  const cont = { pendente: 0, aprovado: 0, recusado: 0 }
+  $app.findRecordsByFilter("depoimentos", "empresa = {:e}", "", 1000, 0, { e: empresaId }).forEach((r) => { cont[r.getString("status")] = (cont[r.getString("status")] || 0) + 1 })
+  return e.json(200, { itens: recs.map((r) => D.interna(r)), contagem: cont })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/depoimentos/decide", (e) => {
+  const empresaId = e.auth.getString("empresa")
+  const b = e.requestInfo().body || {}
+  let rec
+  try { rec = $app.findRecordById("depoimentos", String(b.id || "")) } catch (err) { throw new NotFoundError("Depoimento não encontrado.") }
+  if (rec.getString("empresa") !== empresaId) throw new ForbiddenError("Depoimento de outra empresa.")
+  const mapa = { aprovar: "aprovado", recusar: "recusado", pendente: "pendente" }
+  const novo = mapa[String(b.acao)]
+  if (!novo) throw new BadRequestError("Ação inválida.")
+  rec.set("status", novo)
+  rec.set("ts_decisao", Date.now())
+  $app.save(rec)
+  return e.json(200, { ok: true, status: novo })
+}, $apis.requireAuth("users"))

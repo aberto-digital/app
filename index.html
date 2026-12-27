@@ -1853,6 +1853,7 @@
     {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes', ic:'pessoas', sub:'Acesso ao app, páginas de cada cliente e links de demonstração', agencia:true},
     {id:'config', curto:'Ajustes', nome:'Configurações', ic:'prod', sub:'Produtos, atendimento automático e canais', oculta:true}
   ];
+  if (BELEZA) VISTAS.splice(VISTAS.map(function(v){ return v.id; }).indexOf('leads'), 0, {id:'depoimentos', grupo:'config', cat:'Negócio', curto:'Depoimentos', nome:'Depoimentos', ic:'msg', sub:'Aprove o que as clientes escrevem antes de aparecer no site'});
   if (BELEZA) VISTAS.forEach(function(v){ if (v.id === 'agenda'){ v.nome = 'Agenda'; v.sub = 'Horários da semana, manutenções e retornos'; } if (v.id === 'produtos'){ v.nome = 'Serviços e preços'; v.curto = 'Serviços'; v.sub = 'O que você faz e por quanto'; } });
   var CONVITE = (location.hash.match(/^#convite=([A-Za-z0-9]{20,80})$/) || [])[1];
   if (CONVITE) history.replaceState(null, '', '#mensagens');
@@ -1946,7 +1947,7 @@
     var app = $('#app'), emCfg = atual === 'config' || v.grupo === 'config';
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
-    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag})[atual]() : window.FidUI.vistas[atual]();
+    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual]() : window.FidUI.vistas[atual]();
     desenhaMenuCfg();
   }
 
@@ -2103,6 +2104,52 @@
     VA().innerHTML = '<div class="ajustes"></div>';
     if (N && N.req && ehAgencia()) painelClientes(N);
     else $('.ajustes').innerHTML = '<section class="painel"><p class="nota-bot">Disponível só para a equipe da abertodigital.</p></section>';
+  }
+
+
+  /* ---------- Depoimentos do site: aprovar ou recusar antes de aparecer ---------- */
+  var DEP = {st:'pendente', itens:null, cont:{pendente:0, aprovado:0, recusado:0}, erro:''};
+  function vDepoimentos(){
+    var N = window.Nuvem, api = localStorage.getItem('abertocore-api') || 'https://api.abertodigital.com';
+    var ABAS_D = [['pendente','Para aprovar'], ['aprovado','Aprovados'], ['recusado','Recusados']];
+    function desenha(){
+      var h = '<div class="ajustes"><section class="painel"><h2>Depoimentos do site</h2>' +
+        '<p class="nota-bot">Os depoimentos que as clientes enviam pelo formulário e pelo QR Code chegam aqui. Só aparecem no site depois que você aprovar.</p>' +
+        '<div class="ck-abas" role="tablist" style="margin:12px 0">' + ABAS_D.map(function(a){
+          return '<button type="button" class="ck-aba" role="tab" data-dst="' + a[0] + '" aria-selected="' + (DEP.st === a[0]) + '">' + a[1] + (DEP.cont[a[0]] ? ' (' + DEP.cont[a[0]] + ')' : '') + '</button>'; }).join('') + '</div>';
+      if (DEP.erro) h += '<p class="nota-bot">' + esc(DEP.erro) + '</p>';
+      else if (!DEP.itens) h += '<p class="nota-bot">Carregando…</p>';
+      else if (!DEP.itens.length) h += '<p class="nota-bot">' + (DEP.st === 'pendente' ? 'Nenhum depoimento esperando aprovação.' : 'Nada por aqui ainda.') + '</p>';
+      else h += '<div class="docs">' + DEP.itens.map(function(d){
+        var midia = d.midia ? (d.midia_tipo === 'video' ? '<video src="' + esc(api + d.midia) + '#t=0.1" controls preload="metadata" playsinline style="width:140px;max-height:240px;border-radius:10px;background:#000"></video>' : '<img src="' + esc(api + d.midia) + '" alt="" style="width:140px;max-height:240px;object-fit:cover;border-radius:10px">') : '';
+        return '<div class="doc-l" style="align-items:flex-start;gap:14px;flex-wrap:wrap">' + (midia ? '<div>' + midia + '</div>' : '') +
+          '<div style="flex:1;min-width:220px"><b>' + esc(d.nome) + '</b> <a href="https://instagram.com/' + esc(d.instagram) + '" target="_blank" rel="noopener">@' + esc(d.instagram) + '</a>' +
+          '<div style="color:#B9772E;letter-spacing:2px">' + '★★★★★'.slice(0, d.nota) + '<span style="opacity:.3">' + '★★★★★'.slice(d.nota) + '</span></div>' +
+          '<p style="margin:6px 0;white-space:pre-wrap">' + esc(d.texto) + '</p>' +
+          '<small style="display:block;color:var(--mudo,#777)">' + esc(d.metodo || 'Sem método') + ' · ' + new Date(d.ts).toLocaleDateString('pt-BR') + (d.origem && d.origem !== 'site' ? ' · veio por ' + esc(d.origem) : '') + (d.marcou ? ' · diz que marcou a empresa' : '') + '</small>' +
+          (d.link_post ? '<small><a href="' + esc(d.link_post) + '" target="_blank" rel="noopener">Ver o post no Instagram ↗</a></small>' : '') +
+          '<div class="doc-bts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+          (d.status !== 'aprovado' ? '<button type="button" class="btn peq pri" data-dac="aprovar" data-did="' + esc(d.id) + '">Aprovar</button>' : '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Tirar do site</button>') +
+          (d.status === 'pendente' ? '<button type="button" class="btn peq" data-dac="recusar" data-did="' + esc(d.id) + '">Recusar</button>' : '') +
+          (d.status === 'recusado' ? '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Voltar para aprovar</button>' : '') +
+          '</div></div></div>'; }).join('') + '</div>';
+      VA().innerHTML = h + '</section></div>';
+    }
+    function carrega(){
+      DEP.itens = null; DEP.erro = ''; desenha();
+      if (!(N && N.req && N.logado && N.logado())){ DEP.erro = 'Entre na sua conta para ver os depoimentos.'; desenha(); return; }
+      N.req('GET', '/api/abertocore/depoimentos?status=' + DEP.st).then(function(j){ DEP.itens = j.itens || []; DEP.cont = j.contagem || DEP.cont; desenha(); })
+        .catch(function(e){ DEP.erro = 'Não consegui carregar agora. ' + (e && e.message ? e.message : ''); desenha(); });
+    }
+    VA().onclick = function(e){
+      var t = e.target.closest('[data-dst]'); if (t){ DEP.st = t.getAttribute('data-dst'); carrega(); return; }
+      var b = e.target.closest('[data-dac]'); if (!b) return;
+      b.disabled = true;
+      N.req('POST', '/api/abertocore/depoimentos/decide', {id: b.getAttribute('data-did'), acao: b.getAttribute('data-dac')})
+        .then(function(){ aviso(b.getAttribute('data-dac') === 'aprovar' ? 'Depoimento aprovado: já aparece no site.' : b.getAttribute('data-dac') === 'recusar' ? 'Depoimento recusado.' : 'Depoimento tirado do site.'); carrega(); })
+        .catch(function(){ b.disabled = false; aviso('Não deu para salvar. Tente de novo.'); });
+    };
+    carrega();
   }
 
   /* ---------- Links de demonstração (experiencia/): só a conta de suporte da agência ---------- */

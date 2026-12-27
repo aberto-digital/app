@@ -1379,6 +1379,19 @@
     .trilho.aberta .tr-rodape{align-items:stretch;width:100%}
     .trilho.aberta .tr-user .tx{display:block}
     .trilho.aberta .tr-noite .tr-sw{display:block}
+    .trilho div.marca-ia,.trilho div.marca-ia:hover{background:none;cursor:default}
+    .trilho.aberta div.marca-ia{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:auto;height:auto;padding:2px 4px}
+    .trilho .tr-lg{display:none;margin-left:auto;font-size:11.5px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:8px;background:rgba(16,26,44,.1);color:var(--ink)}
+    .trilho.aberta .tr-lg{display:block}
+    html[data-tema="escuro"] .trilho .tr-lg{background:rgba(255,255,255,.16);color:#fff}
+    /* abas embaixo de Conversas, Calendário e Painel */
+    .trilho .tr-sub{display:none}
+    .trilho.aberta .tr-sub.ab{display:flex;flex-direction:column;gap:2px;margin:0 0 4px 22px;padding-left:10px;border-left:2px solid rgba(16,26,44,.12)}
+    .trilho.aberta .tr-sub button.sub{height:34px;padding:0 10px;border-radius:9px}
+    .trilho.aberta .tr-sub button.sub .rot{font-size:13px;font-weight:600}
+    .trilho.aberta .tr-sub button.sub[aria-current="true"]{background:rgba(47,111,237,.14);color:var(--ceu,#2F6FED)}
+    html[data-tema="escuro"] .trilho.aberta .tr-sub{border-left-color:rgba(255,255,255,.18)}
+    html[data-tema="escuro"] .trilho.aberta .tr-sub button.sub[aria-current="true"]{background:rgba(255,255,255,.16);color:#fff}
     .trilho .tr-noite{gap:12px}
     /* a barra aberta empurra o conteúdo para a direita; o topo segue o tom do fundo */
     .app{transition:grid-template-columns .26s cubic-bezier(.2,.8,.2,1)}
@@ -1449,10 +1462,11 @@
 <body>
 <div class="app" id="app">
   <nav class="trilho" aria-label="Menu principal">
-    <button class="marca marca-ia" id="iaRail" aria-label="Assistente AbertoCore" aria-pressed="false"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050" stroke="rgba(255,255,255,.12)"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span class="brilho" aria-hidden="true"></span><span class="bolha" id="iaRailBolha" hidden></span><span class="tr-nome"><b>AbertoCore</b><small>Assistente</small></span><span class="dica">Assistente AbertoCore</span></button>
+    <div class="marca marca-ia" id="iaRail" role="img" aria-label="AbertoCore"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#1E3050" stroke="rgba(255,255,255,.12)"/><path d="M24 74V46a24 24 0 0 1 48 0V74Z" fill="#FFB020"/><path d="M33 74V46.5a15 15 0 0 1 30 0V74Z" fill="#2F6FED"/><path d="M33 74V46.5A15 15 0 0 1 51 31.8V68.5Z" fill="#1E3050"/></svg><span class="brilho" aria-hidden="true"></span><span class="bolha" id="iaRailBolha" hidden></span><span class="tr-nome"><b>AbertoCore</b><small>Assistente</small></span><span class="dica">Assistente AbertoCore</span></div>
     <button class="tr-tg" id="trTg" type="button" aria-label="Expandir menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <div id="nav"></div>
     <div class="tr-rodape">
+      <button class="tr-noite tr-idioma" id="trIdioma" type="button" aria-label="Idioma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></svg><span class="rot" data-sem-traducao>Idioma</span><span class="tr-lg" id="trLg" data-sem-traducao aria-hidden="true">PT</span><span class="dica">Idioma</span></button>
       <button class="tr-noite" id="trNoite" type="button" aria-label="Modo noturno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span class="rot">Modo noturno</span><span class="tr-sw" aria-hidden="true"></span></button>
       <button class="tr-user" id="trUser" type="button" aria-label="Conta e aparência"><span class="tr-av" id="trAv"><i id="trAvT">A</i></span><span class="tx"><b id="trNome">AbertoCore</b><small id="trSub"></small></span><span class="dica">Conta e aparência</span></button>
     </div>
@@ -1850,6 +1864,8 @@
     {id:'funil', curto:'Funil', nome:'Funil', ic:'funil', sub:'Cada contato é um card. Arraste entre as etapas.'},
     {id:'agenda', curto:'Calendário', nome:'Calendário', ic:'agenda', sub:'Compromissos da semana e retornos combinados'},
     {id:'dashboard', curto:'Painel', nome:'Dashboard', ic:'dash', sub:'Relatórios atualizados em tempo real'},
+    {id:'dash-site', oculta:true, curto:'Site', nome:'Painel do site', ic:'dash', sub:'Visitas, buscas no Google e velocidade do seu site'},
+    {id:'dash-ads', oculta:true, curto:'Anúncios', nome:'Painel de anúncios', ic:'dash', sub:'Resultado dos anúncios do Google e da Meta'},
     {id:'ajustes', grupo:'config', cat:'Conta', curto:'Conta', nome:'Conta e aparência', ic:'config', sub:'Sua conta, tema e notificações'},
     {id:'produtos', grupo:'config', cat:'Negócio', curto:'Produtos', nome:'Produtos e serviços', ic:'prod', sub:'O que você vende e por quanto'},
     {id:'fidelidade', grupo:'config', cat:'Negócio', curto:'Recompensas', nome:'Recompensas e indicações', ic:'gift', sub:'Brindes para quem volta, código de desconto e indicações'},
@@ -1883,7 +1899,7 @@
   /* computador: os itens de Configurações ficam na própria barra lateral, por seção */
   function itensTrilhoCfg(){
     if (!desktopLargo()) return '';
-    return itensCfg().map(function(g){
+    return itensCfg(true).map(function(g){
       var its = g.itens.filter(function(i){ return i.id !== 'ajustes'; });
       if (!its.length) return '';
       return '<span class="tr-cat" aria-hidden="true">' + esc(g.cat) + '</span>' + its.map(function(i){
@@ -1917,12 +1933,31 @@
   }
   window.addEventListener('nuvem:estado', function(e){ if (e.detail && e.detail.estado === 'ok') buscaIaPropostos(); });
   setInterval(buscaIaPropostos, 300000);
+  /* abas que aparecem embaixo de Conversas, Calendário e Painel (barra aberta, no computador) */
+  var SUBS_NAV = {mensagens:[['entrada','Entrada'], ['prospeccao','Leads'], ['comentarios','Comentários']], agenda:[['sem','Próximos 7 dias'], ['fu','Follow-ups'], ['atr','Atrasados']], dashboard:[['dashboard','Geral'], ['dash-site','Site'], ['dash-ads','Anúncios']]};
+  var subFechado = {};
+  function grupoNav(id){ return id === 'dash-site' || id === 'dash-ads' ? 'dashboard' : id; }
+  function subAtivo(g, k){ return g === 'mensagens' ? atual === 'mensagens' && aba === k : g === 'dashboard' ? atual === k : false; }
+  window.atualizaSub = function(){ $$('#nav .sub').forEach(function(b){ var a = b.getAttribute('data-sub').split(':'); if (subAtivo(a[0], a[1])) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); };
+  function irSub(g, k){
+    subFechado[g] = false;
+    if (g === 'mensagens'){
+      if (atual === 'mensagens'){ var t = $('#abas [data-a="' + k + '"]'); if (t) t.click(); }
+      else { aba = k; vai('mensagens'); }
+    } else if (g === 'agenda'){
+      if (atual !== 'agenda') vai('agenda');
+      var alvo = $('#vista [data-sec="' + k + '"]'); if (alvo) alvo.scrollIntoView({behavior:'smooth', block:'start'});
+    } else vai(k);
+    atualizaSub();
+  }
   function desenhaNav(){
     var vAt = VISTAS.filter(function(x){ return x.id === atual; })[0] || {};
     var naCfg = atual === 'config' || vAt.grupo === 'config';
     $('#nav').innerHTML = VISTAS.filter(function(v){ return !v.oculta && !v.grupo; }).map(function(v){
       var nl = naoLidasTotal(), b = v.id === 'mensagens' && nl ? '<span class="bolha">' + nl + '</span>' : '';
-      return '<button data-v="' + v.id + '" class="' + (v.fim ? 'fim ' : '') + (v.grupo ? 'cfg' : '') + '"' + (v.id === atual ? ' aria-current="page"' : '') + ' aria-label="' + v.nome + '">' + ic(v.ic) + b + '<span class="rot">' + v.curto + '</span><span class="dica">' + v.nome + '</span></button>';
+      var noGrupo = grupoNav(atual) === v.id, sub = SUBS_NAV[v.id] && desktopLargo();
+      return '<button data-v="' + v.id + '" class="' + (v.fim ? 'fim ' : '') + (v.grupo ? 'cfg' : '') + '"' + (noGrupo ? ' aria-current="page"' : '') + (sub ? ' aria-expanded="' + (noGrupo && !subFechado[v.id]) + '"' : '') + ' aria-label="' + v.nome + '">' + ic(v.ic) + b + '<span class="rot">' + v.curto + '</span><span class="dica">' + v.nome + '</span></button>' +
+        (sub ? '<div class="tr-sub' + (noGrupo && !subFechado[v.id] ? ' ab' : '') + '" data-grupo="' + v.id + '">' + SUBS_NAV[v.id].map(function(x){ return '<button type="button" class="sub" data-sub="' + v.id + ':' + x[0] + '"' + (subAtivo(v.id, x[0]) ? ' aria-current="true"' : '') + '><span class="rot">' + x[1] + '</span></button>'; }).join('') + '</div>' : '');
     }).join('') +
       itensTrilhoCfg() +
       '<button data-v="config" class="fim cfg-rail"' + (naCfg ? ' aria-current="page"' : '') + ' aria-label="Configurações">' + ic('config') + '<span class="rot">Ajustes</span><span class="dica">Configurações</span></button>';
@@ -1943,7 +1978,13 @@
       ir.setAttribute('aria-pressed', String(sel === 'ia' && atual === 'mensagens'));
     });
   }
-  $('#nav').addEventListener('click', function(e){ var b = e.target.closest('button[data-v]'); if (b) vai(b.getAttribute('data-v')); });
+  $('#nav').addEventListener('click', function(e){
+    var sb = e.target.closest('button[data-sub]'); if (sb){ var a = sb.getAttribute('data-sub').split(':'); irSub(a[0], a[1]); return; }
+    var b = e.target.closest('button[data-v]'); if (!b) return;
+    var id = b.getAttribute('data-v');
+    if (SUBS_NAV[id] && desktopLargo() && grupoNav(atual) === id && $('.trilho').classList.contains('aberta')){ subFechado[id] = !subFechado[id]; desenhaNav(); return; } // clicar de novo em Conversas, Calendário ou Painel recolhe as abas
+    subFechado[id] = false; vai(id);
+  });
   function vai(id){ if (id !== atual) convMovel = false; atual = id; if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id); desenha(); }
   function desenha(){
     var v = VISTAS.filter(function(x){ return x.id === atual; })[0];
@@ -1955,7 +1996,7 @@
     var app = $('#app'), emCfg = atual === 'config' || v.grupo === 'config';
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
-    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual]() : window.FidUI.vistas[atual]();
+    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, 'dash-site':vDashSite, 'dash-ads':vDashAds, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, 'dash-site':vDashSite, 'dash-ads':vDashAds, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual]() : window.FidUI.vistas[atual]();
     desenhaMenuCfg();
   }
 
@@ -2031,8 +2072,7 @@
     (mqN.addEventListener ? mqN.addEventListener.bind(mqN, 'change') : mqN.addListener.bind(mqN))(poeNovo);
   })();
 
-  $('#iaRail').onclick = function(){ vai('mensagens'); };
-  $('#iaRail').setAttribute('aria-label', 'abertodigital · Conversas'); $('#iaTopo').setAttribute('aria-label', 'abertodigital · Conversas');
+  $('#iaRail').setAttribute('aria-label', 'abertodigital'); $('#iaTopo').setAttribute('aria-label', 'abertodigital · Conversas');
   var dicaRail = $('#iaRail .dica'); if (dicaRail) dicaRail.textContent = 'abertodigital';
   /* bolinha de conectado (criada pelo core/nuvem.js) no canto do logo visível: barra lateral no computador, topo no celular */
   function poePonto(){
@@ -2062,8 +2102,11 @@
     var N = window.Nuvem, u = N && N.usuario && N.usuario();
     return ehAgencia() && !!u && impressao(u.email) === '1mqs0ld';
   }
-  function itensCfg(){
+  /* barra lateral do computador: Editar (o que se cadastra) e Atendimento; no celular a lista continua como era */
+  var GRUPO_DESK = {produtos:['Editar',0], estoque:['Editar',1], notas:['Editar',2], fidelidade:['Editar',3], assistente:['Atendimento',0], agendamento:['Atendimento',1], leads:['Atendimento',2], depoimentos:['Atendimento',3]};
+  function itensCfg(desk){
     var L = VISTAS.filter(function(v){ return v.grupo === 'config' && (!v.agencia || ehAgencia()) && (!v.suporte || ehSuporte()); });
+    if (desk) L = L.map(function(v){ var g = GRUPO_DESK[v.id]; return g ? Object.assign({}, v, {cat:g[0], _o:g[1]}) : v; }).map(function(v, i){ var ci = ['Conta', 'Editar', 'Atendimento'].indexOf(v.cat); return {v:v, k:(ci < 0 ? 9 : ci) * 1000 + (v._o != null ? v._o : 500) * 10 + i / 1000}; }).sort(function(a, b){ return a.k - b.k; }).map(function(x){ return x.v; });
     if (!BELEZA && ehAgencia()) L.splice(L.map(function(v){ return v.id; }).indexOf('clientes') + 1, 0, {id:'auditoria', link:'auditoria/', cat:'Agência', curto:'Auditoria', nome:'Auditoria de presença digital', ic:'auditoria', sub:'Score, gráficos e relatório em PDF por empresa'});
     var cats = []; L.forEach(function(v){ if (cats.indexOf(v.cat) < 0) cats.push(v.cat); });
     return cats.map(function(c){ return {cat:c, itens:L.filter(function(v){ return v.cat === c; })}; });
@@ -2466,18 +2509,18 @@
         '<div class="aj-lin"><div class="aj-r"><b>Conta</b></div><div class="aj-c">' + (u ?
           '<div class="aj-em"><div><div class="t">' + esc(u.email) + '</div><div class="d" title="A bolinha ao lado do nome AbertoCore mostra isso: verde salvo, amarela salvando, vermelha sem conexão."><span class="pt-st ' + st + '"></span>' + stTxt + '</div></div><button class="btn" id="ajSair">Sair da conta</button></div>' :
           '<div class="aj-em"><p class="nota-bot">Você está vendo a demonstração, com dados só neste navegador.</p><button class="btn pri" id="ajEntrar">Entrar</button></div>') + '</div></div>' +
-        '<div class="aj-lin"><div class="aj-r"><b>Tema</b><small>Vale só para este aparelho.</small></div><div class="aj-c">' + segT + '</div></div>' +
-        '<div class="aj-lin"><div class="aj-r"><b>Idioma / Language</b><small>Vale só para este aparelho.</small></div><div class="aj-c">' + segI + '</div></div>' +
+        (desktopLargo() ? '' : '<div class="aj-lin"><div class="aj-r"><b>Tema</b><small>Vale só para este aparelho.</small></div><div class="aj-c">' + segT + '</div></div>' +
+        '<div class="aj-lin"><div class="aj-r"><b>Idioma / Language</b><small>Vale só para este aparelho.</small></div><div class="aj-c">' + segI + '</div></div>') +
       (u ? '<div class="aj-lin" id="ajPush"><div class="aj-r"><b>Notificações</b><small>Avisos neste aparelho, mesmo com o app fechado.</small></div><div class="aj-c"><div id="pushBox"><p class="nota-bot">Verificando…</p></div></div></div>' : '') + '</div></section>' +
       '<section class="painel aj-canais" id="ajCanaisSec"><h2>Canais</h2><p class="nota-bot">WhatsApp, Instagram, Messenger, e-mail e chat do site.</p><div id="ajCanais"></div></section>' + '</div>';
     if (u) painelPush();
     vistaAlvo = $('#ajCanais'); try { vCanais(); } finally { vistaAlvo = null; }
 
-    $('#segIdioma').onclick = function(e){
+    if ($('#segIdioma')) $('#segIdioma').onclick = function(e){
       var b = e.target.closest('[data-l]'); if (!b || b.getAttribute('data-l') === I18n.idioma()) return;
       I18n.muda(b.getAttribute('data-l'));
     };
-    $('#segTema').onclick = function(e){
+    if ($('#segTema')) $('#segTema').onclick = function(e){
       var b = e.target.closest('[data-t]'); if (!b) return;
       aplicaTema(b.getAttribute('data-t'));
       $$('#segTema button').forEach(function(x){ x.setAttribute('aria-pressed', x === b); });
@@ -2990,6 +3033,7 @@
       return '<button role="tab" data-a="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + (a[0] === 'entrada' && cont.entrada ? '<small>' + cont.entrada + '</small>' : '') + (a[0] === 'prospeccao' && cont.prospeccao ? '<small class="cinza">' + cont.prospeccao + '</small>' : '') + '</button>';
     }).join('');
     $$('.pane').forEach(function(p){ p.classList.toggle('ativa', p.getAttribute('data-pane') === aba); });
+    if (window.atualizaSub) atualizaSub();
     var abaSel = $('#abas [aria-selected="true"]'); if (abaSel){ // só ajusta a rolagem horizontal das abas: scrollIntoView também mexeria na rolagem da lista
       var barra = abaSel.parentNode, ini = abaSel.offsetLeft - barra.offsetLeft, fim = ini + abaSel.offsetWidth;
       if (ini < barra.scrollLeft) barra.scrollLeft = ini; else if (fim > barra.scrollLeft + barra.clientWidth) barra.scrollLeft = fim - barra.clientWidth;
@@ -4737,7 +4781,7 @@
     /* Follow-up em duas colunas de largura fixa, com os cards rolando dentro: próximos 3 dias e atrasados (o que está mais adiante só entra na contagem). */
     function fuCol(tit, L, vazio, comDia){
       var ult = null;
-      return '<div class="fu-col"><div class="fu-col-t"><b>' + tit + '</b><span>' + L.length + '</span></div><div class="fu-rol">' + (L.length ? L.map(function(c){
+      return '<div class="fu-col"' + (comDia ? '' : ' data-sec="atr"') + '><div class="fu-col-t"><b>' + tit + '</b><span>' + L.length + '</span></div><div class="fu-rol">' + (L.length ? L.map(function(c){
         var cab = '';
         if (comDia && c.followup !== ult){ ult = c.followup; var d = diffDias(c.followup); cab = '<div class="grupo-t">' + (d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : dataCurta(c.followup)) + '</div>'; }
         return cab + '<div class="fu">' + avatar(c) + '<div class="mid"><div class="nm">' + esc(c.nome) + '</div><div class="ac' + (!comDia ? ' atrasada' : '') + '">' + esc(c.negocio) + ', ' + c.etapa.toLowerCase() + ' (' + dataCurta(c.followup) + ')</div>' +
@@ -4746,7 +4790,7 @@
     }
     function fuPainel(F){
       var atr = F.filter(function(c){ return diffDias(c.followup) < 0; }), prox = F.filter(function(c){ var d = diffDias(c.followup); return d >= 0 && d <= 3; }), alem = F.filter(function(c){ return diffDias(c.followup) > 3; }).length;
-      return '<section class="painel ag-fu"><h2>' + (BELEZA ? 'Retornos combinados' : 'Follow-up') + (alem ? '<small class="fu-alem">' + alem + (alem === 1 ? ' retorno mais adiante' : ' retornos mais adiante') + '</small>' : '') + '</h2><div class="fu-cols">' +
+      return '<section class="painel ag-fu" data-sec="fu"><h2>' + (BELEZA ? 'Retornos combinados' : 'Follow-up') + (alem ? '<small class="fu-alem">' + alem + (alem === 1 ? ' retorno mais adiante' : ' retornos mais adiante') + '</small>' : '') + '</h2><div class="fu-cols">' +
         fuCol('Próximos 3 dias', prox, 'Nenhum retorno nos próximos 3 dias.', true) + fuCol('Atrasados', atr, 'Nenhum retorno atrasado.', false) + painelOnline() + '</div></section>';
     }
     var manut = '';
@@ -4762,7 +4806,7 @@
       }).join('') : '<div class="vazio">Nenhuma manutenção nos próximos 14 dias. A data aparece aqui quando você preenche a ficha da cliente ou agenda uma aplicação.</div>') + '</section>';
     }
     $('#vista').innerHTML = '<div class="agenda">' +
-      '<section class="painel"' + (manut ? '' : ' style="grid-column:1/-1"') + '><h2>Próximos 7 dias <button class="btn pri peq" id="novoEv">' + ic('mais') + (BELEZA ? 'Novo horário' : 'Novo compromisso') + '</button></h2><div class="semana">' + semana + '</div></section>' +
+      '<section class="painel" data-sec="sem"' + (manut ? '' : ' style="grid-column:1/-1"') + '><h2>Próximos 7 dias <button class="btn pri peq" id="novoEv">' + ic('mais') + (BELEZA ? 'Novo horário' : 'Novo compromisso') + '</button></h2><div class="semana">' + semana + '</div></section>' +
       (manut ? '<div class="ag-lado">' + manut + '</div>' : '') + fuPainel(fus) + '</div>';
     $('#novoEv').onclick = function(){ modalEvento(); };
     $('#vista').onclick = function(e){
@@ -5578,14 +5622,32 @@
       '<section class="painel g8"><h2>Novos leads ' + (P > 30 ? 'por semana' : 'por dia') + '</h2>' + graf + '</section>' +
       '<section class="painel g4"><h2>Leads por canal</h2>' + leadsPorCanal(L, demo ? DASH_TOT.por : null) + '<div class="leg">Leads que chegaram sozinhos nos últimos ' + P + ' dias.' + (importados ? ' Fora daqui: <b>' + importados + '</b> importados para prospecção.' : '') + '</div></section>' +
       painelConversao(ini) + painelAtend(tsIni, P) +
-      '<section class="painel g12" id="siteMet" hidden></section>' +
+      (desktopLargo() ? '' : '<section class="painel g12" id="siteMet" hidden></section>') +
       '</div>';
     V.querySelector('.seg-p').onclick = function(e){
       var b = e.target.closest('[data-p]'); if (!b) return;
       periodoDash = +b.getAttribute('data-p'); try { localStorage.setItem('abertocore-dash-p', String(periodoDash)); } catch (er){}
       vDash();
     };
-    carregaSite(P);
+    if (!desktopLargo()) carregaSite(P);
+  }
+  function cabPeriodo(){ return '<div class="dash-cab g12"><div class="seg-p" role="radiogroup" aria-label="Período">' + [7, 30, 90].map(function(x){ return '<button type="button" role="radio" data-p="' + x + '" aria-checked="' + (periodoDash === x) + '">' + x + ' dias</button>'; }).join('') + '</div></div>'; }
+  function vDashSite(){
+    var V = $('#vista'), P = periodoDash;
+    function msg(t){ var el = $('#siteMet'); if (el) el.innerHTML = '<h2>Site</h2><div class="vazio">' + t + '</div>'; }
+    V.innerHTML = '<div class="dash">' + cabPeriodo() + '<section class="painel g12" id="siteMet"><h2>Site</h2><div class="vazio">Carregando o desempenho do site…</div></section></div>';
+    V.querySelector('.seg-p').onclick = function(e){
+      var b = e.target.closest('[data-p]'); if (!b) return;
+      periodoDash = +b.getAttribute('data-p'); try { localStorage.setItem('abertocore-dash-p', String(periodoDash)); } catch (er){}
+      vDashSite();
+    };
+    if (!dadosReais() || !window.Nuvem || !Nuvem.site){ msg('Entre na sua conta para ver o desempenho do seu site aqui.'); return; }
+    function mostra(j){ if (atual !== 'dash-site') return; SITE_MET = j; if (j && j.ativo) desenhaSite(periodoDash); else msg('O site ainda não está ligado ao painel. Peça para a Aberto Digital conectar o Google do seu site.'); }
+    if (SITE_MET) mostra(SITE_MET);
+    Nuvem.site('GET').then(mostra).catch(function(){ if (!SITE_MET) msg('Não consegui carregar agora. Tente de novo em instantes.'); });
+  }
+  function vDashAds(){
+    $('#vista').innerHTML = '<div class="dash"><section class="painel g12"><h2>Anúncios</h2><div class="vazio">Os anúncios do Google e da Meta ainda não estão ligados ao AbertoCore. Quando estiverem, o resultado de cada um aparece aqui, separado.</div></section></div>';
   }
   /* Desempenho do site (Search Console e PageSpeed): só aparece quando o servidor tem o site configurado. */
   var SITE_MET = null;
@@ -6591,6 +6653,13 @@
     var m = temaEscolhido(), escuro = m === 'escuro' || (m === 'sistema' && sistemaEscuro());
     if (escuro) document.documentElement.setAttribute('data-tema', 'escuro'); else document.documentElement.removeAttribute('data-tema');
     var cor = document.getElementById('corTema'); if (cor) cor.setAttribute('content', escuro ? '#161E2B' : '#FFFFFF');
+    var tn = document.getElementById('trNoite');
+    if (tn){
+      var sv = tn.querySelector('svg'), rt = tn.querySelector('.rot');
+      if (sv) sv.innerHTML = escuro ? '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/>' : '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>';
+      if (rt) rt.textContent = escuro ? 'Modo claro' : 'Modo noturno';
+      tn.setAttribute('aria-label', escuro ? 'Modo claro' : 'Modo noturno');
+    }
   }
   aplicaTema();
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ if (temaEscolhido() === 'sistema'){ aplicaTema(); if (atual === 'dashboard') vDash(); } }); } catch (e){}
@@ -6637,6 +6706,10 @@
     tr.addEventListener('click', function(){ dc.classList.remove('on'); });
     tr.addEventListener('scroll', function(){ dc.classList.remove('on'); }, true);
     $('#trNoite').onclick = function(){ aplicaTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro'); };
+    var idi = window.I18n && I18n.idioma ? I18n.idioma() : 'pt';
+    $('#trLg').textContent = idi === 'en' ? 'EN' : 'PT'; $('#trIdioma .rot').textContent = idi === 'en' ? 'Language' : 'Idioma';
+    $('#trIdioma').setAttribute('aria-label', idi === 'en' ? 'Language: English. Switch to Portuguese' : 'Idioma: português. Mudar para inglês');
+    $('#trIdioma').onclick = function(){ if (window.I18n) I18n.muda(idi === 'en' ? 'pt' : 'en'); };
     window.atualizaTrUser = function(){
       var u = window.Nuvem && Nuvem.usuario && Nuvem.usuario(), nm = (u && (u.nome || u.email)) || 'Demonstração', emp = window.Nuvem && Nuvem.empresaNome ? Nuvem.empresaNome() : '';
       $('#trAvT').textContent = String(nm).trim().charAt(0).toUpperCase() || 'A'; $('#trNome').textContent = nm; $('#trSub').textContent = u ? (emp || u.email || '') : 'Entre para salvar seus dados';

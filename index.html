@@ -2359,33 +2359,32 @@
   /* d: depoimento; foto: Image/canvas (foto ou quadro do vídeo) ou null.
      Quadro 1080x1920 com as margens de segurança do Instagram: nada importante nos 270 px de cima
      nem nos 340 px de baixo (o espaço de baixo fica livre para o adesivo de link). */
-  function depDesenha(d, foto){
+  function depDesenha(d, foto, soTexto){
     var W = 1080, H = 1920, SEG_TOPO = 270, FIM = H - 340, c = document.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d'), SER = 'Marcellus, Georgia, serif', SAN = 'Figtree, "Segoe UI", system-ui, sans-serif';
-    var video = d.midia_tipo === 'video', temMidia = !!foto || video, txt = String(d.texto || '').trim(), MX = 84, larg = W - MX * 2;
+    var video = d.midia_tipo === 'video', temMidia = !!foto || video || !!soTexto, txt = String(d.texto || '').trim(), MX = 84, larg = W - MX * 2;
     x.textBaseline = 'alphabetic';
-    /* fundo */
-    if (foto) depFundoMidia(x, foto, W, H);
+    /* fundo (a camada "soTexto" é transparente: o vídeo entra por baixo, no servidor) */
+    if (soTexto){ /* nada */ }
+    else if (foto) depFundoMidia(x, foto, W, H);
     else { var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5A3D2E'); g.addColorStop(1, '#2A1E19'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
-    if (temMidia){
-      var gt = x.createLinearGradient(0, 0, 0, 520); gt.addColorStop(0, 'rgba(20,12,9,.55)'); gt.addColorStop(1, 'rgba(20,12,9,0)'); x.fillStyle = gt; x.fillRect(0, 0, W, 520);
-      var gb = x.createLinearGradient(0, 900, 0, H); gb.addColorStop(0, 'rgba(20,12,9,0)'); gb.addColorStop(.62, 'rgba(20,12,9,.82)'); gb.addColorStop(1, 'rgba(20,12,9,.9)'); x.fillStyle = gb; x.fillRect(0, 900, W, H - 900);
-    }
-    /* selo de vídeo */
-    if (video){
-      var px = W / 2, py = 760;
+    /* selo de vídeo (só na imagem parada) */
+    if (video && !soTexto){
+      var px = W / 2, py = 700;
       x.fillStyle = 'rgba(185,119,46,.92)'; x.beginPath(); x.arc(px, py, 118, 0, Math.PI * 2); x.fill();
       x.fillStyle = '#FAF7F3'; x.beginPath(); x.moveTo(px - 34, py - 56); x.lineTo(px - 34, py + 56); x.lineTo(px + 60, py); x.closePath(); x.fill();
     }
     /* título pequeno, já dentro da margem de cima */
     x.textAlign = 'center'; x.fillStyle = '#E8C38F'; x.font = '600 30px ' + SAN; if ('letterSpacing' in x) x.letterSpacing = '6px';
+    if (temMidia){ x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 14; }
     x.fillText('O QUE DIZEM AS CLIENTES', W / 2, SEG_TOPO + 40); if ('letterSpacing' in x) x.letterSpacing = '0px';
-    /* texto: reduz a letra até caber */
-    var topoMax = temMidia ? 900 : SEG_TOPO + 430, tam = temMidia ? 46 : 60, lin, max, LH = 1.4, CAB = 150;
+    x.shadowBlur = 0; x.shadowColor = 'transparent';
+    /* comentário: com mídia, no máximo 3 linhas (a mídia fica à mostra); sem mídia, até caber */
+    var MAXL = temMidia ? 3 : 99, topoMax = temMidia ? 900 : SEG_TOPO + 430, tam = temMidia ? 46 : 60, lin, max, LH = 1.4, CAB = 118, GAP = 22;
     while (true){
       x.font = '400 ' + tam + 'px ' + SAN; lin = depLinhas(x, txt, larg);
-      max = Math.floor((FIM - topoMax - CAB - 40) / (tam * LH));
-      if (lin.length <= max || tam <= 32) break;
+      max = Math.min(MAXL, Math.floor((FIM - topoMax - CAB - GAP) / (tam * LH)));
+      if (lin.length <= max || tam <= (temMidia ? 40 : 32)) break;
       tam -= 2;
     }
     if (lin.length > max){
@@ -2393,21 +2392,27 @@
       while (lin[u].length > 1 && x.measureText(lin[u] + '…').width > larg) lin[u] = lin[u].replace(/\s*\S+$/, '');
       lin[u] = lin[u].replace(/[.,;:!?\s]+$/, '') + '…';
     }
-    var altTxt = lin.length * tam * LH, bloco = CAB + 40 + altTxt, y0;
+    var altTxt = lin.length * tam * LH, bloco = CAB + GAP + altTxt, y0;
     if (temMidia) y0 = FIM - bloco;
     else {
       /* sem mídia: aspas grandes e o bloco centralizado entre a margem de cima e a de baixo */
       var tot = 250 + bloco; y0 = SEG_TOPO + 110 + Math.max(0, ((FIM - SEG_TOPO - 110) - tot) / 2) + 250;
       x.fillStyle = '#B9772E'; x.font = '400 300px ' + SER; x.textAlign = 'center'; x.fillText('\u201C', W / 2, y0 - 60);
     }
-    /* linha do autor: nome e @ à esquerda, estrelas à direita (como nos stories do site) */
+    /* degradê só atrás do bloco de texto: o meio da mídia fica sem nada por cima */
+    if (temMidia){
+      var gi = y0 - 170, gf = FIM + 130, gr = x.createLinearGradient(0, gi, 0, gf);
+      gr.addColorStop(0, 'rgba(20,12,9,0)'); gr.addColorStop(.3, 'rgba(20,12,9,.78)'); gr.addColorStop(.8, 'rgba(20,12,9,.82)'); gr.addColorStop(1, 'rgba(20,12,9,0)');
+      x.fillStyle = gr; x.fillRect(0, gi, W, gf - gi);
+    }
+    /* linha do autor: nome e @ à esquerda, estrelas à direita, colada no comentário */
     x.textAlign = 'left'; x.fillStyle = '#FAF7F3'; x.font = '700 52px ' + SAN; x.fillText(d.nome, MX, y0 + 56);
-    x.fillStyle = '#E8C38F'; x.font = '400 36px ' + SAN; x.fillText('@' + d.instagram, MX, y0 + 108);
+    x.fillStyle = '#E8C38F'; x.font = '400 36px ' + SAN; x.fillText('@' + d.instagram, MX, y0 + 104);
     x.textAlign = 'right'; x.font = '400 58px ' + SAN; var ex = W - MX;
     for (var i = 4; i >= 0; i--){ x.fillStyle = i < d.nota ? '#E8A94A' : 'rgba(250,247,243,.28)'; x.fillText('\u2605', ex - (4 - i) * 62, y0 + 60); }
     /* comentário */
     x.textAlign = 'left'; x.fillStyle = '#FAF7F3'; x.font = '400 ' + tam + 'px ' + SAN;
-    lin.forEach(function(t, j){ x.fillText(t, MX, y0 + CAB + 40 + (j + 1) * tam * LH - tam * 0.35); });
+    lin.forEach(function(t, j){ x.fillText(t, MX, y0 + CAB + GAP + (j + 1) * tam * LH - tam * 0.35); });
     return c;
   }
   function depStory(d, api){
@@ -2448,6 +2453,63 @@
     });
   }
 
+  /* Vídeo para story: o painel desenha só a camada de texto (PNG transparente); o servidor junta com o vídeo da cliente. */
+  function depVideoStory(d, api){
+    var N = window.Nuvem, caminho = '/api/abertocore/depoimentos/story-video', link = DEP_SITE + '/depoimentos/#' + d.id;
+    var nomeArq = 'depoimento-' + String(d.nome || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.mp4';
+    var o = document.createElement('div'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Vídeo para story');
+    o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(20,14,11,.78);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
+    var timer = null, vivo = true;
+    function fecha(){ vivo = false; clearTimeout(timer); o.remove(); document.removeEventListener('keydown', tecla); }
+    function tecla(e){ if (e.key === 'Escape') fecha(); }
+    document.addEventListener('keydown', tecla);
+    function caixa(corpo){ o.innerHTML = '<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px">' + corpo + '</div>'; }
+    function botFechar(){ return '<button type="button" class="btn" data-a="fecha">Fechar</button>'; }
+    function espera(msg){ caixa('<b>' + msg + '</b><small style="color:#5A3D2E">Pode fechar esta janela e voltar depois, clicando de novo em "Vídeo para story". Vídeos longos levam alguns minutos.</small><div>' + botFechar() + '</div>'); }
+    function pronto(){
+      caixa('<b>Vídeo pronto</b><small style="color:#5A3D2E">Publique no story e coloque o adesivo de link no espaço livre de baixo, com o endereço copiado pelo botão "Copiar link do adesivo".</small>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-a="comp">Compartilhar</button><button type="button" class="btn" data-a="baixa">Baixar vídeo</button><button type="button" class="btn" data-a="link">Copiar link do adesivo</button><button type="button" class="btn" data-a="refaz">Gerar de novo</button>' + botFechar() + '</div>');
+    }
+    function erro(msg){ caixa('<b>' + esc(msg) + '</b><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-a="refaz">Tentar de novo</button>' + botFechar() + '</div>'); }
+    function consulta(){
+      if (!vivo) return;
+      N.req('GET', caminho + '?id=' + encodeURIComponent(d.id)).then(function(j){
+        if (!vivo) return;
+        if (j.estado === 'pronto') pronto();
+        else if (j.estado === 'fila'){ espera('Montando o vídeo…'); timer = setTimeout(consulta, 5000); }
+        else if (j.estado === 'erro') erro('Não consegui montar o vídeo.');
+        else gera();
+      }).catch(function(e){ erro(e.message || 'Falha ao consultar o vídeo.'); });
+    }
+    function gera(){
+      espera('Enviando o texto…');
+      depFontes().then(function(){
+        var png = depDesenha(d, null, true).toDataURL('image/png');
+        return N.req('POST', caminho, {id: d.id, overlay: png});
+      }).then(function(){ if (vivo){ espera('Montando o vídeo…'); timer = setTimeout(consulta, 5000); } })
+        .catch(function(e){ erro(e.message || 'Falha ao enviar.'); });
+    }
+    function arquivo(){
+      var tk = N.usuario() && N.usuario().token;
+      return fetch(api + caminho + '?id=' + encodeURIComponent(d.id) + '&baixar=1', {headers: {Authorization: tk}}).then(function(r){ if (!r.ok) throw new Error('Erro ' + r.status); return r.blob(); });
+    }
+    o.addEventListener('click', function(e){
+      if (e.target === o){ fecha(); return; }
+      var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a');
+      if (a === 'fecha') fecha();
+      else if (a === 'refaz') gera();
+      else if (a === 'link') { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function(){ aviso('Link copiado: ' + link); }).catch(function(){ prompt('Copie o link:', link); }); }
+      else if (a === 'baixa') arquivo().then(function(bl){ var u = URL.createObjectURL(bl), l = document.createElement('a'); l.href = u; l.download = nomeArq; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 8000); }).catch(function(er){ aviso(er.message); });
+      else if (a === 'comp') arquivo().then(function(bl){
+        var arq = new File([bl], nomeArq, {type: 'video/mp4'});
+        if (navigator.canShare && navigator.canShare({files: [arq]})) navigator.share({files: [arq]}).catch(function(){});
+        else aviso('Seu navegador não abre o compartilhamento. Use "Baixar vídeo".');
+      }).catch(function(er){ aviso(er.message); });
+    });
+    document.body.appendChild(o);
+    espera('Verificando…'); consulta();
+  }
+
   function vDepoimentos(){
     var N = window.Nuvem, api = localStorage.getItem('abertocore-api') || 'https://api.abertodigital.com';
     var ABAS_D = [['pendente','Para aprovar'], ['aprovado','Aprovados'], ['recusado','Recusados']];
@@ -2468,7 +2530,7 @@
           '<small style="display:block;color:var(--mudo,#777)">' + esc(d.metodo || 'Sem método') + ' · ' + new Date(d.ts).toLocaleDateString('pt-BR') + (d.origem && d.origem !== 'site' ? ' · veio por ' + esc(d.origem) : '') + (d.marcou ? ' · diz que marcou a empresa' : '') + '</small>' +
           '<div class="doc-bts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
           (d.processando ? '<small>Preparando o vídeo… volte em alguns minutos para aprovar.</small>' : d.status !== 'aprovado' ? '<button type="button" class="btn peq pri" data-dac="aprovar" data-did="' + esc(d.id) + '">Aprovar</button>' : '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Tirar do site</button>') +
-          (d.status === 'aprovado' && !d.processando ? '<button type="button" class="btn peq" data-dstory="' + esc(d.id) + '">Imagem para story</button>' : '') +
+          (d.status === 'aprovado' && !d.processando ? '<button type="button" class="btn peq" data-dstory="' + esc(d.id) + '">Imagem para story</button>' + (d.midia_tipo === 'video' ? '<button type="button" class="btn peq" data-dvideo="' + esc(d.id) + '">Vídeo para story</button>' : '') : '') +
           (d.status === 'pendente' ? '<button type="button" class="btn peq" data-dac="recusar" data-did="' + esc(d.id) + '">Recusar</button>' : '') +
           (d.status === 'recusado' ? '<button type="button" class="btn peq" data-dac="pendente" data-did="' + esc(d.id) + '">Voltar para aprovar</button>' : '') +
           '</div></div></div>'; }).join('') + '</div>';
@@ -2484,6 +2546,8 @@
       var t = e.target.closest('[data-dst]'); if (t){ DEP.st = t.getAttribute('data-dst'); carrega(); return; }
       var sb = e.target.closest('[data-dstory]');
       if (sb){ var dd = (DEP.itens || []).filter(function(i){ return i.id === sb.getAttribute('data-dstory'); })[0]; if (dd) depStory(dd, api); return; }
+      var vb = e.target.closest('[data-dvideo]');
+      if (vb){ var dv = (DEP.itens || []).filter(function(i){ return i.id === vb.getAttribute('data-dvideo'); })[0]; if (dv) depVideoStory(dv, api); return; }
       var b = e.target.closest('[data-dac]'); if (!b) return;
       b.disabled = true;
       N.req('POST', '/api/abertocore/depoimentos/decide', {id: b.getAttribute('data-did'), acao: b.getAttribute('data-dac')})

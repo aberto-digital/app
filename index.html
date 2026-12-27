@@ -1527,6 +1527,9 @@
   .item .av-col .chip{padding:1px 8px;font-size:12px}
   .item .l3 .resp-mini{margin-left:auto;flex:none}
   .item .l3 .resp-mini + .cont{margin-left:6px}
+  .item.item3{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:8px;align-items:start}
+  .item.item3 .l3{grid-column:1 / -1;min-width:0}
+  .item .av .cont-av{background:var(--ceu);width:auto;min-width:20px;height:20px;padding:0 5px;border-radius:10px;font-size:11px;right:-6px;bottom:-4px}
 </style>
 </head>
 <body>
@@ -3338,10 +3341,10 @@
     var txt = u.txt.replace(/^Assunto: /, '').replace(/\n+/g, ' ');
     var achou = trechoBusca(c); if (achou){ pre = 'Achou: '; txt = achou; }
     var scoreLista = scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead (0 a 10)">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '';
-    return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + avatar(c) +
+    return '<button class="item item3" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + (novo ? avatar(c, true).replace('</span>', '<span class="sel cont-av" title="' + c.naoLidas + ' mensagem(ns) nova(s) em ' + esc(c.canal || '') + '">' + (c.naoLidas > 99 ? '99+' : c.naoLidas) + '</span></span>') : avatar(c)) +
       '<span class="mid"><span class="l1"><span class="nome">' + esc(c.nome) + '</span><span class="hora' + (novo ? ' nova' : '') + '">' + quando(u.ts) + '</span></span>' +
-      '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span>' +
-      '<span class="l3" title="' + esc([c.etapa, c.followup && diffDias(c.followup) < 0 ? 'Retorno atrasado' : ''].filter(Boolean).join(' · ')) + '">' + scoreLista + chipPrincipal(c) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
+      '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span></span>' +
+      '<span class="l3" title="' + esc([c.etapa, c.followup && diffDias(c.followup) < 0 ? 'Retorno atrasado' : ''].filter(Boolean).join(' · ')) + '">' + scoreLista + chipPrincipal(c) + respMini(c) + '</span></button>';
   }
   function desenhaLista(){
     if (!$('#itens')) return;

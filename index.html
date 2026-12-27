@@ -1523,6 +1523,8 @@
   .item .l3 .chip.pronta-ic{display:inline-flex;align-items:center;gap:2px;flex:none;padding:2px 6px;background:#E3F6EA;color:#1B7F44}
   html[data-tema="escuro"] .item .l3 .chip.pronta-ic{background:rgba(31,175,90,.2);color:#6FE3A1}
   .item .l3 .chip.ic-so{padding:2px 6px}
+  .item .av-col{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+  .item .av-col .chip{padding:1px 8px;font-size:12px}
 </style>
 </head>
 <body>
@@ -3333,10 +3335,11 @@
     var pre = u.de === 'ia' ? 'IA: ' : u.de === 'bot' ? 'Bot: ' : u.de === 'eq' ? 'Você: ' : u.nota ? 'Nota: ' : u.de === 'sis' ? '• ' : '';
     var txt = u.txt.replace(/^Assunto: /, '').replace(/\n+/g, ' ');
     var achou = trechoBusca(c); if (achou){ pre = 'Achou: '; txt = achou; }
-    return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '">' + avatar(c) +
+    var scoreLista = scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead (0 a 10)">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '';
+    return '<button class="item" data-id="' + c.id + '" aria-current="' + (c.id === sel) + '"><span class="av-col">' + avatar(c) + scoreLista + '</span>' +
       '<span class="mid"><span class="l1"><span class="nome">' + esc(c.nome) + '</span><span class="hora' + (novo ? ' nova' : '') + '">' + quando(u.ts) + '</span></span>' +
       '<span class="ult' + (novo ? ' nova' : '') + '" style="display:block">' + esc(pre + txt) + '</span>' +
-      '<span class="l3" title="' + esc([c.etapa, c.followup && diffDias(c.followup) < 0 ? 'Retorno atrasado' : ''].filter(Boolean).join(' · ')) + '">' + (scoreNum(c.lead) != null ? '<span class="chip pri-lead ' + scoreCls(scoreNum(c.lead)) + '" title="Score do lead">' + esc(String(c.lead.score).replace('.', ',')) + '</span>' : '') + chipPrincipal(c) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
+      '<span class="l3" title="' + esc([c.etapa, c.followup && diffDias(c.followup) < 0 ? 'Retorno atrasado' : ''].filter(Boolean).join(' · ')) + '">' + chipPrincipal(c) + respMini(c) + (novo ? '<span class="cont">' + c.naoLidas + '</span>' : '') + '</span></span></button>';
   }
   function desenhaLista(){
     if (!$('#itens')) return;

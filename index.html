@@ -3450,16 +3450,33 @@
     fecha(); pf.innerHTML = ''; pf.appendChild(saida);
   }
   function montaPop(nFil){
-    var etqs = todasEtiquetas();
-    etiqSel = etiqSel.filter(function(x){ return etqs.indexOf(x) >= 0; });
-    $('#popFiltro').innerHTML = '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
-      Object.keys(CANAIS).map(function(k){ return '<label><input type="checkbox" data-canal value="' + k + '"' + (canaisSel.indexOf(k) >= 0 ? ' checked' : '') + '>' + chipCanal(k) + '</label>'; }).join('') +
+    /* só aparece o que existe na caixa aberta: origens, etapas, responsáveis, etiquetas e tipos que ninguém tem ficam de fora */
+    var base = aba === 'comentarios' ? [] : S.contatos.filter(function(c){ return abaDe(c) === aba; });
+    var canaisHa = {}, etapasHa = {}, respHa = {}, tiposHa = {}, etqHa = {}, temRasc = false, semResp = false;
+    base.forEach(function(c){
+      if (c.canal) canaisHa[c.canal] = 1; if (c.etapa) etapasHa[c.etapa] = 1; if (c.tipo) tiposHa[c.tipo] = 1;
+      if (c.resp) respHa[c.resp] = 1; else semResp = true;
+      if (c.rascunho && c.rascunho.txt) temRasc = true;
+      (c.etiquetas || []).forEach(function(e){ etqHa[e] = 1; });
+    });
+    var etqs = todasEtiquetas().filter(function(e){ return etqHa[e] || etiqSel.indexOf(e) >= 0; });
+    etiqSel = etiqSel.filter(function(x){ return todasEtiquetas().indexOf(x) >= 0; });
+    var canais = Object.keys(CANAIS).filter(function(k){ return canaisHa[k] || canaisSel.indexOf(k) >= 0; });
+    var etapas = ETAPAS.filter(function(x){ return etapasHa[x] || etapaSel.indexOf(x) >= 0; });
+    var tipos = ['Lead', 'Cliente'].filter(function(x){ return tiposHa[x] || tipoSel.indexOf(x) >= 0; });
+    var resps = [['', 'Todos']];
+    if (respHa[MEU_ID] || respSel === 'eu') resps.push(['eu', 'Minhas conversas']);
+    if (semResp || respSel === 'sem') resps.push(['sem', 'Sem responsável']);
+    (EQUIPE || []).filter(function(p){ return p.id !== MEU_ID && (respHa[p.id] || respSel === p.id); }).forEach(function(p){ resps.push([p.id, p.nome]); });
+    var mostraResp = resps.length > 2 || (resps.length === 2 && (respHa[MEU_ID] || Object.keys(respHa).length) && semResp) || respSel;
+    $('#popFiltro').innerHTML = (canais.length > 1 || canaisSel.length ? '<div class="tt">Origem</div><label><input type="checkbox" value="Todos"' + (!canaisSel.length ? ' checked' : '') + '>Todas</label>' +
+      canais.map(function(k){ return '<label><input type="checkbox" data-canal value="' + k + '"' + (canaisSel.indexOf(k) >= 0 ? ' checked' : '') + '>' + chipCanal(k) + '</label>'; }).join('') : '') +
       (aba === 'prospeccao' ? '<div class="tt">Ordenar</div><label><input type="radio" name="fOrd" value="-1"' + (ordemLeads < 0 ? ' checked' : '') + '>Padrão</label>' + ['Retornar agora primeiro', 'Ligar primeiro', 'Voltam em outro dia primeiro', 'Esgotados primeiro'].map(function(x, i){ return '<label><input type="radio" name="fOrd" value="' + i + '"' + (ordemLeads === i ? ' checked' : '') + '>' + x + '</label>'; }).join('') : '') +
-      (aba === 'prospeccao' ? '<div class="tt">Mensagem</div><label><input type="checkbox" data-rasc' + (soRasc ? ' checked' : '') + '>Só com mensagem pronta</label>' : '') +
-      (aba === 'entrada' ? '<div class="tt">Tipo</div>' + ['Lead', 'Cliente'].map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') : '') +
-      '<div class="tt">Etapa</div>' + ETAPAS.map(function(x){ return '<label><input type="checkbox" data-etapa value="' + esc(x) + '"' + (etapaSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') +
-      '<div class="tt">Responsável</div>' + [['', 'Todos'], ['eu', 'Minhas conversas'], ['sem', 'Sem responsável']].concat((EQUIPE || []).filter(function(p){ return p.id !== MEU_ID; }).map(function(p){ return [p.id, p.nome]; })).map(function(o){
-        return '<label><input type="radio" name="fResp" value="' + esc(o[0]) + '"' + (respSel === o[0] ? ' checked' : '') + '>' + esc(o[1]) + '</label>'; }).join('') +
+      (aba === 'prospeccao' && (temRasc || soRasc) ? '<div class="tt">Mensagem</div><label><input type="checkbox" data-rasc' + (soRasc ? ' checked' : '') + '>Só com mensagem pronta</label>' : '') +
+      (tipos.length > 1 || tipoSel.length ? '<div class="tt">Tipo</div>' + tipos.map(function(x){ return '<label><input type="checkbox" data-tipo value="' + x + '"' + (tipoSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + chipTipo(x) + '</label>'; }).join('') : '') +
+      (etapas.length > 1 || etapaSel.length ? '<div class="tt">Etapa</div>' + etapas.map(function(x){ return '<label><input type="checkbox" data-etapa value="' + esc(x) + '"' + (etapaSel.indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') : '') +
+      (mostraResp ? '<div class="tt">Responsável</div>' + resps.map(function(o){
+        return '<label><input type="radio" name="fResp" value="' + esc(o[0]) + '"' + (respSel === o[0] ? ' checked' : '') + '>' + esc(o[1]) + '</label>'; }).join('') : '') +
       (etqs.length ? '<div class="tt">Etiquetas</div>' + etqs.map(function(e){ return '<label><input type="checkbox" data-etiq value="' + esc(e) + '"' + (etiqSel.indexOf(e) >= 0 ? ' checked' : '') + '><span class="chip etq">' + esc(e) + '</span></label>'; }).join('') : '') +
       (nFil ? '<button type="button" class="btn peq fil-limpa" id="filLimpa">Limpar filtros</button>' : '');
     if (aba === 'comentarios') popFiltroCom(nFil); // na caixa de comentários o filtro tem as opções dela

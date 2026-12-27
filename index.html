@@ -1530,6 +1530,12 @@
   .item.item3{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:8px;align-items:start}
   .item.item3 .l3{grid-column:1 / -1;min-width:0}
   .item .av .cont-av{background:var(--ceu);width:auto;min-width:20px;height:20px;padding:0 5px;border-radius:10px;font-size:11px;right:-6px;bottom:-4px}
+  .doc-l.doc-card{text-decoration:none;color:var(--ink);cursor:pointer;align-items:center}
+  .doc-l.doc-card:hover{background:var(--fundo-2,#F4F6FA);border-color:var(--ceu)}
+  .doc-l.doc-card:active{transform:scale(.99)}
+  .doc-seta{font-size:22px;line-height:1;color:var(--sec);flex:none}
+  .detalhe .doc-l.doc-card{flex-direction:row;align-items:center;gap:10px}
+  .doc-extras{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -4621,7 +4627,12 @@
     var e = c.empresa || {}, b = c.briefing || {}, a = c.auditoria, p = c.proposta, k = c.contrato;
     var nb = Object.keys(b).filter(function(x){ return x !== 'materiais' && x !== 'atualizado' && b[x]; }).length;
     var podeEnviar = !!viaDe(c);
-    function lin(nome, st, url, acao, ok, doc){ return '<div class="doc-l"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-bts">' + (doc === 'auditoria' && c.tipo !== 'Cliente' ? '<button type="button" class="btn peq" data-daud="1" title="Dados levantados do Google, Instagram e WhatsApp">Dados</button>' : '') + '<a class="btn peq" target="_blank" rel="noopener" href="' + url + '?c=' + c.id + '">' + acao + '</a>' + (doc && ok && podeEnviar ? '<button type="button" class="btn peq pri" data-envdoc="' + doc + '">Enviar</button>' : '') + '</span></div>'; }
+    var extras = [];
+    function lin(nome, st, url, acao, ok, doc){
+      if (doc === 'auditoria' && c.tipo !== 'Cliente') extras.push('<button type="button" class="btn peq" data-daud="1" title="Dados levantados do Google, Instagram e WhatsApp">Dados da auditoria</button>');
+      if (doc && ok && podeEnviar) extras.push('<button type="button" class="btn peq pri" data-envdoc="' + doc + '">Enviar ' + nome.toLowerCase() + '</button>');
+      return '<a class="doc-l doc-card" target="_blank" rel="noopener" href="' + url + '?c=' + c.id + '" title="' + acao + ' ' + nome.toLowerCase() + '"><span><b>' + nome + '</b><small' + (ok ? ' class="ok"' : '') + '>' + st + '</small></span><span class="doc-seta" aria-hidden="true">›</span></a>';
+    }
     if (!ehAgencia()) {
       // os modelos de auditoria, briefing, proposta e contrato são da abertodigital; cada empresa terá os seus
       return '<div class="grupo-t">Empresa e documentos</div><div class="docs">' +
@@ -4631,11 +4642,12 @@
     // lead (Novo contato, Qualificado) vê só a Auditoria; o resto aparece de Proposta enviada em diante
     // (e sempre que o documento já existir, para nunca esconder algo que já foi feito)
     var avancado = ETAPAS.indexOf(c.etapa) >= 2 && c.etapa !== CONFIG.etapaPerda;
-    return '<div class="grupo-t">Empresa e documentos</div><div class="docs">' +
+    var htmlDocs = '<div class="docs">' +
       lin('Auditoria', a ? 'Nota ' + a.geral + ' em ' + Core.dataBR(a.data) : 'Não feita', 'auditoria/', a ? 'Abrir' : 'Fazer', !!a, 'auditoria') +
       (avancado || nb ? lin('Briefing', nb ? nb + ' respostas' + (b.atualizado ? ', ' + quando(b.atualizado) : '') : 'Não preenchido', 'briefing/', nb ? 'Abrir' : 'Preencher', nb > 0) : '') +
       (avancado || p ? lin('Proposta', p ? p.numero + ', ' + Core.brl(p.setup) : 'Não gerada', 'proposta/', p ? 'Abrir' : 'Gerar', !!p, 'proposta') : '') +
-      (avancado || k ? lin('Contrato', k ? 'Gerado ' + quando(k.gerado || Date.now()) : 'Não gerado', 'contrato/', k ? 'Abrir' : 'Gerar', !!k) : '') + '</div>' +
+      (avancado || k ? lin('Contrato', k ? 'Gerado ' + quando(k.gerado || Date.now()) : 'Não gerado', 'contrato/', k ? 'Abrir' : 'Gerar', !!k) : '') + '</div>';
+    return '<div class="grupo-t">Empresa e documentos</div>' + htmlDocs + (extras.length ? '<div class="doc-extras">' + extras.join('') + '</div>' : '') +
       (e.razao || e.cnpj ? '<div class="dado"><span>Razão social</span><span>' + esc(e.razao || '-') + '</span></div><div class="dado"><span>CNPJ</span><span>' + esc(e.cnpj || '-') + '</span></div>' : '') +
       (e.responsaveis && e.responsaveis.length > 1 ? '<div class="dado"><span>Responsáveis</span><span>' + e.responsaveis.map(function(r){ return esc(r.nome); }).join(', ') + '</span></div>' : '');
   }

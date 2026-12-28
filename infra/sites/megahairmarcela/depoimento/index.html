@@ -85,16 +85,15 @@
         <div id="cab"><div class="prog" aria-hidden="true"><i class="d"></i><i></i></div><div class="et" id="et" aria-live="polite">Etapa 1 de 2 · Seu depoimento</div></div>
 
         <section class="passo" id="p1" aria-labelledby="h1a">
-          <h2 id="h1a">Como foi seu mega hair?</h2><p class="lead">Leva 1 minuto. Seu depoimento e seu @ podem aparecer no site da Marcela.</p>
+          <h2 id="h1a">Como foi seu mega hair?</h2><p class="lead">Leva 1 minuto. Preencha todos os campos desta etapa.</p>
           <label class="l" for="nome">Seu nome</label>
           <input type="text" id="nome" name="nome" maxlength="80" autocomplete="name" placeholder="Como quer aparecer (ex.: Ana C.)">
-          <label class="l" for="ig">Seu @ do Instagram (obrigatório)</label>
+          <label class="l" for="ig">Seu @ do Instagram</label>
           <input type="text" id="ig" name="instagram" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seuinstagram">
           <label class="l" id="lnota">Sua nota</label>
           <div class="nota" role="radiogroup" aria-labelledby="lnota" id="nota"></div>
           <label class="l" for="texto">Seu depoimento</label>
           <textarea id="texto" name="texto" maxlength="1200" placeholder="Conte como foi o atendimento e o resultado no seu cabelo…"></textarea>
-          <label class="chk"><input type="checkbox" id="marcou"><span class="box" aria-hidden="true">✓</span><span>Marquei a <b>@megahairmarcela</b> no meu post ou Reels</span></label>
           <div class="erro" id="e1" role="alert"></div>
           <div class="bts"><button type="button" class="btn" data-vai="2">Continuar</button></div>
         </section>
@@ -103,10 +102,10 @@
           <h2 id="h2a">Quer mostrar seu cabelo?</h2><p class="lead">Foto ou vídeo na vertical ficam melhores. Pode pular esta etapa.</p>
           <label class="up" for="midia" id="up">＋ Enviar foto do cabelo ou vídeo<small>JPG, PNG, MP4 ou MOV · vídeos grandes são otimizados</small><input type="file" id="midia" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"></label>
           <div class="prev" id="prev"></div><button type="button" class="prev-bt" id="tira">Trocar ou remover</button>
-          <label class="chk"><input type="checkbox" id="aut"><span class="box" aria-hidden="true">✓</span><span>Autorizo a Marcela a mostrar meu depoimento, meu @ e minha foto/vídeo no site dela</span></label>
           <div class="armadilha" aria-hidden="true"><label for="site_url">Não preencha</label><input type="text" id="site_url" tabindex="-1" autocomplete="off"></div>
           <div class="erro" id="e2" role="alert"></div>
           <div class="bts"><button type="button" class="btn o" data-vai="1">Voltar</button><button type="submit" class="btn go" id="env">Enviar depoimento</button></div>
+          <p class="mini">Ao enviar, você autoriza a Marcela a mostrar seu depoimento, seu @ e sua foto/vídeo no site e no Instagram dela.</p>
         </section>
 
         <section class="passo fim" id="fim" hidden aria-live="polite">
@@ -140,11 +139,15 @@
   function valida(n){
     if (n === 1){
       if (!$('nome').value.trim()) return 'Escreva seu nome.';
-      if (!nota) return 'Escolha uma nota de 1 a 5 estrelas.';
       if (!arroba($('ig').value)) return 'Informe seu @ do Instagram (só letras, números, ponto e sublinhado).';
+      if (!nota) return 'Escolha uma nota de 1 a 5 estrelas.';
       if ($('texto').value.trim().length < 10) return 'Conte um pouco mais no seu depoimento.';
     }
     return '';
+  }
+  function falta(){
+    var el = !$('nome').value.trim() ? $('nome') : !arroba($('ig').value) ? $('ig') : !nota ? $('nota').firstChild : $('texto');
+    el.focus({preventScroll: true}); el.scrollIntoView({block: 'center', behavior: 'smooth'});
   }
   function mostra(n){
     passo = n;
@@ -157,10 +160,10 @@
   f.addEventListener('click', function(e){
     var b = e.target.closest('[data-vai]'); if (!b) return;
     var alvo = +b.dataset.vai;
-    if (alvo > passo){ var er = valida(passo); erro(passo, er); if (er) return; }
+    if (alvo > passo){ var er = valida(passo); erro(passo, er); if (er){ falta(); return; } }
     mostra(alvo);
   });
-  f.addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && passo < 2){ e.preventDefault(); var er = valida(passo); erro(passo, er); if (!er) mostra(passo + 1); } });
+  f.addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && passo < 2){ e.preventDefault(); var er = valida(passo); erro(passo, er); if (er) falta(); else mostra(passo + 1); } });
 
   /* foto ou vídeo */
   function limpaPrev(){ if (urlPrev) URL.revokeObjectURL(urlPrev); urlPrev = ''; arq = null; $('midia').value = ''; $('prev').innerHTML = ''; $('prev').style.display = 'none'; $('tira').style.display = 'none'; $('up').style.display = 'block'; }
@@ -180,11 +183,10 @@
   f.addEventListener('submit', function(e){
     e.preventDefault(); erro(2, '');
     var e1 = valida(1);
-    if (e1){ mostra(1); erro(1, e1); return; }
-    if (!$('aut').checked){ erro(2, 'Marque a autorização para mostrar seu depoimento no site.'); return; }
+    if (e1){ mostra(1); erro(1, e1); falta(); return; }
     var fd = new FormData();
     fd.append('chave', CHAVE); fd.append('nome', $('nome').value.trim()); fd.append('nota', nota); fd.append('texto', $('texto').value.trim());
-    fd.append('instagram', arroba($('ig').value)); fd.append('marcou', $('marcou').checked);
+    fd.append('instagram', arroba($('ig').value));
     fd.append('autorizou', true); fd.append('site_url', $('site_url').value); if (fonte) fd.append('fonte', fonte);
     if (arq) fd.append('midia', arq, arq.name);
     var bt = $('env'); bt.disabled = true; bt.textContent = 'Enviando…';

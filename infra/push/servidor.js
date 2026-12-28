@@ -22,6 +22,8 @@ function corpo(req) {
     req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch (e) { falha(e); } });
   });
 }
+// Cabeçalho Topic: a Apple só aceita base64url válido (até 32); texto puro como "teste" volta 400 BadWebPushTopic.
+function topico(tag) { return tag ? Buffer.from(String(tag)).toString('base64url').slice(0, 32) : undefined; }
 function json(res, st, o) { res.writeHead(st, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); }
 
 http.createServer(async (req, res) => {
@@ -34,7 +36,7 @@ http.createServer(async (req, res) => {
       let enviadas = 0;
       await Promise.all((b.inscricoes || []).map(async (s) => {
         try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, msg, { TTL: 3600, urgency: 'high', topic: (b.mensagem && b.mensagem.tag || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || undefined });
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, msg, { TTL: 3600, urgency: 'high', topic: topico(b.mensagem && b.mensagem.tag) });
           enviadas++;
         } catch (e) {
           if (e.statusCode === 404 || e.statusCode === 410) expiradas.push(s.endpoint);

@@ -3688,8 +3688,8 @@
     function passo(n){
       var r1 = $('#lgRes'), p2 = $('#lgPasso2'), t = $('#lgSheetT'); if (!r1 || !p2) return;
       r1.hidden = n !== 1; p2.hidden = n !== 2;
-      if (t) t.textContent = n === 1 ? 'Como foi a ligação?' : (esc1 === 'reuniao' ? 'Reunião' : (esc1 === 'retornar' || esc1 === 'naodono') ? 'Retornar' : ligRotulo(esc1));
-      if (n === 2){ var qd = $('#lgQuando'); if (qd) qd.hidden = !(esc1 === 'retornar' || esc1 === 'naodono' || esc1 === 'reuniao'); var hh = $('#lgHora'); if (hh && esc1 === 'reuniao' && !hh.value) hh.value = BELEZA ? '09:00' : '10:00'; if (hh) horaTx(); var sv = $('#lgSalva'); if (sv) sv.textContent = esc1 === 'reuniao' ? 'Agendar reunião' : 'Salvar'; }
+      if (t) t.textContent = n === 1 ? 'Como foi a ligação?' : (esc1 === 'reuniao' ? 'Reunião' : (esc1 === 'retornar' || esc1 === 'naodono' || esc1 === 'nao' || esc1 === 'caixa') ? 'Retornar' : ligRotulo(esc1));
+      if (n === 2){ var qd = $('#lgQuando'); if (qd) qd.hidden = !(esc1 === 'retornar' || esc1 === 'naodono' || esc1 === 'reuniao' || esc1 === 'nao' || esc1 === 'caixa'); var hh = $('#lgHora'); if (hh && esc1 === 'reuniao' && !hh.value) hh.value = BELEZA ? '09:00' : '10:00'; if (hh) horaTx(); var sv = $('#lgSalva'); if (sv) sv.textContent = esc1 === 'reuniao' ? 'Agendar reunião' : 'Salvar'; }
     }
     ['#lgLigar', '#lgWa', '#lgReg'].forEach(function(q){ var x = $(q); if (x) x.addEventListener('click', function(){ sheet(true); }); });
     var lf = $('#lgFecha'); if (lf) lf.onclick = function(){ sheet(false); };
@@ -3731,7 +3731,7 @@
     if (k === 'nao' || k === 'caixa'){
       txt += ' (' + sem + ' de ' + LIG_MAX + ' sem atender)';
       if (sem >= LIG_MAX){ esgota(c); fim = 'Três tentativas sem atender: o lead vai para Esgotados e volta em ' + dataCurta(c.followup) + ' para uma nova tentativa.'; }
-      else { c.followup = proxDiaUtil(1); txt += ', voltar a ligar em ' + dataCurta(c.followup); }
+      else { c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1); if (hora && data && diffDias(data) >= 0) c.lig.hora = hora; txt += ', voltar a ligar em ' + dataCurta(c.followup) + (c.lig.hora ? ' às ' + c.lig.hora : ''); }
     } else if (k === 'naodono' || k === 'retornar'){
       c.esgotado = false; c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1);
       if (hora && data && diffDias(data) >= 0) c.lig.hora = hora;

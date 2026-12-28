@@ -25,6 +25,9 @@ services:
     networks: [borda]
     mem_limit: 1g
     cpus: 1.0
+    # Mudar este valor recria o contêiner no deploy e aplica as migrações novas (arquivos de pasta sozinhos não reiniciam o PocketBase).
+    labels:
+      abertocore.migracoes: "1766700000"
 
   # abertodigital: notificações push do AbertoCore (só rede interna; chaves em /srv/abertodigital/push)
   ad-push:

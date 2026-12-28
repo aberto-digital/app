@@ -34,8 +34,11 @@ function daExtensao(e) {
 }
 
 routerAdd("POST", "/api/abertocore/busca/extensao/codigo", (e) => {
-  const X = require(`${__hooks}/busca_ext.js`)
-  return e.json(200, X.criaCodigo($app, donoComPlus(e)))
+  const emp = donoComPlus(e)
+  try {
+    const X = require(`${__hooks}/busca_ext.js`)
+    return e.json(200, X.criaCodigo($app, emp))
+  } catch (er) { throw new BadRequestError("Não consegui gerar o código: " + String(er)) } // mostra a causa real em vez do erro genérico
 }, $apis.requireAuth("users"))
 
 routerAdd("GET", "/api/abertocore/busca/extensao/estado", (e) => {

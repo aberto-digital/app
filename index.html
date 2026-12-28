@@ -1602,6 +1602,24 @@
     #cx.tem-texto #cxMic{display:none}
     html[data-tema="escuro"] #cxBarra #cxMic{background:#E8ECF2;color:#101A2C}
   }
+  .cx-abas .t-canc{display:none}
+  @media (max-width:760px){
+    #cx{border:0;background:none;border-radius:0}
+    #cx.nota{background:none}
+    #cx .cx-abas{border:0;padding:0 2px 8px;align-items:center}
+    #cx .cx-abas button[data-modo]{border:0;margin:0;padding:6px 8px;border-radius:9px}
+    #cx:not(.nota) .cx-abas button[data-modo]{display:none}
+    #cx.nota .cx-abas button[data-modo]{background:#FFF4D1;color:#7A5600;padding:6px 12px;font-weight:700}
+    #cx.nota .t-resp{display:none}
+    #cx.nota .t-canc{display:inline}
+    #cx .cx-form{border:1px solid var(--linha2);border-radius:14px;background:var(--branco)}
+    #cx:focus-within{border-color:transparent}
+    #cx:focus-within .cx-form{border-color:var(--ceu)}
+    #cx.nota .cx-form{background:#FFF8E1;border-color:#EBCB6B}
+    html[data-tema="escuro"] #cx .cx-form{background:var(--sup1,#1B2230)}
+    html[data-tema="escuro"] #cx.nota .cx-form{background:#2A2312;border-color:#5A4614}
+    html[data-tema="escuro"] #cx.nota .cx-abas button[data-modo]{background:#4A3A12;color:#F2C14E}
+  }
 </style>
 </head>
 <body>
@@ -3886,7 +3904,7 @@
       '<div class="compor">' +
         (anexoPend && anexoPend.cid === c.id ? '<div class="anexo-pend" id="anexoPend"><a href="' + esc(Nuvem.urlArquivo(anexoPend.arq)) + '" target="_blank" rel="noopener">📎 ' + esc(anexoPend.arq.nome) + '</a><button type="button" id="anexoTira" aria-label="Tirar o anexo">✕</button></div>' : '') +
         '<div class="cx' + (modoCx === 'nota' ? ' nota' : '') + '" id="cx">' +
-          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '">Responder</button>' + botaoIA(c) + '</div>' + janelaHtml(c) +
+          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '"><span class="t-resp">Responder</span><span class="t-canc">✕ Cancelar nota</span></button>' + botaoIA(c) + '</div>' + janelaHtml(c) +
           '<form id="fEnvia" class="cx-form"><textarea id="texto" rows="1" placeholder="Escreva sua resposta" aria-label="Mensagem"></textarea>' +
           '<div class="cx-barra" id="cxBarra">' +
             '<button type="button" class="cx-bt" id="anexar" title="Anexar arquivo" aria-label="Anexar arquivo">' + ic('mais') + '</button>' +

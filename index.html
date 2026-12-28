@@ -1645,6 +1645,17 @@
     #cx:not(.gravando) #cxBarra #cxMic,#cx:not(.gravando) #cxBarra .envia{order:3;align-self:flex-end;width:40px;height:40px;margin-left:2px}
     #cx:not(.gravando) #cxBarra .envia{border-radius:50%}
   }
+  .cx-viam{display:none}
+  .cx-viam{position:relative;color:var(--cv)}
+  .cx-viam.fora{color:#e0a526}
+  .cx-viam i{position:absolute;right:2px;top:1px;font-size:10px;font-style:normal;font-weight:800}
+  @media (max-width:760px){
+    #cxBarra #cxViaM{display:grid;order:-1;align-self:flex-end;width:40px;height:40px}
+    #cxBarra #cxViaM:disabled{opacity:1}
+    #cx .cx-vias{display:none}
+    #cx:not(.nota) .cx-abas{display:none}
+    #cx.nota .cx-abas{justify-content:flex-start}
+  }
 </style>
 </head>
 <body>
@@ -3931,7 +3942,7 @@
         '<div class="cx' + (modoCx === 'nota' ? ' nota' : '') + '" id="cx">' +
           '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '"><span class="t-resp">Responder</span><span class="t-canc">✕ Cancelar nota</span></button>' + botaoIA(c) + '</div>' + janelaHtml(c) +
           '<form id="fEnvia" class="cx-form"><textarea id="texto" rows="1" placeholder="Escreva sua resposta" aria-label="Mensagem"></textarea>' +
-          '<div class="cx-barra" id="cxBarra">' +
+          '<div class="cx-barra" id="cxBarra">' + botaoViaMovel(c) +
             '<button type="button" class="cx-bt" id="anexar" title="Anexar arquivo" aria-label="Anexar arquivo">' + ic('mais') + '</button>' +
             '<button type="button" class="cx-bt" id="cxEmoji" title="Emoji" aria-label="Emoji" aria-expanded="false">' + icx('emoji') + '</button>' +
             '<button type="button" class="cx-bt cx-ia" id="cxIA" title="Assistência de IA" aria-label="Assistência de IA" aria-expanded="false">' + icx('brilho') + '</button>' +
@@ -4570,6 +4581,13 @@
       var q = $('.ia-quieta'); if (q && n.on) q.remove();
     };
   }
+  /* Celular: um botão só com o canal ativo (o da última conversa); ao tocar, abre a lista para trocar. */
+  function botaoViaMovel(c){
+    var vs = viasDe(c), v = viaDe(c); if (!v) return '';
+    var cv = {wa:'var(--wa)', wal:'var(--wa)', igl:'var(--ig)', ig:'var(--ig)', fb:'var(--fb)', em:'var(--ceu)'}[v], svg = (LOGO_CANAL[CANAL_VIA[v]] || '').split('#fff').join('currentColor');
+    return '<button type="button" class="cx-bt cx-viam' + ((v === 'wal' || v === 'igl' || janelaVia(c, v)) ? ' fora' : '') + '" id="cxViaM" style="--cv:' + cv + '" aria-label="Responder por ' + esc(NOME_VIA[v]) + (vs.length > 1 ? '. Toque para trocar o canal' : '') + '" aria-expanded="false"' + (vs.length > 1 ? '' : ' disabled') + '>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>' + ((v === 'wal' || v === 'igl' || janelaVia(c, v)) ? '<i aria-hidden="true">\u2197</i>' : '') + '</button>';
+  }
   function botaoVia(c){
     var vs = viasDe(c), v = viaDe(c); if (!vs.length) return '';
     return '<div class="cx-vias" role="radiogroup" aria-label="Responder por">' + vs.map(function(x){
@@ -4739,6 +4757,7 @@
       var t = $('#texto'); if (t){ if (modoCx !== 'nota') t.placeholder = phCx(c); t.focus(); }
     }; });
     $('#cxIA').onclick = function(e){ e.stopPropagation(); popIA(this); };
+    var vm = $('#cxViaM'); if (vm) vm.onclick = function(e){ e.stopPropagation(); popVia(this, c); };
     $('#cxRap').onclick = function(e){ e.stopPropagation(); if (popCx.tipo === 'rap') fechaPopCx(); else popRap('', this); };
     var mic = $('#cxMic'); if (mic) mic.onclick = function(){ fechaPopCx(); comecaGravar(c); };
     pop.onmousedown = function(e){ if (e.target.closest('button')) e.preventDefault(); }; // não tira o foco do texto
@@ -4755,7 +4774,7 @@
       }
       var em = e.target.closest('[data-emj]'); if (em){ insereNoTexto(em.getAttribute('data-emj')); return; }
       var vo = e.target.closest('[data-via]'); if (vo){
-        var rasc = ta.value; c.via = vo.getAttribute('data-via'); salva(); fechaPopCx(); desenhaConversa();
+        var rasc = ta.value; c.via = vo.getAttribute('data-via'); viaTemp[c.id] = c.via; salva(); fechaPopCx(); desenhaConversa();
         var t2 = $('#texto'); if (t2){ t2.value = rasc; t2.dispatchEvent(new Event('input')); t2.focus(); }
         aviso('Respondendo por <b>' + esc(NOME_VIA[c.via]) + '</b>.'); return;
       }

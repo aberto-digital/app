@@ -1656,6 +1656,13 @@
     #cx:not(.nota) .cx-abas{display:none}
     #cx.nota .cx-abas{justify-content:flex-start}
   }
+  .rs-top{display:flex;align-items:center;gap:8px;min-width:0}
+  .rs-top em{font-style:normal;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--sec);white-space:nowrap}
+  .rs-top em svg{width:13px;height:13px}
+  .det-linha-ed{display:flex;gap:6px;align-items:stretch}
+  .det-barra .det-linha-ed .det-editar{flex:1;width:auto}
+  .det-linha-ed #salvaDet{flex:none;height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+  @media (max-width:1180px){.det-abas{display:none}}
 </style>
 </head>
 <body>
@@ -4956,7 +4963,7 @@
   }
   function resumoDet(c){
     var r = pessoa(c.resp), d = String(chipDias(c) || '').replace(/<[^>]*>/g, '').replace(/ na etapa/i, '');
-    function it(k, t, v, extra){ return '<div class="rs-it rs-ed" role="button" tabindex="0" data-ed="' + k + '" title="Clique para alterar"><span>' + t + '</span><b>' + v + '</b>' + (extra || '') + '</div>'; }
+    function it(k, t, v, extra){ return '<div class="rs-it rs-ed" role="button" tabindex="0" data-ed="' + k + '" title="Clique para alterar"><div class="rs-top"><span>' + t + '</span>' + (extra || '') + '</div><b>' + v + '</b></div>'; }
     return '<div class="det-resumo">' +
       it('etapa', 'Etapa', esc(c.etapa || '-'), d ? '<em title="Tempo nesta etapa">' + ic('relogio') + esc(d) + '</em>' : '') +
       it('followup', 'Próximo retorno', c.followup ? dataCurta(c.followup) : '-') +
@@ -4989,7 +4996,7 @@
         '<button class="btn peq" type="button" id="dIgnora" title="' + (c.ignorado ? 'Voltar a receber avisos deste contato' : 'Sem avisos e sem resposta automática para este contato') + '">' + (c.ignorado ? 'Parar de ignorar' : ic('x') + 'Ignorar') + '</button>' +
         (c.ignorado ? '' : c.status !== 'finalizado' ? '<button class="btn peq" type="button" id="dArquiva">' + ic('arquivo') + 'Arquivar</button>' : '<button class="btn peq" type="button" id="dReabre">Desarquivar</button>') +
       (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Voltar para Leads: tira da Entrada e leva para a aba Leads" aria-label="Voltar para Leads">' + ic('retorna') + 'Leads</button>' : '') +
-      '</div><button class="btn pri det-editar" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar contato</button><button class="btn peq" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div>';
+      '</div><div class="det-linha-ed"><button class="btn pri det-editar" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar contato</button><button class="btn" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div></div>';
     var pgs = $('#detPgs');
     [].forEach.call(pgs.children, function(x, i){ x.scrollTop = topos[i] || 0; });
     function atualizaResumo(){ var r = $('#detResumo'); if (r) r.innerHTML = resumoDet(c); }

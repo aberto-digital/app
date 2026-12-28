@@ -1602,6 +1602,49 @@
     #cx.tem-texto #cxMic{display:none}
     html[data-tema="escuro"] #cxBarra #cxMic{background:#E8ECF2;color:#101A2C}
   }
+  .cx-abas .t-canc{display:none}
+  @media (max-width:760px){
+    #cx{border:0;background:none;border-radius:0}
+    #cx.nota{background:none}
+    #cx .cx-abas{border:0;padding:0 2px 8px;align-items:center}
+    #cx .cx-abas button[data-modo]{border:0;margin:0;padding:6px 8px;border-radius:9px}
+    #cx:not(.nota) .cx-abas button[data-modo]{display:none}
+    #cx.nota .cx-abas button[data-modo]{background:#FFF4D1;color:#7A5600;padding:6px 12px;font-weight:700}
+    #cx.nota .t-resp{display:none}
+    #cx.nota .t-canc{display:inline}
+    #cx .cx-form{border:1px solid var(--linha2);border-radius:14px;background:var(--branco)}
+    #cx:focus-within{border-color:transparent}
+    #cx:focus-within .cx-form{border-color:var(--ceu)}
+    #cx.nota .cx-form{background:#FFF8E1;border-color:#EBCB6B}
+    html[data-tema="escuro"] #cx .cx-form{background:var(--sup1,#1B2230)}
+    html[data-tema="escuro"] #cx.nota .cx-form{background:#2A2312;border-color:#5A4614}
+    html[data-tema="escuro"] #cx.nota .cx-abas button[data-modo]{background:#4A3A12;color:#F2C14E}
+  }
+  .cx-pop .ia-chave-lin{display:none}
+  .cx-bt.cx-ia{position:relative}
+  @media (max-width:760px){
+    #cx .cx-iachave{display:none}
+    #cx:not(.nota) .cx-abas:not(:has(.cx-vias)){display:none}
+    .cx-pop.pop-ia .ia-chave-lin{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px;border-radius:8px;text-align:left;border-bottom:1px solid var(--linha);margin-bottom:4px}
+    .cx-pop .ia-chave-lin > span:first-child{display:flex;flex-direction:column}
+    .cx-pop .ia-chave-lin b{font-weight:600;font-size:14.5px}
+    .cx-pop .ia-chave-lin small{font-size:12px;color:var(--sec)}
+    .cx-pop .ia-chave-lin .sw{position:relative;width:38px;height:22px;border-radius:11px;background:var(--linha2);flex:none;transition:background .15s}
+    .cx-pop .ia-chave-lin .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+    .cx-pop .ia-chave-lin[aria-checked="true"] .sw{background:var(--verde,#1FAF5A)}
+    .cx-pop .ia-chave-lin[aria-checked="true"] .sw::after{transform:translateX(16px)}
+    #cxBarra #cxIA.ia-on::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--verde,#1FAF5A);border:2px solid var(--branco)}
+  }
+  @media (max-width:760px){
+    #cx:not(.gravando) .cx-form{display:flex;align-items:flex-end;gap:2px;padding:6px 8px;border-radius:24px}
+    #cx:not(.gravando) .cx-barra{display:contents}
+    #cx:not(.gravando) .cx-esp{display:none}
+    #cx:not(.gravando) #texto{order:1;flex:1;min-width:0;width:auto;padding:9px 6px;min-height:40px;font-size:16px}
+    #cx:not(.gravando) #cxBarra #anexar{order:0;align-self:flex-end;width:40px;height:40px}
+    #cx:not(.gravando) #cxBarra #cxIA{order:2;align-self:flex-end}
+    #cx:not(.gravando) #cxBarra #cxMic,#cx:not(.gravando) #cxBarra .envia{order:3;align-self:flex-end;width:40px;height:40px;margin-left:2px}
+    #cx:not(.gravando) #cxBarra .envia{border-radius:50%}
+  }
 </style>
 </head>
 <body>
@@ -3886,7 +3929,7 @@
       '<div class="compor">' +
         (anexoPend && anexoPend.cid === c.id ? '<div class="anexo-pend" id="anexoPend"><a href="' + esc(Nuvem.urlArquivo(anexoPend.arq)) + '" target="_blank" rel="noopener">📎 ' + esc(anexoPend.arq.nome) + '</a><button type="button" id="anexoTira" aria-label="Tirar o anexo">✕</button></div>' : '') +
         '<div class="cx' + (modoCx === 'nota' ? ' nota' : '') + '" id="cx">' +
-          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '">Responder</button>' + botaoIA(c) + '</div>' + janelaHtml(c) +
+          '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '"><span class="t-resp">Responder</span><span class="t-canc">✕ Cancelar nota</span></button>' + botaoIA(c) + '</div>' + janelaHtml(c) +
           '<form id="fEnvia" class="cx-form"><textarea id="texto" rows="1" placeholder="Escreva sua resposta" aria-label="Mensagem"></textarea>' +
           '<div class="cx-barra" id="cxBarra">' +
             '<button type="button" class="cx-bt" id="anexar" title="Anexar arquivo" aria-label="Anexar arquivo">' + ic('mais') + '</button>' +
@@ -4392,8 +4435,9 @@
   }
   function popIA(bt){
     if (popCx.tipo === 'ia') return fechaPopCx();
-    var nota = modoCx === 'nota';
+    var nota = modoCx === 'nota', stI = iaStatus(contato(sel) || {});
     abrePopCx('ia', '<div class="pop-tt">' + icx('brilho') + 'Assistência de IA</div>' +
+      '<button type="button" class="ia-chave-lin" data-ia="chave" role="switch" aria-checked="' + stI.on + '"' + (stI.bloq ? ' disabled' : '') + '><span><b>IA nesta conversa</b><small>' + (stI.on ? 'Responde o cliente sozinha' : 'Só a equipe responde') + '</small></span><span class="sw" aria-hidden="true"></span></button>' +
       (nota ? '' : (sel && contato(sel) && stDe(contato(sel)) === 'prospeccao' && contato(sel).lead ? '<button type="button" data-ia="sugerir"><b>Escrever a próxima mensagem</b><small>Abertura ou follow-up, com os dados do lead</small></button>' : '<button type="button" data-ia="sugerir"><b>Sugestão de resposta</b><small>Escreve uma resposta para você revisar</small></button>')) +
       '<button type="button" data-ia="resumir"><b>Resumir conversa</b><small>Vai para a nota privada</small></button>' +
       '<button type="button" data-ia="reformular"><b>Reformular</b><small>Deixa o seu texto mais claro</small></button>' +
@@ -4520,7 +4564,7 @@
         if (ult && ult.de === 'cli') c.iaRetoma = Date.now(); // o servidor responde já a última mensagem do cliente
       }
       salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar();
-      var n = iaStatus(c); b.setAttribute('aria-checked', n.on); b.title = n.motivo;
+      var n = iaStatus(c); b.setAttribute('aria-checked', n.on); b.title = n.motivo; var bi = $('#cxIA'); if (bi) bi.classList.toggle('ia-on', n.on);
       b.setAttribute('aria-label', 'IA nesta conversa: ' + (n.on ? 'ligada' : 'desligada'));
       aviso(n.on ? 'IA <b>ligada</b> nesta conversa.' + (c.iaRetoma ? ' Ela responde a última mensagem do cliente em instantes.' : '') : 'IA <b>desligada</b> nesta conversa.');
       var q = $('.ia-quieta'); if (q && n.on) q.remove();
@@ -4543,6 +4587,7 @@
   }
   function phCx(c){
     var v = c ? viaDe(c) : '';
+    if (window.matchMedia && window.matchMedia('(max-width:760px)').matches) return v === 'wal' ? 'Abrir no WhatsApp' : v === 'igl' ? 'Abrir no Instagram' : 'Mensagem';
     if (c && viasDe(c).length > 1) return v === 'wal' ? 'Mensagem para abrir no WhatsApp' : v === 'igl' ? 'Mensagem para abrir no Instagram' : 'Mensagem pelo ' + NOME_VIA[v] + ' (/ atalhos)';
     return 'Escreva sua resposta (/ atalhos)';
   }
@@ -4674,7 +4719,7 @@
     else ta.placeholder = phCx(c);
     $$('.cx-abas [data-modo]', box).forEach(function(b){ b.onclick = function(){ mudaModoCx(b.getAttribute('data-modo')); }; });
     $('#cxNota').onclick = function(e){ e.stopPropagation(); mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota'); };
-    ligaChaveIA(c);
+    ligaChaveIA(c); var bia = $('#cxIA'); if (bia) bia.classList.toggle('ia-on', iaStatus(c).on);
     // lead da Prospecção com mensagem pronta (feita pela IA à noite): já abre escrita na caixa, é só revisar e enviar
     if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' && modoCx !== 'nota' && !ta.value && rascunhoNaCaixa[c.id] !== c.rascunho.ts){
       rascunhoNaCaixa[c.id] = c.rascunho.ts; ta.value = c.rascunho.txt; ta.dispatchEvent(new Event('input')); setTimeout(function(){ cresceCx(ta); }, 60);
@@ -4714,7 +4759,12 @@
         var t2 = $('#texto'); if (t2){ t2.value = rasc; t2.dispatchEvent(new Event('input')); t2.focus(); }
         aviso('Respondendo por <b>' + esc(NOME_VIA[c.via]) + '</b>.'); return;
       }
-      var ia = e.target.closest('[data-ia]'); if (ia){ fechaPopCx(); assisteIA(ia.getAttribute('data-ia'), c); return; }
+      var ia = e.target.closest('[data-ia]');
+      if (ia && ia.getAttribute('data-ia') === 'chave'){
+        var ch = $('#cxIaChave'); if (ch && !ch.disabled){ ch.click(); var on = ch.getAttribute('aria-checked') === 'true'; ia.setAttribute('aria-checked', on); var sm = $('small', ia); if (sm) sm.textContent = on ? 'Responde o cliente sozinha' : 'Só a equipe responde'; }
+        return;
+      }
+      if (ia){ fechaPopCx(); assisteIA(ia.getAttribute('data-ia'), c); return; }
       var r = e.target.closest('[data-rap]'); if (r){ usaRap(+r.getAttribute('data-rap')); return; }
       if (e.target.closest('[data-rapger]')){ fechaPopCx(); modalRespostas(); }
     };

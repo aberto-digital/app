@@ -1675,6 +1675,10 @@
   .lig-baixo .lig-vias{display:flex;gap:10px;margin:0 0 6px}.lig-baixo .lig-vias .btn{flex:1;justify-content:center;margin:0;min-height:48px;white-space:nowrap}
   .lig-baixo .lig-dica{margin:0 0 4px}
   .lig-baixo .lig-reg{display:block;width:100%;padding:8px;font:inherit;font-size:13px;font-weight:600;color:var(--sec);text-align:center}
+  .lig-baixo .lig-vias .btn{min-height:50px;width:auto;flex:1 1 0;min-width:0;padding:0}
+  .lig-baixo .lig-vias .lig-wa{background:#1FAF5A;border-color:#1FAF5A;color:#fff}
+  .lig-baixo .lig-vias .lig-reg{background:var(--branco);color:var(--texto);display:flex;width:auto;flex:1;padding:0;border:1px solid var(--linha2)}
+  .lig-baixo .lig-vias .lig-ligar svg{margin:0;width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -3613,8 +3617,8 @@
       '<div class="lig-roteiro" id="lgTxt">' + ligTexto(c, ro) + '</div>' +
       (t.length ? '<div class="lig-hist" id="lgHist"><b>Histórico de ligações</b>' + t.slice().reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 80)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') +
       '</div><div class="lig-baixo">' +
-        '<div class="lig-chama" id="lgChama"' + (emCham || !fone ? ' hidden' : '') + '>' + (fone ? '<div class="lig-vias" id="lgVias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Liga direto para este número pelo celular">' + ic('tel') + 'Ligar no celular</a>' +
-        '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa do WhatsApp com este número, sem mensagem. Toque no ícone de chamada para ligar.">' + ic('wa') + 'Ligar no WhatsApp</a></div>' : '<div class="lig-cont">Sem telefone válido</div>') + '<button type="button" class="lig-reg" id="lgReg">Registrar resultado sem ligar</button></div>' +
+        '<div class="lig-chama" id="lgChama"' + (emCham || !fone ? ' hidden' : '') + '>' + (fone ? '<div class="lig-vias" id="lgVias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Ligar no celular" aria-label="Ligar no celular">' + ic('tel') + '</a>' +
+        '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa do WhatsApp com este número, sem mensagem. Toque no ícone de chamada para ligar." aria-label="Ligar no WhatsApp">' + ic('wa') + '</a><button type="button" class="btn lig-ligar lig-reg" id="lgReg" title="Registrar resultado sem ligar" aria-label="Registrar resultado sem ligar">' + ic('prancheta') + '</button></div>' : '<div class="lig-cont">Sem telefone válido</div><button type="button" class="btn lig-reg" id="lgReg">Registrar resultado</button>') + '</div>' +
         '<div class="lig-campos" id="lgCampos"' + (emCham || !fone ? '' : ' hidden') + '>' +
         '<textarea id="lgNota" class="lig-nota" rows="2" placeholder="Anotação da ligação: quem atendeu, o que disse, melhor horário…" aria-label="Anotação da ligação"></textarea>' +
         '<div class="lig-quando" title="Vale para Retornar depois e Não é o dono"><span>Voltar a ligar em</span><input id="lgData" type="date" value="' + proxDiaUtil(1) + '" aria-label="Data para voltar a ligar"><input id="lgHora" type="time" aria-label="Horário (opcional)"></div>' +

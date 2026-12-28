@@ -1585,6 +1585,23 @@
   .ev-contato b,.ev-contato small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ev-contato small{color:var(--sec);font-size:12.5px}
   #eC{max-width:100%;text-overflow:ellipsis}
+  .cx-pop.pop-mais button{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border-radius:8px;text-align:left}
+  .cx-pop.pop-mais button svg{width:20px;height:20px;flex:none;color:var(--sec)}
+  .cx-pop.pop-mais button span{display:flex;flex-direction:column}
+  .cx-pop.pop-mais button b{font-weight:600;font-size:14.5px}
+  .cx-pop.pop-mais button small{font-size:12px;color:var(--sec)}
+  .cx-pop.pop-mais .pop-tt{color:var(--sec)}
+  @media (max-width:760px){
+    #cxBarra #cxEmoji,#cxBarra #cxAgenda,#cxBarra #cxNota,#cxBarra #cxRap{display:none}
+    #cxBarra .cx-esp{order:4}
+    #cxBarra #cxIA{order:5;width:40px;height:40px}
+    #cxBarra #cxMic{order:6;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff}
+    #cxBarra #cxMic svg{width:20px;height:20px}
+    #cxBarra .envia{order:6}
+    #cx:not(.tem-texto):not(.nota) .envia{display:none}
+    #cx.tem-texto #cxMic{display:none}
+    html[data-tema="escuro"] #cxBarra #cxMic{background:#E8ECF2;color:#101A2C}
+  }
 </style>
 </head>
 <body>
@@ -3934,7 +3951,7 @@
     var ta = $('#texto');
     ta.addEventListener('input', function(){ cresceCx(ta); });
     ta.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('#fEnvia').requestSubmit(); } });
-    var cl = $('#anexar'); if (cl) cl.onclick = function(){ fechaPopCx(); if (window.Nuvem && Nuvem.logado()) modalArquivos(c.id); else aviso('Na sua conta, o + envia arquivos da biblioteca, fotos e PDFs. Esta é a demonstração.'); };
+    var cl = $('#anexar'); if (cl) cl.onclick = function(){ if (window.matchMedia('(max-width:760px)').matches){ if (popCx.tipo === 'mais') return fechaPopCx(); return popMais(this, c); } fechaPopCx(); if (window.Nuvem && Nuvem.logado()) modalArquivos(c.id); else aviso('Na sua conta, o + envia arquivos da biblioteca, fotos e PDFs. Esta é a demonstração.'); };
     ligaCaixa(c, box);
     var tira = $('#anexoTira'); if (tira) tira.onclick = function(){ anexoPend = null; var p = $('#anexoPend'); if (p) p.remove(); ta.focus(); };
     fio.onclick = function(ev){
@@ -4360,6 +4377,15 @@
     $$('.cx-bt[aria-expanded="true"]').forEach(function(b){ b.setAttribute('aria-expanded', 'false'); });
     if (bt) bt.setAttribute('aria-expanded', 'true');
   }
+  /* No celular o "+" é a central da conversa: arquivo, nota, compromisso e respostas rápidas. */
+  function popMais(bt, c){
+    var nota = modoCx === 'nota';
+    abrePopCx('mais', '<div class="pop-tt">Adicionar à conversa</div>' +
+      '<button type="button" data-mais="arq">' + ic('mais') + '<span><b>Arquivo</b><small>Foto, PDF ou da biblioteca</small></span></button>' +
+      '<button type="button" data-mais="nota">' + ic('msg') + '<span><b>' + (nota ? 'Voltar a responder' : 'Nota privada') + '</b><small>' + (nota ? 'Sair do modo nota' : 'Só a equipe vê') + '</small></span></button>' +
+      '<button type="button" data-mais="ev">' + ic('agenda') + '<span><b>Compromisso</b><small>Agendar com ' + esc(c.nome.split(' ')[0]) + '</small></span></button>' +
+      '<button type="button" data-mais="rap">' + icx('rapida') + '<span><b>Respostas rápidas</b><small>Escolher ou editar</small></span></button>', bt);
+  }
   function popEmoji(bt){
     if (popCx.tipo === 'emoji') return fechaPopCx();
     abrePopCx('emoji', '<div class="emj" role="listbox" aria-label="Emojis">' + EMOJIS.map(function(e){ return '<button type="button" data-emj="' + e + '" aria-label="' + e + '">' + e + '</button>'; }).join('') + '</div>', bt);
@@ -4673,6 +4699,15 @@
     pop.onmousedown = function(e){ if (e.target.closest('button')) e.preventDefault(); }; // não tira o foco do texto
     pop.onclick = function(e){
       e.stopPropagation();
+      var mm = e.target.closest('[data-mais]'); if (mm){
+        var k = mm.getAttribute('data-mais');
+        if (k === 'rap'){ popRap('', $('#anexar')); return; }
+        fechaPopCx();
+        if (k === 'arq'){ if (window.Nuvem && Nuvem.logado()) modalArquivos(c.id); else aviso('Na sua conta, o + envia arquivos da biblioteca, fotos e PDFs. Esta é a demonstração.'); }
+        else if (k === 'nota') mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota');
+        else if (k === 'ev') modalEvento(c.id);
+        return;
+      }
       var em = e.target.closest('[data-emj]'); if (em){ insereNoTexto(em.getAttribute('data-emj')); return; }
       var vo = e.target.closest('[data-via]'); if (vo){
         var rasc = ta.value; c.via = vo.getAttribute('data-via'); salva(); fechaPopCx(); desenhaConversa();
@@ -4683,6 +4718,9 @@
       var r = e.target.closest('[data-rap]'); if (r){ usaRap(+r.getAttribute('data-rap')); return; }
       if (e.target.closest('[data-rapger]')){ fechaPopCx(); modalRespostas(); }
     };
+    var cxEl = $('#cx');
+    function sincTexto(){ cxEl.classList.toggle('tem-texto', !!ta.value.trim() || !!(anexoPend && anexoPend.cid === c.id)); }
+    ta.addEventListener('input', sincTexto); sincTexto();
     ta.addEventListener('input', function(){
       var q = barraAtalho();
       if (q !== null && modoCx !== 'nota') popRap(q);

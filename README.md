@@ -69,7 +69,9 @@ Testes: `node tests/site-metricas/site-metricas.test.js`.
 ```
 index.html            o app inteiro (HTML, CSS e JavaScript num arquivo só)
 manifest.webmanifest  permite instalar no celular como app ("Adicionar à tela inicial")
-icone-192.png         ícone do app
+icone-app-*.png       ícones do app instalado (180 iPhone, 192/512 computador e Android, maskable Android)
+icone-badge-96.png    símbolo da barra de status nas notificações do Android
+icone-192.png         ícone das páginas de agendamento e demonstração
 icone-512.png
 CNAME                 domínio app.abertodigital.com (GitHub Pages)
 ```

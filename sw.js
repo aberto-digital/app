@@ -10,8 +10,8 @@ self.addEventListener('push', function (e) {
     body: m.corpo || '',
     tag: m.tag || undefined,
     renotify: !!m.tag,
-    icon: 'icone-192.png',
-    badge: 'icone-192.png',
+    icon: 'icone-app-192.png',
+    badge: 'icone-badge-96.png',
     data: { url: m.url || '/#mensagens', contato: m.contato || null, ia: !!m.ia }
   }));
 });

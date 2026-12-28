@@ -249,14 +249,18 @@ cronAdd("retornos-do-dia", "0 11 * * *", () => {
       const futuros = $app.findRecordsByFilter("eventos", "empresa = {:e} && data >= {:d}", "", 0, 0, { e: empresaId, d: hoje }).map((r) => W.lerDados(r))
       const fechado = (d) => d.ignorado || d.status === "finalizado" || /perdid|desist/i.test(String(d.etapa || ""))
       const temHorario = (d) => futuros.some((ev) => ev.contato === d.id && ev.status !== "cancelado" && ev.status !== "recusado")
-      const ret = contatos.filter((d) => d.followup && d.followup <= hoje && !fechado(d))
+      // retorno agendado pela equipe (fuComb, ou qualquer um de cliente) é o que está no Calendário; os follow-ups da prospecção entram só na contagem
+      const vence = contatos.filter((d) => d.followup && d.followup <= hoje && !fechado(d))
+      const ret = vence.filter((d) => d.tipo === "Cliente" || d.fuComb === d.followup)
+      const seg = vence.length - ret.length
       const man = contatos.filter((d) => d.ficha && d.ficha.proxima && d.ficha.proxima <= semana && !fechado(d) && !temHorario(d))
-      if (!ret.length && !man.length) return
+      if (!vence.length && !man.length) return
       const nomes = (L) => L.slice(0, 4).map((d) => String(d.nome || "").split(" ")[0]).join(", ") + (L.length > 4 ? " e mais " + (L.length - 4) : "")
       const partes = []
-      if (ret.length) partes.push(ret.length + (ret.length === 1 ? " retorno" : " retornos") + " para hoje: " + nomes(ret))
+      if (ret.length) partes.push(ret.length + (ret.length === 1 ? " retorno agendado" : " retornos agendados") + " para hoje: " + nomes(ret))
+      if (seg) partes.push(seg + (seg === 1 ? " follow-up" : " follow-ups") + " para fazer em Leads")
       if (man.length) partes.push(man.length + (man.length === 1 ? " manutenção vence" : " manutenções vencem") + " até " + semana.slice(8, 10) + "/" + semana.slice(5, 7) + " sem horário marcado: " + nomes(man))
-      P.notifica($app, empresaId, "agenda", { titulo: "Bom dia! Quem chamar hoje", corpo: partes.join(". ") + ".", url: "/#agenda", tag: "retornos-" + hoje })
+      P.notifica($app, empresaId, "agenda", { titulo: "Bom dia! Quem chamar hoje", corpo: partes.join(". ") + ".", url: ret.length || man.length ? "/#agenda" : "/#mensagens", tag: "retornos-" + hoje })
     } catch (e) { $app.logger().warn("retornos do dia falhou", "empresa", empresaId, "erro", String(e)) }
   })
 })

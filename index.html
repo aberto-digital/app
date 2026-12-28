@@ -1727,7 +1727,8 @@
   .lig-sheet-top .lig-quando .lig-dt span{white-space:nowrap}
   .lig-sheet-top .lig-quando .lig-dt input[type=time]{position:absolute;inset:0;width:100%;height:100%;opacity:0}
   .lig-sheet-top .lig-quando{gap:6px}
-  .res-ia:not(.aberto) .ria-tx.tx-r{display:none}
+  .res-ia .ria-tx.tx-r{flex:none}
+  .res-ia:not(.aberto) .ria-tx.tx-r .rt-g{display:none}
   .res-ia .ria-ch{margin-left:auto}
   .lig-painel,.lig-painel .lig-modal{overflow:hidden}
 </style>
@@ -2111,10 +2112,10 @@
   function resumoIA(c){
     var r = c.ia, pode = window.Nuvem && Nuvem.logado() && iaSt && iaSt.conectada && c.msgs.some(function(m){ return m.de === 'cli'; });
     if (!r && !pode) return '';
-    var linha = r ? 'Resumo da conversa' : 'A IA ainda não leu esta conversa';
+    var linha = r ? 'Resumo<span class="rt-g"> da conversa</span>' : 'A IA ainda não leu esta conversa';
     return '<div class="res-ia' + (r && r.atencao ? ' aten' : '') + (iaAberto ? ' aberto' : '') + '" id="resIA">' +
       '<button type="button" class="ria-linha" id="riaTog" aria-expanded="' + iaAberto + '">' + ic('ia') +
-        '<span class="ria-tx' + (r ? ' tx-r' : '') + '">' + esc(linha) + '</span>' + (r && r.interesse ? '<span class="int">' + esc(r.interesse) + '</span>' : '') +
+        '<span class="ria-tx' + (r ? ' tx-r' : '') + '">' + (r ? linha : esc(linha)) + '</span>' + (r && r.interesse ? '<span class="int">' + esc(r.interesse) + '</span>' : '') +
         '<span class="ria-ch" aria-hidden="true">▾</span></button>' +
       '<div class="ria-corpo">' +
         (r ? '<div>' + esc(r.resumo || 'Sem resumo ainda.') + '</div>' + (r.atencao ? '<div class="at">Precisa de atenção' + (r.motivo ? ': ' + esc(r.motivo) : '') + '</div>' : '') : '') +

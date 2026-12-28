@@ -1663,6 +1663,14 @@
   .det-barra .det-linha-ed .det-editar{flex:1;width:auto}
   .det-linha-ed #salvaDet{flex:none;height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
   @media (max-width:1180px){.det-abas{display:none}}
+  .cx-canc-nota{display:none}
+  @media (max-width:760px){
+    #cx .cx-abas{display:none}
+    #cx.nota:not(.tem-texto):not(.gravando) .envia{display:none}
+    #cx.nota:not(.tem-texto):not(.gravando) .cx-canc-nota{display:grid;order:6;align-self:flex-end;place-items:center;width:40px;height:40px;margin-left:2px;border-radius:50%;background:#B98300;color:#fff}
+    #cx .cx-canc-nota svg{width:20px;height:20px}
+    html[data-tema="escuro"] #cx.nota:not(.tem-texto) .cx-canc-nota{background:#F2C14E;color:#2A2312}
+  }
 </style>
 </head>
 <body>
@@ -3959,6 +3967,7 @@
             '<span class="cx-esp"></span>' +
             '<button type="button" class="cx-bt" id="cxMic" title="Gravar áudio" aria-label="Gravar áudio">' + icx('mic') + '</button>' +
             '<button class="envia" aria-label="Enviar">' + ic('enviar') + '</button>' +
+            '<button type="button" class="cx-canc-nota" id="cxCancNota" aria-label="Cancelar nota" title="Cancelar nota">' + ic('x') + '</button>' +
           '</div></form><div class="cx-pop" id="cxPop" hidden></div></div></div>';
     box.classList.toggle('em-lig', ligPainelId === c.id);
     if (ligPainelId === c.id) ligaPainel(c);
@@ -4508,7 +4517,7 @@
     $$('.cx-abas [data-modo]', cx).forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-modo') === m); });
     var bn = $('#cxNota'); if (bn) bn.setAttribute('aria-pressed', m === 'nota');
     var ta = $('#texto'), c = contato(sel);
-    if (m === 'nota') ta.placeholder = 'Nota privada: só a equipe vê';
+    if (m === 'nota') ta.placeholder = (window.matchMedia('(max-width:760px)').matches ? 'Nota privada' : 'Nota privada: só a equipe vê');
     else ta.placeholder = phCx(c);
     var env = $('#cx .envia'); if (env) env.setAttribute('aria-label', m === 'nota' ? 'Salvar nota' : 'Enviar');
     var mic = $('#cxMic'); if (mic) mic.hidden = m === 'nota';
@@ -4740,7 +4749,7 @@
   function ligaCaixa(c, box){
     var ta = $('#texto'), pop = $('#cxPop'), reabre = popCx.tipo;
     popCx.tipo = '';
-    if (modoCx === 'nota'){ ta.placeholder = 'Nota privada: só a equipe vê'; var m = $('#cxMic'); if (m) m.hidden = true; var en = $('#cx .envia'); if (en) en.setAttribute('aria-label', 'Salvar nota'); }
+    if (modoCx === 'nota'){ ta.placeholder = (window.matchMedia('(max-width:760px)').matches ? 'Nota privada' : 'Nota privada: só a equipe vê'); var m = $('#cxMic'); if (m) m.hidden = true; var en = $('#cx .envia'); if (en) en.setAttribute('aria-label', 'Salvar nota'); }
     else ta.placeholder = phCx(c);
     $$('.cx-abas [data-modo]', box).forEach(function(b){ b.onclick = function(){ mudaModoCx(b.getAttribute('data-modo')); }; });
     $('#cxNota').onclick = function(e){ e.stopPropagation(); mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota'); };
@@ -4764,6 +4773,7 @@
       var t = $('#texto'); if (t){ if (modoCx !== 'nota') t.placeholder = phCx(c); t.focus(); }
     }; });
     $('#cxIA').onclick = function(e){ e.stopPropagation(); popIA(this); };
+    var cn = $('#cxCancNota'); if (cn) cn.onclick = function(e){ e.stopPropagation(); mudaModoCx('resp'); };
     var vm = $('#cxViaM'); if (vm) vm.onclick = function(e){ e.stopPropagation(); popVia(this, c); };
     $('#cxRap').onclick = function(e){ e.stopPropagation(); if (popCx.tipo === 'rap') fechaPopCx(); else popRap('', this); };
     var mic = $('#cxMic'); if (mic) mic.onclick = function(){ fechaPopCx(); comecaGravar(c); };

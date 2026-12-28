@@ -1645,6 +1645,40 @@
     #cx:not(.gravando) #cxBarra #cxMic,#cx:not(.gravando) #cxBarra .envia{order:3;align-self:flex-end;width:40px;height:40px;margin-left:2px}
     #cx:not(.gravando) #cxBarra .envia{border-radius:50%}
   }
+  .cx-viam{display:none}
+  .cx-viam{position:relative;color:var(--cv)}
+  .cx-viam.fora{color:#e0a526}
+  .cx-viam i{position:absolute;right:2px;top:1px;font-size:10px;font-style:normal;font-weight:800}
+  @media (max-width:760px){
+    #cxBarra #cxViaM{display:grid;order:-1;align-self:flex-end;width:40px;height:40px}
+    #cxBarra #cxViaM:disabled{opacity:1}
+    #cx .cx-vias{display:none}
+    #cx:not(.nota) .cx-abas{display:none}
+    #cx.nota .cx-abas{justify-content:flex-start}
+  }
+  .rs-top{display:flex;align-items:center;gap:8px;min-width:0}
+  .rs-top em{font-style:normal;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--sec);white-space:nowrap}
+  .rs-top em svg{width:13px;height:13px}
+  .det-linha-ed{display:flex;gap:6px;align-items:stretch}
+  .det-barra .det-linha-ed .det-editar{flex:1;width:auto}
+  .det-linha-ed #salvaDet{flex:none;height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+  @media (max-width:1180px){.det-abas{display:none}}
+  .cx-canc-nota{display:none}
+  @media (max-width:760px){
+    #cx .cx-abas{display:none}
+    #cx.nota:not(.tem-texto):not(.gravando) .envia{display:none}
+    #cx.nota:not(.tem-texto):not(.gravando) .cx-canc-nota{display:grid;order:6;align-self:flex-end;place-items:center;width:40px;height:40px;margin-left:2px;border-radius:50%;background:#B98300;color:#fff}
+    #cx .cx-canc-nota svg{width:20px;height:20px}
+    html[data-tema="escuro"] #cx.nota:not(.tem-texto) .cx-canc-nota{background:#F2C14E;color:#2A2312}
+  }
+  .lig-chama[hidden],.lig-campos[hidden]{display:none}
+  .lig-baixo .lig-vias{display:flex;gap:10px;margin:0 0 6px}.lig-baixo .lig-vias .btn{flex:1;justify-content:center;margin:0;min-height:48px;white-space:nowrap}
+  .lig-baixo .lig-dica{margin:0 0 4px}
+  .lig-baixo .lig-reg{display:block;width:100%;padding:8px;font:inherit;font-size:13px;font-weight:600;color:var(--sec);text-align:center}
+  .lig-baixo .lig-vias .btn{min-height:50px;width:auto;flex:1 1 0;min-width:0;padding:0}
+  .lig-baixo .lig-vias .lig-wa{background:#1FAF5A;border-color:#1FAF5A;color:#fff}
+  .lig-baixo .lig-vias .lig-reg{background:var(--branco);color:var(--texto);display:flex;width:auto;flex:1;padding:0;border:1px solid var(--linha2)}
+  .lig-baixo .lig-vias .lig-ligar svg{margin:0;width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -3572,12 +3606,10 @@
   /* Card do contato: só o botão que abre o modal de ligação. */
   function blocoLigacao(c){ return ''; }
   function ligPainelHtml(c){
-    var fone = foneWa(c.tel), L = c.lead || {}, t = ligTent(c), sem = ligSemAtend(c), ro = ligRoteiroDe(c);
+    var emCham = ligEmCham === c.id, fone = foneWa(c.tel), L = c.lead || {}, t = ligTent(c), sem = ligSemAtend(c), ro = ligRoteiroDe(c);
     var outros = String(L.telefone || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && foneWa(x) && foneWa(x) !== fone; });
     var ros = ligRoteiros().filter(function(r){ return r.ativo || r.id === ro.id; });
     return '<div class="lig-modal" id="lgModal"><div class="lig-corpo" id="lgCorpo">' +
-      (fone ? '<div class="lig-vias" id="lgVias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Liga direto para este número pelo celular">' + ic('tel') + 'Ligar no celular</a>' +
-        '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa do WhatsApp com este número, sem mensagem. Toque no ícone de chamada para ligar.">' + ic('wa') + 'Ligar no WhatsApp</a></div><div class="lig-dica">Celular liga direto. No WhatsApp, abre a conversa (sem mandar mensagem): toque no ícone de chamada.</div>' : '<div class="lig-cont">Sem telefone válido</div>') +
       '<div class="lig-cont" style="margin:2px 0 8px">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + (fone ? ' · ' + esc(c.tel) : '') + '</div>' +
       (outros.length ? '<div class="lig-outros">Outros telefones:' + outros.map(function(x){ return '<a href="tel:+' + foneWa(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' : '') +
       (c.nota ? '<div class="lig-vimos"><b>O que vimos:</b>\n' + esc(c.nota) + '</div>' : '') +
@@ -3585,19 +3617,24 @@
       '<div class="lig-roteiro" id="lgTxt">' + ligTexto(c, ro) + '</div>' +
       (t.length ? '<div class="lig-hist" id="lgHist"><b>Histórico de ligações</b>' + t.slice().reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 80)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') +
       '</div><div class="lig-baixo">' +
+        '<div class="lig-chama" id="lgChama"' + (emCham || !fone ? ' hidden' : '') + '>' + (fone ? '<div class="lig-vias" id="lgVias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Ligar no celular" aria-label="Ligar no celular">' + ic('tel') + '</a>' +
+        '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa do WhatsApp com este número, sem mensagem. Toque no ícone de chamada para ligar." aria-label="Ligar no WhatsApp">' + ic('wa') + '</a><button type="button" class="btn lig-ligar lig-reg" id="lgReg" title="Registrar resultado sem ligar" aria-label="Registrar resultado sem ligar">' + ic('prancheta') + '</button></div>' : '<div class="lig-cont">Sem telefone válido</div><button type="button" class="btn lig-reg" id="lgReg">Registrar resultado</button>') + '</div>' +
+        '<div class="lig-campos" id="lgCampos"' + (emCham || !fone ? '' : ' hidden') + '>' +
         '<textarea id="lgNota" class="lig-nota" rows="2" placeholder="Anotação da ligação: quem atendeu, o que disse, melhor horário…" aria-label="Anotação da ligação"></textarea>' +
         '<div class="lig-quando" title="Vale para Retornar depois e Não é o dono"><span>Voltar a ligar em</span><input id="lgData" type="date" value="' + proxDiaUtil(1) + '" aria-label="Data para voltar a ligar"><input id="lgHora" type="time" aria-label="Horário (opcional)"></div>' +
         '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '' + (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" id="lgPula" class="pula">Pular</button>' : '') + '</div>' +
-      '</div></div>';
+      '</div></div></div>';
   }
   function ligaPainel(c){
+    function mostraCampos(){ ligEmCham = c.id; var a = $('#lgChama'), b = $('#lgCampos'); if (a) a.hidden = true; if (b) b.hidden = false; }
+    ['#lgLigar', '#lgWa', '#lgReg'].forEach(function(q){ var x = $(q); if (x) x.addEventListener('click', mostraCampos); });
     $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (b) registraLigacao(c, b.getAttribute('data-r')); };
     var lpu = $('#lgPula'); if (lpu) lpu.onclick = function(){ proximoLigacao(c); };
     var sr = $('#lgRo'); if (sr) sr.onchange = function(){ c.lig.ro = sr.value; salva(); $('#lgTxt').innerHTML = ligTexto(c, ligRoteiro(sr.value)); };
     if (ligAba === 1){ var h = $('#lgHist'); if (h) h.scrollIntoView({block:'start'}); }
   }
   /* A ligação abre no lugar da área de mensagens (sem modal); o balão da ligação na conversa leva ao histórico. */
-  var ligPainelId = null, ligAba = 0;
+  var ligPainelId = null, ligAba = 0, ligEmCham = null; // ligEmCham: contato cuja ligação já começou (mostra anotação e resultado no lugar dos botões de ligar)
   function fechaLigPainel(){ ligPainelId = null; ligAba = 0; desenhaConversa(); }
   function abreLigacao(c, aba){
     salva(); ligPainelId = c.id; ligAba = aba || 0;
@@ -3615,6 +3652,7 @@
   }
   function registraLigacao(c, k){
     var r = LIG_RES.filter(function(x){ return x.k === k; })[0]; if (!r) return;
+    ligEmCham = null;
     var nota = ($('#lgNota') ? $('#lgNota').value : '').trim(), data = ($('#lgData') && $('#lgData').value) || '', hora = ($('#lgHora') && $('#lgHora').value) || '';
     var agora = agoraMs(), daFila = !!(c.lead && stDe(c) === 'prospeccao');
     c.lig = c.lig || {t:[]}; c.lig.hora = '';
@@ -3931,7 +3969,7 @@
         '<div class="cx' + (modoCx === 'nota' ? ' nota' : '') + '" id="cx">' +
           '<div class="cx-abas" role="tablist" aria-label="Tipo de mensagem">' + botaoVia(c) + '<button type="button" role="tab" data-modo="resp" aria-selected="' + (modoCx !== 'nota') + '"><span class="t-resp">Responder</span><span class="t-canc">✕ Cancelar nota</span></button>' + botaoIA(c) + '</div>' + janelaHtml(c) +
           '<form id="fEnvia" class="cx-form"><textarea id="texto" rows="1" placeholder="Escreva sua resposta" aria-label="Mensagem"></textarea>' +
-          '<div class="cx-barra" id="cxBarra">' +
+          '<div class="cx-barra" id="cxBarra">' + botaoViaMovel(c) +
             '<button type="button" class="cx-bt" id="anexar" title="Anexar arquivo" aria-label="Anexar arquivo">' + ic('mais') + '</button>' +
             '<button type="button" class="cx-bt" id="cxEmoji" title="Emoji" aria-label="Emoji" aria-expanded="false">' + icx('emoji') + '</button>' +
             '<button type="button" class="cx-bt cx-ia" id="cxIA" title="Assistência de IA" aria-label="Assistência de IA" aria-expanded="false">' + icx('brilho') + '</button>' +
@@ -3941,6 +3979,7 @@
             '<span class="cx-esp"></span>' +
             '<button type="button" class="cx-bt" id="cxMic" title="Gravar áudio" aria-label="Gravar áudio">' + icx('mic') + '</button>' +
             '<button class="envia" aria-label="Enviar">' + ic('enviar') + '</button>' +
+            '<button type="button" class="cx-canc-nota" id="cxCancNota" aria-label="Cancelar nota" title="Cancelar nota">' + ic('x') + '</button>' +
           '</div></form><div class="cx-pop" id="cxPop" hidden></div></div></div>';
     box.classList.toggle('em-lig', ligPainelId === c.id);
     if (ligPainelId === c.id) ligaPainel(c);
@@ -4490,7 +4529,7 @@
     $$('.cx-abas [data-modo]', cx).forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-modo') === m); });
     var bn = $('#cxNota'); if (bn) bn.setAttribute('aria-pressed', m === 'nota');
     var ta = $('#texto'), c = contato(sel);
-    if (m === 'nota') ta.placeholder = 'Nota privada: só a equipe vê';
+    if (m === 'nota') ta.placeholder = (window.matchMedia('(max-width:760px)').matches ? 'Nota privada' : 'Nota privada: só a equipe vê');
     else ta.placeholder = phCx(c);
     var env = $('#cx .envia'); if (env) env.setAttribute('aria-label', m === 'nota' ? 'Salvar nota' : 'Enviar');
     var mic = $('#cxMic'); if (mic) mic.hidden = m === 'nota';
@@ -4569,6 +4608,13 @@
       aviso(n.on ? 'IA <b>ligada</b> nesta conversa.' + (c.iaRetoma ? ' Ela responde a última mensagem do cliente em instantes.' : '') : 'IA <b>desligada</b> nesta conversa.');
       var q = $('.ia-quieta'); if (q && n.on) q.remove();
     };
+  }
+  /* Celular: um botão só com o canal ativo (o da última conversa); ao tocar, abre a lista para trocar. */
+  function botaoViaMovel(c){
+    var vs = viasDe(c), v = viaDe(c); if (!v) return '';
+    var cv = {wa:'var(--wa)', wal:'var(--wa)', igl:'var(--ig)', ig:'var(--ig)', fb:'var(--fb)', em:'var(--ceu)'}[v], svg = (LOGO_CANAL[CANAL_VIA[v]] || '').split('#fff').join('currentColor');
+    return '<button type="button" class="cx-bt cx-viam' + ((v === 'wal' || v === 'igl' || janelaVia(c, v)) ? ' fora' : '') + '" id="cxViaM" style="--cv:' + cv + '" aria-label="Responder por ' + esc(NOME_VIA[v]) + (vs.length > 1 ? '. Toque para trocar o canal' : '') + '" aria-expanded="false"' + (vs.length > 1 ? '' : ' disabled') + '>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>' + ((v === 'wal' || v === 'igl' || janelaVia(c, v)) ? '<i aria-hidden="true">\u2197</i>' : '') + '</button>';
   }
   function botaoVia(c){
     var vs = viasDe(c), v = viaDe(c); if (!vs.length) return '';
@@ -4715,7 +4761,7 @@
   function ligaCaixa(c, box){
     var ta = $('#texto'), pop = $('#cxPop'), reabre = popCx.tipo;
     popCx.tipo = '';
-    if (modoCx === 'nota'){ ta.placeholder = 'Nota privada: só a equipe vê'; var m = $('#cxMic'); if (m) m.hidden = true; var en = $('#cx .envia'); if (en) en.setAttribute('aria-label', 'Salvar nota'); }
+    if (modoCx === 'nota'){ ta.placeholder = (window.matchMedia('(max-width:760px)').matches ? 'Nota privada' : 'Nota privada: só a equipe vê'); var m = $('#cxMic'); if (m) m.hidden = true; var en = $('#cx .envia'); if (en) en.setAttribute('aria-label', 'Salvar nota'); }
     else ta.placeholder = phCx(c);
     $$('.cx-abas [data-modo]', box).forEach(function(b){ b.onclick = function(){ mudaModoCx(b.getAttribute('data-modo')); }; });
     $('#cxNota').onclick = function(e){ e.stopPropagation(); mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota'); };
@@ -4739,6 +4785,8 @@
       var t = $('#texto'); if (t){ if (modoCx !== 'nota') t.placeholder = phCx(c); t.focus(); }
     }; });
     $('#cxIA').onclick = function(e){ e.stopPropagation(); popIA(this); };
+    var cn = $('#cxCancNota'); if (cn) cn.onclick = function(e){ e.stopPropagation(); mudaModoCx('resp'); };
+    var vm = $('#cxViaM'); if (vm) vm.onclick = function(e){ e.stopPropagation(); popVia(this, c); };
     $('#cxRap').onclick = function(e){ e.stopPropagation(); if (popCx.tipo === 'rap') fechaPopCx(); else popRap('', this); };
     var mic = $('#cxMic'); if (mic) mic.onclick = function(){ fechaPopCx(); comecaGravar(c); };
     pop.onmousedown = function(e){ if (e.target.closest('button')) e.preventDefault(); }; // não tira o foco do texto
@@ -4755,7 +4803,7 @@
       }
       var em = e.target.closest('[data-emj]'); if (em){ insereNoTexto(em.getAttribute('data-emj')); return; }
       var vo = e.target.closest('[data-via]'); if (vo){
-        var rasc = ta.value; c.via = vo.getAttribute('data-via'); salva(); fechaPopCx(); desenhaConversa();
+        var rasc = ta.value; c.via = vo.getAttribute('data-via'); viaTemp[c.id] = c.via; salva(); fechaPopCx(); desenhaConversa();
         var t2 = $('#texto'); if (t2){ t2.value = rasc; t2.dispatchEvent(new Event('input')); t2.focus(); }
         aviso('Respondendo por <b>' + esc(NOME_VIA[c.via]) + '</b>.'); return;
       }
@@ -4937,7 +4985,7 @@
   }
   function resumoDet(c){
     var r = pessoa(c.resp), d = String(chipDias(c) || '').replace(/<[^>]*>/g, '').replace(/ na etapa/i, '');
-    function it(k, t, v, extra){ return '<div class="rs-it rs-ed" role="button" tabindex="0" data-ed="' + k + '" title="Clique para alterar"><span>' + t + '</span><b>' + v + '</b>' + (extra || '') + '</div>'; }
+    function it(k, t, v, extra){ return '<div class="rs-it rs-ed" role="button" tabindex="0" data-ed="' + k + '" title="Clique para alterar"><div class="rs-top"><span>' + t + '</span>' + (extra || '') + '</div><b>' + v + '</b></div>'; }
     return '<div class="det-resumo">' +
       it('etapa', 'Etapa', esc(c.etapa || '-'), d ? '<em title="Tempo nesta etapa">' + ic('relogio') + esc(d) + '</em>' : '') +
       it('followup', 'Próximo retorno', c.followup ? dataCurta(c.followup) : '-') +
@@ -4970,7 +5018,7 @@
         '<button class="btn peq" type="button" id="dIgnora" title="' + (c.ignorado ? 'Voltar a receber avisos deste contato' : 'Sem avisos e sem resposta automática para este contato') + '">' + (c.ignorado ? 'Parar de ignorar' : ic('x') + 'Ignorar') + '</button>' +
         (c.ignorado ? '' : c.status !== 'finalizado' ? '<button class="btn peq" type="button" id="dArquiva">' + ic('arquivo') + 'Arquivar</button>' : '<button class="btn peq" type="button" id="dReabre">Desarquivar</button>') +
       (!c.ignorado && stDe(c) !== 'prospeccao' ? '<button class="btn peq" type="button" id="dProsp" title="Voltar para Leads: tira da Entrada e leva para a aba Leads" aria-label="Voltar para Leads">' + ic('retorna') + 'Leads</button>' : '') +
-      '</div><button class="btn pri det-editar" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar contato</button><button class="btn peq" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div>';
+      '</div><div class="det-linha-ed"><button class="btn pri det-editar" type="button" id="dNomeEd" title="Editar nome e dados do contato">' + ic('edita') + 'Editar contato</button><button class="btn" type="button" id="salvaDet">' + ic('x') + 'Fechar</button></div></div>';
     var pgs = $('#detPgs');
     [].forEach.call(pgs.children, function(x, i){ x.scrollTop = topos[i] || 0; });
     function atualizaResumo(){ var r = $('#detResumo'); if (r) r.innerHTML = resumoDet(c); }

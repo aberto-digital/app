@@ -72,8 +72,8 @@
 .st-seg i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
 .st-seg i.f{background:#fff}.st-seg i b{display:block;height:100%;width:0;background:#fff}
 .st-topo{position:absolute;z-index:6;top:26px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;background:rgba(250,247,243,.14);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:6px 8px 6px 16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff}
-.st-nota{display:flex;align-items:center;gap:10px}.st-nota b{font:400 1.75rem/1 var(--display)}
-.st-nota .dp-estrelas{font-size:1.4rem;letter-spacing:2px;color:var(--mel-claro)}.st-nota small{display:block;font-size:.72rem}
+.st-nota{display:flex;align-items:center;gap:10px}.st-nota b{font:400 2.9rem/.9 var(--display)}
+.st-nota .dp-estrelas{display:block;font-size:1.4rem;line-height:.8;letter-spacing:2px;color:var(--mel-claro)}.st-nota small{display:block;font-size:.78rem;line-height:1;margin-top:3px}
 .st-filtro{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;background:var(--platina);color:var(--cacau)}
 .st-base a.ig{pointer-events:auto;display:inline-block;padding:2px 0;text-decoration:none}
 .st-base{position:absolute;z-index:6;left:0;right:0;bottom:0;padding:0 20px 32px;color:#fff;pointer-events:none}

@@ -3659,7 +3659,7 @@
         '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" id="lgPula" class="pula">Pular</button>' : '') + '</div>' +
         '<div class="lig-passo2" id="lgPasso2" hidden>' +
           '<textarea id="lgNota" class="lig-nota" rows="3" placeholder="Anotação da ligação: quem atendeu, o que disse, melhor horário…" aria-label="Anotação da ligação"></textarea>' +
-          '<div class="lig-quando" id="lgQuando" title="Vale para Retornar depois e Não é o dono"><span>Retornar:</span><label class="lig-dt"><span id="lgDataTx">' + dataCurta(proxDiaUtil(1)) + '</span><input id="lgData" type="date" value="' + proxDiaUtil(1) + '" aria-label="Data para voltar a ligar"></label><input id="lgHora" type="time" aria-label="Horário (opcional)"></div>' +
+          '<div class="lig-quando" id="lgQuando" title="Vale para Retornar depois, Não é o dono e Reunião marcada"><span id="lgQuandoT">Retornar:</span><label class="lig-dt"><span id="lgDataTx">' + dataCurta(proxDiaUtil(1)) + '</span><input id="lgData" type="date" value="' + proxDiaUtil(1) + '" aria-label="Data para voltar a ligar"></label><input id="lgHora" type="time" aria-label="Horário (opcional)"></div>' +
           '<div class="lig-acoes"><button type="button" class="btn lig-volta" id="lgVolta" title="Trocar resultado" aria-label="Trocar resultado">\u2039</button><button type="button" class="btn pri lig-salva" id="lgSalva">Salvar</button></div></div>' +
       '</div></div>';
   }
@@ -3674,7 +3674,7 @@
       var r1 = $('#lgRes'), p2 = $('#lgPasso2'), t = $('#lgSheetT'); if (!r1 || !p2) return;
       r1.hidden = n !== 1; p2.hidden = n !== 2;
       if (t) t.textContent = n === 1 ? 'Como foi a ligação?' : ligRotulo(esc1);
-      if (n === 2){ var qd = $('#lgQuando'); if (qd) qd.hidden = !(esc1 === 'retornar' || esc1 === 'naodono'); }
+      if (n === 2){ var qd = $('#lgQuando'); if (qd) qd.hidden = !(esc1 === 'retornar' || esc1 === 'naodono' || esc1 === 'reuniao'); var qt = $('#lgQuandoT'); if (qt) qt.textContent = esc1 === 'reuniao' ? 'Reunião:' : 'Retornar:'; var hh = $('#lgHora'); if (hh && esc1 === 'reuniao' && !hh.value) hh.value = BELEZA ? '09:00' : '10:00'; var sv = $('#lgSalva'); if (sv) sv.textContent = esc1 === 'reuniao' ? 'Agendar reunião' : 'Salvar'; }
     }
     ['#lgLigar', '#lgWa', '#lgReg'].forEach(function(q){ var x = $(q); if (x) x.addEventListener('click', function(){ sheet(true); }); });
     var lf = $('#lgFecha'); if (lf) lf.onclick = function(){ sheet(false); };
@@ -3735,8 +3735,14 @@
     if (abrirReuniao){
       ligPainelId = null;
       desenhaLista(); desenhaConversa(); desenhaDetalhe();
-      aviso('Reunião marcada com <b>' + esc(c.nome) + '</b>. O lead passou para a Entrada. Agende o horário.');
-      modalEvento(c.id);
+      if (data && hora && diffDias(data) >= 0){
+        var ev = {id:S.prox.e++, contato:c.id, titulo:'Reunião', data:data, hora:hora, tipo:'Reunião', lembrar:true};
+        S.eventos.push(ev); salva(); desenha();
+        aviso('Reunião agendada com <b>' + esc(c.nome) + '</b> em ' + dataCurta(data) + ' às ' + hora + '. O lead passou para a Entrada.');
+      } else {
+        aviso('Reunião marcada com <b>' + esc(c.nome) + '</b>. O lead passou para a Entrada. Agende o horário.');
+        modalEvento(c.id);
+      }
       return;
     }
     aviso('<b>' + esc(c.nome) + '</b>: ' + esc(r.t.toLowerCase()) + '.' + (fim ? ' ' + fim : ''));

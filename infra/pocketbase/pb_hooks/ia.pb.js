@@ -187,10 +187,16 @@ routerAdd("POST", "/api/abertocore/ia/rascunhos-agora", (e) => {
 }, $apis.requireAuth("users"))
 
 // 22h de Brasília (1h UTC): deixa pronta a mensagem dos leads da Prospecção que serão trabalhados amanhã
-cronAdd("ia-rascunhos-prospeccao", "0 1 * * *", () => {
+// roda a cada 20 minutos da 1h às 9h40 UTC (22h às 6h40 de Brasília): cada rodada faz um lote e a seguinte continua de onde parou
+cronAdd("ia-rascunhos-prospeccao", "*/20 1-9 * * *", () => {
   const I = require(`${__hooks}/ia.js`)
   const n = I.rodaRascunhosProspeccao($app)
   if (n) $app.logger().info("ia: rascunhos de prospecção", "n", n)
+})
+
+// 7h de Brasília: resumo do que a noite deixou pronto
+cronAdd("ia-rascunhos-resumo", "0 10 * * *", () => {
+  require(`${__hooks}/ia.js`).resumoRascunhosNoite($app)
 })
 
 cronAdd("ia-aprendizado", "30 1 * * *", () => {

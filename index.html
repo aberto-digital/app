@@ -1620,6 +1620,21 @@
     html[data-tema="escuro"] #cx.nota .cx-form{background:#2A2312;border-color:#5A4614}
     html[data-tema="escuro"] #cx.nota .cx-abas button[data-modo]{background:#4A3A12;color:#F2C14E}
   }
+  .cx-pop .ia-chave-lin{display:none}
+  .cx-bt.cx-ia{position:relative}
+  @media (max-width:760px){
+    #cx .cx-iachave{display:none}
+    #cx:not(.nota) .cx-abas:not(:has(.cx-vias)){display:none}
+    .cx-pop.pop-ia .ia-chave-lin{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px;border-radius:8px;text-align:left;border-bottom:1px solid var(--linha);margin-bottom:4px}
+    .cx-pop .ia-chave-lin > span:first-child{display:flex;flex-direction:column}
+    .cx-pop .ia-chave-lin b{font-weight:600;font-size:14.5px}
+    .cx-pop .ia-chave-lin small{font-size:12px;color:var(--sec)}
+    .cx-pop .ia-chave-lin .sw{position:relative;width:38px;height:22px;border-radius:11px;background:var(--linha2);flex:none;transition:background .15s}
+    .cx-pop .ia-chave-lin .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+    .cx-pop .ia-chave-lin[aria-checked="true"] .sw{background:var(--verde,#1FAF5A)}
+    .cx-pop .ia-chave-lin[aria-checked="true"] .sw::after{transform:translateX(16px)}
+    #cxBarra #cxIA.ia-on::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--verde,#1FAF5A);border:2px solid var(--branco)}
+  }
 </style>
 </head>
 <body>
@@ -4410,8 +4425,9 @@
   }
   function popIA(bt){
     if (popCx.tipo === 'ia') return fechaPopCx();
-    var nota = modoCx === 'nota';
+    var nota = modoCx === 'nota', stI = iaStatus(contato(sel) || {});
     abrePopCx('ia', '<div class="pop-tt">' + icx('brilho') + 'Assistência de IA</div>' +
+      '<button type="button" class="ia-chave-lin" data-ia="chave" role="switch" aria-checked="' + stI.on + '"' + (stI.bloq ? ' disabled' : '') + '><span><b>IA nesta conversa</b><small>' + (stI.on ? 'Responde o cliente sozinha' : 'Só a equipe responde') + '</small></span><span class="sw" aria-hidden="true"></span></button>' +
       (nota ? '' : (sel && contato(sel) && stDe(contato(sel)) === 'prospeccao' && contato(sel).lead ? '<button type="button" data-ia="sugerir"><b>Escrever a próxima mensagem</b><small>Abertura ou follow-up, com os dados do lead</small></button>' : '<button type="button" data-ia="sugerir"><b>Sugestão de resposta</b><small>Escreve uma resposta para você revisar</small></button>')) +
       '<button type="button" data-ia="resumir"><b>Resumir conversa</b><small>Vai para a nota privada</small></button>' +
       '<button type="button" data-ia="reformular"><b>Reformular</b><small>Deixa o seu texto mais claro</small></button>' +
@@ -4538,7 +4554,7 @@
         if (ult && ult.de === 'cli') c.iaRetoma = Date.now(); // o servidor responde já a última mensagem do cliente
       }
       salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar();
-      var n = iaStatus(c); b.setAttribute('aria-checked', n.on); b.title = n.motivo;
+      var n = iaStatus(c); b.setAttribute('aria-checked', n.on); b.title = n.motivo; var bi = $('#cxIA'); if (bi) bi.classList.toggle('ia-on', n.on);
       b.setAttribute('aria-label', 'IA nesta conversa: ' + (n.on ? 'ligada' : 'desligada'));
       aviso(n.on ? 'IA <b>ligada</b> nesta conversa.' + (c.iaRetoma ? ' Ela responde a última mensagem do cliente em instantes.' : '') : 'IA <b>desligada</b> nesta conversa.');
       var q = $('.ia-quieta'); if (q && n.on) q.remove();
@@ -4692,7 +4708,7 @@
     else ta.placeholder = phCx(c);
     $$('.cx-abas [data-modo]', box).forEach(function(b){ b.onclick = function(){ mudaModoCx(b.getAttribute('data-modo')); }; });
     $('#cxNota').onclick = function(e){ e.stopPropagation(); mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota'); };
-    ligaChaveIA(c);
+    ligaChaveIA(c); var bia = $('#cxIA'); if (bia) bia.classList.toggle('ia-on', iaStatus(c).on);
     // lead da Prospecção com mensagem pronta (feita pela IA à noite): já abre escrita na caixa, é só revisar e enviar
     if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao' && modoCx !== 'nota' && !ta.value && rascunhoNaCaixa[c.id] !== c.rascunho.ts){
       rascunhoNaCaixa[c.id] = c.rascunho.ts; ta.value = c.rascunho.txt; ta.dispatchEvent(new Event('input')); setTimeout(function(){ cresceCx(ta); }, 60);
@@ -4732,7 +4748,12 @@
         var t2 = $('#texto'); if (t2){ t2.value = rasc; t2.dispatchEvent(new Event('input')); t2.focus(); }
         aviso('Respondendo por <b>' + esc(NOME_VIA[c.via]) + '</b>.'); return;
       }
-      var ia = e.target.closest('[data-ia]'); if (ia){ fechaPopCx(); assisteIA(ia.getAttribute('data-ia'), c); return; }
+      var ia = e.target.closest('[data-ia]');
+      if (ia && ia.getAttribute('data-ia') === 'chave'){
+        var ch = $('#cxIaChave'); if (ch && !ch.disabled){ ch.click(); var on = ch.getAttribute('aria-checked') === 'true'; ia.setAttribute('aria-checked', on); var sm = $('small', ia); if (sm) sm.textContent = on ? 'Responde o cliente sozinha' : 'Só a equipe responde'; }
+        return;
+      }
+      if (ia){ fechaPopCx(); assisteIA(ia.getAttribute('data-ia'), c); return; }
       var r = e.target.closest('[data-rap]'); if (r){ usaRap(+r.getAttribute('data-rap')); return; }
       if (e.target.closest('[data-rapger]')){ fechaPopCx(); modalRespostas(); }
     };

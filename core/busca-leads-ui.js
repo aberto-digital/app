@@ -109,6 +109,7 @@
       (conectada ? ext.extensoes.map(function (x) { return '<div class="bl-sp"><div class="bl-t"><b>' + esc(x.nome) + '</b><button class="btn bl-del" data-desc-ext="' + x.id + '">Desconectar</button></div><div class="bl-s">Última vez: ' + esc(x.ultimo_uso ? new Date(x.ultimo_uso).toLocaleString('pt-BR') : '—') + '</div></div>'; }).join('') : '') +
       (u ? '<p class="nota-bot">Última tarefa (' + esc(u.dia.split('-').reverse().join('/')) + '): ' + esc({ pendente: 'esperando a extensão', em_andamento: 'em andamento', concluida: 'concluída', falhou: 'falhou' }[u.estado] || u.estado) + (u.motivo ? ' · ' + esc(u.motivo) : '') + '</p>' : '') +
       (codigo ? '<div class="bl-perfil"><p style="margin:0 0 6px">Cole este código na extensão (vale ' + codigo.expira_em_min + ' minutos, uso único):</p><p style="font:700 22px/1.2 ui-monospace,monospace;letter-spacing:2px;margin:0">' + esc(codigo.codigo) + '</p></div>' : '') +
+      (erro ? '<p class="bl-erro">' + esc(erro) + '</p>' : '') +
       '<div class="bl-bts"><button class="btn pri" id="blCodigo"' + (ocupado ? ' disabled' : '') + '>' + (conectada ? 'Conectar outro navegador' : 'Conectar extensão') + '</button></div>' +
       '<p class="nota-bot">Para instalar a extensão, peça o arquivo à abertodigital. Depois clique no ícone dela e cole o código acima.</p></section>';
   }
@@ -136,10 +137,10 @@
     liga(el);
     if (foco) { var i = $('#blTxt', el); if (i) { i.value = val; i.focus(); } }
   }
-  function carrega() {
+  function carrega(manterErro) {
     carregando = true;
     return api('GET', '').then(function (j) {
-      st = j; erro = '';
+      st = j; if (!manterErro) erro = '';
       if (!j.plus) return;
       return Promise.all([
         api('GET', '/extensao/estado').then(function (x) { ext = x; }).catch(function () { ext = null; }),
@@ -149,7 +150,7 @@
   }
   function roda(f) { // executa uma ação do servidor com a tela travada e redesenha
     ocupado = true; erro = ''; desenha();
-    return f().catch(function (e) { erro = msgErro(e); }).then(function () { ocupado = false; return carrega(); });
+    return f().catch(function (e) { erro = msgErro(e); }).then(function () { ocupado = false; return carrega(true); });
   }
   function puxaContatos() { try { if (window.Nuvem && Nuvem.atualizar) Nuvem.atualizar(); } catch (e) {} }
   function liga(el) {

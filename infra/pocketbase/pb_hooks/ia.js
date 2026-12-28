@@ -85,8 +85,9 @@ function chama(app, cfg, tipo, sistema, texto, json, maxTokens, contato) {
   // os modelos "-latest" apontam para versões novas que vivem sobrecarregadas: as reservas começam pelas estáveis
   const reservas = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest"].filter((m) => m !== modelo)
   const tentativas = [modelo].concat(reservas)
-  let r, ultimoErro
+  let r, ultimoErro, tentou = 0
   for (let i = 0; i < tentativas.length && !r && Date.now() - inicio < 70000; i++) {
+    tentou++
     try { r = chamaGemini(chave, tentativas[i], sistema, texto, json, maxTokens) }
     catch (e) {
       ultimoErro = e
@@ -96,11 +97,44 @@ function chama(app, cfg, tipo, sistema, texto, json, maxTokens, contato) {
       try { sleep(1500) } catch (x) {}
     }
   }
+  // Último recurso: depois de 3 ou mais tentativas (modelo escolhido e reservas) falhando por sobrecarga ou limite,
+  // tenta a chave de outro cliente que participa do intercâmbio (configuracoes.dados.ia.intercambio, ligado por padrão).
+  if (!r && ultimoErro && temporario(ultimoErro) && tentou >= 3) {
+    try { r = chamaComChaveEmprestada(app, empresaId, tipo, sistema, texto, json, maxTokens, contato, temporario) } catch (e) { app.logger().warn("ia: intercâmbio de chaves falhou", "erro", String(e)) }
+  }
   if (!r) throw ultimoErro
   registraUso(app, empresaId, tipo, modelo, r.tin, r.tout, true, contato)
   if (!json) return r.texto
   try { return JSON.parse(r.texto.replace(/^```(json)?\s*|\s*```$/g, "")) }
   catch (e) { throw new Error("A IA devolveu um formato inesperado.") }
+}
+
+// Intercâmbio de chaves: usa a chave de outra empresa só quando as tentativas da própria falharam por sobrecarga ou limite.
+// Só entram empresas com chave cadastrada, IA não pausada e intercâmbio ligado. Tenta até 2 chaves, uma vez cada, em ordem aleatória.
+function chamaComChaveEmprestada(app, empresaId, tipo, sistema, texto, json, maxTokens, contato, temporario) {
+  const AT = require(`${__hooks}/atende.js`)
+  const doadoras = app.findRecordsByFilter("ia_config", "api_key != ''", "", 100, 0).filter((c) => {
+    const emp = c.getString("empresa")
+    if (emp === empresaId) return false
+    try { if (AT.cfgAtendimento(app, emp).intercambio === false) return false } catch (e) { return false }
+    return !iaPausada(app, emp)
+  })
+  for (let i = doadoras.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = doadoras[i]; doadoras[i] = doadoras[j]; doadoras[j] = t }
+  let ultimo
+  for (let k = 0; k < Math.min(2, doadoras.length); k++) {
+    const dc = doadoras[k], modelo = dc.getString("modelo") || MODELO_PADRAO
+    try {
+      const r = chamaGemini(dc.getString("api_key"), modelo, sistema, texto, json, maxTokens)
+      registraUso(app, empresaId, tipo + ":intercambio", modelo, r.tin, r.tout, true, contato)
+      app.logger().info("ia: intercâmbio de chaves", "usou", dc.getString("empresa"), "para", empresaId, "tipo", tipo)
+      return r
+    } catch (e) {
+      ultimo = e
+      app.logger().warn("ia: chave emprestada falhou", "doadora", dc.getString("empresa"), "erro", String(e))
+      if (!temporario(e)) continue
+    }
+  }
+  return null
 }
 
 // ---------- contexto do negócio ----------

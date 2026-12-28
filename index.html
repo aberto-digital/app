@@ -1679,6 +1679,10 @@
   .lig-baixo .lig-vias .lig-wa{background:#1FAF5A;border-color:#1FAF5A;color:#fff}
   .lig-baixo .lig-vias .lig-reg{background:var(--branco);color:var(--texto);display:flex;width:auto;flex:1;padding:0;border:1px solid var(--linha2)}
   .lig-baixo .lig-vias .lig-ligar svg{margin:0;width:22px;height:22px}
+  @media (max-width:760px){
+    /* teclado aberto: sem a folga da barra do iPhone embaixo da caixa de mensagem */
+    .inbox.mostra-conv .compor:focus-within,.inbox>.conversa .compor:focus-within{padding-bottom:8px}
+  }
 </style>
 </head>
 <body>
@@ -7148,6 +7152,12 @@
   document.addEventListener('focusin', function(e){ if (e.target.matches('textarea, input:not([type=checkbox]):not([type=date]):not([type=time]), select')) document.body.classList.add('teclado'); });
   document.addEventListener('focusout', function(){ setTimeout(function(){ if (!document.activeElement || !document.activeElement.matches('textarea, input, select')) document.body.classList.remove('teclado'); }, 50); });
   document.addEventListener('click', function(e){ if (popCx.tipo && !e.target.closest('#cx')) fechaPopCx(); });
+  /* No iPhone o toque em área vazia não gera "click": fecha os menus da caixa (+, IA, canal) já no toque. */
+  document.addEventListener('pointerdown', function(e){
+    if (!popCx.tipo) return;
+    if (e.target.closest('#cxPop, .cx-bt, #anexar, #cxViaM, #cxIA')) return;
+    fechaPopCx();
+  }, true);
   document.addEventListener('click', function(){ var pf = $('#popFiltro'); if (pf && !pf.hidden){ pf.hidden = true; $('#btnFiltro').setAttribute('aria-expanded', 'false'); } });
   /* Rajadas de eventos do servidor (importação, eco das gravações, "puxar para atualizar") viravam um redesenho por evento e travavam a tela:
      agora juntam tudo num redesenho só, logo depois da rajada. */

@@ -1689,6 +1689,19 @@
   .lig-dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0}
   .lig-quando .lig-dt span{color:var(--texto)}
   .lig-quando .lig-dt,.lig-quando input[type=time]{height:44px;box-sizing:border-box}
+  .lig-modal{position:relative}
+  .lig-fundo{position:absolute;inset:0;background:rgba(10,20,40,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+  .lig-fundo.abre{opacity:1;pointer-events:auto}
+  .lig-sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:62%;overflow:auto;background:var(--branco);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);transform:translateY(105%);visibility:hidden;transition:transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s .26s}
+  .lig-sheet.abre{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+  .lig-sheet-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .lig-sheet-top b{font-size:15.5px}
+  .lig-sheet-top button{width:32px;height:32px;border-radius:50%;color:var(--sec);font-size:16px}
+  .lig-sheet .lig-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+  .lig-sheet .lig-res[hidden],.lig-passo2[hidden],.lig-quando[hidden]{display:none}
+  .lig-sheet .lig-res button{padding:12px 8px;font-size:14px}
+  .lig-sheet .lig-res .pula{border:1px dashed var(--linha2);background:transparent;color:var(--sec);border-radius:10px}
+  .lig-sheet .lig-salva{width:100%;height:48px;justify-content:center;font-size:15px}
 </style>
 </head>
 <body>
@@ -3619,7 +3632,7 @@
     var emCham = ligEmCham === c.id, fone = foneWa(c.tel), L = c.lead || {}, t = ligTent(c), sem = ligSemAtend(c), ro = ligRoteiroDe(c);
     var outros = String(L.telefone || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && foneWa(x) && foneWa(x) !== fone; });
     var ros = ligRoteiros().filter(function(r){ return r.ativo || r.id === ro.id; });
-    return '<div class="lig-modal' + (emCham && ligReg ? ' lig-registro' : '') + '" id="lgModal"><div class="lig-corpo" id="lgCorpo">' +
+    return '<div class="lig-modal" id="lgModal"><div class="lig-corpo" id="lgCorpo">' +
       '<div class="lig-cont" style="margin:2px 0 8px">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + (fone ? ' · ' + esc(c.tel) : '') + '</div>' +
       (outros.length ? '<div class="lig-outros">Outros telefones:' + outros.map(function(x){ return '<a href="tel:+' + foneWa(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' : '') +
       (c.nota ? '<div class="lig-vimos"><b>O que vimos:</b>\n' + esc(c.nota) + '</div>' : '') +
@@ -3627,21 +3640,38 @@
       '<div class="lig-roteiro" id="lgTxt">' + ligTexto(c, ro) + '</div>' +
       (t.length ? '<div class="lig-hist" id="lgHist"><b>Histórico de ligações</b>' + t.slice().reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 80)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') +
       '</div><div class="lig-baixo">' +
-        '<div class="lig-chama" id="lgChama"' + (emCham || !fone ? ' hidden' : '') + '>' + (fone ? '<div class="lig-vias" id="lgVias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Ligar no celular" aria-label="Ligar no celular">' + ic('tel') + '</a>' +
-        '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa do WhatsApp com este número, sem mensagem. Toque no ícone de chamada para ligar." aria-label="Ligar no WhatsApp">' + ic('wa') + '</a><button type="button" class="btn lig-ligar lig-reg" id="lgReg" title="Registrar resultado sem ligar" aria-label="Registrar resultado sem ligar">' + ic('prancheta') + '</button></div>' : '<div class="lig-cont">Sem telefone válido</div><button type="button" class="btn lig-reg" id="lgReg">Registrar resultado</button>') + '</div>' +
-        '<div class="lig-campos" id="lgCampos"' + (emCham || !fone ? '' : ' hidden') + '>' + (fone ? '<button type="button" class="lig-volta" id="lgVolta">\u2039 Voltar às ligações</button>' : '') +
-        '<textarea id="lgNota" class="lig-nota" rows="2" placeholder="Anotação da ligação: quem atendeu, o que disse, melhor horário…" aria-label="Anotação da ligação"></textarea>' +
-        '<div class="lig-quando" title="Vale para Retornar depois e Não é o dono"><span>Retornar:</span><label class="lig-dt"><span id="lgDataTx">' + dataCurta(proxDiaUtil(1)) + '</span><input id="lgData" type="date" value="' + proxDiaUtil(1) + '" aria-label="Data para voltar a ligar"></label><input id="lgHora" type="time" aria-label="Horário (opcional)"></div>' +
-        '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + '' + (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" id="lgPula" class="pula">Pular</button>' : '') + '</div>' +
-      '</div></div></div>';
+        '<div class="lig-chama" id="lgChama">' + (fone ? '<div class="lig-vias" id="lgVias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Ligar no celular" aria-label="Ligar no celular">' + ic('tel') + '</a>' +
+        '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa do WhatsApp com este número, sem mensagem. Toque no ícone de chamada para ligar." aria-label="Ligar no WhatsApp">' + ic('wa') + '</a><button type="button" class="btn lig-ligar lig-reg" id="lgReg" title="Registrar resultado sem ligar" aria-label="Registrar resultado sem ligar">' + ic('prancheta') + '</button></div>' : '<div class="lig-cont">Sem telefone válido</div><button type="button" class="btn lig-reg" id="lgReg">Registrar resultado</button>') + '</div></div>' +
+      '<div class="lig-fundo' + (emCham ? ' abre' : '') + '" id="lgFundo"></div>' +
+      '<div class="lig-sheet' + (emCham ? ' abre' : '') + '" id="lgSheet" role="dialog" aria-label="Registrar a ligação">' +
+        '<div class="lig-sheet-top"><b id="lgSheetT">Como foi a ligação?</b><button type="button" id="lgFecha" aria-label="Fechar">\u2715</button></div>' +
+        '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" id="lgPula" class="pula">Pular</button>' : '') + '</div>' +
+        '<div class="lig-passo2" id="lgPasso2" hidden><button type="button" class="lig-volta" id="lgVolta">\u2039 Trocar resultado</button>' +
+          '<textarea id="lgNota" class="lig-nota" rows="3" placeholder="Anotação da ligação: quem atendeu, o que disse, melhor horário…" aria-label="Anotação da ligação"></textarea>' +
+          '<div class="lig-quando" id="lgQuando" title="Vale para Retornar depois e Não é o dono"><span>Retornar:</span><label class="lig-dt"><span id="lgDataTx">' + dataCurta(proxDiaUtil(1)) + '</span><input id="lgData" type="date" value="' + proxDiaUtil(1) + '" aria-label="Data para voltar a ligar"></label><input id="lgHora" type="time" aria-label="Horário (opcional)"></div>' +
+          '<button type="button" class="btn pri lig-salva" id="lgSalva">Salvar</button></div>' +
+      '</div></div>';
   }
   function ligaPainel(c){
-    function mostraCampos(reg){ ligEmCham = c.id; ligReg = !!reg; var a = $('#lgChama'), b = $('#lgCampos'), m = $('#lgModal'); if (a) a.hidden = true; if (b) b.hidden = false; if (m) m.classList.toggle('lig-registro', !!reg); }
-    ['#lgLigar', '#lgWa'].forEach(function(q){ var x = $(q); if (x) x.addEventListener('click', function(){ mostraCampos(false); }); });
-    var lr = $('#lgReg'); if (lr) lr.addEventListener('click', function(){ mostraCampos(true); });
-    var lv = $('#lgVolta'); if (lv) lv.onclick = function(){ ligEmCham = null; ligReg = false; var a = $('#lgChama'), b = $('#lgCampos'), m = $('#lgModal'); if (a) a.hidden = false; if (b) b.hidden = true; if (m) m.classList.remove('lig-registro'); };
+    var esc1 = null; // resultado escolhido na etapa 1
+    function sheet(on){
+      ligEmCham = on ? c.id : null;
+      ['#lgFundo', '#lgSheet'].forEach(function(q){ var x = $(q); if (x) x.classList.toggle('abre', !!on); });
+      if (on) passo(1);
+    }
+    function passo(n){
+      var r1 = $('#lgRes'), p2 = $('#lgPasso2'), t = $('#lgSheetT'); if (!r1 || !p2) return;
+      r1.hidden = n !== 1; p2.hidden = n !== 2;
+      if (t) t.textContent = n === 1 ? 'Como foi a ligação?' : ligRotulo(esc1);
+      if (n === 2){ var qd = $('#lgQuando'); if (qd) qd.hidden = !(esc1 === 'retornar' || esc1 === 'naodono'); }
+    }
+    ['#lgLigar', '#lgWa', '#lgReg'].forEach(function(q){ var x = $(q); if (x) x.addEventListener('click', function(){ sheet(true); }); });
+    var lf = $('#lgFecha'); if (lf) lf.onclick = function(){ sheet(false); };
+    var lfd = $('#lgFundo'); if (lfd) lfd.onclick = function(){ sheet(false); };
+    var lv = $('#lgVolta'); if (lv) lv.onclick = function(){ passo(1); };
     var ld = $('#lgData'); if (ld) ld.addEventListener('input', function(){ var t = $('#lgDataTx'); if (t && ld.value) t.textContent = dataCurta(ld.value); });
-    $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (b) registraLigacao(c, b.getAttribute('data-r')); };
+    $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (!b) return; esc1 = b.getAttribute('data-r'); passo(2); var nt = $('#lgNota'); if (nt) nt.focus(); };
+    var lsv = $('#lgSalva'); if (lsv) lsv.onclick = function(){ if (esc1) registraLigacao(c, esc1); };
     var lpu = $('#lgPula'); if (lpu) lpu.onclick = function(){ proximoLigacao(c); };
     var sr = $('#lgRo'); if (sr) sr.onchange = function(){ c.lig.ro = sr.value; salva(); $('#lgTxt').innerHTML = ligTexto(c, ligRoteiro(sr.value)); };
     if (ligAba === 1){ var h = $('#lgHist'); if (h) h.scrollIntoView({block:'start'}); }
@@ -3665,7 +3695,7 @@
   }
   function registraLigacao(c, k){
     var r = LIG_RES.filter(function(x){ return x.k === k; })[0]; if (!r) return;
-    ligEmCham = null; ligReg = false;
+    ligEmCham = null;
     var nota = ($('#lgNota') ? $('#lgNota').value : '').trim(), data = ($('#lgData') && $('#lgData').value) || '', hora = ($('#lgHora') && $('#lgHora').value) || '';
     var agora = agoraMs(), daFila = !!(c.lead && stDe(c) === 'prospeccao');
     c.lig = c.lig || {t:[]}; c.lig.hora = '';

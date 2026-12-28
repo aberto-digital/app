@@ -96,13 +96,16 @@ function acha(ind, c) {
   return ind.linhas.filter((x) => (k.t && x.t === k.t) || (k.g && x.g === k.g) || (k.n.length > 3 && x.n === k.n))[0] || null
 }
 const CAMPOS_LEAD = ["email", "site", "endereco", "cidade", "nota", "avaliacoes", "ramo"]
+// No contato, nota e avaliações do Google têm o nome usado pelo card e pela IA que escreve as mensagens.
+const NO_LEAD = { nota: "notaGoogle", avaliacoes: "avalGoogle" }
+function noLead(k) { return NO_LEAD[k] || k }
 function vazio(v) { return v == null || String(v).trim() === "" }
 function faltando(x, c) { // o que a varredura trouxe e o contato ainda não tem
   const m = []
   if (!vazio(c.tel) && !x.t) m.push("telefone")
   if (!vazio(c.ig) && !x.g) m.push("instagram")
   const l = x.d.lead || {}
-  CAMPOS_LEAD.forEach((k) => { if (!vazio(c[k]) && vazio(l[k])) m.push(k) })
+  CAMPOS_LEAD.forEach((k) => { if (!vazio(c[k]) && vazio(l[noLead(k)])) m.push(k) })
   return m
 }
 // Marca cada candidato como novo, atualizacao ou existente. Repetidos na mesma lista viram um só (um completa o outro).
@@ -129,7 +132,7 @@ function classifica(ind, cands) {
 }
 function dadosLead(c) {
   const l = { fonte: c.fonte || "Busca de leads", importado: true }
-  CAMPOS_LEAD.forEach((k) => { if (!vazio(c[k])) l[k] = c[k] })
+  CAMPOS_LEAD.forEach((k) => { if (!vazio(c[k])) l[noLead(k)] = c[k] })
   if (!vazio(c.ig)) l.insta = LA.ig(c.ig)
   return l
 }
@@ -148,7 +151,7 @@ function aprovaItens(app, empresaId, itens) {
       const d = x.d
       d.lead = d.lead || {}
       const l = dadosLead(c)
-      CAMPOS_LEAD.forEach((k) => { if (!vazio(l[k]) && vazio(d.lead[k])) d.lead[k] = l[k] })
+      CAMPOS_LEAD.map(noLead).forEach((k) => { if (!vazio(l[k]) && vazio(d.lead[k])) d.lead[k] = l[k] })
       if (m.indexOf("telefone") >= 0) { d.tel = String(c.tel).slice(0, 40); x.r.set("telefone", d.tel); x.t = LA.tel(d.tel) }
       if (m.indexOf("instagram") >= 0) { d.usuario = LA.ig(c.ig); d.lead.insta = d.usuario; x.g = d.usuario }
       x.r.set("dados", d)

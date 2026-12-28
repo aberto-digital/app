@@ -432,7 +432,6 @@ function rodaRetomadas(app) {
   let n = 0
   cfgs.forEach((cfg) => {
     const emp = cfg.getString("empresa")
-    let jaAb = 0 // aberturas que já estão prontas e ainda não foram enviadas: contam na meta de leads novos
     let recs = []
     try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"retomar\":true'", "-updated", 20, 0, { e: emp }) } catch (e) { return }
     const ctx = contextoEmpresa(app, emp)
@@ -484,6 +483,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
     if (iaPausada(app, emp)) { stats.pausada = true; return }
     let recs = []
     try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"lead\"'", "-updated", 600, 0, { e: emp }) } catch (e) { return }
+    let jaAb = 0 // aberturas que já estão prontas e ainda não foram enviadas: contam na meta de leads novos
     const fila = []
     recs.forEach((rec) => {
       const d = lerDados(rec)

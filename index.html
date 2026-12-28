@@ -1769,7 +1769,7 @@
 <script src="core/nuvem.js?v=25"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=4"></script>
-<script src="core/busca-leads-ui.js?v=2"></script>
+<script src="core/busca-leads-ui.js?v=3"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -2297,7 +2297,7 @@
   /* ---------- avisos ---------- */
   /* Ponte para core/fidelidade-ui.js (recompensas, estoque e notas). */
   window.AC = {S:function(){ return S; }, salva:function(){ salva(); }, aviso:aviso, desenha:desenha, esc:esc, ic:ic, hoje:function(){ return HOJE; }, addDias:addDias, contato:contato, vai:vai,
-    abreContato:function(id){ vai('mensagens'); abre(id); }, empresa:function(){ try { return localStorage.getItem('abertocore-empresa-nome') || CONFIG.empresa; } catch (e){ return CONFIG.empresa; } }};
+    abreContato:function(id){ vai('mensagens'); abre(id); }, abreLeads:function(){ aba = 'prospeccao'; busca = ''; canaisSel = []; sel = null; vai('mensagens'); }, empresa:function(){ try { return localStorage.getItem('abertocore-empresa-nome') || CONFIG.empresa; } catch (e){ return CONFIG.empresa; } }};
   function aviso(html, alvo){
     var d = document.createElement('div'); d.innerHTML = html; $('#aviso').appendChild(d);
     setTimeout(function(){ d.remove(); }, 4200);

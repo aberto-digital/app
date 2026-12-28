@@ -27,7 +27,7 @@ routerAdd("GET", "/api/abertocore/busca/extensao/estado", (e) => {
   const R = require(`${__hooks}/busca_rotas.js`)
   const emp = R.donoComPlus(e)
   const exts = $app.findRecordsByFilter("busca_extensoes", "empresa = {:e} && ativo = true", "-created", 20, 0, { e: emp }).map((r) => ({ id: r.id, nome: r.getString("nome"), ultimo_uso: r.getString("ultimo_uso") }))
-  const tarefas = $app.findRecordsByFilter("busca_tarefas", "empresa = {:e}", "-created", 10, 0, { e: emp }).map((r) => ({ id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), estado: r.getString("estado"), motivo: r.getString("motivo") }))
+  const tarefas = $app.findRecordsByFilter("busca_tarefas", "empresa = {:e}", "-created", 10, 0, { e: emp }).map((r) => ({ id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), estado: r.getString("estado"), motivo: r.getString("motivo"), resultado: (R.lerJson(r, "passos", {}) || {}).resultado || null }))
   return e.json(200, { extensoes: exts, tarefas: tarefas })
 }, $apis.requireAuth("users"))
 
@@ -63,9 +63,9 @@ routerAdd("POST", "/api/abertocore/busca/extensao/resultado", (e) => {
   if (n > 0) { // avisa no app que o lote da extensão chegou
     try {
       const emp = ext.getString("empresa")
-      const txt = n + (n === 1 ? " lead da extensão espera" : " leads da extensão esperam") + " em Buscar leads."
+      const txt = r.auto ? n + (n === 1 ? " lead da busca entrou" : " leads da busca entraram") + " em Conversas > Leads." : n + (n === 1 ? " lead da extensão espera" : " leads da extensão esperam") + " em Buscar leads."
       require(`${__hooks}/ia.js`).postaChat($app, emp, "ia", "aviso", txt, "")
-      require(`${__hooks}/push.js`).notifica($app, emp, "ia", { titulo: "Busca de leads", corpo: txt, url: "/#buscaleads", tag: "busca-leads" })
+      require(`${__hooks}/push.js`).notifica($app, emp, "ia", { titulo: "Busca de leads", corpo: txt, url: r.auto ? "/#mensagens" : "/#buscaleads", tag: "busca-leads" })
     } catch (er) {}
   }
   return e.json(200, r)

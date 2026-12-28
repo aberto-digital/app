@@ -22,8 +22,11 @@
   }
   function curto(ts){ return quando(ts).replace('semanas', 'sem.').replace('semana', 'sem.').replace('meses', 'meses'); }
   function url(m){ return m ? (/^https?:/.test(m) ? m : API + m) : ''; }
+  /* no visualizador o @ abre o perfil no Instagram; no cartão da faixa (que já é um botão) é só texto */
   function quem(it, curta){
-    return '<div class="dp-quem"><span class="dp-av">' + esc(it.nome.charAt(0).toUpperCase()) + '</span><div><b>' + esc(it.nome) + '</b><span class="ig">@' + esc(it.instagram) + '</span></div>' +
+    var arroba = curta ? '<span class="ig">@' + esc(it.instagram) + '</span>'
+      : '<a class="ig" href="https://www.instagram.com/' + encodeURIComponent(it.instagram) + '/" target="_blank" rel="noopener" aria-label="Abrir o Instagram de ' + esc(it.nome) + '">@' + esc(it.instagram) + '</a>';
+    return '<div class="dp-quem"><div><b>' + esc(it.nome) + '</b>' + arroba + '</div>' +
       '<em><span class="dp-estrelas">' + estrelas(it.nota) + '</span>' + esc(curta ? curto(it.ts) : quando(it.ts)) + '</em></div>';
   }
 
@@ -86,13 +89,19 @@
   }
 
   /* ---------- stories ---------- */
+  /* ícones do visualizador (traço fino, na cor do botão) */
+  function svg(d){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var IC_FILTRO = svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>');
+  var IC_MUDO = svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/>');
+  var IC_SOM = svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>');
+
   var st = null, S = {itens: [], k: 0, f: {ordem: 'recentes', mostrar: 'todos', metodo: ''}, pausa: 0, ini: 0, dur: 6000, raf: 0, video: null, abertoPainel: false, foco: null};
   function monstaStories(){
     st = document.createElement('div'); st.className = 'st'; st.setAttribute('role', 'dialog'); st.setAttribute('aria-modal', 'true'); st.setAttribute('aria-label', 'Depoimentos das clientes');
     st.innerHTML = '<button class="st-fecha" type="button" aria-label="Fechar">✕</button><button class="st-seta a" type="button" aria-label="Depoimento anterior">‹</button><button class="st-seta p" type="button" aria-label="Próximo depoimento">›</button>' +
       '<div class="st-palco"><div class="st-midia"></div><div class="st-sombra"></div><div class="st-seg"></div>' +
-      '<div class="st-topo"><div class="st-nota"><b></b><div><span class="dp-estrelas"></span><small></small></div></div><button class="st-filtro" type="button" aria-expanded="false">⚙ Filtros</button></div>' +
-      '<div class="st-zonas"><div></div><div></div></div><div class="st-base"></div><button class="st-som" type="button" aria-label="Ligar o som">🔇</button>' +
+      '<div class="st-topo"><div class="st-nota"><b></b><div><span class="dp-estrelas"></span><small></small></div></div><button class="st-filtro" type="button" aria-label="Filtros" title="Filtros" aria-expanded="false">' + IC_FILTRO + '</button></div>' +
+      '<div class="st-zonas"><div></div><div></div></div><div class="st-base"></div><button class="st-som" type="button" aria-label="Ligar o som">' + IC_MUDO + '</button>' +
       '<div class="st-veu"></div><div class="st-painel" role="group" aria-label="Filtros"></div></div>';
     document.body.appendChild(st);
     var palco = st.querySelector('.st-palco');
@@ -101,7 +110,7 @@
     st.querySelector('.st-seta.p').onclick = function(){ vai(S.k + 1); };
     st.querySelector('.st-filtro').onclick = function(){ painel(!S.abertoPainel); };
     st.querySelector('.st-veu').onclick = function(){ painel(false); };
-    st.querySelector('.st-som').onclick = function(){ if (S.video){ S.video.muted = !S.video.muted; this.textContent = S.video.muted ? '🔇' : '🔊'; this.setAttribute('aria-label', S.video.muted ? 'Ligar o som' : 'Desligar o som'); } };
+    st.querySelector('.st-som').onclick = function(){ if (S.video){ S.video.muted = !S.video.muted; this.innerHTML = S.video.muted ? IC_MUDO : IC_SOM; this.setAttribute('aria-label', S.video.muted ? 'Ligar o som' : 'Desligar o som'); } };
     st.addEventListener('click', function(e){ if (e.target === st) fecha(); });
     /* toque: esquerda volta, direita avança; segurar pausa; arrastar para baixo fecha */
     var g = null;
@@ -188,7 +197,7 @@
     if (it.midia_tipo === 'video'){
       m.innerHTML = '<video class="fundo" src="' + esc(url(it.midia)) + '" muted playsinline preload="auto"></video>';
       S.video = m.firstChild; st.classList.add('com-video');
-      var som = st.querySelector('.st-som'); som.textContent = '🔇'; som.setAttribute('aria-label', 'Ligar o som');
+      var som = st.querySelector('.st-som'); som.innerHTML = IC_MUDO; som.setAttribute('aria-label', 'Ligar o som');
       S.video.addEventListener('ended', function(){ vai(S.k + 1); });
       var p = S.video.play(); if (p && p.catch) p.catch(function(){});
     } else if (it.midia_tipo === 'foto'){

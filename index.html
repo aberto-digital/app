@@ -4895,17 +4895,10 @@
     var cxEl = $('#cx');
     function sincTexto(){
       cxEl.classList.toggle('tem-texto', !!ta.value.trim() || !!(anexoPend && anexoPend.cid === c.id));
-      // celular: ao editar (ou com texto), o campo ocupa a linha de cima, de ponta a ponta, e os botões ficam numa linha embaixo
-      if (ta.value || document.activeElement === ta) cxEl.classList.add('multi');
-    }
-    function soltaMulti(){
-      setTimeout(function(){
-        if (!ta.value && document.activeElement !== ta && !cxEl.contains(document.activeElement) && !(popCx && popCx.tipo)) cxEl.classList.remove('multi');
-      }, 200);
+      // celular: sem texto a barra fica numa linha só; ao escrever, o texto sobe para a linha de cima e os botões ficam embaixo
+      cxEl.classList.toggle('multi', !!ta.value);
     }
     ta.addEventListener('input', sincTexto); sincTexto();
-    ta.addEventListener('focus', sincTexto); ta.addEventListener('blur', soltaMulti);
-    cxEl.addEventListener('focusout', soltaMulti);
     ta.addEventListener('input', function(){
       var q = barraAtalho();
       if (q !== null && modoCx !== 'nota') popRap(q);

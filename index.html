@@ -1702,6 +1702,31 @@
   .lig-sheet .lig-res button{padding:12px 8px;font-size:14px}
   .lig-sheet .lig-res .pula{border:1px dashed var(--linha2);background:transparent;color:var(--sec);border-radius:10px}
   .lig-sheet .lig-salva{width:100%;height:48px;justify-content:center;font-size:15px}
+  @media (max-width:760px){
+    #cx.multi:not(.gravando) .cx-form{flex-wrap:wrap}
+    #cx.multi:not(.gravando) #texto{order:-2;flex:1 1 100%;width:100%;padding:10px 8px 4px}
+    #cx.multi:not(.gravando) #cxBarra #cxIA{margin-left:auto}
+    #cx:not(.gravando) .cx-form{gap:0;padding:6px 6px}
+    #cx:not(.gravando) #cxBarra #anexar,#cx:not(.gravando) #cxBarra #cxViaM{width:36px}
+    #cx:not(.gravando) #cxBarra #cxIA{width:36px}
+  }
+  .lig-acoes{display:flex;gap:8px;align-items:stretch}
+  .lig-acoes .lig-volta{display:flex;align-items:center;flex:0 0 52px;width:52px;height:48px;margin:0;padding:0;justify-content:center;font-size:26px;line-height:1;font-weight:500;background:var(--branco);color:var(--tinta,#141b2d);border:1px solid var(--linha2)}
+  .lig-acoes .lig-salva{flex:1 1 0;width:auto;min-width:0}
+  .lig-sheet:focus-within{padding-bottom:10px}
+  .lig-dt{gap:8px}
+  .lig-quando .lig-dt .lig-dt-ic{display:inline-flex;color:var(--sec)}
+  .lig-dt-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .lig-sheet-top{gap:10px;min-height:44px}
+  .lig-sheet-top b{flex:0 0 auto}
+  .lig-sheet-top .lig-quando{margin:0;flex:1 1 auto;min-width:0;justify-content:flex-end}
+  .lig-sheet-top .lig-quando .lig-dt{flex:1 1 0;max-width:110px;padding:8px 6px}
+  .lig-sheet-top .lig-quando input[type=time]{flex:0 0 120px;width:120px;padding:0 8px}
+  .lig-sheet-top .lig-quando>span{display:none}
+  .lig-sheet-top .lig-quando .lig-dt{flex:1 1 0;max-width:none;padding:8px 6px;gap:6px}
+  .lig-sheet-top .lig-quando .lig-dt span{white-space:nowrap}
+  .lig-sheet-top .lig-quando .lig-dt input[type=time]{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+  .lig-sheet-top .lig-quando{gap:6px}
 </style>
 </head>
 <body>
@@ -3643,12 +3668,13 @@
         '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa do WhatsApp com este número, sem mensagem. Toque no ícone de chamada para ligar." aria-label="Ligar no WhatsApp">' + ic('wa') + '</a><button type="button" class="btn lig-ligar lig-reg" id="lgReg" title="Registrar resultado sem ligar" aria-label="Registrar resultado sem ligar">' + ic('prancheta') + '</button></div>' : '<div class="lig-cont">Sem telefone válido</div><button type="button" class="btn lig-reg" id="lgReg">Registrar resultado</button>') + '</div></div>' +
       '<div class="lig-fundo' + (emCham ? ' abre' : '') + '" id="lgFundo"></div>' +
       '<div class="lig-sheet' + (emCham ? ' abre' : '') + '" id="lgSheet" role="dialog" aria-label="Registrar a ligação">' +
-        '<div class="lig-sheet-top"><b id="lgSheetT">Como foi a ligação?</b><button type="button" id="lgFecha" aria-label="Fechar">\u2715</button></div>' +
+        '<div class="lig-sheet-top"><b id="lgSheetT">Como foi a ligação?</b>' +
+          '<div class="lig-quando" id="lgQuando" title="Vale para Retornar depois, Não é o dono e Reunião marcada"><label class="lig-dt"><span class="lig-dt-ic">' + ic('agenda') + '</span><span id="lgDataTx">' + dataCurta(proxDiaUtil(1)) + '</span><input id="lgData" type="date" value="' + proxDiaUtil(1) + '" aria-label="Data para voltar a ligar"></label><label class="lig-dt"><span class="lig-dt-ic">' + ic('relogio') + '</span><span id="lgHoraTx">Horário</span><input id="lgHora" type="time" aria-label="Horário (opcional)"></label></div>' +
+        '</div>' +
         '<div class="lig-res" id="lgRes">' + LIG_RES.map(function(r){ return '<button type="button" data-r="' + r.k + '"' + (r.cl ? ' class="' + r.cl + '"' : '') + '>' + r.t + '</button>'; }).join('') + (c.lead && stDe(c) === 'prospeccao' ? '<button type="button" id="lgPula" class="pula">Pular</button>' : '') + '</div>' +
-        '<div class="lig-passo2" id="lgPasso2" hidden><button type="button" class="lig-volta" id="lgVolta">\u2039 Trocar resultado</button>' +
+        '<div class="lig-passo2" id="lgPasso2" hidden>' +
           '<textarea id="lgNota" class="lig-nota" rows="3" placeholder="Anotação da ligação: quem atendeu, o que disse, melhor horário…" aria-label="Anotação da ligação"></textarea>' +
-          '<div class="lig-quando" id="lgQuando" title="Vale para Retornar depois e Não é o dono"><span>Retornar:</span><label class="lig-dt"><span id="lgDataTx">' + dataCurta(proxDiaUtil(1)) + '</span><input id="lgData" type="date" value="' + proxDiaUtil(1) + '" aria-label="Data para voltar a ligar"></label><input id="lgHora" type="time" aria-label="Horário (opcional)"></div>' +
-          '<button type="button" class="btn pri lig-salva" id="lgSalva">Salvar</button></div>' +
+          '<div class="lig-acoes"><button type="button" class="btn lig-volta" id="lgVolta" title="Trocar resultado" aria-label="Trocar resultado">\u2039</button><button type="button" class="btn pri lig-salva" id="lgSalva">Salvar</button></div></div>' +
       '</div></div>';
   }
   function ligaPainel(c){
@@ -3658,16 +3684,18 @@
       ['#lgFundo', '#lgSheet'].forEach(function(q){ var x = $(q); if (x) x.classList.toggle('abre', !!on); });
       if (on) passo(1);
     }
+    function horaTx(){ var h = $('#lgHora'), t = $('#lgHoraTx'); if (h && t) t.textContent = h.value || 'Horário'; }
     function passo(n){
       var r1 = $('#lgRes'), p2 = $('#lgPasso2'), t = $('#lgSheetT'); if (!r1 || !p2) return;
       r1.hidden = n !== 1; p2.hidden = n !== 2;
-      if (t) t.textContent = n === 1 ? 'Como foi a ligação?' : ligRotulo(esc1);
-      if (n === 2){ var qd = $('#lgQuando'); if (qd) qd.hidden = !(esc1 === 'retornar' || esc1 === 'naodono'); }
+      if (t) t.textContent = n === 1 ? 'Como foi a ligação?' : (esc1 === 'reuniao' ? 'Reunião' : (esc1 === 'retornar' || esc1 === 'naodono' || esc1 === 'nao' || esc1 === 'caixa') ? 'Retornar' : ligRotulo(esc1));
+      if (n === 2){ var qd = $('#lgQuando'); if (qd) qd.hidden = !(esc1 === 'retornar' || esc1 === 'naodono' || esc1 === 'reuniao' || esc1 === 'nao' || esc1 === 'caixa'); var hh = $('#lgHora'); if (hh && esc1 === 'reuniao' && !hh.value) hh.value = BELEZA ? '09:00' : '10:00'; if (hh) horaTx(); var sv = $('#lgSalva'); if (sv) sv.textContent = esc1 === 'reuniao' ? 'Agendar reunião' : 'Salvar'; }
     }
     ['#lgLigar', '#lgWa', '#lgReg'].forEach(function(q){ var x = $(q); if (x) x.addEventListener('click', function(){ sheet(true); }); });
     var lf = $('#lgFecha'); if (lf) lf.onclick = function(){ sheet(false); };
     var lfd = $('#lgFundo'); if (lfd) lfd.onclick = function(){ sheet(false); };
     var lv = $('#lgVolta'); if (lv) lv.onclick = function(){ passo(1); };
+    var lh = $('#lgHora'); if (lh) lh.addEventListener('input', horaTx);
     var ld = $('#lgData'); if (ld) ld.addEventListener('input', function(){ var t = $('#lgDataTx'); if (t && ld.value) t.textContent = dataCurta(ld.value); });
     $('#lgRes').onclick = function(e){ var b = e.target.closest('button[data-r]'); if (!b) return; esc1 = b.getAttribute('data-r'); passo(2); var nt = $('#lgNota'); if (nt) nt.focus(); };
     var lsv = $('#lgSalva'); if (lsv) lsv.onclick = function(){ if (esc1) registraLigacao(c, esc1); };
@@ -3703,7 +3731,7 @@
     if (k === 'nao' || k === 'caixa'){
       txt += ' (' + sem + ' de ' + LIG_MAX + ' sem atender)';
       if (sem >= LIG_MAX){ esgota(c); fim = 'Três tentativas sem atender: o lead vai para Esgotados e volta em ' + dataCurta(c.followup) + ' para uma nova tentativa.'; }
-      else { c.followup = proxDiaUtil(1); txt += ', voltar a ligar em ' + dataCurta(c.followup); }
+      else { c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1); if (hora && data && diffDias(data) >= 0) c.lig.hora = hora; txt += ', voltar a ligar em ' + dataCurta(c.followup) + (c.lig.hora ? ' às ' + c.lig.hora : ''); }
     } else if (k === 'naodono' || k === 'retornar'){
       c.esgotado = false; c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1);
       if (hora && data && diffDias(data) >= 0) c.lig.hora = hora;
@@ -3723,8 +3751,14 @@
     if (abrirReuniao){
       ligPainelId = null;
       desenhaLista(); desenhaConversa(); desenhaDetalhe();
-      aviso('Reunião marcada com <b>' + esc(c.nome) + '</b>. O lead passou para a Entrada. Agende o horário.');
-      modalEvento(c.id);
+      if (data && hora && diffDias(data) >= 0){
+        var ev = {id:S.prox.e++, contato:c.id, titulo:'Reunião', data:data, hora:hora, tipo:'Reunião', lembrar:true};
+        S.eventos.push(ev); salva(); desenha();
+        aviso('Reunião agendada com <b>' + esc(c.nome) + '</b> em ' + dataCurta(data) + ' às ' + hora + '. O lead passou para a Entrada.');
+      } else {
+        aviso('Reunião marcada com <b>' + esc(c.nome) + '</b>. O lead passou para a Entrada. Agende o horário.');
+        modalEvento(c.id);
+      }
       return;
     }
     aviso('<b>' + esc(c.nome) + '</b>: ' + esc(r.t.toLowerCase()) + '.' + (fim ? ' ' + fim : ''));
@@ -4859,7 +4893,12 @@
       if (e.target.closest('[data-rapger]')){ fechaPopCx(); modalRespostas(); }
     };
     var cxEl = $('#cx');
-    function sincTexto(){ cxEl.classList.toggle('tem-texto', !!ta.value.trim() || !!(anexoPend && anexoPend.cid === c.id)); }
+    function sincTexto(){
+      cxEl.classList.toggle('tem-texto', !!ta.value.trim() || !!(anexoPend && anexoPend.cid === c.id));
+      // celular: com texto de mais de uma linha, o campo ocupa a largura toda e os botões descem para uma linha embaixo
+      if (!ta.value) cxEl.classList.remove('multi');
+      else if (!cxEl.classList.contains('multi') && ta.scrollHeight > 56) cxEl.classList.add('multi');
+    }
     ta.addEventListener('input', sincTexto); sincTexto();
     ta.addEventListener('input', function(){
       var q = barraAtalho();

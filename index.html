@@ -1073,6 +1073,8 @@
   .detalhe.det2 .cab-via{justify-content:flex-start}
   .det-pg .det-acoes{justify-content:flex-start;margin:12px 0 16px}
   .det-resumo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+  .rs-ciclo{display:block;font-size:12px;font-weight:500;color:var(--sec)}
+  .chip.ciclo{background:transparent;border:1px solid var(--linha);color:var(--sec);white-space:nowrap}.chip.ciclo.comb{color:var(--tinta,inherit);font-weight:600}
   .rs-it{background:var(--sup2,#f4f6fa);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
   .rs-it span{font-size:11.5px;color:var(--sec);text-transform:uppercase;letter-spacing:.03em}
   .rs-it b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
@@ -1930,6 +1932,17 @@
   function chipTipo(t){ if (t !== 'Cliente') return ''; /* na lista só aparece quando é Cliente (o resto é lead) */ return '<span class="chip ' + (t === 'Cliente' ? 'cliente' : 'lead') + '">' + t + '</span>'; }
   /* Na lista de contatos só aparece o retorno quando está atrasado (data e tentativas de ligação ficam no card e na ligação). */
   function chipAtraso(c){ return c.followup && diffDias(c.followup) < 0 ? '<span class="chip atraso">Retorno atrasado</span>' : ''; }
+  /* fuComb guarda a data que a equipe marcou (retorno, ligação ou compromisso). Enquanto for igual ao próximo retorno, é "Retorno combinado"; quando a cadência muda a data, deixa de ser. */
+  function retCombinado(c){ return !!c.followup && (c.tipo === 'Cliente' || c.fuComb === c.followup); }
+  /* Ponto do lead no ciclo: retorno combinado, ou qual dos 3 follow-ups é o próximo. */
+  function pontoCiclo(c){
+    if (!c.followup || c.ignorado || c.status === 'finalizado') return '';
+    if (retCombinado(c) || (c.retomar && diffDias(c.followup) >= 0)) return 'Retorno combinado';
+    if (c.tipo === 'Cliente') return '';
+    if (c.esgotado) return diffDias(c.followup) > 0 ? '' : 'Nova tentativa'; // passaram os 30 dias de Esgotados
+    var n = semRetornoLead(c) ? ligEnvios(c) - (c.cicloBase || 0) : envSemResposta(c);
+    return n >= 1 && n <= 3 ? 'Follow-up ' + n + ' de 3' : '';
+  }
   function chipFollow(c){
     if (!c.followup) return '';
     var d = diffDias(c.followup);
@@ -1974,6 +1987,7 @@
       {nome:'Beatriz Costa', negocio:'Doce Arte Confeitaria', canal:'WhatsApp', tipo:'Lead', etapa:'Perdido', valor:650, followup:null, status:'finalizado', tel:'(11) 9 7xxx-1188', origem:'Site', nota:'Sem orçamento agora. Retomar em março.', msgs:[
         ['cli','Por enquanto não vou conseguir, obrigada',60*96]], naoLidas:0}
     ];
+    C[3].fuComb = C[3].followup; C[4].fuComb = C[4].followup; // exemplos de retorno agendado pela equipe
     C.forEach(function(c, i){ c.id = i + 1; c.msgs = c.msgs.map(function(m){ return {de:m[0], txt:m[1], ts:min(m[2])}; }); });
     var E = [
       {id:1, contato:1, titulo:'Diagnóstico da oficina', data:addDias(0), hora:'15:00', tipo:'Visita'},
@@ -3736,9 +3750,9 @@
     if (k === 'nao' || k === 'caixa'){
       txt += ' (' + sem + ' de ' + LIG_MAX + ' sem atender)';
       if (sem >= LIG_MAX){ esgota(c); fim = 'Três tentativas sem atender: o lead vai para Esgotados e volta em ' + dataCurta(c.followup) + ' para uma nova tentativa.'; }
-      else { c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1); if (hora && data && diffDias(data) >= 0) c.lig.hora = hora; txt += ', voltar a ligar em ' + dataCurta(c.followup) + (c.lig.hora ? ' às ' + c.lig.hora : ''); }
+      else { c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1); if (hora && data && diffDias(data) >= 0){ c.lig.hora = hora; c.fuComb = c.followup; } txt += ', voltar a ligar em ' + dataCurta(c.followup) + (c.lig.hora ? ' às ' + c.lig.hora : ''); }
     } else if (k === 'naodono' || k === 'retornar'){
-      c.esgotado = false; c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1);
+      c.esgotado = false; c.followup = data && diffDias(data) >= 0 ? data : proxDiaUtil(1); c.fuComb = c.followup;
       if (hora && data && diffDias(data) >= 0) c.lig.hora = hora;
       txt += ', voltar a ligar em ' + dataCurta(c.followup) + (c.lig.hora ? ' às ' + c.lig.hora : '');
     } else if (k === 'sem'){
@@ -3800,7 +3814,8 @@
   /* na lista de conversas cada contato mostra só o aviso mais importante, para o cartão ficar em 3 linhas */
   function chipPrincipal(c){
     if (c.ignorado) return '<span class="chip">Ignorado</span>';
-    var h = '<span class="chip etapa">' + esc(c.etapa) + '</span>';
+    var h = '<span class="chip etapa">' + esc(c.etapa) + '</span>', pc = stDe(c) === 'prospeccao' ? pontoCiclo(c) : '';
+    if (pc) h += '<span class="chip ciclo' + (pc === 'Retorno combinado' ? ' comb' : '') + '">' + pc + '</span>';
     if (c.followup && diffDias(c.followup) < 0) h += '<span class="chip atraso mini ic-so" title="Retorno atrasado" aria-label="Retorno atrasado">' + ic('relogio') + '</span>';
     if (c.rascunho && c.rascunho.txt && stDe(c) === 'prospeccao') h += '<span class="chip pronta-ic" title="Mensagem pronta: escrita pela IA, é só revisar e enviar" aria-label="Mensagem pronta">' + ic('msg') + '</span>';
     if (auditoriaProntaPend(c)) h += '<span class="chip mini ic-so" title="O PDF da auditoria já foi gerado: abra a conversa e envie" aria-label="Auditoria pronta">' + ic('arquivo') + '</span>';
@@ -5079,7 +5094,7 @@
     var pe = proxEvento(c);
     return (pe ? '<div class="dado"><span>Próximo compromisso</span><span>' + esc(pe.titulo) + ', ' + dataCurta(pe.data) + ' às ' + esc(pe.hora) + '</span></div>' : '') + '<div class="det-resumo">' +
       it('etapa', 'Etapa', esc(c.etapa || '-'), d ? '<em title="Tempo nesta etapa">' + ic('relogio') + esc(d) + '</em>' : '') +
-      it('followup', 'Próximo retorno', c.followup ? dataCurta(c.followup) : '-') +
+      it('followup', 'Próximo retorno', c.followup ? dataCurta(c.followup) + (pontoCiclo(c) ? '<small class="rs-ciclo">' + pontoCiclo(c) + '</small>' : '') : '-') +
       it('resp', 'Responsável', r ? esc(r.nome) : 'Ninguém') + it('valor', 'Valor', c.valor ? 'R$ ' + esc(String(c.valor)) : '-') + '</div>' +
       (c.nota ? '<div class="det-nota-ro">' + esc(c.nota) + '</div>' : '');
   }
@@ -5138,7 +5153,7 @@
         if (feito) return; feito = true; var v = el.value;
         if (k === 'etapa'){ if (v !== c.etapa) mudaEtapa(c, v); }
         else if (k === 'resp'){ c.resp = v || undefined; salva(); var pp = pessoa(c.resp); aviso(pp ? 'Conversa com <b>' + esc(c.nome) + '</b> agora é de ' + esc(pp.nome) + '.' : 'Conversa sem responsável.'); }
-        else if (k === 'followup'){ c.followup = v || null; if (c.lig) c.lig.hora = ''; salva(); }
+        else if (k === 'followup'){ c.followup = c.fuComb = v || null; c.fuAuto = false; if (c.lig) c.lig.hora = ''; salva(); }
         else { c.valor = +v || 0; salva(); }
         desenhaDetalhe(); desenhaLista();
       }
@@ -5290,7 +5305,7 @@
       (c.nota ? '<p style="font-size:13.5px;color:var(--sec);margin-bottom:12px">' + esc(c.nota) + '</p>' : '') +
       '<div class="bts"><button class="btn" value="conversa">Abrir conversa</button><button class="btn pri" value="salvar">Salvar</button></div></form>';
     M.onclose = function(){
-      if (M.returnValue === 'salvar'){ c.valor = +$('#mVal').value || 0; c.followup = $('#mFu').value || null; mudaEtapa(c, $('#mEt').value); vFunil(); }
+      if (M.returnValue === 'salvar'){ c.valor = +$('#mVal').value || 0; if (($('#mFu').value || null) !== (c.followup || null)){ c.followup = c.fuComb = $('#mFu').value || null; c.fuAuto = false; } mudaEtapa(c, $('#mEt').value); vFunil(); }
       if (M.returnValue === 'conversa'){ vai('mensagens'); abre(c.id); }
       M.onclose = null;
     };
@@ -5430,7 +5445,7 @@
     c.esgotado = false; c.filaDia = null; c.fuAuto = false; c.evRet = e.id; // evRet: este compromisso já fechou o retorno; um retorno combinado depois dele continua valendo
     if (c.tipo === 'Cliente'){ if (c.followup && c.followup <= e.data) c.followup = null; return; }
     if (c.status === 'entrada' && !c.naoLidas && diffDias(e.data) > 14) c.status = 'esperando'; // combinado para longe: espera na Prospecção (Voltam em outro dia) e volta para a Entrada se o lead escrever
-    c.followup = e.data; if (c.lig) c.lig.hora = e.hora || '';
+    c.followup = c.fuComb = e.data; if (c.lig) c.lig.hora = e.hora || '';
     if (c.rascunho) c.rascunho = null; // a mensagem pronta era para o retorno que acabou de ser concluído
   }
   function proxEvento(c){ return S.eventos.filter(function(e){ return e.contato === c.id && evVale(e) && diffDias(e.data) >= 0; }).sort(function(a, b){ return a.data + a.hora < b.data + b.hora ? -1 : 1; })[0]; }
@@ -5463,15 +5478,15 @@
       return '<div class="dia-col' + (d === HOJE ? ' hoje' : '') + '"><div class="d">' + (d === HOJE ? 'hoje' : dt.toLocaleDateString('pt-BR', {weekday:'short'}).replace('.', '')) + '</div><div class="n">' + dt.getDate() + '</div>' +
         evs.map(function(e){ var c = contato(e.contato); return '<button class="ev ' + ({'Visita':'visita','Ligação':'ligacao','Aplicação':'visita','Manutenção':'ligacao','Remoção':'remocao'}[e.tipo] || '') + '" data-c="' + e.contato + '"><b>' + e.hora + ' ' + e.tipo + '</b>' + esc(e.titulo) + (c ? '<br><span style="color:var(--sec)">' + esc(c.nome) + '</span>' : '') + '</button>'; }).join('') + '</div>';
     }).join('');
-    // retorno no mesmo dia de um compromisso já aparece como compromisso
-    var fus = S.contatos.filter(function(c){ return c.followup && !S.eventos.some(function(e){ return e.contato === c.id && e.data === c.followup && evVale(e) && diffDias(e.data) >= 0; }); }).sort(function(a, b){ return a.followup < b.followup ? -1 : 1; });
-    /* Follow-up em duas colunas de largura fixa, com os cards rolando dentro: próximos 3 dias e atrasados (o que está mais adiante só entra na contagem). */
+    // só o que a equipe agendou: os follow-ups automáticos ficam na aba Leads. Retorno no mesmo dia de um compromisso já aparece como compromisso
+    var fus = S.contatos.filter(function(c){ return retCombinado(c) && !c.ignorado && !S.eventos.some(function(e){ return e.contato === c.id && e.data === c.followup && evVale(e) && diffDias(e.data) >= 0; }); }).sort(function(a, b){ return a.followup < b.followup ? -1 : 1; });
+    /* Retornos agendados em duas colunas de largura fixa, com os cards rolando dentro: próximos e atrasados. */
     function fuCol(tit, L, vazio, comDia){
       var ult = null;
       return '<div class="fu-col"' + (comDia ? '' : ' data-sec="atr"') + '><div class="fu-col-t"><b>' + tit + '</b><span>' + L.length + '</span></div><div class="fu-rol">' + (L.length ? L.map(function(c){
         var cab = '';
         if (comDia && c.followup !== ult){ ult = c.followup; var d = diffDias(c.followup); cab = '<div class="grupo-t">' + (d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : dataCurta(c.followup)) + '</div>'; }
-        return cab + '<div class="fu">' + avatar(c) + '<div class="mid"><div class="nm">' + esc(c.nome) + '</div><div class="ac' + (!comDia ? ' atrasada' : '') + '">' + esc(c.negocio) + ', ' + c.etapa.toLowerCase() + ' (' + dataCurta(c.followup) + ')</div>' +
+        return cab + '<div class="fu">' + avatar(c) + '<div class="mid"><div class="nm">' + esc(c.nome) + '</div><div class="ac' + (!comDia ? ' atrasada' : '') + '">' + esc(c.negocio) + ', ' + c.etapa.toLowerCase() + ' (' + dataCurta(c.followup) + (ligHora(c) ? ' às ' + ligHora(c) : '') + ')</div>' +
           '<div class="bts"><button class="btn peq" data-abre="' + c.id + '">Abrir conversa</button><button class="btn peq" data-feito="' + c.id + '">' + ic('ok') + 'Feito</button></div></div></div>';
       }).join('') : '<div class="vazio">' + vazio + '</div>') + '</div></div>';
     }
@@ -5485,9 +5500,9 @@
       }).join('') : '<div class="vazio">Nenhum compromisso depois dos próximos 7 dias.</div>') + '</div></div>';
     }
     function fuPainel(F){
-      var atr = F.filter(function(c){ return diffDias(c.followup) < 0; }), prox = F.filter(function(c){ var d = diffDias(c.followup); return d >= 0 && d <= 3; }), alem = F.filter(function(c){ return diffDias(c.followup) > 3; }).length;
-      return '<section class="painel ag-fu" data-sec="fu"><h2>' + (BELEZA ? 'Retornos combinados' : 'Follow-up') + (alem ? '<small class="fu-alem">' + alem + (alem === 1 ? ' retorno mais adiante' : ' retornos mais adiante') + '</small>' : '') + '</h2><div class="fu-cols">' +
-        fuCol('Próximos 3 dias', prox, 'Nenhum retorno nos próximos 3 dias.', true) + fuCol('Atrasados', atr, 'Nenhum retorno atrasado.', false) + evCol() + painelOnline() + '</div></section>';
+      var atr = F.filter(function(c){ return diffDias(c.followup) < 0; }), prox = F.filter(function(c){ return diffDias(c.followup) >= 0; });
+      return '<section class="painel ag-fu" data-sec="fu"><h2>Retornos agendados<small class="fu-alem">Os follow-ups da prospecção ficam em Leads</small></h2><div class="fu-cols">' +
+        fuCol('Próximos retornos', prox, 'Nenhum retorno agendado.', true) + fuCol('Atrasados', atr, 'Nenhum retorno atrasado.', false) + evCol() + painelOnline() + '</div></section>';
     }
     var manut = '';
     if (BELEZA){
@@ -5509,7 +5524,9 @@
       var a = e.target.closest('[data-abre]'), f = e.target.closest('[data-feito]'), ev = e.target.closest('.ev'), am = e.target.closest('[data-agm]');
       if (am){ var cm = contato(+am.getAttribute('data-agm')), fm = cm.ficha; modalEvento(cm.id, {tipo:'Manutenção', titulo:'Manutenção' + (fm.metodo ? ' (' + fm.metodo.toLowerCase() + ')' : ''), data:fm.proxima < HOJE ? addDias(1) : fm.proxima}); return; }
       if (a){ vai('mensagens'); abre(+a.getAttribute('data-abre')); }
-      if (f){ var c = contato(+f.getAttribute('data-feito')); c.followup = null; salva(); aviso('Retorno de <b>' + esc(c.nome) + '</b> concluído.'); vAgenda(); }
+      if (f){ var c = contato(+f.getAttribute('data-feito')); var segue = c.tipo !== 'Cliente' && c.status !== 'finalizado';
+        c.followup = segue ? proxDiaUtil(3) : null; c.fuComb = null; if (c.lig) c.lig.hora = ''; // lead: continua no ciclo em vez de ficar sem data
+        salva(); aviso('Retorno de <b>' + esc(c.nome) + '</b> concluído.' + (segue ? ' Se não houver resposta, volta em Leads no dia ' + dataCurta(c.followup) + '.' : '')); vAgenda(); }
       var st = e.target.closest('[data-evst]'), ir = e.target.closest('[data-v-ir]');
       if (st){ acaoEvento(+st.getAttribute('data-ev'), st.getAttribute('data-evst')); return; }
       if (ir){ vai(ir.getAttribute('data-v-ir')); return; }
@@ -5639,7 +5656,7 @@
       }
       var maxId = S.contatos.reduce(function(m, x){ return Math.max(m, x.id); }, 0);
       var n = {id:Math.max(maxId + 1, S.prox.c || 1), nome:nome, negocio:$('#cNeg').value.trim(), canal:$('#cCanal').value, tipo:$('#cTipo').value,
-        etapa:$('#cEt').value, valor:+$('#cVal').value || 0, followup:$('#cFol').value || null, status:'entrada', tel:$('#cTel').value.trim(),
+        etapa:$('#cEt').value, valor:+$('#cVal').value || 0, followup:$('#cFol').value || null, fuComb:$('#cFol').value || null, status:'entrada', tel:$('#cTel').value.trim(),
         origem:$('#cOrig').value, nota:$('#cNota').value.trim(), naoLidas:0, criado:HOJE, criadoTs:agoraMs(),
         usuario:$('#cIg').value.trim().replace(/^@/, '') || undefined, email:$('#cMail').value.trim().toLowerCase() || undefined, endereco:$('#cEnd').value.trim() || undefined, site:$('#cSite').value.trim() || undefined,
         msgs:[{de:'sis', txt:'Contato cadastrado em ' + dataCurta(HOJE) + '.', ts:agoraMs()}]};
@@ -5786,6 +5803,12 @@
   }
   function retomaEsperando(){
     var mudou = false;
+    S.contatos.forEach(function(c){ // retornos marcados pela equipe antes de existir a marca fuComb: horário de ligação, "Retornar depois" ou compromisso
+      if (c.fuComb !== undefined || !c.followup || c.tipo === 'Cliente') return;
+      var l = ligTent(c).slice(-1)[0], eq = (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).pop();
+      var daLig = l && (l.r === 'retornar' || l.r === 'naodono' || ligHora(c)) && (!eq || (eq.ts || 0) <= l.ts);
+      if (daLig || S.eventos.some(function(e){ return e.id === c.evRet && e.contato === c.id && e.data === c.followup; })){ c.fuComb = c.followup; mudou = true; }
+    });
     S.contatos.forEach(function(c){ // compromisso futuro já marcado, mas o retorno antigo ficou aberto (ou sumiu): o retorno passa para o dia do compromisso
       if (c.tipo === 'Cliente' || c.ignorado || c.status === 'finalizado' || c.naoLidas || !S.eventos.length) return;
       if (c.status === 'entrada' && ultimaFala(c) === 'cli' && (ligTent(c).slice(-1)[0] || {}).r !== 'reuniao') return; // ainda espera a nossa resposta: não sai da Entrada

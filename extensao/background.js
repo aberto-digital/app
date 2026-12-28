@@ -18,11 +18,11 @@ async function api(metodo, caminho, corpo) {
 
 // ---------- leitura de páginas ----------
 async function carregaReceitas() {
-  var s = await le(['receitas', 'receitasEm']);
-  if (s.receitas && Date.now() - (s.receitasEm || 0) < 3600000) return s.receitas;
+  var s = await le(['receitas', 'receitasEm', 'receitasV']), v = chrome.runtime.getManifest().version;
+  if (s.receitas && s.receitasV === v && Date.now() - (s.receitasEm || 0) < 3600000) return s.receitas;
   var j = await api('GET', '/receitas');
   var m = {}; j.receitas.forEach(function (r) { m[r.site + '/' + r.passo] = r; });
-  await guarda({ receitas: m, receitasEm: Date.now() });
+  await guarda({ receitas: m, receitasEm: Date.now(), receitasV: v });
   return m;
 }
 // Janela normal, sem roubar o foco: minimizada, o Chrome pode não desenhar a página e a leitura vem vazia.
@@ -53,34 +53,60 @@ async function leitura(tabId, receita) {
   var ultimo = { valores: {}, faltando: [] };
   for (var i = 0; i < 5; i++) {
     ultimo = await executa(tabId, function (r) { return Receita.leia(document, r); }, [receita], i === 0 ? ['receita.js'] : null) || ultimo;
-    if (!ultimo.faltando.length) { await espera(1500); return await executa(tabId, function (r) { return Receita.leia(document, r); }, [receita], null) || ultimo; } // o nome aparece antes do telefone e do site
+    var pronto = (receita.aguarda || []).every(function (k) { return ultimo.valores[k]; }); // ex.: a grade de posts chega depois do nome
+    if (!ultimo.faltando.length && (pronto || i === 4)) { await espera(1500); return await executa(tabId, function (r) { return Receita.leia(document, r); }, [receita], null) || ultimo; } // o nome aparece antes do telefone e do site
     await espera(2000);
   }
   return ultimo;
 }
-async function lista(tabId, receita, max) {
-  await executa(tabId, function (sel, vezes) {
-    var feed = document.querySelector(sel); if (!feed) return 0;
-    return new Promise(function (ok) { var n = 0; (function passo() { feed.scrollTop = feed.scrollHeight; if (++n >= vezes) return ok(n); setTimeout(passo, 1500); })(); });
-  }, [receita.rolagem || 'div[role="feed"]', 6], ['receita.js']);
-  var itens = await executa(tabId, function (r) { return Receita.lista(document, r); }, [receita]) || [];
-  return itens.slice(0, max);
+// Rola a lista até achar "max" resultados que ainda não foram lidos, ou até ela parar de crescer.
+async function lista(tabId, receita, max, vistos) {
+  await executa(tabId, function () { return 1; }, [], ['receita.js']);
+  var novos = [], antes = -1, parado = 0;
+  for (var i = 0; i < 20; i++) {
+    var itens = await executa(tabId, function (r) { return Receita.lista(document, r); }, [receita]) || [];
+    novos = itens.filter(function (u) { return !vistos[chaveMaps(u)]; });
+    if (novos.length > max) break;
+    parado = itens.length === antes ? parado + 1 : 0; antes = itens.length;
+    if (parado >= 3) break;
+    await executa(tabId, function (sel) { var f = document.querySelector(sel); if (f) f.scrollTop = f.scrollHeight; }, [receita.rolagem || 'div[role="feed"]']);
+    await espera(1500);
+  }
+  return { itens: novos.slice(0, max), total: antes < 0 ? novos.length : Math.max(antes, novos.length), sobrou: novos.length > max };
 }
 async function relata(tabId, site, passo, faltando) {
   var esb = await executa(tabId, function () { return Receita.esboco(document.body); }, []);
   await api('POST', '/relatorio', { site: site, passo: passo, esboco: esb, faltando: faltando });
 }
-function cand(v, fonte, ramo, cidade) { return { empresa: v.nome, tel: v.telefone, site: v.site, endereco: v.endereco, nota: v.nota, avaliacoes: v.avaliacoes, ramo: ramo, cidade: cidade, fonte: fonte }; }
+function cand(v, fonte, ramo, cidade, chave) { return { empresa: v.nome, tel: v.telefone, site: v.site, endereco: v.endereco, nota: v.nota, avaliacoes: v.avaliacoes, ramo: ramo, cidade: cidade, fonte: fonte, chave: chave }; }
+
+// ---------- memória: o que já foi lido, para cada hora (e cada dia) seguir de onde parou ----------
+var DIAS_VISTO = 30;
+// O endereço do Maps muda a cada visita; o código do lugar dentro dele, não.
+function chaveMaps(u) { var m = String(u).match(/!1s(0x[0-9a-f]+:0x[0-9a-f]+)/i); return 'm:' + (m ? m[1].toLowerCase() : String(u).split('?')[0].slice(0, 150)); }
+async function abreMemoria(passos, id) {
+  var tudo = (await le(['memoria'])).memoria || {}, k = (passos.perfil || id) + '|' + JSON.stringify([passos.ramos, passos.cidades]), hoje = Limites.diaBR();
+  var corte = Limites.diaBR(Date.now() - DIAS_VISTO * 86400000);
+  Object.keys(tudo).forEach(function (q) { if ((tudo[q].uso || '') < corte) delete tudo[q]; });
+  var m = tudo[k] = tudo[k] || { v: {}, fila: [], g: {} };
+  Object.keys(m.v).forEach(function (q) { if (m.v[q] < corte) delete m.v[q]; });
+  m.uso = hoje;
+  // g: até que página do Google cada busca já foi hoje; em outro dia recomeça da primeira
+  if (m.gDia !== hoje) { m.g = {}; m.gDia = hoje; }
+  return { m: m, salva: function () { return guarda({ memoria: tudo }); } };
+}
 
 // A pessoa pode fechar a janela da busca no meio do trabalho.
 function janelaSumiu(e) { return /No tab with id|No window with id|Frame with ID .* was removed|tab was closed/i.test(String((e && e.message) || '')); }
 
 // ---------- uma tarefa ----------
+var PAGINAS_GOOGLE = 5;
 async function rodaTarefa(t) {
   var rec = await carregaReceitas();
   var s = await le(['contadores', 'pausas']);
   var cont = Limites.atualiza(s.contadores), pausas = s.pausas || {};
-  var candidatos = [], avisos = [], falhas = { total: 0, quebradas: 0 }, handles = [];
+  var candidatos = [], avisos = [], falhas = { total: 0, quebradas: 0 }, lidos = [], parou = false, mapsSobrou = false;
+  var mem = await abreMemoria(t.passos, t.id), M = mem.m, alvo = t.passos.meta * 3;
   var aba = await abreAba('about:blank');
   var tab = aba.tabId, reabriu = false;
   // Roda um passo; se a janela sumiu, abre outra uma única vez e repete o passo.
@@ -93,71 +119,99 @@ async function rodaTarefa(t) {
     }
   }
   async function para(tipo, msg, fonte) { pausas = Limites.pausaPorBloqueio(pausas, fonte); await guarda({ pausas: pausas, contadores: cont }); throw { tipo: tipo, msg: msg }; }
+  async function conta(fonte) { cont = Limites.conta(cont, fonte, 1); await guarda({ contadores: cont }); } // grava a cada leitura: se o Chrome fechar no meio, o teto continua valendo
+  function podeLer(fonte) { return !Limites.fontePausada(pausas, fonte) && Limites.restante(cont, fonte) > 0; }
+  var comInsta = !!(t.passos.instagram && rec['google/busca'] && rec['instagram/perfil']), buscas = [];
+  t.passos.ramos.forEach(function (r) { t.passos.cidades.forEach(function (c) { buscas.push({ ramo: r, cidade: c, k: r + '|' + c }); }); });
+  // buscas do Google que ainda têm página para ver hoje
+  function abertas() { return buscas.filter(function (b) { var g = M.g[b.k] || {}; return !g.fim && (g.pg || 0) < PAGINAS_GOOGLE; }); }
   try {
-    for (var i = 0; i < t.passos.ramos.length; i++) for (var j = 0; j < t.passos.cidades.length; j++) {
-      var ramo = t.passos.ramos[i], cidade = t.passos.cidades[j];
-      // Google Maps
-      if (!Limites.fontePausada(pausas, 'maps') && Limites.restante(cont, 'maps') > 0 && rec['maps/lista'] && rec['maps/negocio']) {
-        var links = await passo(async function () {
-          await vai(tab, 'https://www.google.com/maps/search/' + encodeURIComponent(ramo + ' em ' + cidade) + '?hl=pt-BR');
-          await espera(4000);
-          var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'maps');
-          return lista(tab, rec['maps/lista'].receita, Math.min(Limites.restante(cont, 'maps'), Math.max(t.passos.meta * 3, 10)));
-        });
-        if (!links.length) {
-          avisos.push('O Google Maps não mostrou resultados para "' + ramo + ' em ' + cidade + '".');
-          await relata(tab, 'maps', 'lista', ['lista']).catch(function () {});
-        }
-        for (var k = 0; k < links.length && Limites.restante(cont, 'maps') > 0 && candidatos.length < t.passos.meta * 3; k++) {
-          await espera(Limites.pausa());
-          var r = await passo(async function () {
-            await vai(tab, links[k]);
-            var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'maps');
-            return leitura(tab, rec['maps/negocio'].receita);
-          });
-          cont = Limites.conta(cont, 'maps', 1); falhas.total++;
-          if (r.faltando.length) { falhas.quebradas++; if (falhas.quebradas === 1) await relata(tab, 'maps', 'negocio', r.faltando).catch(function () {}); } else candidatos.push(cand(r.valores, 'Google Maps (navegador)', ramo, cidade));
-          if (falhas.total >= 3 && falhas.quebradas / falhas.total > 0.3) throw { tipo: 'layout', msg: 'O Google Maps mudou de layout; a equipe foi avisada.' };
-        }
-        await guarda({ contadores: cont });
+    // Google Maps
+    for (var i = 0; i < buscas.length; i++) {
+      var ramo = buscas[i].ramo, cidade = buscas[i].cidade;
+      if (!rec['maps/lista'] || !rec['maps/negocio']) break;
+      if (!podeLer('maps') || candidatos.length >= alvo) { mapsSobrou = true; break; } // ainda há buscas para ver na próxima rodada
+      var links = await passo(async function () {
+        await vai(tab, 'https://www.google.com/maps/search/' + encodeURIComponent(ramo + ' em ' + cidade) + '?hl=pt-BR');
+        await espera(4000);
+        var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'maps');
+        return lista(tab, rec['maps/lista'].receita, Limites.restante(cont, 'maps'), M.v);
+      });
+      if (!links.total) {
+        avisos.push('O Google Maps não mostrou resultados para "' + ramo + ' em ' + cidade + '".');
+        await relata(tab, 'maps', 'lista', ['lista']).catch(function () {});
       }
-      // Instagram: descobre os @ pela busca do Google e lê cada perfil
-      if (t.passos.instagram && !Limites.fontePausada(pausas, 'google') && Limites.restante(cont, 'google') > 0 && rec['google/busca']) {
+      if (links.sobrou) mapsSobrou = true;
+      for (var k = 0; k < links.itens.length; k++) {
+        if (!podeLer('maps') || candidatos.length >= alvo) { mapsSobrou = true; break; }
+        await espera(Limites.pausa());
+        var r = await passo(async function () {
+          await vai(tab, links.itens[k]);
+          var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'maps');
+          return leitura(tab, rec['maps/negocio'].receita);
+        });
+        await conta('maps'); falhas.total++;
+        var ch = chaveMaps(links.itens[k]);
+        if (r.faltando.length) { falhas.quebradas++; if (falhas.quebradas === 1) await relata(tab, 'maps', 'negocio', r.faltando).catch(function () {}); } else { candidatos.push(cand(r.valores, 'Google Maps (navegador)', ramo, cidade, ch)); lidos.push(ch); }
+        if (falhas.total >= 3 && falhas.quebradas / falhas.total > 0.3) throw { tipo: 'layout', msg: 'O Google Maps mudou de layout; a equipe foi avisada.' };
+      }
+    }
+    var pm = mapsSobrou && Limites.motivoParada(cont, pausas, 'maps'); if (pm) avisos.push(pm);
+    // Instagram: descobre os @ pela busca do Google, guarda na fila e lê cada perfil
+    if (comInsta && podeLer('instagram')) {
+      while (M.fila.length < Limites.restante(cont, 'instagram') && abertas().length && podeLer('google')) {
+        var q = abertas().sort(function (a, b) { return ((M.g[a.k] || {}).pg || 0) - ((M.g[b.k] || {}).pg || 0); })[0], g = M.g[q.k] = M.g[q.k] || { pg: 0 };
         await espera(Limites.pausa());
         var hs = await passo(async function () {
-          await vai(tab, 'https://www.google.com/search?hl=pt-BR&q=' + encodeURIComponent('site:instagram.com "' + ramo + '" "' + cidade + '"'));
+          await vai(tab, 'https://www.google.com/search?hl=pt-BR&start=' + g.pg * 10 + '&q=' + encodeURIComponent('site:instagram.com "' + q.ramo + '" "' + q.cidade + '"'));
           var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'google');
           return await executa(tab, function (r) { return Receita.lista(document, r); }, [rec['google/busca'].receita], ['receita.js']) || [];
         });
-        cont = Limites.conta(cont, 'google', 1);
-        hs.forEach(function (h) { if (!/^(p|reel|explore|accounts|tv|stories)$/i.test(h) && handles.indexOf(h) < 0) handles.push(h); });
+        await conta('google'); g.pg++;
+        hs = hs.filter(function (h) { return !/^(p|reel|reels|explore|accounts|tv|stories|popular)$/i.test(h); });
+        if (!hs.length) g.fim = true; // acabaram os resultados desta busca
+        hs.forEach(function (h) { h = h.toLowerCase(); if (!M.v['i:' + h] && !M.fila.some(function (x) { return x.h === h; })) M.fila.push({ h: h, ramo: q.ramo, cidade: q.cidade }); });
+        await mem.salva();
       }
-    }
-    // Parou por limite ou pausa: diz qual, senão a busca "termina" sem explicar por que veio pouco.
-    if (candidatos.length < t.passos.meta * 3) { var pm = Limites.motivoParada(cont, pausas, 'maps'); if (pm) avisos.push(pm); }
-    if (t.passos.instagram) { var pg = Limites.motivoParada(cont, pausas, 'google'); if (pg) avisos.push(pg); }
-    if (t.passos.instagram && handles.length && !Limites.fontePausada(pausas, 'instagram') && rec['instagram/perfil']) {
       var ig = 0, iFalhas = 0;
-      for (var m = 0; m < handles.length && Limites.restante(cont, 'instagram') > 0 && ig < 20; m++) {
+      while (M.fila.length && podeLer('instagram')) {
+        var x = M.fila[0];
         await espera(Limites.pausa());
         var p = await passo(async function () {
-          await vai(tab, 'https://www.instagram.com/' + encodeURIComponent(handles[m]) + '/');
+          await vai(tab, 'https://www.instagram.com/' + encodeURIComponent(x.h) + '/');
           var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'instagram');
           return leitura(tab, rec['instagram/perfil'].receita);
         });
-        cont = Limites.conta(cont, 'instagram', 1); ig++;
-        if (p.faltando.length) { iFalhas++; if (iFalhas === 1) await relata(tab, 'instagram', 'perfil', p.faltando).catch(function () {}); if (ig >= 3 && iFalhas / ig > 0.3) throw { tipo: 'layout', msg: 'O Instagram mudou de layout; a equipe foi avisada.' }; continue; }
-        candidatos.push({ empresa: p.valores.nome, ig: handles[m], fonte: 'Instagram (navegador)', ramo: t.passos.ramos[0], cidade: t.passos.cidades[0], site: p.valores.whatsapp || '' });
+        await conta('instagram'); ig++; M.fila.shift();
+        if (p.faltando.length) { M.v['i:' + x.h] = Limites.diaBR(); iFalhas++; if (iFalhas === 1) await relata(tab, 'instagram', 'perfil', p.faltando).catch(function () {}); if (ig >= 3 && iFalhas / ig > 0.3) throw { tipo: 'layout', msg: 'O Instagram mudou de layout; a equipe foi avisada.' }; continue; }
+        var v = p.valores;
+        candidatos.push({ empresa: v.nome, ig: x.h, link: v.link || '', whats: v.whatsapp || '', bio: v.bio || '', seguidores: v.seguidores || '', posts: v.posts || '', fonte: 'Instagram (navegador)', ramo: x.ramo, cidade: x.cidade, chave: 'i:' + x.h });
+        lidos.push('i:' + x.h);
       }
-      await guarda({ contadores: cont });
     }
-    if (t.passos.instagram && (ig || 0) < handles.length) { var pi = Limites.motivoParada(cont, pausas, 'instagram'); if (pi) avisos.push(pi); }
+    if (comInsta && (M.fila.length || abertas().length)) { var pi = Limites.motivoParada(cont, pausas, 'instagram') || (M.fila.length ? '' : Limites.motivoParada(cont, pausas, 'google')); if (pi) avisos.push(pi); }
   } catch (e) { // parou no meio: o que já foi lido não se perde
-    await guarda({ contadores: cont });
+    parou = true;
     if (!candidatos.length) throw e;
     avisos.push('A busca parou antes do fim: ' + ((e && (e.msg || e.message)) || e));
   } finally { chrome.windows.remove(aba.janelaId).catch(function () {}); }
-  return { tarefa: t.id, candidatos: candidatos, avisos: avisos };
+  // Ainda dá para achar mais hoje? O servidor decide se volta, conforme a meta.
+  var volta = [];
+  if (!parou) {
+    if (mapsSobrou) volta.push(Limites.volta(cont, pausas, 'maps'));
+    if (comInsta && M.fila.length) volta.push(Limites.volta(cont, pausas, 'instagram'));
+    else if (comInsta && abertas().length && Limites.volta(cont, pausas, 'instagram')) volta.push(Limites.volta(cont, pausas, 'instagram') === 'hora' ? 'hora' : Limites.volta(cont, pausas, 'google'));
+  }
+  return {
+    corpo: { tarefa: t.id, candidatos: candidatos, avisos: avisos, continua: volta.indexOf('ja') >= 0 && lidos.length ? 'ja' : volta.some(Boolean) ? 'hora' : '' },
+    // só vira "visto" depois que o servidor recebeu; o que passou da meta fica para a próxima
+    confirma: async function (resp) {
+      var sobras = (resp && resp.sobras) || [], hoje = Limites.diaBR();
+      lidos.forEach(function (c) { if (sobras.indexOf(c) < 0) M.v[c] = hoje; });
+      candidatos.forEach(function (c) { if (c.ig && sobras.indexOf(c.chave) >= 0) M.fila.push({ h: c.ig, ramo: c.ramo, cidade: c.cidade }); });
+      await mem.salva();
+    },
+  };
 }
 
 async function tick() {
@@ -165,11 +219,12 @@ async function tick() {
   try {
     var s = await le(['token']); if (!s.token) return;
     var j = await api('GET', '/tarefa'); if (!j.tarefa) return;
-    var res;
-    try { res = await rodaTarefa(j.tarefa); }
+    var res, confirma = null;
+    try { var f = await rodaTarefa(j.tarefa); res = f.corpo; confirma = f.confirma; }
     catch (e) { res = { tarefa: j.tarefa.id, erro: { tipo: (e && e.tipo) || 'outro', msg: (e && e.msg) || String((e && e.message) || e) } }; }
-    await api('POST', '/resultado', res);
-    await guarda({ ultima: { quando: Date.now(), ok: !res.erro, n: (res.candidatos || []).length, erro: res.erro || null } });
+    var resp = await api('POST', '/resultado', res);
+    if (confirma) await confirma(resp);
+    await guarda({ ultima: { quando: Date.now(), ok: !res.erro, n: (res.candidatos || []).length, erro: res.erro || null, continua: resp.continua || '' } });
   } catch (e) { await guarda({ ultima: { quando: Date.now(), ok: false, n: 0, erro: { tipo: 'rede', msg: String(e && e.message || e) } } }); }
   finally { rodando = false; }
 }

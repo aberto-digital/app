@@ -28,8 +28,14 @@
     if (restante(c, fonte, agora) > 0) return '';
     c = atualiza(c, agora);
     if ((c.n[fonte] || 0) >= TETO_DIA[fonte]) return 'Limite de hoje no ' + NOME[fonte] + ' atingido (' + TETO_DIA[fonte] + '). Continua amanhã.';
-    var h = (new Date((agora || Date.now()) - 3 * 3600000).getUTCHours() + 1) % 24;
-    return 'Limite por hora no ' + NOME[fonte] + ' atingido (' + Math.ceil(TETO_DIA[fonte] / 3) + '). Rode de novo depois das ' + h + 'h de Brasília.';
+    return 'Limite por hora no ' + NOME[fonte] + ' atingido (' + Math.ceil(TETO_DIA[fonte] / 3) + ').';
+  }
+  // Esta fonte ainda pode ser lida hoje? 'ja' = agora mesmo, 'hora' = só depois da virada da hora, '' = hoje não.
+  function volta(c, pausas, fonte, agora) {
+    if (fontePausada(pausas, fonte, agora)) return '';
+    if (restante(c, fonte, agora) > 0) return 'ja';
+    c = atualiza(c, agora);
+    return (c.n[fonte] || 0) < TETO_DIA[fonte] ? 'hora' : '';
   }
   function conta(c, fonte, n, agora) { c = atualiza(c, agora); c.n[fonte] = (c.n[fonte] || 0) + n; c.hn[fonte] = (c.hn[fonte] || 0) + n; return c; }
   function pausa(rand) { return Math.round(PAUSA_MIN_MS + (rand == null ? Math.random() : rand) * (PAUSA_MAX_MS - PAUSA_MIN_MS)); }
@@ -44,6 +50,6 @@
     if (/ação bloqueada|action blocked|tente novamente mais tarde|try again later|suspicious activity|atividade suspeita/i.test(t)) return { tipo: 'bloqueio', msg: 'A plataforma avisou de limite ou bloqueio.' };
     return null;
   }
-  var api = { TETO_DIA: TETO_DIA, diaBR: diaBR, atualiza: atualiza, restante: restante, conta: conta, pausa: pausa, motivoParada: motivoParada, fontePausada: fontePausada, pausaPorBloqueio: pausaPorBloqueio, detectaBloqueio: detectaBloqueio };
+  var api = { TETO_DIA: TETO_DIA, diaBR: diaBR, atualiza: atualiza, restante: restante, conta: conta, pausa: pausa, motivoParada: motivoParada, volta: volta, fontePausada: fontePausada, pausaPorBloqueio: pausaPorBloqueio, detectaBloqueio: detectaBloqueio };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.Limites = api;
 })(typeof self !== 'undefined' ? self : this);

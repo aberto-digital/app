@@ -16,7 +16,7 @@
     Object.keys(receita.campos || {}).forEach(function (k) {
       var c = receita.campos[k], el = null;
       try { el = root.querySelector(c.sel); } catch (e) { el = null; }
-      var v = el ? texto(el, c) : '';
+      var v = c.todos ? lista(root, { lista: c }).slice(0, c.todos).join(' ') : el ? texto(el, c) : ''; // todos: N = junta os N primeiros valores
       if (v) valores[k] = v; else if (c.obrig) faltando.push(k);
     });
     return { valores: valores, faltando: faltando };

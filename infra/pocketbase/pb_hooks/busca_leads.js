@@ -1,6 +1,7 @@
 // AbertoCore: busca diária de leads (plus). Lógica das rotas e do cron de busca_leads.pb.js (carregada com require).
 // Fontes: Google Places (oficial) e Apify (extra, ligado por empresa). Nada é enviado ao lead: aprovado vira contato na Prospecção.
 const LA = require(`${__hooks}/leads_auditoria.js`)
+const S = require(`${__hooks}/busca_score.js`)
 
 const META_MAX = 50
 const TETO_PADRAO = 600
@@ -98,6 +99,7 @@ function acha(ind, c) {
 const CAMPOS_LEAD = ["email", "site", "endereco", "cidade", "nota", "avaliacoes", "ramo"]
 // No contato, nota e avaliações do Google têm o nome usado pelo card e pela IA que escreve as mensagens.
 const NO_LEAD = { nota: "notaGoogle", avaliacoes: "avalGoogle" }
+const FATOS_LEAD = ["link", "bio", "seguidores", "ultimaPostagem"] // o que a extensão leu a mais; sustenta o score e a oportunidade
 function noLead(k) { return NO_LEAD[k] || k }
 function vazio(v) { return v == null || String(v).trim() === "" }
 function faltando(x, c) { // o que a varredura trouxe e o contato ainda não tem
@@ -106,6 +108,7 @@ function faltando(x, c) { // o que a varredura trouxe e o contato ainda não tem
   if (!vazio(c.ig) && !x.g) m.push("instagram")
   const l = x.d.lead || {}
   CAMPOS_LEAD.forEach((k) => { if (!vazio(c[k]) && vazio(l[noLead(k)])) m.push(k) })
+  if (c.score != null && x.d.status === "prospeccao" && vazio(l.score)) m.push("score") // cliente ou conversa em andamento não ganha score
   return m
 }
 // Marca cada candidato como novo, atualizacao ou existente. Repetidos na mesma lista viram um só (um completa o outro).
@@ -119,9 +122,10 @@ function juntaRepetidos(cands) {
   })
   return out
 }
-function classifica(ind, cands) {
+function classifica(ind, cands, agora) {
   const out = []
-  juntaRepetidos(cands).forEach((c) => {
+  juntaRepetidos(cands).forEach((c0) => {
+    const c = Object.assign({}, c0, S.pontua(c0, agora))
     const x = acha(ind, c)
     if (!x) { out.push(Object.assign({}, c, { situacao: "novo", mudou: [] })); return }
     if (x.pend) return // já apareceu antes nesta varredura
@@ -134,6 +138,8 @@ function dadosLead(c) {
   const l = { fonte: c.fonte || "Busca de leads", importado: true }
   CAMPOS_LEAD.forEach((k) => { if (!vazio(c[k])) l[noLead(k)] = c[k] })
   if (!vazio(c.ig)) l.insta = LA.ig(c.ig)
+  FATOS_LEAD.forEach((k) => { if (!vazio(c[k])) l[k] = c[k] })
+  if (c.score != null) { l.score = c.score; l.scoreMotivo = c.motivo || "" }
   return l
 }
 // Grava no AbertoCore os itens aprovados: novo vira contato, atualizacao preenche só o que estava vazio.
@@ -151,7 +157,9 @@ function aprovaItens(app, empresaId, itens) {
       const d = x.d
       d.lead = d.lead || {}
       const l = dadosLead(c)
-      CAMPOS_LEAD.map(noLead).forEach((k) => { if (!vazio(l[k]) && vazio(d.lead[k])) d.lead[k] = l[k] })
+      CAMPOS_LEAD.map(noLead).concat(FATOS_LEAD).forEach((k) => { if (!vazio(l[k]) && vazio(d.lead[k])) d.lead[k] = l[k] })
+      if (m.indexOf("score") >= 0) { d.lead.score = l.score; d.lead.scoreMotivo = l.scoreMotivo }
+      if (d.status === "prospeccao" && vazio(d.lead.oportunidade)) d.lead.preparar = true
       if (m.indexOf("telefone") >= 0) { d.tel = String(c.tel).slice(0, 40); x.r.set("telefone", d.tel); x.t = LA.tel(d.tel) }
       if (m.indexOf("instagram") >= 0) { d.usuario = LA.ig(c.ig); d.lead.insta = d.usuario; x.g = d.usuario }
       x.r.set("dados", d)
@@ -166,7 +174,7 @@ function aprovaItens(app, empresaId, itens) {
     const d = {
       id: ind.maior, nome: String(c.empresa), negocio: String(c.empresa), canal: canal, tipo: "Lead", etapa: "Novo contato", valor: 0, followup: null,
       status: "prospeccao", tel: telTxt, origem: "Busca de leads", nota: "", naoLidas: 0, criado: hoje, criadoTs: Date.now(),
-      lead: dadosLead(c),
+      lead: Object.assign(dadosLead(c), { preparar: true }), // busca_preparo.js escreve a oportunidade e a primeira mensagem
       msgs: [{ de: "sis", txt: "Lead trazido pela busca de leads em " + hoje.split("-").reverse().join("/") + (c.fonte ? " (fonte: " + c.fonte + ")" : "") + ". Nenhuma mensagem foi enviada.", ts: Date.now() }],
     }
     if (g) d.usuario = g
@@ -268,8 +276,8 @@ function rodaPerfil(app, rec, opc) {
   let novos = 0
   const chavePlaces = (opc.chavePlaces != null ? opc.chavePlaces : $os.getenv("ABERTOCORE_PLACES_KEY")) || ""
   const incorpora = (cands) => {
-    const bons = cands.filter((c) => filtra(enriquecePerfil(c, p, http), p))
-    const cl = classifica(ind, bons.filter((c) => !itens.some((i) => LA.nome(i.empresa) === LA.nome(c.empresa) && LA.tel(i.tel) === LA.tel(c.tel))))
+    const bons = cands.map((c) => S.completa(enriquecePerfil(c, p, http), agora)).filter((c) => filtra(c, p))
+    const cl = classifica(ind, bons.filter((c) => !itens.some((i) => LA.nome(i.empresa) === LA.nome(c.empresa) && LA.tel(i.tel) === LA.tel(c.tel))), agora)
     cl.forEach((c) => { itens.push(c); if (c.situacao === "novo") { novos++; ind.linhas.push({ pend: true, r: null, d: {}, t: LA.tel(c.tel), g: LA.ig(c.ig), n: LA.nome(c.empresa) }) } })
   }
   if (limite > 0 && p.fontes && p.fontes.places !== false) {
@@ -310,20 +318,30 @@ function fechaLote(app, rec, itens, erros, limite, opc) {
   const hoje = diaBR(opc.agora || new Date())
   // só os "novos" contam para a meta; atualizações e já existentes ficam junto para você ver
   let cont = 0
-  itens = itens.filter((c) => c.situacao !== "novo" || ++cont <= limite)
-  itens.forEach((c, i) => { c.id = hoje + "-" + (opc.prefixo || "") + (i + 1) })
+  const sobras = [] // passaram da meta: a extensão guarda para a próxima vez, em vez de dar como vistos
+  itens = itens.filter((c) => { if (c.situacao !== "novo" || ++cont <= limite) return true; if (c.chave) sobras.push(c.chave); return false })
   const stats = { encontrados: itens.length, novos: itens.filter((c) => c.situacao === "novo").length, atualizados: itens.filter((c) => c.situacao === "atualizacao").length, existentes: itens.filter((c) => c.situacao === "existente").length, aprovados: 0 }
+  const numera = (de) => itens.forEach((c, i) => { c.id = hoje + "-" + (opc.prefixo || "") + (de + i + 1) })
+  numera(0)
   if (opc.amostra) return { itens: itens, stats: stats, erros: erros } // amostra: nada é salvo
   const col = app.findCollectionByNameOrId("busca_lotes")
-  const lote = new Record(col)
-  lote.set("empresa", empresaId); lote.set("perfil_id", rec.id); lote.set("dia", hoje); lote.set("itens", itens); lote.set("erros", erros)
+  // a busca continua ao longo do dia: enquanto o lote de hoje espera aprovação, o que chega entra nele
+  let lote = null
+  if (opc.junta) { try { lote = app.findRecordsByFilter("busca_lotes", "empresa = {:e} && perfil_id = {:p} && dia = {:d} && status = 'pendente'", "", 1, 0, { e: empresaId, p: rec.id, d: hoje })[0] || null } catch (e) { lote = null } }
+  const antes = lote ? { itens: lerJson(lote, "itens", []), stats: lerJson(lote, "stats", {}) } : null
+  if (antes && !itens.length) lote = null
+  else if (antes) numera(antes.itens.length)
+  const jaAberto = !!lote
+  if (!lote) { lote = new Record(col); lote.set("empresa", empresaId); lote.set("perfil_id", rec.id); lote.set("dia", hoje) }
+  lote.set("itens", jaAberto ? antes.itens.concat(itens) : itens); lote.set("erros", erros)
   let status = "pendente"
   if (rec.getString("modo") === "auto" && itens.length) {
     const r = aprovaItens(app, empresaId, itens.filter((c) => c.situacao !== "existente"))
     stats.aprovados = r.criados + r.atualizados
     status = "aprovado"
   } else if (!itens.length) status = "descartado" // nada a aprovar
-  lote.set("status", status); lote.set("stats", stats)
+  lote.set("status", status)
+  lote.set("stats", jaAberto ? somaStats(antes.stats, stats) : stats)
   app.save(lote)
   const acum = lerJson(rec, "stats", {})
   ;["encontrados", "novos", "atualizados", "aprovados"].forEach((k) => { acum[k] = (acum[k] || 0) + (stats[k] || 0) })
@@ -332,32 +350,57 @@ function fechaLote(app, rec, itens, erros, limite, opc) {
   rec.set("stats", acum)
   rec.set("ultima_exec", hoje)
   app.save(rec)
-  return { lote: lote, stats: stats, erros: erros }
+  return { lote: lote, stats: stats, erros: erros, sobras: sobras, hoje: h.novos }
+}
+function somaStats(a, b) {
+  const o = {}
+  ;["encontrados", "novos", "atualizados", "existentes", "aprovados"].forEach((k) => { o[k] = ((a && a[k]) || 0) + ((b && b[k]) || 0) })
+  return o
+}
+// Leads novos que esta busca já trouxe hoje.
+function novosHoje(rec, agora) { const h = lerJson(rec, "stats", {}).hoje; return h && h.dia === diaBR(agora) ? h.novos || 0 : 0 }
+const CAMPOS_CAND = { empresa: 120, tel: 40, ig: 40, email: 120, site: 600, link: 600, whats: 600, endereco: 200, cidade: 80, nota: 8, avaliacoes: 8, ramo: 80, bio: 300, seguidores: 12, posts: 200, chave: 200, fonte: 40 }
+function limpaCand(c) {
+  const o = {}
+  Object.keys(CAMPOS_CAND).forEach((k) => { o[k] = String(c[k] == null ? "" : c[k]).slice(0, CAMPOS_CAND[k]) })
+  o.fonte = o.fonte || "Navegador"
+  return o
 }
 // Candidatos vindos da extensão: filtra pelo perfil, classifica contra os contatos e fecha o lote.
+// opc.alvo: total de leads novos que o dia deve somar (a meta, ou mais quando a pessoa pede "Rodar agora" depois de batê-la).
 function recebeCandidatos(app, rec, cands, erros, opc) {
   opc = opc || {}
   const empresaId = rec.getString("empresa")
   const p = lerJson(rec, "perfil", {})
   const agora = opc.agora || new Date()
   const restante = Math.max(0, planoLeads(app, empresaId).teto - usadoNoMes(app, empresaId, agora))
-  const limite = Math.min(p.meta || 10, restante)
+  const falta = Math.max(0, (opc.alvo || p.meta || 10) - novosHoje(rec, agora))
+  const limite = Math.min(falta, restante)
   const erros2 = (erros || []).slice()
-  if (limite < (p.meta || 10)) erros2.push(restante === 0 ? "O teto de leads do mês foi atingido." : "A meta foi reduzida para " + limite + " pelo teto de leads do mês.")
-  const bons = (cands || []).filter((c) => c && String(c.empresa || "").trim() && filtra(c, Object.assign({}, p, { fontes: Object.assign({}, p.fontes, { apify: true }) })))
-  const itens = classifica(criaIndice(app, empresaId), bons.map((c) => ({ empresa: String(c.empresa).slice(0, 120), tel: String(c.tel || "").slice(0, 40), ig: String(c.ig || "").slice(0, 40), email: String(c.email || "").slice(0, 120), site: String(c.site || "").slice(0, 200), endereco: String(c.endereco || "").slice(0, 200), cidade: String(c.cidade || "").slice(0, 80), nota: String(c.nota || "").slice(0, 8), avaliacoes: String(c.avaliacoes || "").slice(0, 8), ramo: String(c.ramo || "").slice(0, 80), fonte: String(c.fonte || "Navegador").slice(0, 40) })))
-  return fechaLote(app, rec, itens, erros2, limite, { agora: agora, prefixo: "x" })
+  if (limite < falta) erros2.push(restante === 0 ? "O teto de leads do mês foi atingido." : "A meta foi reduzida para " + limite + " pelo teto de leads do mês.")
+  const comIg = Object.assign({}, p, { fontes: Object.assign({}, p.fontes, { apify: true }) })
+  const bons = (cands || []).filter((c) => c && String(c.empresa || "").trim()).map((c) => S.completa(limpaCand(c), agora)).filter((c) => filtra(c, comIg))
+  const ind = criaIndice(app, empresaId)
+  // quem já espera aprovação desta busca não volta como novo
+  app.findRecordsByFilter("busca_lotes", "empresa = {:e} && perfil_id = {:p} && status = 'pendente'", "", 50, 0, { e: empresaId, p: rec.id }).forEach((l) => lerJson(l, "itens", []).forEach((c) => { if (c.situacao === "novo") ind.linhas.push({ pend: true, r: null, d: {}, t: LA.tel(c.tel), g: LA.ig(c.ig), n: LA.nome(c.empresa) }) }))
+  return fechaLote(app, rec, classifica(ind, bons, agora), erros2, limite, { agora: agora, prefixo: "x", junta: true })
 }
 // Tarefa para a extensão do navegador (uma por perfil e por dia). "Rodar agora" (manual) devolve à fila a que já terminou ou falhou hoje.
 function criaTarefa(app, rec, agora, manual) {
-  const empresaId = rec.getString("empresa"), hoje = diaBR(agora || new Date())
+  agora = agora || new Date()
+  const empresaId = rec.getString("empresa"), hoje = diaBR(agora)
   const ja = app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && perfil_id = {:p} && dia = {:d}", "", 1, 0, { e: empresaId, p: rec.id, d: hoje })
-  const aberta = ja.length && /^(pendente|em_andamento)$/.test(ja[0].getString("estado"))
-  if (ja.length && (aberta || !manual)) return ja[0]
   const p = lerJson(rec, "perfil", {})
+  if (ja.length && /^(pendente|em_andamento)$/.test(ja[0].getString("estado"))) {
+    const q = lerJson(ja[0], "passos", {})
+    if (manual && q.depois && ja[0].getString("estado") === "pendente") { delete q.depois; ja[0].set("passos", q); app.save(ja[0]) } // estava esperando a próxima hora: vai agora
+    return ja[0]
+  }
+  if (ja.length && !manual) return ja[0]
   const t = ja[0] || new Record(app.findCollectionByNameOrId("busca_tarefas"))
+  const feitos = novosHoje(rec, agora), meta = p.meta || 10, alvo = feitos >= meta ? feitos + meta : meta
   t.set("empresa", empresaId); t.set("perfil_id", rec.id); t.set("dia", hoje); t.set("estado", "pendente"); t.set("motivo", "")
-  t.set("passos", { ramos: p.ramos, cidades: p.cidades, meta: p.meta, instagram: !!(p.fontes && p.fontes.instagram) })
+  t.set("passos", { ramos: p.ramos, cidades: p.cidades, meta: alvo - feitos, alvo: alvo, instagram: !!(p.fontes && p.fontes.instagram) })
   app.save(t)
   return t
 }
@@ -394,4 +437,4 @@ function conversa(app, cfg, historico, texto, chama) {
   return { resposta: resposta, perfil: perfil }
 }
 
-module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }
+module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, novosHoje, somaStats, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }

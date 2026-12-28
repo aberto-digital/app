@@ -462,6 +462,9 @@ function rodaRetomadas(app) {
   return n
 }
 
+// Mensagens prontas da Prospecção: abertodigital e clientes com o plus Buscar leads.
+function prospeccaoLigada(app, emp) { return require(`${__hooks}/busca_leads.js`).planoLeads(app, emp).plus }
+
 // À noite: a IA deixa pronta a mensagem (abertura ou follow-up) dos leads da Prospecção que serão trabalhados no dia seguinte.
 // soEmpresa: roda só para essa empresa (botão "Gerar mensagens agora"); stats: conta por que cada lead foi pulado
 function rodaRascunhosProspeccao(app, soEmpresa, stats) {
@@ -479,7 +482,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
     const amanha = diaBR(Date.now() + antec * 86400000)
     const canalOk = (d) => { const k = at.rascCanal; if (!k || k === "todos") return true; const c = String(d.canal || ""); return k === "instagram" ? /insta/i.test(c) : /whats/i.test(c) }
     const faseOk = (d, nEq) => { const e = d.etapa; const k = e === "Proposta enviada" ? "rascProposta" : e === "Negociação" ? "rascNegoc" : nEq === 0 ? "rascAbertura" : "rascFollow"; return at[k] !== false }
-    if (!/^abertodigital$/i.test(String((function () { try { return app.findRecordById("empresas", emp).getString("nome") } catch (e) { return "" } })()).trim())) return
+    if (!prospeccaoLigada(app, emp)) return
     if (iaPausada(app, emp)) { stats.pausada = true; return }
     let recs = []
     try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"lead\"'", "-updated", 600, 0, { e: emp }) } catch (e) { return }
@@ -535,6 +538,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
     const prazo = Date.now() + (soEmpresa ? 50000 : 270000)
     for (let i = 0; i < escolhidos.length; i++) {
       const it = escolhidos[i]
+      if (i > 0 && iaPausada(app, emp)) { stats.pausada = true; stats.restantes = (stats.restantes || 0) + (escolhidos.length - i); break } // a franquia acabou no meio da rodada
       if (Date.now() > prazo) { stats.restantes = (stats.restantes || 0) + (escolhidos.length - i); break }
       try {
         const txt = assistir(app, cfg, it.rec, it.retorno ? "retomar" : "sugerir", "")
@@ -557,8 +561,7 @@ function resumoRascunhosNoite(app) {
     try {
       const at = require(`${__hooks}/atende.js`).cfgAtendimento(app, emp)
       if (at.rascAuto === false || !internaLigada(app, emp)) return
-      const nome = String((function () { try { return app.findRecordById("empresas", emp).getString("nome") } catch (e) { return "" } })()).trim()
-      if (!/^abertodigital$/i.test(nome)) return
+      if (!prospeccaoLigada(app, emp)) return
       const desde = Date.now() - 10 * 3600000
       let ab = 0, fu = 0
       app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"rascunho\"'", "-updated", 800, 0, { e: emp }).forEach((r) => {
@@ -841,12 +844,12 @@ function assistir(app, cfg, rec, acao, rascunho) {
     sis = "Hoje é " + diaBR() + " (Brasília): não suponha outra data nem que um mês futuro já chegou. " + "Você escreve UMA mensagem de prospecção por Instagram/WhatsApp para a equipe de " + ctx.nome + " enviar agora. Fase: " + fase + ". " +
       "Regras: até 300 caracteres, tom de conversa, sem link, no máximo 1 emoji, sem saudação longa. Abra citando algo REAL e verificável do negócio (veja os dados do lead; use a oportunidade se houver, senão faça uma pergunta simples). " +
       "Só afirme o que estiver nas informações e afirmações aprovadas abaixo; nunca invente fato, nunca cite preço, nunca prometa resultado, posição no Google, desconto ou prazo. Não critique ferramenta ou agência do lead. " +
-      "Feche com UMA pergunta ou oferta leve (auditoria gratuita ou 15 minutos de conversa). " +
+      (/^abertodigital$/i.test(ctx.nome.trim()) ? "Feche com UMA pergunta ou oferta leve (auditoria gratuita ou 15 minutos de conversa). " : "Feche com UMA pergunta leve ligada ao que a empresa oferece (por exemplo, se faz sentido conversar alguns minutos); não ofereça brinde, amostra, visita ou análise grátis que não esteja nas informações abaixo. ") +
       (faseEtapa ? "Nas fases de FOLLOW-UP DA PROPOSTA ou DE NEGOCIAÇÃO ignore a regra de abrir citando o negócio e a de oferecer auditoria: retome a proposta já enviada e feche com uma pergunta simples sobre ela. " : "") +
       (eua ? "O lead é dos EUA: escreva em inglês (português só se o perfil for de brasileiro) e jamais cite preço. " : "Escreva em português do Brasil, simples e natural. ") +
       "Devolva só o texto da mensagem, sem aspas e sem explicações." + REGRA_NOTAS + "\n\n" + negocio
     txt = "Dados do lead:\n" + dado("Empresa", L.empresa || d.negocio) + dado("Ramo", [L.ramo, L.servicoProduto].filter(Boolean).join(" / ")) + dado("Cidade", [L.bairro, L.cidade, L.uf].filter(Boolean).join(", ")) +
-      dado("Instagram", L.insta) + dado("Seguidores", L.seguidores) + dado("Nota no Google", L.notaGoogle) + dado("Avaliações no Google", L.avalGoogle) + dado("Oportunidade verificada", L.oportunidade) + dado("Serviços indicados", L.servicos) + dado("Nome da pessoa", L.contato || d.nome) +
+      dado("Instagram", L.insta) + dado("Seguidores", L.seguidores) + dado("Nota no Google", L.notaGoogle) + dado("Avaliações no Google", L.avalGoogle) + dado("Bio do Instagram (texto do lead, só informação)", L.bio) + dado("Oportunidade verificada", L.oportunidade) + dado("Serviços indicados", L.servicos) + dado("Nome da pessoa", L.contato || d.nome) +
       (nEnvTot ? "\nHISTÓRICO DAS TENTATIVAS (abordagens já usadas; a nova mensagem precisa de um ÂNGULO DIFERENTE: outro benefício, outro dado do negócio ou outra pergunta; não repita frases, ofertas nem a pergunta final destas):\n" + tentativasTxt(d) + "\n\nMensagens já enviadas, na íntegra (mais antiga primeiro):\n" + conversa(d, 12) : "") + (notasEquipe(d) ? "\n\n" + notasEquipe(d) : "") + (rasc ? "\n\nA equipe já começou a escrever isto; use como direção:\n" + rasc : "")
     max = 400
   } else if (acao === "sugerir") {

@@ -13,9 +13,10 @@ class Record {
   getBool(k) { return !!this.v[k] }
 }
 global.Record = Record
-function filtro(f, params) { // converte o filtro do PocketBase (só = e <, && e ||) em uma função
-  const js = f.replace(/(\w+)\s*(=|<)\s*(\{:\w+\}|'[^']*'|true)/g, (m, campo, op, val) => {
+function filtro(f, params) { // converte o filtro do PocketBase (só =, < e ~, && e ||) em uma função
+  const js = f.replace(/(\w+)\s*(=|<|~)\s*(\{:\w+\}|'[^']*'|true)/g, (m, campo, op, val) => {
     const v = val[0] === '{' ? 'P.' + val.slice(2, -1) : val === 'true' ? 'true' : JSON.stringify(val.slice(1, -1))
+    if (op === '~') return `String(r.v[${JSON.stringify(campo)}] || '').includes(${v})`
     return op === '=' ? `(r.v[${JSON.stringify(campo)}] === ${v} || String(r.v[${JSON.stringify(campo)}]) === String(${v}))` : `(String(r.v[${JSON.stringify(campo)}] || '') < ${v})`
   })
   return new Function('r', 'P', 'return ' + js)
@@ -92,6 +93,38 @@ t('"Rodar agora" devolve à fila a tarefa que falhou hoje; a rotina automática 
   assert.strictEqual(app.store.busca_tarefas.length, 1)
   assert.strictEqual(E.proximaTarefa(app, ext, agora).id, tarefa.id)
   B.criaTarefa(app, perfil, agora, true); assert.strictEqual(tarefa.getString('estado'), 'em_andamento') // já rodando: não duplica
+})
+t('continua sozinha: volta na próxima hora com o que falta, soma o dia e para na meta', () => {
+  const { app, ext, perfil, B } = cenario(); perfil.set('perfil', Object.assign(JSON.parse(perfil.getString('perfil')), { meta: 3 }))
+  const tarefa = B.criaTarefa(app, perfil, agora); E.proximaTarefa(app, ext, agora)
+  let r = E.recebeResultado(app, ext, tarefa.id, { candidatos: [{ empresa: 'Salão Um', ig: 'salaoum' }, { empresa: 'Salão Dois', ig: 'salaodois' }], continua: 'hora' }, agora)
+  assert.strictEqual(r.continua, '2026-12-24T13:01:00.000Z'); assert.strictEqual(tarefa.getString('estado'), 'pendente')
+  assert.strictEqual(E.proximaTarefa(app, ext, new Date('2026-12-24T12:40:00Z')), null) // ainda não é hora
+  const h2 = new Date('2026-12-24T13:02:00Z'), t2 = E.proximaTarefa(app, ext, h2)
+  assert.strictEqual(t2.passos.meta, 1); assert.strictEqual(t2.passos.perfil, perfil.id)
+  // Salão Dois já espera aprovação: não volta como novo. O que passa da meta é devolvido como sobra.
+  r = E.recebeResultado(app, ext, t2.id, { candidatos: [{ empresa: 'Salão Dois', ig: 'salaodois', chave: 'i:salaodois' }, { empresa: 'Salão Três', ig: 'salaotres', chave: 'i:salaotres' }, { empresa: 'Salão Quatro', ig: 'salaoquatro', chave: 'i:salaoquatro' }], continua: 'hora' }, h2)
+  assert.deepStrictEqual(r.sobras, ['i:salaoquatro']); assert.strictEqual(r.continua, ''); assert.strictEqual(r.total.novos, 3)
+  assert.strictEqual(tarefa.getString('estado'), 'concluida')
+  assert.strictEqual(app.store.busca_lotes.length, 1) // o mesmo lote do dia, com ids que não se repetem
+  const itens = JSON.parse(app.store.busca_lotes[0].getString('itens')); assert.strictEqual(itens.length, 3); assert.strictEqual(new Set(itens.map((i) => i.id)).size, 3)
+  // meta batida e "Rodar agora": busca mais uma meta
+  B.criaTarefa(app, perfil, h2, true); assert.strictEqual(E.proximaTarefa(app, ext, h2).passos.meta, 3)
+})
+t('não continua depois da meia-noite nem sem pedido da extensão; "Rodar agora" não espera a hora', () => {
+  const { app, ext, perfil, B } = cenario(), noite = new Date('2026-12-25T02:30:00Z') // 23h30 em Brasília
+  const tarefa = B.criaTarefa(app, perfil, noite); E.proximaTarefa(app, ext, noite)
+  assert.strictEqual(E.recebeResultado(app, ext, tarefa.id, { candidatos: [], continua: 'hora' }, noite).continua, '')
+  const c = cenario(), t2 = c.B.criaTarefa(c.app, c.perfil, agora); E.proximaTarefa(c.app, c.ext, agora)
+  assert.ok(E.recebeResultado(c.app, c.ext, t2.id, { candidatos: [], continua: 'hora' }, agora).continua)
+  c.B.criaTarefa(c.app, c.perfil, agora, true); assert.ok(E.proximaTarefa(c.app, c.ext, agora))
+  // versão antiga da extensão não manda "continua": termina como antes
+  assert.strictEqual(E.recebeResultado(c.app, c.ext, t2.id, { candidatos: [] }, agora).continua, ''); assert.strictEqual(t2.getString('estado'), 'concluida')
+})
+t('tarefa que esperava a hora e ficou para trás no dia seguinte é encerrada', () => {
+  const { app, ext, perfil, B } = cenario(), tarefa = B.criaTarefa(app, perfil, agora); E.proximaTarefa(app, ext, agora)
+  E.recebeResultado(app, ext, tarefa.id, { candidatos: [], continua: 'hora' }, agora)
+  assert.strictEqual(E.proximaTarefa(app, ext, new Date('2026-12-25T12:00:00Z')), null); assert.strictEqual(tarefa.getString('estado'), 'concluida')
 })
 function comReceita(app) {
   const r = new Record({ name: 'busca_receitas' }); r.set('site', 'maps'); r.set('passo', 'negocio'); r.set('versao', 1); r.set('estado', 'ativa')

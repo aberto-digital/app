@@ -3633,13 +3633,12 @@
     var outros = String(L.telefone || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && foneWa(x) && foneWa(x) !== fone; });
     var ros = ligRoteiros().filter(function(r){ return r.ativo || r.id === ro.id; });
     return '<div class="lig-modal" id="lgModal"><div class="lig-corpo" id="lgCorpo">' +
-      '<div class="lig-cont" style="margin:2px 0 8px">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + (fone ? ' · ' + esc(c.tel) : '') + '</div>' +
       (outros.length ? '<div class="lig-outros">Outros telefones:' + outros.map(function(x){ return '<a href="tel:+' + foneWa(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' : '') +
       (c.nota ? '<div class="lig-vimos"><b>O que vimos:</b>\n' + esc(c.nota) + '</div>' : '') +
       (ros.length > 1 ? '<div class="campo"><label for="lgRo">Roteiro</label><select id="lgRo">' + ros.map(function(r){ return '<option value="' + r.id + '"' + (r.id === ro.id ? ' selected' : '') + '>' + esc(r.nome) + '</option>'; }).join('') + '</select></div>' : '<div class="lig-cont" style="margin-bottom:4px">' + esc(ro.nome) + '</div>') +
       '<div class="lig-roteiro" id="lgTxt">' + ligTexto(c, ro) + '</div>' +
       (t.length ? '<div class="lig-hist" id="lgHist"><b>Histórico de ligações</b>' + t.slice().reverse().map(function(x){ return '<div><span>' + esc(ligRotulo(x.r)) + (x.nota ? ' · ' + esc(x.nota.slice(0, 80)) : '') + '</span><span>' + dataCurta(iso(new Date(x.ts))) + ' ' + hm(x.ts) + '</span></div>'; }).join('') + '</div>' : '') +
-      '</div><div class="lig-baixo">' +
+      '</div><div class="lig-baixo">' + '<div class="lig-cont" id="lgCont" style="margin:0 0 8px;text-align:center">' + (t.length ? t.length + (t.length === 1 ? ' tentativa' : ' tentativas') + (sem ? ' · ' + sem + ' de ' + LIG_MAX + ' sem atender' : '') : 'Primeira ligação') + (fone ? ' · ' + esc(c.tel) : '') + '</div>' +
         '<div class="lig-chama" id="lgChama">' + (fone ? '<div class="lig-vias" id="lgVias"><a class="btn pri lig-ligar" id="lgLigar" href="tel:+' + fone + '" title="Ligar no celular" aria-label="Ligar no celular">' + ic('tel') + '</a>' +
         '<a class="btn lig-ligar lig-wa" id="lgWa" target="_blank" rel="noopener" href="https://wa.me/' + fone + '" title="Abre a conversa do WhatsApp com este número, sem mensagem. Toque no ícone de chamada para ligar." aria-label="Ligar no WhatsApp">' + ic('wa') + '</a><button type="button" class="btn lig-ligar lig-reg" id="lgReg" title="Registrar resultado sem ligar" aria-label="Registrar resultado sem ligar">' + ic('prancheta') + '</button></div>' : '<div class="lig-cont">Sem telefone válido</div><button type="button" class="btn lig-reg" id="lgReg">Registrar resultado</button>') + '</div></div>' +
       '<div class="lig-fundo' + (emCham ? ' abre' : '') + '" id="lgFundo"></div>' +

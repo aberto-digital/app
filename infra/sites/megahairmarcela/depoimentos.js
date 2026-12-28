@@ -30,10 +30,29 @@
       '<em><span class="dp-estrelas">' + estrelas(it.nota) + '</span>' + esc(curta ? curto(it.ts) : quando(it.ts)) + '</em></div>';
   }
 
+  /* depoimentos só de texto (curtos) vão de dois em dois, para o quadro 9x16 não ficar vazio.
+     Devolve uma lista de quadros; cada quadro tem 1 ou 2 depoimentos. */
+  function grupos(l){
+    var out = [], aberto = null;
+    l.forEach(function(it){
+      if (it.midia || it.texto.length > 160){ out.push([it]); return; }
+      if (aberto){ aberto.push(it); aberto = null; } else { aberto = [it]; out.push(aberto); }
+    });
+    return out;
+  }
+  function dupla(g, curta){
+    return g.map(function(it){ return '<div class="dp-um"><p>“' + esc(it.texto) + '”</p>' + quem(it, curta) + '</div>'; }).join('');
+  }
+
   /* ---------- faixa ---------- */
-  function cartao(it){
-    var b = document.createElement('button');
+  function cartao(g){
+    var it = g[0], b = document.createElement('button');
     b.type = 'button'; b.className = 'dp-card' + (it.midia ? '' : ' sem-midia');
+    if (g.length > 1){
+      b.setAttribute('aria-label', 'Depoimentos de ' + g[0].nome + ' e ' + g[1].nome + '. Abrir depoimentos');
+      b.innerHTML = '<div class="fundo"></div><div class="dp-dupla">' + dupla(g, true) + '</div>';
+      return b;
+    }
     b.setAttribute('aria-label', 'Depoimento de ' + it.nome + ', ' + it.nota + ' estrelas. Abrir depoimentos');
     var fundo = it.midia && it.midia_tipo === 'foto' ? '<img class="fundo" src="' + esc(url(it.midia)) + '" alt="" loading="lazy">'
       : it.midia && it.midia_tipo === 'video' ? '<video class="fundo" src="' + esc(url(it.midia)) + '#t=0.1" preload="metadata" muted playsinline></video>'
@@ -72,17 +91,17 @@
     sec.querySelector('.dp-nota-num').textContent = nota;
     sec.querySelector('.dp-nota-qtd').textContent = tot + (tot === 1 ? ' avaliação' : ' avaliações');
     sec.querySelectorAll('.dp-estrelas.nota').forEach(function(e){ e.innerHTML = estrelas(Math.round(D.media)); });
-    var lista = D.itens.slice(0, 12);
+    var lista = grupos(D.itens).slice(0, 12);
     deck = sec.querySelector('.dp-deck');
     deck.innerHTML = '<div class="dp-resumo" aria-hidden="true"><b>' + nota + '</b><span class="dp-estrelas">' + estrelas(Math.round(D.media)) + '</span><small>' + tot + '<br>' + (tot === 1 ? 'avaliação' : 'avaliações') + '</small></div>';
-    cards = lista.map(function(it){ var c = cartao(it); deck.appendChild(c); return c; });
+    cards = lista.map(function(g){ var c = cartao(g); deck.appendChild(c); return c; });
     var pts = document.createElement('div'); pts.className = 'dp-pontos'; pts.setAttribute('aria-hidden', 'true');
     pts.innerHTML = lista.map(function(){ return '<i></i>'; }).join('');
     deck.parentNode.insertBefore(pts, deck.nextSibling);
     posiciona();
-    deck.addEventListener('click', function(){ abre(D.itens, idx); });
+    deck.addEventListener('click', function(){ abre(lista[idx][0]); });
     deck.addEventListener('mouseenter', function(){ pausadoDeck = true; }); deck.addEventListener('mouseleave', function(){ pausadoDeck = false; });
-    sec.querySelector('.dp-todos').addEventListener('click', function(){ abre(D.itens, 0); });
+    sec.querySelector('.dp-todos').addEventListener('click', function(){ abre(); });
     if ('IntersectionObserver' in window) new IntersectionObserver(function(en){ noViewport = en[0].isIntersecting; }).observe(deck);
     agendaDeck();
     sec.hidden = false; var nd = document.getElementById('navDep'); if (nd) nd.hidden = false;
@@ -159,12 +178,12 @@
       if (f.ordem === 'pior') return a.nota - b.nota || b.ts - a.ts;
       return b.ts - a.ts;
     });
-    S.itens = l;
+    S.itens = grupos(l);
   }
-  function abre(itens, k){
+  function abre(alvo){
     if (!st) monstaStories();
     S.f = {ordem: 'recentes', mostrar: 'todos', metodo: ''}; ordena();
-    var alvo = itens[k]; S.k = Math.max(0, S.itens.indexOf(alvo));
+    S.k = 0; S.itens.forEach(function(g, i){ if (g.indexOf(alvo) > -1) S.k = i; });
     S.foco = document.activeElement;
     st.querySelector('.st-nota b').textContent = nota1(D.media);
     st.querySelector('.st-nota .dp-estrelas').innerHTML = estrelas(Math.round(D.media));
@@ -193,7 +212,8 @@
     if (!n){
       seg.innerHTML = ''; base.innerHTML = ''; st.querySelector('.st-midia').innerHTML = '<div class="fundo"></div><div class="st-vazio">Nenhum depoimento com esse filtro.</div>'; return;
     }
-    var it = S.itens[S.k], m = st.querySelector('.st-midia');
+    var g = S.itens[S.k], it = g[0], m = st.querySelector('.st-midia');
+    base.classList.toggle('dupla', g.length > 1);
     if (it.midia_tipo === 'video'){
       m.innerHTML = '<video class="fundo" src="' + esc(url(it.midia)) + '" muted playsinline preload="auto"></video>';
       S.video = m.firstChild; st.classList.add('com-video');
@@ -205,10 +225,10 @@
     } else {
       m.innerHTML = '<div class="fundo"></div>';
     }
-    base.innerHTML = quem(it, false) + '<p>' + esc(it.texto) + '</p>' + (it.link_post ? '<a class="ver-ig" href="' + esc(it.link_post) + '" target="_blank" rel="noopener">Ver no Instagram ↗</a>' : '');
+    base.innerHTML = g.length > 1 ? dupla(g, false) : quem(it, false) + '<p>' + esc(it.texto) + '</p>' + (it.link_post ? '<a class="ver-ig" href="' + esc(it.link_post) + '" target="_blank" rel="noopener">Ver no Instagram ↗</a>' : '');
     var h = ''; for (var i = 0; i < n; i++) h += '<i class="' + (i < S.k ? 'f' : '') + '"><b></b></i>';
     seg.innerHTML = h;
-    S.ini = performance.now(); S.pausa = 0; S.dur = it.texto.length > 220 ? 9000 : 6000;
+    S.ini = performance.now(); S.pausa = 0; S.dur = g.length > 1 ? 11000 : it.texto.length > 220 ? 9000 : 6000;
     tick();
   }
   var pausadoDesde = 0, pausadoTotal = 0;
@@ -263,7 +283,7 @@
     var m = location.hash.match(/^#(todos|d-([A-Za-z0-9]+))$/);
     if (m){
       var alvo = m[2] ? D.itens.filter(function(i){ return i.id === m[2]; })[0] : null;
-      abre(D.itens, alvo ? D.itens.indexOf(alvo) : 0);
+      abre(alvo);
     }
   }).catch(function(){});
 })();

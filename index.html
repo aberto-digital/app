@@ -1579,6 +1579,12 @@
   .pop-filtro .pf-topo svg{width:17px;height:17px}
   .pop-filtro .pf-topo:hover{background:var(--linha)}
   .pop-filtro .pf-topo.on{background:var(--ceu);color:#fff}
+  .ev-contato{display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--linha);border-radius:12px;background:var(--papel)}
+  .ev-contato .av{width:36px;height:36px;font-size:14px;margin:0;flex:none}
+  .ev-contato span{min-width:0;display:flex;flex-direction:column}
+  .ev-contato b,.ev-contato small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ev-contato small{color:var(--sec);font-size:12.5px}
+  #eC{max-width:100%;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -5951,7 +5957,8 @@
     if (!S.contatos.length){ aviso('Cadastre um contato antes de agendar.'); return modalContato(); }
     var M = $('#modal');
     M.innerHTML = '<form method="dialog" id="fEv"><h3>Novo compromisso</h3>' +
-      '<div class="campo"><label for="eC">Contato</label><select id="eC">' + S.contatos.map(function(c){ return '<option value="' + c.id + '"' + (c.id === cid ? ' selected' : '') + '>' + esc(c.nome) + ' (' + esc(c.negocio) + ')</option>'; }).join('') + '</select></div>' +
+      (contato(cid) ? '<div class="campo"><label>Contato</label><input type="hidden" id="eC" value="' + cid + '"><div class="ev-contato">' + avatar(contato(cid), true) + '<span><b>' + esc(contato(cid).nome) + '</b>' + (contato(cid).negocio && contato(cid).negocio !== contato(cid).nome ? '<small>' + esc(contato(cid).negocio) + '</small>' : '') + '</span></div></div>' :
+        '<div class="campo"><label for="eC">Contato</label><select id="eC">' + S.contatos.map(function(c){ return '<option value="' + c.id + '">' + esc(c.nome) + (c.negocio && c.negocio !== c.nome ? ' · ' + esc(c.negocio) : '') + '</option>'; }).join('') + '</select></div>') +
       '<div class="campo"><label for="eTp">Tipo</label><select id="eTp">' + TIPOS_EV.map(function(t){ return '<option' + (t === pre.tipo ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
       '<div class="campo"><label for="eT">O que é</label><input id="eT" required value="' + esc(pre.titulo || '') + '" placeholder="' + (BELEZA ? 'Ex.: Aplicação de microcápsula' : 'Ex.: Demonstração do sistema') + '"></div>' +
       '<div class="duas"><div class="campo"><label for="eD">Data</label><input id="eD" type="date" required value="' + (pre.data || addDias(1)) + '"></div>' +

@@ -490,24 +490,55 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       const sc = parseFloat(String((d.lead && d.lead.score) == null ? "" : d.lead.score).replace(",", ".")) || 0
       fila.push({ rec: rec, nEq: (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length, sc: sc, venc: 1, retorno: true })
     })
-    fila.sort((a, b) => (b.venc - a.venc) || (b.sc - a.sc))
-    const antes = total
-    fila.slice(0, maxLote).forEach((it) => {
+    // Aberturas de leads novos e follow-ups disputam o mesmo lote: sem reserva, o atraso de follow-ups (100+) ocupava tudo e nenhum lead novo recebia mensagem.
+    const ordena = (a, b) => (b.sc - a.sc)
+    const ab = fila.filter((it) => !it.retorno && it.nEq === 0).sort(ordena)
+    const fu = fila.filter((it) => it.retorno || it.nEq > 0).sort(ordena)
+    const quotaAb = Math.min(num(at.rascAbert, 30, 0, 200), maxLote)
+    const escolhidos = ab.slice(0, quotaAb).concat(fu.slice(0, Math.max(0, maxLote - Math.min(ab.length, quotaAb))))
+    if (escolhidos.length < maxLote) ab.slice(quotaAb).slice(0, maxLote - escolhidos.length).forEach((it) => escolhidos.push(it))
+    // cada lead é uma chamada à IA, em sequência: respeita um tempo máximo por rodada; a geração noturna roda várias vezes e continua de onde parou
+    const prazo = Date.now() + (soEmpresa ? 50000 : 270000)
+    for (let i = 0; i < escolhidos.length; i++) {
+      const it = escolhidos[i]
+      if (Date.now() > prazo) { stats.restantes = (stats.restantes || 0) + (escolhidos.length - i); break }
       try {
         const txt = assistir(app, cfg, it.rec, it.retorno ? "retomar" : "sugerir", "")
-        if (!txt) { pula("ia_vazia"); return }
+        if (!txt) { pula("ia_vazia"); continue }
         const atual = app.findRecordById("contatos", it.rec.id), dd = lerDados(atual)
         dd.rascunho = { txt: txt.slice(0, 900), ts: Date.now(), n: it.nEq }
         atual.set("dados", dd); app.save(atual); total++
       } catch (e) { pula("erro"); app.logger().warn("ia: rascunho de prospecção falhou", "contato", it.rec.id, "erro", String(e.message || e)) }
-    })
-    if (!soEmpresa && total > antes) { // geração noturna: avisa no app e no push
-      const txt = (total - antes) + ((total - antes) === 1 ? " mensagem pronta foi gerada" : " mensagens prontas foram geradas") + " para a Prospecção de hoje."
-      try { postaChat(app, emp, "ia", "aviso", txt, "") } catch (e) {}
-      try { require(`${__hooks}/push.js`).notifica(app, emp, "ia", { titulo: "Mensagens prontas", corpo: txt, url: "/#mensagens", tag: "rascunhos-noite" }) } catch (e) {}
     }
+    stats.fora_do_lote = (stats.fora_do_lote || 0) + Math.max(0, fila.length - escolhidos.length)
+    app.logger().info("ia: rodada de rascunhos", "geradas", total, "fila", fila.length, "puladas", JSON.stringify(stats))
   })
   return total
+}
+
+// Fim da noite (7h de Brasília): conta quantas mensagens prontas a Prospecção tem e avisa no app e no push.
+function resumoRascunhosNoite(app) {
+  const cfgs = app.findRecordsByFilter("ia_config", "api_key != ''", "", 100, 0)
+  cfgs.forEach((cfg) => {
+    const emp = cfg.getString("empresa")
+    try {
+      const at = require(`${__hooks}/atende.js`).cfgAtendimento(app, emp)
+      if (at.rascAuto === false || !internaLigada(app, emp)) return
+      const nome = String((function () { try { return app.findRecordById("empresas", emp).getString("nome") } catch (e) { return "" } })()).trim()
+      if (!/^abertodigital$/i.test(nome)) return
+      const desde = Date.now() - 10 * 3600000
+      let ab = 0, fu = 0
+      app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"rascunho\"'", "-updated", 800, 0, { e: emp }).forEach((r) => {
+        const d = lerDados(r)
+        if (!d.rascunho || (d.rascunho.ts || 0) < desde) return
+        if (d.rascunho.n === 0 && !(d.msgs || []).some((m) => m.de === "cli")) ab++; else fu++
+      })
+      if (!ab && !fu) return
+      const txt = "Mensagens prontas da noite: " + ab + (ab === 1 ? " abertura" : " aberturas") + " e " + fu + (fu === 1 ? " follow-up" : " follow-ups") + " para a Prospecção de hoje."
+      try { postaChat(app, emp, "ia", "aviso", txt, "") } catch (e) {}
+      try { require(`${__hooks}/push.js`).notifica(app, emp, "ia", { titulo: "Mensagens prontas", corpo: txt, url: "/#mensagens", tag: "rascunhos-noite" }) } catch (e) {}
+    } catch (e) { app.logger().warn("ia: resumo da noite falhou", "erro", String(e.message || e)) }
+  })
 }
 
 // ---------- 2) Perguntas sobre o negócio ----------
@@ -851,7 +882,7 @@ function precisaCfg(empresaId) {
 
 
 module.exports = {
-  podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa,
+  podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa, resumoRascunhosNoite,
   ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, ultimaDoCliente, rodaCrm,
   perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, rodaRetomadas, usoDoMes, contextoEmpresa, conversa, registraUso,
   contatosDaEmpresa, agendaDaEmpresa, linhaContato, notasEquipe, ultimaMsg, dataCurta, validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir, rodaRascunhosProspeccao, jaFeitoTxt,

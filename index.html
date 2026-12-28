@@ -3652,6 +3652,8 @@
           if (p.fase_desligada) mot.push(p.fase_desligada + ' em fase desligada');
           if (p.score_baixo) mot.push(p.score_baixo + ' abaixo do score mínimo');
           if (p.ja_tinha) mot.push(p.ja_tinha + ' já tinham mensagem pronta');
+          if (p.restantes) mot.push('faltam ' + p.restantes + ' neste lote, aperte de novo para continuar');
+          if (p.fora_do_lote) mot.push(p.fora_do_lote + ' ficaram fora do lote');
           if (p.ia_vazia) mot.push(p.ia_vazia + ' em que a IA não escreveu');
           if (p.erro) mot.push(p.erro + ' com erro');
           aviso('<b>' + (j.geradas || 0) + '</b> ' + (j.geradas === 1 ? 'mensagem pronta gerada' : 'mensagens prontas geradas') + '.' + (mot.length ? ' Puladas: ' + mot.join('; ') + '.' : ''));
@@ -6485,6 +6487,7 @@
         rascSw('rascProposta', 'Fase: proposta enviada', 'Follow-up de quem recebeu a proposta') +
         rascSw('rascNegoc', 'Fase: negociação', 'Follow-up de quem está avaliando condições') +
         rascNum('rascMax', 'Máximo por rodada', 'Quantos leads por vez (1 a 200)', 80, 1, 200) +
+        rascNum('rascAbert', 'Aberturas garantidas por rodada', 'Lugares reservados para leads novos, para o atraso de follow-ups não ocupar tudo (0 a 200)', 30, 0, 200) +
         rascNum('rascEnvios', 'Envios por ciclo', 'Depois deste número de mensagens sem resposta o lead não recebe mais sugestão (1 a 10)', 4, 1, 10) +
         rascNum('rascDias', 'Antecedência do retorno', 'Dias à frente: 1 inclui quem volta amanhã (0 a 7)', 1, 0, 7) +
         rascNum('rascScore', 'Score mínimo', 'Só leads com esta nota ou mais (0 a 10)', 0, 0, 10) +

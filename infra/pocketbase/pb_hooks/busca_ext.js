@@ -46,11 +46,14 @@ function autentica(app, token, agora) {
 function proximaTarefa(app, ext, agora) {
   agora = agora || new Date()
   const emp = ext.getString("empresa")
-  const todas = app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && (estado = 'pendente' || estado = 'em_andamento')", "created", 20, 0, { e: emp })
-  const t = todas.filter((x) => x.getString("estado") === "pendente" || Date.parse(x.getString("iniciada") || "0") < agora.getTime() - TAREFA_PRESA_MIN * 60000)[0]
+  const todas = app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && (estado = 'pendente' || estado = 'em_andamento')", "created", 20, 0, { e: emp }).filter((x) => {
+    if (!lerJson(x, "passos", {}).depois || x.getString("dia") === B.diaBR(agora)) return true
+    x.set("estado", "concluida"); app.save(x); return false // o dia virou sem bater a meta: a busca de hoje começa do zero
+  })
+  const t = todas.filter((x) => x.getString("estado") === "pendente" ? !(Date.parse(lerJson(x, "passos", {}).depois || "") > agora.getTime()) : Date.parse(x.getString("iniciada") || "0") < agora.getTime() - TAREFA_PRESA_MIN * 60000)[0]
   if (!t) return null
   t.set("estado", "em_andamento"); t.set("iniciada", agoraIso(agora)); app.save(t)
-  return { id: t.id, passos: lerJson(t, "passos", {}) }
+  return { id: t.id, passos: Object.assign({ perfil: t.getString("perfil_id") }, lerJson(t, "passos", {})) }
 }
 // A extensão devolve o resultado (candidatos) ou o motivo da falha. Receber de novo uma tarefa fechada não duplica nada.
 function recebeResultado(app, ext, tarefaId, corpo, agora) {
@@ -61,11 +64,26 @@ function recebeResultado(app, ext, tarefaId, corpo, agora) {
     t.set("estado", "falhou"); t.set("motivo", String(corpo.erro.tipo || "outro").slice(0, 20) + ": " + String(corpo.erro.msg || "").slice(0, 200)); app.save(t)
     return { ok: true, falhou: true }
   }
+  agora = agora || new Date()
   const perfil = app.findRecordById("busca_perfis", t.getString("perfil_id"))
   const cands = (Array.isArray(corpo && corpo.candidatos) ? corpo.candidatos : []).slice(0, 200)
-  const r = B.recebeCandidatos(app, perfil, cands, Array.isArray(corpo && corpo.avisos) ? corpo.avisos.map((a) => String(a).slice(0, 200)).slice(0, 5) : [], { agora: agora })
-  t.set("estado", "concluida"); t.set("motivo", (Array.isArray(corpo && corpo.avisos) ? corpo.avisos : []).map(String).join(" ").slice(0, 300)); t.set("passos", Object.assign({}, lerJson(t, "passos", {}), { resultado: r.stats })); app.save(t)
-  return { ok: true, stats: r.stats, auto: perfil.getString("modo") === "auto" }
+  const avisos = (Array.isArray(corpo && corpo.avisos) ? corpo.avisos : []).map((a) => String(a).slice(0, 200)).slice(0, 5)
+  const passos = lerJson(t, "passos", {})
+  const r = B.recebeCandidatos(app, perfil, cands, avisos, { agora: agora, alvo: passos.alvo })
+  const alvo = passos.alvo || (lerJson(perfil, "perfil", {}).meta || 10)
+  const total = B.somaStats(passos.resultado, r.stats)
+  const depois = proximaHora(corpo && corpo.continua, alvo - r.hoje, t.getString("dia"), agora, app, t.getString("empresa"))
+  const novo = Object.assign({}, passos, { resultado: total, meta: Math.max(0, alvo - r.hoje) })
+  if (depois) novo.depois = depois; else delete novo.depois
+  t.set("estado", depois ? "pendente" : "concluida"); t.set("motivo", avisos.join(" ").slice(0, 300)); t.set("passos", novo); app.save(t)
+  return { ok: true, stats: r.stats, total: total, sobras: r.sobras, continua: depois || "", auto: perfil.getString("modo") === "auto" }
+}
+// Quando a busca volta sozinha. pedido: "ja" (parou antes do teto por hora) ou "hora" (bateu o teto por hora). '' = terminou por hoje.
+function proximaHora(pedido, falta, dia, agora, app, emp) {
+  if ((pedido !== "ja" && pedido !== "hora") || falta <= 0 || dia !== B.diaBR(agora)) return ""
+  if (B.planoLeads(app, emp).teto - B.usadoNoMes(app, emp, agora) <= 0) return ""
+  const q = new Date(pedido === "ja" ? agora.getTime() + 2 * 60000 : (Math.floor(agora.getTime() / 3600000) + 1) * 3600000 + 60000)
+  return B.diaBR(q) === dia ? q.toISOString() : "" // a virada do dia começa uma busca nova
 }
 
 // ---------- receitas ----------

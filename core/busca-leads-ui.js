@@ -81,6 +81,10 @@
     var t = ext && ext.tarefas.filter(function (x) { return x.perfil_id === p.id; })[0];
     if (ext && !ext.extensoes.length) return '<p class="bl-erro">Conecte a extensão do Chrome para esta busca rodar.</p>';
     if (!t) return '';
+    if (esperaHora(t)) { // bateu o teto por hora sem chegar à meta: volta sozinha
+      var a = t.resultado || {}, h0 = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje.novos : 0;
+      return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? (p.modo === 'auto' ? ' <button class="bl-link" data-ver-leads>Ver os leads</button>' : ' O que já chegou espera a sua aprovação nesta tela.') : '') + '</p>';
+    }
     if (t.estado === 'pendente') return '<p class="nota-bot">Na fila: a extensão começa em até 1 minuto, com o Chrome aberto.</p>';
     if (t.estado === 'em_andamento') return '<p class="nota-bot">Buscando agora em uma janela separada. Pode levar alguns minutos; não feche essa janela.</p>';
     if (t.estado === 'falhou') return '<p class="bl-erro">A busca de hoje falhou: ' + esc(motivoTxt(t.motivo)) + ' Clique em Rodar agora para tentar de novo.</p>';
@@ -93,6 +97,8 @@
     if (!partes.length) return '<p class="nota-bot">Busca concluída sem leads novos' + (r.existentes ? ': ' + pl(r.existentes, 'encontrado já estava', 'encontrados já estavam') + ' na sua base' : ' para os filtros (' + esc(filtrosTxt(p.perfil)) + ')') + '.' + mot + '</p>';
     return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + (p.modo === 'auto' ? ' em Conversas > Leads. <button class="bl-link" data-ver-leads>Ver os leads</button>' : ', esperando a sua aprovação nesta tela.') + mot + '</p>';
   }
+  function esperaHora(t) { return t.estado === 'pendente' && Date.parse(t.depois || '') > Date.now(); }
+  function horaTxt(iso) { return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   function motivoTxt(m) {
     m = String(m || '');
     if (/^janela|No tab with id/i.test(m)) return 'a janela da busca foi fechada antes de terminar.';
@@ -102,7 +108,8 @@
   function acompanha() {
     clearTimeout(relogio);
     if (!ext || !ext.tarefas.some(function (t) { return t.estado === 'pendente' || t.estado === 'em_andamento'; })) return;
-    relogio = setTimeout(function () { if (!document.getElementById('blRaiz')) return; if (ocupado || document.hidden) return acompanha(); carrega(true); }, 15000);
+    var perto = ext.tarefas.some(function (t) { return (t.estado === 'pendente' && !esperaHora(t)) || t.estado === 'em_andamento'; });
+    relogio = setTimeout(function () { if (!document.getElementById('blRaiz')) return; if (ocupado || document.hidden) return acompanha(); carrega(true); }, perto ? 15000 : 120000);
   }
   function cartaoPerfil(p) {
     var s = p.stats || {}, h = s.hoje && s.hoje.dia === st.dia ? s.hoje : null, meta = p.perfil.meta;
@@ -127,9 +134,9 @@
     var rot = { novo: '<b class="bl-novo">Novo</b>', atualizacao: '<b class="bl-atu">Atualização: + ' + 'dados</b>', existente: '<span class="bl-ex">Já existia, sem novidade</span>' };
     return '<section class="painel"><h2 class="bl-h">Para aprovar · ' + esc(p ? p.nome : 'busca') + '<small>varredura de ' + esc(l.dia.split('-').reverse().join('/')) + '</small></h2>' +
       (l.erros.length ? '<p class="bl-erro">' + esc(l.erros.join(' ')) + '</p>' : '') +
-      '<table class="bl-tab"><tr><th></th><th>Negócio</th><th>Situação</th><th>Contato</th><th>Nota</th></tr>' + l.itens.map(function (c) {
+      '<table class="bl-tab"><tr><th></th><th>Negócio</th><th>Situação</th><th>Contato</th><th>Nota</th><th>Score</th></tr>' + l.itens.map(function (c) {
         var tx = c.situacao === 'atualizacao' ? '<b class="bl-atu">Atualização: + ' + esc((c.mudou || []).join(', ')) + '</b>' : rot[c.situacao];
-        return '<tr><td><input type="checkbox" data-sel="' + l.id + '" value="' + esc(c.id) + '"' + (s[c.id] ? ' checked' : '') + (c.situacao === 'existente' ? ' disabled' : '') + '></td><td>' + esc(c.empresa) + '</td><td>' + tx + '</td><td>' + esc(c.tel || (c.ig ? '@' + c.ig : '') || '—') + '</td><td>' + esc(c.nota || '') + '</td></tr>';
+        return '<tr><td><input type="checkbox" data-sel="' + l.id + '" value="' + esc(c.id) + '"' + (s[c.id] ? ' checked' : '') + (c.situacao === 'existente' ? ' disabled' : '') + '></td><td>' + esc(c.empresa) + '</td><td>' + tx + '</td><td>' + esc(c.tel || (c.ig ? '@' + c.ig : '') || '—') + '</td><td>' + esc(c.nota || '') + '</td><td title="' + esc(c.motivo || '') + '">' + (c.score == null ? '' : esc(c.score)) + '</td></tr>';
       }).join('') + '</table>' +
       '<div class="bl-bts"><button class="btn pri" data-ap-sel="' + l.id + '"' + (n && !ocupado ? '' : ' disabled') + '>Aprovar selecionados (' + n + ')</button><button class="btn" data-ap-todos="' + l.id + '"' + (ocupado ? ' disabled' : '') + '>Aprovar o lote todo</button><button class="btn" data-desc="' + l.id + '"' + (ocupado ? ' disabled' : '') + '>Descartar</button></div></section>';
   }

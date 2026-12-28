@@ -1769,7 +1769,7 @@
 <script src="core/nuvem.js?v=25"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=4"></script>
-<script src="core/busca-leads-ui.js?v=3"></script>
+<script src="core/busca-leads-ui.js?v=4"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -2932,8 +2932,9 @@
   }
   function notaG(v){ var n = +String(v).replace(',', '.'); if (n > 1000 && n < 80000 && n % 1 === 0){ var d = new Date(Date.UTC(1899, 11, 30) + n * 86400000); return d.getUTCDate() + ',' + (d.getUTCMonth() + 1); } return String(v).replace('.', ','); }
   function blocoLead(c){
-    var L = c.lead; if (!L || !L.oportunidade) return '';
-    return '<div class="lead-opo"><b>Oportunidade</b><p>' + esc(L.oportunidade) + '</p></div>';
+    var L = c.lead; if (!L || !(L.oportunidade || L.scoreMotivo)) return '';
+    return (L.oportunidade ? '<div class="lead-opo"><b>Oportunidade</b><p>' + esc(L.oportunidade) + '</p></div>' : '') +
+      (L.scoreMotivo && scoreNum(L) != null ? '<div class="lead-opo"><b>Por que score ' + esc(String(L.score).replace('.', ',')) + '</b><p>' + esc(L.scoreMotivo) + '</p></div>' : '');
   }
   function fonteLead(c){
     var L = c.lead; if (!L) return '';

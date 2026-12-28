@@ -9,6 +9,7 @@
 //   POST /api/abertocore/busca/lote/aprovar       { id, itens? }  aprova o lote todo ou só os ids enviados
 //   POST /api/abertocore/busca/lote/descartar     { id }
 // Cron "busca-leads" (a cada hora, minuto 5): roda os perfis ativos que estão na hora.
+// Cron "busca-leads-preparo" (a cada 5 minutos): oportunidade e primeira mensagem dos leads que acabaram de entrar.
 // Chaves (variáveis de ambiente do servidor): ABERTOCORE_PLACES_KEY e, para o extra Instagram, ABERTOCORE_APIFY_ACTOR e ABERTOCORE_APIFY_TOKEN.
 
 routerAdd("GET", "/api/abertocore/busca", (e) => {
@@ -108,6 +109,11 @@ routerAdd("POST", "/api/abertocore/busca/lote/descartar", (e) => {
   if (lote.getString("status") === "pendente") { lote.set("status", "descartado"); $app.save(lote) }
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
+
+cronAdd("busca-leads-preparo", "*/5 * * * *", () => {
+  const r = require(`${__hooks}/busca_preparo.js`).prepara($app)
+  if (r.oportunidades || r.mensagens) $app.logger().info("busca-preparo", "oportunidades", r.oportunidades, "mensagens", r.mensagens)
+})
 
 cronAdd("busca-leads", "5 * * * *", () => {
   const B = require(`${__hooks}/busca_leads.js`)

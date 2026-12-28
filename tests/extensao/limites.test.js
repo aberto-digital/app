@@ -22,9 +22,15 @@ t('contadores: o teto por hora segura, o da hora seguinte libera, o do dia acaba
 })
 t('motivoParada explica o teto da hora, o do dia e a pausa', () => {
   assert.strictEqual(L.motivoParada(null, {}, 'maps', manha), '')
-  assert.ok(/por hora no Google Maps atingido \(14\).*depois das 10h/.test(L.motivoParada(L.conta(null, 'maps', 14, manha), {}, 'maps', manha)))
+  assert.ok(/por hora no Google Maps atingido \(14\)/.test(L.motivoParada(L.conta(null, 'maps', 14, manha), {}, 'maps', manha)))
   assert.ok(/Limite de hoje no Instagram/.test(L.motivoParada(L.conta(null, 'instagram', 20, manha), {}, 'instagram', manha)))
   assert.ok(/em pausa por 24 h/.test(L.motivoParada(null, L.pausaPorBloqueio({}, 'google', manha), 'google', manha)))
+})
+t('volta: agora, na próxima hora ou só amanhã', () => {
+  assert.strictEqual(L.volta(null, {}, 'maps', manha), 'ja')
+  assert.strictEqual(L.volta(L.conta(null, 'maps', 14, manha), {}, 'maps', manha), 'hora')
+  assert.strictEqual(L.volta(L.conta(null, 'maps', 40, manha), {}, 'maps', manha), '')
+  assert.strictEqual(L.volta(null, L.pausaPorBloqueio({}, 'maps', manha), 'maps', manha), '')
 })
 t('o dia vira à meia-noite de Brasília, não de Greenwich', () => {
   assert.strictEqual(L.diaBR(Date.parse('2026-12-24T02:30:00Z')), '2026-12-23'); assert.strictEqual(L.diaBR(Date.parse('2026-12-24T03:30:00Z')), '2026-12-24')

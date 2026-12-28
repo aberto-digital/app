@@ -99,3 +99,13 @@
 .st-barras div{display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--castanho);margin:4px 0}
 .st-barras span{flex:1;height:7px;background:var(--linha);border-radius:4px;overflow:hidden}.st-barras i{display:block;height:100%;background:var(--mel)}
 .st-vazio{position:absolute;z-index:5;inset:0;display:grid;place-items:center;text-align:center;padding:40px;color:#fff;font:400 1.3rem var(--display)}
+/* dois depoimentos de texto no mesmo quadro 9x16 */
+.dp-dupla,.st-base.dupla{display:flex;flex-direction:column;justify-content:space-evenly}
+.dp-dupla{position:absolute;z-index:2;inset:92px 20px 20px}
+.dp-um+.dp-um{border-top:1px solid rgba(255,255,255,.25);padding-top:18px}
+.dp-um p{margin:0 0 14px;font:400 1.3rem/1.32 var(--display);font-size:min(1.3rem,4.8vw)}
+.st-base.dupla{top:104px;padding-bottom:28px}
+.st-base.dupla .dp-um p{margin:0 0 14px;font-size:min(1.45rem,2.9vh);max-height:none;overflow:visible}
+@media (min-width:900px){.dp-dupla{inset:24px}}
+.st-base p.alto{max-height:56vh}
+.st-base p.rola{pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#000 82%,transparent)}

@@ -133,6 +133,9 @@ async function rodaTarefa(t) {
         hs.forEach(function (h) { if (!/^(p|reel|explore|accounts|tv|stories)$/i.test(h) && handles.indexOf(h) < 0) handles.push(h); });
       }
     }
+    // Parou por limite ou pausa: diz qual, senão a busca "termina" sem explicar por que veio pouco.
+    if (candidatos.length < t.passos.meta * 3) { var pm = Limites.motivoParada(cont, pausas, 'maps'); if (pm) avisos.push(pm); }
+    if (t.passos.instagram) { var pg = Limites.motivoParada(cont, pausas, 'google'); if (pg) avisos.push(pg); }
     if (t.passos.instagram && handles.length && !Limites.fontePausada(pausas, 'instagram') && rec['instagram/perfil']) {
       var ig = 0, iFalhas = 0;
       for (var m = 0; m < handles.length && Limites.restante(cont, 'instagram') > 0 && ig < 20; m++) {
@@ -148,6 +151,7 @@ async function rodaTarefa(t) {
       }
       await guarda({ contadores: cont });
     }
+    if (t.passos.instagram && (ig || 0) < handles.length) { var pi = Limites.motivoParada(cont, pausas, 'instagram'); if (pi) avisos.push(pi); }
   } catch (e) { // parou no meio: o que já foi lido não se perde
     await guarda({ contadores: cont });
     if (!candidatos.length) throw e;

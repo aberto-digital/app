@@ -84,9 +84,14 @@
     if (t.estado === 'pendente') return '<p class="nota-bot">Na fila: a extensão começa em até 1 minuto, com o Chrome aberto.</p>';
     if (t.estado === 'em_andamento') return '<p class="nota-bot">Buscando agora em uma janela separada. Pode levar alguns minutos; não feche essa janela.</p>';
     if (t.estado === 'falhou') return '<p class="bl-erro">A busca de hoje falhou: ' + esc(motivoTxt(t.motivo)) + ' Clique em Rodar agora para tentar de novo.</p>';
-    var h = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje : null;
-    if (t.dia === st.dia && !(h && h.novos)) return '<p class="nota-bot">Busca concluída hoje, mas nenhum lead novo passou pelos filtros (' + esc(filtrosTxt(p.perfil)) + ').' + (t.motivo ? ' ' + esc(t.motivo) : '') + '</p>';
-    return '';
+    if (t.dia !== st.dia) return '';
+    var r = t.resultado, mot = t.motivo ? ' ' + esc(t.motivo) : '';
+    if (!r) return '<p class="nota-bot">Busca de hoje concluída.' + mot + '</p>';
+    var pl = function (n, um, muitos) { return n + ' ' + (n === 1 ? um : muitos); }, partes = [];
+    if (r.novos) partes.push('<b>' + pl(r.novos, 'lead novo', 'leads novos') + '</b>');
+    if (r.atualizados) partes.push(pl(r.atualizados, 'contato com dados novos', 'contatos com dados novos'));
+    if (!partes.length) return '<p class="nota-bot">Busca concluída sem leads novos' + (r.existentes ? ': ' + pl(r.existentes, 'encontrado já estava', 'encontrados já estavam') + ' na sua base' : ' para os filtros (' + esc(filtrosTxt(p.perfil)) + ')') + '.' + mot + '</p>';
+    return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + (p.modo === 'auto' ? ' em Conversas > Leads. <button class="bl-link" data-ver-leads>Ver os leads</button>' : ', esperando a sua aprovação nesta tela.') + mot + '</p>';
   }
   function motivoTxt(m) {
     m = String(m || '');
@@ -113,7 +118,7 @@
     var ativas = st.perfis.filter(function (p) { return p.ativo; }).length;
     return '<section class="painel"><h2 class="bl-h">Buscas salvas<small>' + ativas + ' ativa(s)</small></h2>' +
       (st.perfis.length ? st.perfis.map(cartaoPerfil).join('') : '<p class="nota-bot">Nenhuma busca salva ainda. Crie a primeira na conversa ao lado.</p>') +
-      '<p class="nota-bot">Uso do plano neste mês: ' + st.usado + ' de ' + st.teto + ' leads. Os aprovados vão para a aba Prospecção.</p></section>';
+      '<p class="nota-bot">Uso do plano neste mês: ' + st.usado + ' de ' + st.teto + ' leads. Os aprovados vão para Conversas > Leads.</p></section>';
   }
   function blocoLote(l) {
     var p = st.perfis.filter(function (x) { return x.id === l.perfil_id; })[0];
@@ -235,6 +240,7 @@
     Array.prototype.forEach.call(el.querySelectorAll('[data-sel]'), function (c) {
       c.onchange = function () { sel[c.getAttribute('data-sel')][c.value] = c.checked; desenha(); };
     });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-ver-leads]'), function (b) { b.onclick = function () { puxaContatos(); AC().abreLeads(); }; });
     var cb = $('#blCodigo', el); if (cb) cb.onclick = function () { roda(function () { return api('POST', '/extensao/codigo').then(function (j) { codigo = j; }); }); };
     Array.prototype.forEach.call(el.querySelectorAll('[data-desc-ext]'), function (b) {
       b.onclick = function () { if (window.confirm('Desconectar este navegador? A extensão para de receber tarefas.')) roda(function () { return api('POST', '/extensao/desconectar', { id: b.getAttribute('data-desc-ext') }).then(function () { codigo = null; }); }); };
@@ -261,6 +267,7 @@
 
   var css = document.createElement('style');
   css.textContent = '.bl-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:16px;align-items:start}.bl-col{display:grid;gap:16px}@media(max-width:900px){.bl-grade{grid-template-columns:1fr}}' +
+    '.bl-link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--azul,#2f6fed);text-decoration:underline;cursor:pointer}' +
     '.bl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bl-h small{font-size:12.5px;font-weight:600;color:var(--sec)}.bl-plus{font-size:11px;font-weight:800;background:#FFF2D6;color:#8a5a00;padding:3px 8px;border-radius:99px}' +
     '.bl-msg{padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}.bl-msg.eu{background:#EEF3FF;margin-left:auto}.bl-msg.ia{background:#FFF7E3;border:1px solid #F5DFA8}.bl-msg small{display:block;font-size:11px;font-weight:700;color:#8a5a00;margin-bottom:3px}' +
     '.bl-perfil{border:1px solid var(--linha2);border-radius:12px;padding:10px 12px;margin:6px 0;background:var(--papel)}.bl-perfil dl{display:grid;grid-template-columns:96px 1fr;gap:3px 8px;font-size:13px}.bl-perfil dt{color:var(--sec)}.bl-chip{display:inline-block;padding:2px 9px;margin:0 6px 4px 0;border-radius:99px;background:#fff;border:1px solid var(--linha2);font-size:12px;font-weight:600}' +

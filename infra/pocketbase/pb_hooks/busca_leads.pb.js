@@ -86,8 +86,8 @@ routerAdd("POST", "/api/abertocore/busca/rodar", (e) => {
   const B = require(`${__hooks}/busca_leads.js`)
   const { emp } = R.exigePlus(e, B, true)
   const rec = R.doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp)
-  const r = B.rodaPerfil($app, rec, {})
-  return e.json(200, { ok: true, stats: r.stats, erros: r.erros })
+  const r = B.rodaPerfil($app, rec, { manual: true })
+  return e.json(200, { ok: true, tarefa: !!(R.lerJson(rec, "perfil", {}).fontes || {}).navegador, stats: r.stats, erros: r.erros })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/lote/aprovar", (e) => {

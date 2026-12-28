@@ -10,6 +10,7 @@
   var proposto = null;    // perfil montado pela IA, ainda não salvo
   var amostra = null;     // {itens, erros} da amostra do perfil proposto
   var editId = null;      // id da busca salva que está sendo ajustada
+  var recado = null, relogio = 0; // resposta do último "Rodar agora" e o relógio que acompanha a extensão
   var ocupado = false, carregando = false, erro = '';
   var sel = {};           // lote id -> {item id: true}
   var ext = null, receitas = [], codigo = null; // extensão do Chrome: estado, receitas candidatas (só agência) e código de pareamento mostrado
@@ -73,6 +74,31 @@
       (erro ? '<p class="bl-erro">' + esc(erro) + '</p>' : '') +
       '<form id="blForm" class="bl-prompt"><input id="blTxt" type="text" placeholder="Descreva ou ajuste a busca…" autocomplete="off"' + (ocupado ? ' disabled' : '') + '><button class="bl-send" aria-label="Enviar"' + (ocupado ? ' disabled' : '') + '>↑</button></form></section>';
   }
+  // O que aconteceu com a busca pelo navegador: sem isso "Rodar agora" parece não fazer nada.
+  function situacaoBusca(p) {
+    if (recado && recado.id === p.id && recado.txt) return '<p class="nota-bot">' + esc(recado.txt) + '</p>';
+    if (!(p.perfil.fontes && p.perfil.fontes.navegador)) return '';
+    var t = ext && ext.tarefas.filter(function (x) { return x.perfil_id === p.id; })[0];
+    if (ext && !ext.extensoes.length) return '<p class="bl-erro">Conecte a extensão do Chrome para esta busca rodar.</p>';
+    if (!t) return '';
+    if (t.estado === 'pendente') return '<p class="nota-bot">Na fila: a extensão começa em até 1 minuto, com o Chrome aberto.</p>';
+    if (t.estado === 'em_andamento') return '<p class="nota-bot">Buscando agora em uma janela separada. Pode levar alguns minutos; não feche essa janela.</p>';
+    if (t.estado === 'falhou') return '<p class="bl-erro">A busca de hoje falhou: ' + esc(motivoTxt(t.motivo)) + ' Clique em Rodar agora para tentar de novo.</p>';
+    var h = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje : null;
+    if (t.dia === st.dia && !(h && h.novos)) return '<p class="nota-bot">Busca concluída hoje, mas nenhum lead novo passou pelos filtros (' + esc(filtrosTxt(p.perfil)) + ').' + (t.motivo ? ' ' + esc(t.motivo) : '') + '</p>';
+    return '';
+  }
+  function motivoTxt(m) {
+    m = String(m || '');
+    if (/^janela|No tab with id/i.test(m)) return 'a janela da busca foi fechada antes de terminar.';
+    return m.replace(/^\w+:\s*/, '') || 'motivo não informado.';
+  }
+  // Enquanto houver busca na fila ou rodando, a tela se atualiza sozinha.
+  function acompanha() {
+    clearTimeout(relogio);
+    if (!ext || !ext.tarefas.some(function (t) { return t.estado === 'pendente' || t.estado === 'em_andamento'; })) return;
+    relogio = setTimeout(function () { if (!document.getElementById('blRaiz')) return; if (ocupado || document.hidden) return acompanha(); carrega(true); }, 15000);
+  }
   function cartaoPerfil(p) {
     var s = p.stats || {}, h = s.hoje && s.hoje.dia === st.dia ? s.hoje : null, meta = p.perfil.meta;
     var pct = h ? Math.min(100, Math.round(h.novos / meta * 100)) : 0;
@@ -80,6 +106,7 @@
       '<div class="bl-s">' + esc((p.perfil.cidades || []).join(', ')) + ' · ' + esc(filtrosTxt(p.perfil)) + ' · ' + esc(recorrTxt(p.perfil)) + '</div>' +
       '<div class="bl-num"><div><b>' + (s.encontrados || 0) + '</b><span>encontrados</span></div><div><b>' + (s.novos || 0) + '</b><span>novos</span></div><div><b>' + (s.atualizados || 0) + '</b><span>atualizados</span></div><div><b>' + (s.aprovados || 0) + '</b><span>aprovados</span></div></div>' +
       '<div class="bl-bar"><i style="width:' + pct + '%"></i></div><div class="bl-meta"><span>Hoje: ' + (h ? h.novos : 0) + ' de ' + meta + ' (meta)</span><span>Aprovação ' + (p.modo === 'auto' ? 'automática' : 'manual') + '</span></div>' +
+      situacaoBusca(p) +
       '<div class="bl-bts"><button class="btn" data-rodar="' + p.id + '"' + (ocupado ? ' disabled' : '') + '>Rodar agora</button><button class="btn" data-edita="' + p.id + '">Editar</button><button class="btn" data-pausa="' + p.id + '">' + (p.ativo ? 'Pausar' : 'Reativar') + '</button><button class="btn bl-del" data-apaga="' + p.id + '">Apagar</button></div></div>';
   }
   function blocoSalvas() {
@@ -107,7 +134,7 @@
     return '<section class="painel"><h2 class="bl-h">Extensão do Chrome<small>' + (conectada ? 'conectada' : 'não conectada') + '</small></h2>' +
       '<p class="nota-bot">Busca no seu navegador, com o seu login, sem custo de API. Só lê (Google Maps, Google e, se você ligar, Instagram) e funciona com o Chrome aberto. Você aprova os leads aqui como sempre.</p>' +
       (conectada ? ext.extensoes.map(function (x) { return '<div class="bl-sp"><div class="bl-t"><b>' + esc(x.nome) + '</b><button class="btn bl-del" data-desc-ext="' + x.id + '">Desconectar</button></div><div class="bl-s">Última vez: ' + esc(x.ultimo_uso ? new Date(x.ultimo_uso).toLocaleString('pt-BR') : '—') + '</div></div>'; }).join('') : '') +
-      (u ? '<p class="nota-bot">Última tarefa (' + esc(u.dia.split('-').reverse().join('/')) + '): ' + esc({ pendente: 'esperando a extensão', em_andamento: 'em andamento', concluida: 'concluída', falhou: 'falhou' }[u.estado] || u.estado) + (u.motivo ? ' · ' + esc(u.motivo) : '') + '</p>' : '') +
+      (u ? '<p class="nota-bot">Última tarefa (' + esc(u.dia.split('-').reverse().join('/')) + '): ' + esc({ pendente: 'esperando a extensão', em_andamento: 'em andamento', concluida: 'concluída', falhou: 'falhou' }[u.estado] || u.estado) + (u.motivo ? ' · ' + esc(motivoTxt(u.motivo)) : '') + '</p>' : '') +
       (codigo ? '<div class="bl-perfil"><p style="margin:0 0 6px">Cole este código na extensão (vale ' + codigo.expira_em_min + ' minutos, uso único):</p><p style="font:700 22px/1.2 ui-monospace,monospace;letter-spacing:2px;margin:0">' + esc(codigo.codigo) + '</p></div>' : '') +
       (erro ? '<p class="bl-erro">' + esc(erro) + '</p>' : '') +
       '<div class="bl-bts"><button class="btn pri" id="blCodigo"' + (ocupado ? ' disabled' : '') + '>' + (conectada ? 'Conectar outro navegador' : 'Conectar extensão') + '</button></div>' +
@@ -146,7 +173,7 @@
         api('GET', '/extensao/estado').then(function (x) { ext = x; }).catch(function () { ext = null; }),
         j.agencia ? api('GET', '/receitas/pendentes').then(function (x) { receitas = x.receitas || []; }).catch(function () { receitas = []; }) : Promise.resolve()
       ]);
-    }).catch(function (e) { erro = msgErro(e); }).then(function () { carregando = false; desenha(); });
+    }).catch(function (e) { erro = msgErro(e); }).then(function () { carregando = false; desenha(); acompanha(); });
   }
   function roda(f) { // executa uma ação do servidor com a tela travada e redesenha
     ocupado = true; erro = ''; desenha();
@@ -182,7 +209,7 @@
     var ig = $('#blIg', el); if (ig) ig.onchange = function () { proposto.fontes.instagram = ig.checked; desenha(); };
     var m = $('#blModo', el); if (m && editId) { var p = st.perfis.filter(function (x) { return x.id === editId; })[0]; if (p) m.value = p.modo; }
     Array.prototype.forEach.call(el.querySelectorAll('[data-rodar]'), function (b) {
-      b.onclick = function () { roda(function () { return api('POST', '/rodar', { id: b.getAttribute('data-rodar') }).then(function (j) { aviso('Varredura pronta: <b>' + j.stats.novos + '</b> novos, <b>' + j.stats.atualizados + '</b> atualizados.'); puxaContatos(); }); }); };
+      b.onclick = function () { roda(function () { return api('POST', '/rodar', { id: b.getAttribute('data-rodar') }).then(function (j) { recado = { id: b.getAttribute('data-rodar'), txt: j.tarefa ? '' : (j.erros || []).join(' ') || ('Varredura pronta: ' + j.stats.novos + ' novos, ' + j.stats.atualizados + ' atualizados.') }; aviso(j.tarefa ? 'Busca enviada para a extensão do Chrome.' : 'Varredura pronta: <b>' + j.stats.novos + '</b> novos, <b>' + j.stats.atualizados + '</b> atualizados.'); puxaContatos(); }); }); };
     });
     Array.prototype.forEach.call(el.querySelectorAll('[data-edita]'), function (b) {
       b.onclick = function () {

@@ -25,8 +25,9 @@ async function carregaReceitas() {
   await guarda({ receitas: m, receitasEm: Date.now() });
   return m;
 }
+// Janela normal, sem roubar o foco: minimizada, o Chrome pode não desenhar a página e a leitura vem vazia.
 async function abreAba(url) {
-  var janela = await chrome.windows.create({ url: url, focused: false, state: 'minimized', type: 'normal' });
+  var janela = await chrome.windows.create({ url: url, focused: false, state: 'normal', type: 'normal', width: 640, height: 760 });
   var tab = janela.tabs[0];
   await new Promise(function (ok) {
     var fim = setTimeout(ok, 20000);
@@ -52,7 +53,7 @@ async function leitura(tabId, receita) {
   var ultimo = { valores: {}, faltando: [] };
   for (var i = 0; i < 5; i++) {
     ultimo = await executa(tabId, function (r) { return Receita.leia(document, r); }, [receita], i === 0 ? ['receita.js'] : null) || ultimo;
-    if (!ultimo.faltando.length) break;
+    if (!ultimo.faltando.length) { await espera(1500); return await executa(tabId, function (r) { return Receita.leia(document, r); }, [receita], null) || ultimo; } // o nome aparece antes do telefone e do site
     await espera(2000);
   }
   return ultimo;
@@ -71,6 +72,9 @@ async function relata(tabId, site, passo, faltando) {
 }
 function cand(v, fonte, ramo, cidade) { return { empresa: v.nome, tel: v.telefone, site: v.site, endereco: v.endereco, nota: v.nota, avaliacoes: v.avaliacoes, ramo: ramo, cidade: cidade, fonte: fonte }; }
 
+// A pessoa pode fechar a janela da busca no meio do trabalho.
+function janelaSumiu(e) { return /No tab with id|No window with id|Frame with ID .* was removed|tab was closed/i.test(String((e && e.message) || '')); }
+
 // ---------- uma tarefa ----------
 async function rodaTarefa(t) {
   var rec = await carregaReceitas();
@@ -78,22 +82,39 @@ async function rodaTarefa(t) {
   var cont = Limites.atualiza(s.contadores), pausas = s.pausas || {};
   var candidatos = [], avisos = [], falhas = { total: 0, quebradas: 0 }, handles = [];
   var aba = await abreAba('about:blank');
-  var tab = aba.tabId;
+  var tab = aba.tabId, reabriu = false;
+  // Roda um passo; se a janela sumiu, abre outra uma única vez e repete o passo.
+  async function passo(f) {
+    try { return await f(); } catch (e) {
+      if (!janelaSumiu(e)) throw e;
+      if (reabriu) throw { tipo: 'janela', msg: 'A janela da busca foi fechada antes de terminar.' };
+      reabriu = true; aba = await abreAba('about:blank'); tab = aba.tabId;
+      return passo(f);
+    }
+  }
   async function para(tipo, msg, fonte) { pausas = Limites.pausaPorBloqueio(pausas, fonte); await guarda({ pausas: pausas, contadores: cont }); throw { tipo: tipo, msg: msg }; }
   try {
     for (var i = 0; i < t.passos.ramos.length; i++) for (var j = 0; j < t.passos.cidades.length; j++) {
       var ramo = t.passos.ramos[i], cidade = t.passos.cidades[j];
       // Google Maps
       if (!Limites.fontePausada(pausas, 'maps') && Limites.restante(cont, 'maps') > 0 && rec['maps/lista'] && rec['maps/negocio']) {
-        await vai(tab, 'https://www.google.com/maps/search/' + encodeURIComponent(ramo + ' em ' + cidade) + '?hl=pt-BR');
-        await espera(3000);
-        var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'maps');
-        var links = await lista(tab, rec['maps/lista'].receita, Math.min(Limites.restante(cont, 'maps'), Math.max(t.passos.meta * 3, 10)));
+        var links = await passo(async function () {
+          await vai(tab, 'https://www.google.com/maps/search/' + encodeURIComponent(ramo + ' em ' + cidade) + '?hl=pt-BR');
+          await espera(4000);
+          var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'maps');
+          return lista(tab, rec['maps/lista'].receita, Math.min(Limites.restante(cont, 'maps'), Math.max(t.passos.meta * 3, 10)));
+        });
+        if (!links.length) {
+          avisos.push('O Google Maps não mostrou resultados para "' + ramo + ' em ' + cidade + '".');
+          await relata(tab, 'maps', 'lista', ['lista']).catch(function () {});
+        }
         for (var k = 0; k < links.length && Limites.restante(cont, 'maps') > 0 && candidatos.length < t.passos.meta * 3; k++) {
           await espera(Limites.pausa());
-          await vai(tab, links[k]);
-          b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'maps');
-          var r = await leitura(tab, rec['maps/negocio'].receita);
+          var r = await passo(async function () {
+            await vai(tab, links[k]);
+            var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'maps');
+            return leitura(tab, rec['maps/negocio'].receita);
+          });
           cont = Limites.conta(cont, 'maps', 1); falhas.total++;
           if (r.faltando.length) { falhas.quebradas++; if (falhas.quebradas === 1) await relata(tab, 'maps', 'negocio', r.faltando).catch(function () {}); } else candidatos.push(cand(r.valores, 'Google Maps (navegador)', ramo, cidade));
           if (falhas.total >= 3 && falhas.quebradas / falhas.total > 0.3) throw { tipo: 'layout', msg: 'O Google Maps mudou de layout; a equipe foi avisada.' };
@@ -103,9 +124,11 @@ async function rodaTarefa(t) {
       // Instagram: descobre os @ pela busca do Google e lê cada perfil
       if (t.passos.instagram && !Limites.fontePausada(pausas, 'google') && Limites.restante(cont, 'google') > 0 && rec['google/busca']) {
         await espera(Limites.pausa());
-        await vai(tab, 'https://www.google.com/search?hl=pt-BR&q=' + encodeURIComponent('site:instagram.com "' + ramo + '" "' + cidade + '"'));
-        b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'google');
-        var hs = await executa(tab, function (r) { return Receita.lista(document, r); }, [rec['google/busca'].receita], ['receita.js']) || [];
+        var hs = await passo(async function () {
+          await vai(tab, 'https://www.google.com/search?hl=pt-BR&q=' + encodeURIComponent('site:instagram.com "' + ramo + '" "' + cidade + '"'));
+          var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'google');
+          return await executa(tab, function (r) { return Receita.lista(document, r); }, [rec['google/busca'].receita], ['receita.js']) || [];
+        });
         cont = Limites.conta(cont, 'google', 1);
         hs.forEach(function (h) { if (!/^(p|reel|explore|accounts|tv|stories)$/i.test(h) && handles.indexOf(h) < 0) handles.push(h); });
       }
@@ -114,15 +137,21 @@ async function rodaTarefa(t) {
       var ig = 0, iFalhas = 0;
       for (var m = 0; m < handles.length && Limites.restante(cont, 'instagram') > 0 && ig < 20; m++) {
         await espera(Limites.pausa());
-        await vai(tab, 'https://www.instagram.com/' + encodeURIComponent(handles[m]) + '/');
-        var bi = await bloqueio(tab); if (bi) await para(bi.tipo, bi.msg, 'instagram');
-        var p = await leitura(tab, rec['instagram/perfil'].receita);
+        var p = await passo(async function () {
+          await vai(tab, 'https://www.instagram.com/' + encodeURIComponent(handles[m]) + '/');
+          var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'instagram');
+          return leitura(tab, rec['instagram/perfil'].receita);
+        });
         cont = Limites.conta(cont, 'instagram', 1); ig++;
         if (p.faltando.length) { iFalhas++; if (iFalhas === 1) await relata(tab, 'instagram', 'perfil', p.faltando).catch(function () {}); if (ig >= 3 && iFalhas / ig > 0.3) throw { tipo: 'layout', msg: 'O Instagram mudou de layout; a equipe foi avisada.' }; continue; }
         candidatos.push({ empresa: p.valores.nome, ig: handles[m], fonte: 'Instagram (navegador)', ramo: t.passos.ramos[0], cidade: t.passos.cidades[0], site: p.valores.whatsapp || '' });
       }
       await guarda({ contadores: cont });
     }
+  } catch (e) { // parou no meio: o que já foi lido não se perde
+    await guarda({ contadores: cont });
+    if (!candidatos.length) throw e;
+    avisos.push('A busca parou antes do fim: ' + ((e && (e.msg || e.message)) || e));
   } finally { chrome.windows.remove(aba.janelaId).catch(function () {}); }
   return { tarefa: t.id, candidatos: candidatos, avisos: avisos };
 }

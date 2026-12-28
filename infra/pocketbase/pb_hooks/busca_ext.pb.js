@@ -27,7 +27,7 @@ routerAdd("GET", "/api/abertocore/busca/extensao/estado", (e) => {
   const R = require(`${__hooks}/busca_rotas.js`)
   const emp = R.donoComPlus(e)
   const exts = $app.findRecordsByFilter("busca_extensoes", "empresa = {:e} && ativo = true", "-created", 20, 0, { e: emp }).map((r) => ({ id: r.id, nome: r.getString("nome"), ultimo_uso: r.getString("ultimo_uso") }))
-  const tarefas = $app.findRecordsByFilter("busca_tarefas", "empresa = {:e}", "-created", 10, 0, { e: emp }).map((r) => ({ id: r.id, dia: r.getString("dia"), estado: r.getString("estado"), motivo: r.getString("motivo") }))
+  const tarefas = $app.findRecordsByFilter("busca_tarefas", "empresa = {:e}", "-created", 10, 0, { e: emp }).map((r) => ({ id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), estado: r.getString("estado"), motivo: r.getString("motivo") }))
   return e.json(200, { extensoes: exts, tarefas: tarefas })
 }, $apis.requireAuth("users"))
 

@@ -1,0 +1,132 @@
+/// <reference path="../pb_data/types.d.ts" />
+// AbertoCore: rotas da extensão do Chrome (busca de leads pelo navegador do cliente).
+// Do app (login, plus, só o dono da conta):
+//   POST /api/abertocore/busca/extensao/codigo         gera o código de pareamento (10 minutos, uso único)
+//   GET  /api/abertocore/busca/extensao/estado         extensões conectadas e tarefas recentes
+//   POST /api/abertocore/busca/extensao/desconectar    { id }
+// Da agência (abertodigital):
+//   GET  /api/abertocore/busca/receitas/pendentes      receitas candidatas, com a ativa para comparar
+//   POST /api/abertocore/busca/receitas/aprovar|recusar  { id }
+// Da extensão (cabeçalho X-Ext-Token):
+//   POST /api/abertocore/busca/extensao/parear         { codigo, nome, aceite:{versao} } troca o código pelo token
+//   GET  /api/abertocore/busca/extensao/tarefa         próxima tarefa ou null
+//   POST /api/abertocore/busca/extensao/resultado      { tarefa, candidatos[] } ou { tarefa, erro:{tipo,msg} }
+//   GET  /api/abertocore/busca/extensao/receitas       receitas ativas
+//   POST /api/abertocore/busca/extensao/relatorio      { site, passo, esboco, faltando[] } uma receita quebrou
+
+function donoComPlus(e) {
+  const B = require(`${__hooks}/busca_leads.js`)
+  const emp = e.auth.getString("empresa")
+  if (!B.planoLeads($app, emp).plus) throw new ForbiddenError("A busca de leads é um recurso plus.")
+  if (e.auth.getString("papel") === "equipe") throw new ForbiddenError("Só o dono da conta conecta a extensão.")
+  return emp
+}
+function agencia(e) {
+  try { return $app.findRecordById("empresas", e.auth.getString("empresa")).getString("nome") === "abertodigital" && e.auth.getString("papel") !== "equipe" } catch (er) { return false }
+}
+function daExtensao(e) {
+  const X = require(`${__hooks}/busca_ext.js`)
+  const ext = X.autentica($app, e.request.header.get("X-Ext-Token") || "")
+  if (!ext) throw new UnauthorizedError("Extensão não conectada. Conecte de novo pelo app.")
+  const B = require(`${__hooks}/busca_leads.js`)
+  if (!B.planoLeads($app, ext.getString("empresa")).plus) throw new ForbiddenError("A busca de leads não está ligada para esta empresa.")
+  return ext
+}
+
+routerAdd("POST", "/api/abertocore/busca/extensao/codigo", (e) => {
+  const X = require(`${__hooks}/busca_ext.js`)
+  return e.json(200, X.criaCodigo($app, donoComPlus(e)))
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/abertocore/busca/extensao/estado", (e) => {
+  const emp = donoComPlus(e)
+  const exts = $app.findRecordsByFilter("busca_extensoes", "empresa = {:e} && ativo = true", "-created", 20, 0, { e: emp }).map((r) => ({ id: r.id, nome: r.getString("nome"), ultimo_uso: r.getString("ultimo_uso") }))
+  const tarefas = $app.findRecordsByFilter("busca_tarefas", "empresa = {:e}", "-created", 10, 0, { e: emp }).map((r) => ({ id: r.id, dia: r.getString("dia"), estado: r.getString("estado"), motivo: r.getString("motivo") }))
+  return e.json(200, { extensoes: exts, tarefas: tarefas })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/extensao/desconectar", (e) => {
+  const emp = donoComPlus(e)
+  const r = $app.findRecordById("busca_extensoes", String((e.requestInfo().body || {}).id || ""))
+  if (r.getString("empresa") !== emp) throw new NotFoundError()
+  r.set("ativo", false); $app.save(r)
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/extensao/parear", (e) => {
+  const X = require(`${__hooks}/busca_ext.js`)
+  const b = e.requestInfo().body || {}
+  try { return e.json(200, X.parear($app, b.codigo, b.nome, b.aceite)) } catch (er) { throw new BadRequestError(String((er && er.message) || er)) }
+})
+
+routerAdd("GET", "/api/abertocore/busca/extensao/tarefa", (e) => {
+  const X = require(`${__hooks}/busca_ext.js`)
+  return e.json(200, { tarefa: X.proximaTarefa($app, daExtensao(e)) })
+})
+
+routerAdd("POST", "/api/abertocore/busca/extensao/resultado", (e) => {
+  const X = require(`${__hooks}/busca_ext.js`)
+  const b = e.requestInfo().body || {}
+  const ext = daExtensao(e)
+  let r
+  try { r = X.recebeResultado($app, ext, b.tarefa, b) } catch (er) { if (er && er.status) throw er; throw new BadRequestError(String((er && er.message) || er)) }
+  const n = r.stats ? r.stats.novos + r.stats.atualizados : 0
+  if (n > 0) { // avisa no app que o lote da extensão chegou
+    try {
+      const emp = ext.getString("empresa")
+      const txt = n + (n === 1 ? " lead da extensão espera" : " leads da extensão esperam") + " em Buscar leads."
+      require(`${__hooks}/ia.js`).postaChat($app, emp, "ia", "aviso", txt, "")
+      require(`${__hooks}/push.js`).notifica($app, emp, "ia", { titulo: "Busca de leads", corpo: txt, url: "/#buscaleads", tag: "busca-leads" })
+    } catch (er) {}
+  }
+  return e.json(200, r)
+})
+
+routerAdd("GET", "/api/abertocore/busca/extensao/receitas", (e) => {
+  const X = require(`${__hooks}/busca_ext.js`)
+  daExtensao(e)
+  return e.json(200, { receitas: X.receitasAtivas($app) })
+})
+
+routerAdd("POST", "/api/abertocore/busca/extensao/relatorio", (e) => {
+  const X = require(`${__hooks}/busca_ext.js`), I = require(`${__hooks}/ia.js`)
+  const ext = daExtensao(e)
+  let r
+  try { r = X.recebeRelatorio($app, ext, e.requestInfo().body || {}) } catch (er) { throw new BadRequestError(String((er && er.message) || er)) }
+  if (r.id) { // receita quebrou: a IA da abertodigital propõe a nova e o Julio é avisado para aprovar
+    try {
+      const ag = $app.findFirstRecordByData("empresas", "nome", "abertodigital")
+      const cfg = I.cfgDaEmpresa($app, ag.id)
+      const rel = $app.findRecordById("busca_relatorios", r.id)
+      const c = cfg && cfg.getString("api_key") ? X.consertaReceita($app, cfg, rel, I.chama) : { candidata: null, motivo: "A IA da abertodigital não está configurada." }
+      const txt = c.candidata ? "Uma receita da busca de leads quebrou (" + rel.getString("site") + "/" + rel.getString("passo") + ") e a IA propôs a correção. Aprove em Buscar leads." : "Uma receita da busca de leads quebrou (" + rel.getString("site") + "/" + rel.getString("passo") + ") e a IA não conseguiu corrigir sozinha: " + c.motivo
+      I.postaChat($app, ag.id, "ia", "aviso", txt, "")
+      require(`${__hooks}/push.js`).notifica($app, ag.id, "ia", { titulo: "Receita da busca quebrou", corpo: txt, url: "/#buscaleads", tag: "busca-receita" })
+    } catch (er) { console.log("busca-receita: " + er) }
+  }
+  return e.json(200, { ok: true, voltou: !!r.voltou })
+})
+
+routerAdd("GET", "/api/abertocore/busca/receitas/pendentes", (e) => {
+  if (!agencia(e)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const out = $app.findRecordsByFilter("busca_receitas", "estado = 'candidata'", "-created", 20, 0).map((c) => {
+    let ativa = null
+    try { ativa = $app.findFirstRecordByFilter("busca_receitas", "site = {:s} && passo = {:p} && estado = 'ativa'", { s: c.getString("site"), p: c.getString("passo") }) } catch (er) {}
+    return { id: c.id, site: c.getString("site"), passo: c.getString("passo"), versao: c.getInt("versao"), motivo: c.getString("motivo"), nova: JSON.parse(c.getString("json") || "{}"), ativa: ativa ? JSON.parse(ativa.getString("json") || "{}") : null }
+  })
+  return e.json(200, { receitas: out })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/receitas/aprovar", (e) => {
+  if (!agencia(e)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  try { require(`${__hooks}/busca_ext.js`).aprovaReceita($app, String((e.requestInfo().body || {}).id || "")) } catch (er) { throw new BadRequestError(String((er && er.message) || er)) }
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/abertocore/busca/receitas/recusar", (e) => {
+  if (!agencia(e)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  require(`${__hooks}/busca_ext.js`).recusaReceita($app, String((e.requestInfo().body || {}).id || ""))
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+cronAdd("busca-relatorios-limpeza", "30 3 * * *", () => { require(`${__hooks}/busca_ext.js`).limpaRelatorios($app) })

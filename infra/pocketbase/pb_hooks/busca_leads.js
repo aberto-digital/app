@@ -1,0 +1,393 @@
+// AbertoCore: busca diária de leads (plus). Lógica das rotas e do cron de busca_leads.pb.js (carregada com require).
+// Fontes: Google Places (oficial) e Apify (extra, ligado por empresa). Nada é enviado ao lead: aprovado vira contato na Prospecção.
+const LA = require(`${__hooks}/leads_auditoria.js`)
+
+const META_MAX = 50
+const TETO_PADRAO = 600
+const PAGINAS_MAX = 3 // a API do Places entrega até 3 páginas (60 resultados) por pesquisa
+
+// ---------- perfil ----------
+function lista(v) {
+  return (Array.isArray(v) ? v : String(v || "").split(/[,;\n]/)).map((x) => String(x).trim()).filter(Boolean).slice(0, 10)
+}
+function normalizaPerfil(o) {
+  o = o && typeof o === "object" ? o : {}
+  const ramos = lista(o.ramos), cidades = lista(o.cidades)
+  if (!ramos.length) return { ok: false, erro: "Diga o ramo que você quer buscar." }
+  if (!cidades.length) return { ok: false, erro: "Diga em que cidade ou região buscar." }
+  const f = o.filtros || {}
+  const meta = Math.max(1, Math.min(META_MAX, parseInt(o.meta, 10) || 10))
+  const r = o.recorr || {}
+  const tipo = ["diaria", "dias", "cada"].indexOf(r.tipo) >= 0 ? r.tipo : "diaria"
+  const dias = (Array.isArray(r.dias) ? r.dias : []).map((x) => parseInt(x, 10)).filter((x) => x >= 0 && x <= 6)
+  const hora = Math.max(0, Math.min(23, isNaN(parseInt(r.hora, 10)) ? 7 : parseInt(r.hora, 10)))
+  const nota = parseFloat(String(f.notaMin == null ? "" : f.notaMin).replace(",", "."))
+  const fo = o.fontes || {}
+  return {
+    ok: true,
+    perfil: {
+      ramos: ramos, cidades: cidades,
+      filtros: { temInsta: !!f.temInsta, semSite: !!f.semSite, notaMin: isNaN(nota) ? 0 : Math.max(0, Math.min(5, nota)) },
+      meta: meta,
+      recorr: { tipo: tipo, dias: tipo === "dias" && dias.length ? dias : (tipo === "dias" ? [1, 2, 3, 4, 5] : []), cada: Math.max(1, Math.min(30, parseInt(r.cada, 10) || 1)), hora: hora },
+      fontes: { places: fo.places !== false, apify: !!fo.apify, navegador: !!fo.navegador, instagram: !!fo.navegador && !!fo.instagram },
+    },
+  }
+}
+
+// ---------- tempo (Brasil, UTC-3) ----------
+function brt(agora) { return new Date(agora.getTime() - 3 * 3600000) }
+function diaBR(agora) { return brt(agora || new Date()).toISOString().slice(0, 10) }
+function mesBR(agora) { return diaBR(agora).slice(0, 7) }
+
+function lerJson(rec, campo, padrao) {
+  try { const v = JSON.parse(rec.getString(campo) || "null"); return v == null ? padrao : v } catch (e) { return padrao }
+}
+
+// O perfil salvo roda agora? (ativo, na hora combinada ou depois, ainda não rodou hoje e dentro da recorrência)
+function devido(rec, agora) {
+  if (!rec.getBool("ativo")) return false
+  const p = lerJson(rec, "perfil", {})
+  const r = p.recorr || { tipo: "diaria", hora: 7 }
+  const b = brt(agora), hoje = b.toISOString().slice(0, 10)
+  const ult = rec.getString("ultima_exec")
+  if (ult === hoje || b.getUTCHours() < (r.hora == null ? 7 : r.hora)) return false
+  if (r.tipo === "dias") return (r.dias || []).indexOf(b.getUTCDay()) >= 0
+  if (r.tipo === "cada") return !ult || Math.floor((Date.parse(hoje) - Date.parse(ult)) / 86400000) >= (r.cada || 1)
+  return true
+}
+
+// ---------- plus e uso ----------
+function perfilEmp(emp) { try { return JSON.parse(emp.getString("perfil") || "{}") || {} } catch (e) { return {} } }
+function planoLeads(app, empresaId) {
+  try {
+    const emp = app.findRecordById("empresas", empresaId)
+    const p = perfilEmp(emp)
+    const agencia = /^abertodigital$/i.test(emp.getString("nome").trim())
+    return { plus: agencia || p.leadsPlus === true, apify: agencia || p.leadsApify === true, teto: Math.max(1, parseInt(p.leadsTeto, 10) || TETO_PADRAO) }
+  } catch (e) { return { plus: false, apify: false, teto: TETO_PADRAO } }
+}
+function usadoNoMes(app, empresaId, agora) {
+  const mes = mesBR(agora || new Date())
+  let total = 0
+  app.findRecordsByFilter("busca_lotes", "empresa = {:e} && dia ~ {:m}", "", 0, 0, { e: empresaId, m: mes }).forEach((l) => {
+    const s = lerJson(l, "stats", {})
+    total += (s.novos || 0) + (s.atualizados || 0)
+  })
+  return total
+}
+
+// ---------- contatos: índice, classificação, gravação ----------
+function criaIndice(app, empresaId) {
+  const todos = app.findRecordsByFilter("contatos", "empresa = {:e}", "", 0, 0, { e: empresaId })
+  let maior = 0
+  todos.forEach((r) => { maior = Math.max(maior, r.getInt("local_id")) })
+  try {
+    const cfg = app.findFirstRecordByFilter("configuracoes", "empresa = {:e}", { e: empresaId })
+    const c = LA.lerDados(cfg)
+    if (c.prox && c.prox.c) maior = Math.max(maior, c.prox.c - 1)
+  } catch (e) {}
+  const linhas = todos.map((r) => { const d = LA.lerDados(r); return { r: r, d: d, t: LA.tel(d.tel || r.getString("telefone")), g: LA.ig(d.usuario || (d.lead && d.lead.insta)), n: LA.nome(d.negocio || d.nome) } })
+  return { linhas: linhas, maior: maior }
+}
+function chaves(c) { return { t: LA.tel(c.tel), g: LA.ig(c.ig), n: LA.nome(c.empresa) } }
+function acha(ind, c) {
+  const k = chaves(c)
+  return ind.linhas.filter((x) => (k.t && x.t === k.t) || (k.g && x.g === k.g) || (k.n.length > 3 && x.n === k.n))[0] || null
+}
+const CAMPOS_LEAD = ["email", "site", "endereco", "cidade", "nota", "avaliacoes", "ramo"]
+function vazio(v) { return v == null || String(v).trim() === "" }
+function faltando(x, c) { // o que a varredura trouxe e o contato ainda não tem
+  const m = []
+  if (!vazio(c.tel) && !x.t) m.push("telefone")
+  if (!vazio(c.ig) && !x.g) m.push("instagram")
+  const l = x.d.lead || {}
+  CAMPOS_LEAD.forEach((k) => { if (!vazio(c[k]) && vazio(l[k])) m.push(k) })
+  return m
+}
+// Marca cada candidato como novo, atualizacao ou existente. Repetidos na mesma lista viram um só (um completa o outro).
+function juntaRepetidos(cands) {
+  const out = []
+  cands.forEach((c) => {
+    const k = chaves(c)
+    const m = out.filter((o) => { const q = chaves(o); return (k.t && q.t === k.t) || (k.g && q.g === k.g) || (k.n.length > 3 && q.n === k.n) })[0]
+    if (!m) { out.push(Object.assign({}, c)); return }
+    Object.keys(c).forEach((key) => { if (vazio(m[key]) && !vazio(c[key])) m[key] = c[key] })
+  })
+  return out
+}
+function classifica(ind, cands) {
+  const out = []
+  juntaRepetidos(cands).forEach((c) => {
+    const x = acha(ind, c)
+    if (!x) { out.push(Object.assign({}, c, { situacao: "novo", mudou: [] })); return }
+    if (x.pend) return // já apareceu antes nesta varredura
+    const m = faltando(x, c)
+    out.push(Object.assign({}, c, { situacao: m.length ? "atualizacao" : "existente", mudou: m }))
+  })
+  return out
+}
+function dadosLead(c) {
+  const l = { fonte: c.fonte || "Busca de leads", importado: true }
+  CAMPOS_LEAD.forEach((k) => { if (!vazio(c[k])) l[k] = c[k] })
+  if (!vazio(c.ig)) l.insta = LA.ig(c.ig)
+  return l
+}
+// Grava no AbertoCore os itens aprovados: novo vira contato, atualizacao preenche só o que estava vazio.
+function aprovaItens(app, empresaId, itens) {
+  const ind = criaIndice(app, empresaId)
+  const col = app.findCollectionByNameOrId("contatos")
+  const hoje = diaBR()
+  const out = { criados: 0, atualizados: 0 }
+  ;(itens || []).forEach((c) => {
+    if (!c || vazio(c.empresa)) return
+    const x = acha(ind, c)
+    if (x) {
+      const m = faltando(x, c)
+      if (!m.length) return
+      const d = x.d
+      d.lead = d.lead || {}
+      const l = dadosLead(c)
+      CAMPOS_LEAD.forEach((k) => { if (!vazio(l[k]) && vazio(d.lead[k])) d.lead[k] = l[k] })
+      if (m.indexOf("telefone") >= 0) { d.tel = String(c.tel).slice(0, 40); x.r.set("telefone", d.tel); x.t = LA.tel(d.tel) }
+      if (m.indexOf("instagram") >= 0) { d.usuario = LA.ig(c.ig); d.lead.insta = d.usuario; x.g = d.usuario }
+      x.r.set("dados", d)
+      app.save(x.r)
+      out.atualizados++
+      return
+    }
+    ind.maior++
+    const g = LA.ig(c.ig)
+    const telTxt = LA.tel(c.tel) ? String(c.tel).slice(0, 40) : ""
+    const canal = g ? "Instagram" : "WhatsApp"
+    const d = {
+      id: ind.maior, nome: String(c.empresa), negocio: String(c.empresa), canal: canal, tipo: "Lead", etapa: "Novo contato", valor: 0, followup: null,
+      status: "prospeccao", tel: telTxt, origem: "Busca de leads", nota: "", naoLidas: 0, criado: hoje, criadoTs: Date.now(),
+      lead: dadosLead(c),
+      msgs: [{ de: "sis", txt: "Lead trazido pela busca de leads em " + hoje.split("-").reverse().join("/") + (c.fonte ? " (fonte: " + c.fonte + ")" : "") + ". Nenhuma mensagem foi enviada.", ts: Date.now() }],
+    }
+    if (g) d.usuario = g
+    const rec = new Record(col)
+    rec.set("empresa", empresaId); rec.set("local_id", ind.maior); rec.set("nome", d.nome); rec.set("telefone", telTxt)
+    rec.set("canal", canal); rec.set("etapa", "Novo contato"); rec.set("dados", d)
+    app.save(rec)
+    ind.linhas.push({ r: rec, d: d, t: LA.tel(telTxt), g: g, n: LA.nome(d.negocio) })
+    out.criados++
+  })
+  return out
+}
+
+// ---------- fontes ----------
+function httpPadrao() {
+  return {
+    send: (o) => {
+      const r = $http.send({ url: o.url, method: o.method || "GET", headers: o.headers || {}, body: o.body || "", timeout: o.timeout || 25 })
+      return { status: r.statusCode, json: r.json, texto: (() => { try { return toString(r.body) } catch (e) { return "" } })() }
+    },
+  }
+}
+const PLACES_CAMPOS = "places.id,places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.rating,places.userRatingCount,nextPageToken"
+function cidadeDoEndereco(end, padrao) {
+  const m = String(end || "").match(/,\s*([^,\-]+?)\s*-\s*[A-Z]{2}\b/)
+  return m ? m[1].trim() : padrao
+}
+// Uma página de resultados do Places para "ramo em cidade". Devolve {cands, proxima}.
+function paginaPlaces(chave, ramo, cidade, token, http) {
+  const corpo = { textQuery: ramo + " em " + cidade, languageCode: "pt-BR", pageSize: 20 }
+  if (token) corpo.pageToken = token
+  const r = http.send({ url: "https://places.googleapis.com/v1/places:searchText", method: "POST", body: JSON.stringify(corpo),
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": chave, "X-Goog-FieldMask": PLACES_CAMPOS } })
+  if (r.status !== 200) throw new Error("Google Places respondeu " + r.status + (r.json && r.json.error ? ": " + r.json.error.message : ""))
+  const j = r.json || {}
+  const cands = (j.places || []).map((p) => ({
+    empresa: (p.displayName && p.displayName.text) || "", tel: p.nationalPhoneNumber || "", site: p.websiteUri || "", endereco: p.formattedAddress || "",
+    cidade: cidadeDoEndereco(p.formattedAddress, cidade), nota: p.rating != null ? String(p.rating).replace(".", ",") : "", avaliacoes: p.userRatingCount != null ? String(p.userRatingCount) : "",
+    ramo: ramo, fonte: "Google Places", ig: "", email: "",
+  })).filter((c) => c.empresa)
+  return { cands: cands, proxima: j.nextPageToken || "" }
+}
+// Lê o site do negócio e acha o @ do Instagram e o e-mail, sem custo de IA.
+function enriquece(c, http) {
+  if (!c.site || (c.ig && c.email)) return c
+  try {
+    const r = http.send({ url: c.site, method: "GET", timeout: 8 })
+    const t = r.texto || ""
+    const m = t.match(/instagram\.com\/([A-Za-z0-9._]{2,30})/i)
+    if (m && !c.ig && !/^(p|reel|explore|accounts|tv|share)$/i.test(m[1])) c.ig = m[1]
+    const e = t.match(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/)
+    if (e && !c.email && !/\.(png|jpg|jpeg|gif|webp|svg)$/i.test(e[0])) c.email = e[0]
+  } catch (er) {}
+  return c
+}
+// Extra: executa um actor do Apify escolhido pela agência (ABERTOCORE_APIFY_ACTOR) e traduz o resultado.
+function buscaApify(ramo, cidade, limite, http) {
+  const ator = $os.getenv("ABERTOCORE_APIFY_ACTOR"), token = $os.getenv("ABERTOCORE_APIFY_TOKEN")
+  if (!ator || !token) throw new Error("O extra Instagram não está configurado no servidor (actor e token do Apify).")
+  const r = http.send({ url: "https://api.apify.com/v2/acts/" + encodeURIComponent(ator) + "/run-sync-get-dataset-items?token=" + encodeURIComponent(token), method: "POST", timeout: 120,
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ searchStringsArray: [ramo], locationQuery: cidade, maxCrawledPlacesPerSearch: limite, search: ramo + " " + cidade, maxItems: limite }) })
+  if (r.status < 200 || r.status >= 300) throw new Error("Apify respondeu " + r.status)
+  const itens = Array.isArray(r.json) ? r.json : []
+  return itens.map((i) => ({
+    empresa: i.title || i.name || i.fullName || "", tel: i.phone || i.phoneUnformatted || "", site: i.website || i.externalUrl || "", endereco: i.address || "",
+    cidade: i.city || cidade, nota: i.totalScore != null ? String(i.totalScore).replace(".", ",") : "", avaliacoes: i.reviewsCount != null ? String(i.reviewsCount) : "",
+    ramo: ramo, fonte: "Apify", ig: i.instagram || i.instagramUsername || i.username || "", email: i.email || (Array.isArray(i.emails) ? i.emails[0] : "") || "",
+  })).filter((c) => c.empresa)
+}
+
+// ---------- execução de um perfil ----------
+function filtra(c, p) {
+  const f = p.filtros || {}
+  if (f.semSite && c.site) return false
+  if (f.notaMin && c.nota && parseFloat(String(c.nota).replace(",", ".")) < f.notaMin) return false
+  if (f.notaMin && !c.nota) return false
+  if (f.temInsta && p.fontes && p.fontes.apify && !c.ig) return false
+  return true
+}
+// Roda o perfil e grava um lote. No modo "auto" os itens já entram na Prospecção.
+function rodaPerfil(app, rec, opc) {
+  opc = opc || {}
+  const http = opc.http || httpPadrao()
+  const empresaId = rec.getString("empresa")
+  const p = lerJson(rec, "perfil", {})
+  const plano = planoLeads(app, empresaId)
+  const agora = opc.agora || new Date()
+  const hoje = diaBR(agora)
+  const erros = []
+  if (p.fontes && p.fontes.navegador && !opc.amostra) {
+    criaTarefa(app, rec, agora)
+    if (p.fontes.places === false && !p.fontes.apify) { rec.set("ultima_exec", hoje); app.save(rec); return { tarefa: true, stats: { encontrados: 0, novos: 0, atualizados: 0, existentes: 0, aprovados: 0 }, erros: ["Tarefa enviada para a extensão do navegador. Os leads aparecem aqui quando ela terminar."] } }
+  }
+  const restante = Math.max(0, plano.teto - usadoNoMes(app, empresaId, agora))
+  const limite = Math.min(p.meta || 10, restante)
+  if (limite < (p.meta || 10)) erros.push(restante === 0 ? "O teto de leads do mês foi atingido." : "A meta foi reduzida para " + limite + " pelo teto de leads do mês.")
+  const ind = criaIndice(app, empresaId)
+  let itens = []
+  let novos = 0
+  const chavePlaces = (opc.chavePlaces != null ? opc.chavePlaces : $os.getenv("ABERTOCORE_PLACES_KEY")) || ""
+  const incorpora = (cands) => {
+    const bons = cands.filter((c) => filtra(enriquecePerfil(c, p, http), p))
+    const cl = classifica(ind, bons.filter((c) => !itens.some((i) => LA.nome(i.empresa) === LA.nome(c.empresa) && LA.tel(i.tel) === LA.tel(c.tel))))
+    cl.forEach((c) => { itens.push(c); if (c.situacao === "novo") { novos++; ind.linhas.push({ pend: true, r: null, d: {}, t: LA.tel(c.tel), g: LA.ig(c.ig), n: LA.nome(c.empresa) }) } })
+  }
+  if (limite > 0 && p.fontes && p.fontes.places !== false) {
+    if (!chavePlaces) erros.push("Google Places não está configurado no servidor.")
+    else {
+      try {
+        outer: for (let i = 0; i < p.ramos.length; i++) {
+          for (let j = 0; j < p.cidades.length; j++) {
+            let token = ""
+            for (let pg = 0; pg < PAGINAS_MAX; pg++) {
+              if (novos >= limite) break outer
+              const r = paginaPlaces(chavePlaces, p.ramos[i], p.cidades[j], token, http)
+              incorpora(r.cands)
+              token = r.proxima
+              if (!token) break
+            }
+          }
+        }
+      } catch (e) { erros.push(String((e && e.message) || e)) }
+    }
+  }
+  if (limite > 0 && novos < limite && p.fontes && p.fontes.apify) {
+    if (!plano.apify) erros.push("O extra Instagram não está ligado para esta empresa.")
+    else {
+      try {
+        for (let i = 0; i < p.ramos.length && novos < limite; i++) for (let j = 0; j < p.cidades.length && novos < limite; j++) incorpora(buscaApify(p.ramos[i], p.cidades[j], limite, http))
+      } catch (e) { erros.push(String((e && e.message) || e)) }
+    }
+  }
+  if (p.filtros && p.filtros.temInsta && !(p.fontes && p.fontes.apify)) erros.push("O filtro \"tem Instagram\" só vale com o extra Instagram; sem ele, o @ vem só dos sites dos negócios.")
+  return fechaLote(app, rec, itens, erros, limite, opc)
+}
+// Fecha uma varredura: respeita a meta, grava o lote e, no modo automático, já aprova. Usada pelas APIs e pela extensão.
+function fechaLote(app, rec, itens, erros, limite, opc) {
+  opc = opc || {}
+  const empresaId = rec.getString("empresa")
+  const p = lerJson(rec, "perfil", {})
+  const hoje = diaBR(opc.agora || new Date())
+  // só os "novos" contam para a meta; atualizações e já existentes ficam junto para você ver
+  let cont = 0
+  itens = itens.filter((c) => c.situacao !== "novo" || ++cont <= limite)
+  itens.forEach((c, i) => { c.id = hoje + "-" + (opc.prefixo || "") + (i + 1) })
+  const stats = { encontrados: itens.length, novos: itens.filter((c) => c.situacao === "novo").length, atualizados: itens.filter((c) => c.situacao === "atualizacao").length, existentes: itens.filter((c) => c.situacao === "existente").length, aprovados: 0 }
+  if (opc.amostra) return { itens: itens, stats: stats, erros: erros } // amostra: nada é salvo
+  const col = app.findCollectionByNameOrId("busca_lotes")
+  const lote = new Record(col)
+  lote.set("empresa", empresaId); lote.set("perfil_id", rec.id); lote.set("dia", hoje); lote.set("itens", itens); lote.set("erros", erros)
+  let status = "pendente"
+  if (rec.getString("modo") === "auto" && itens.length) {
+    const r = aprovaItens(app, empresaId, itens.filter((c) => c.situacao !== "existente"))
+    stats.aprovados = r.criados + r.atualizados
+    status = "aprovado"
+  } else if (!itens.length) status = "descartado" // nada a aprovar
+  lote.set("status", status); lote.set("stats", stats)
+  app.save(lote)
+  const acum = lerJson(rec, "stats", {})
+  ;["encontrados", "novos", "atualizados", "aprovados"].forEach((k) => { acum[k] = (acum[k] || 0) + (stats[k] || 0) })
+  const h = acum.hoje && acum.hoje.dia === hoje ? acum.hoje : { dia: hoje, novos: 0, meta: p.meta }
+  h.novos += stats.novos; h.meta = p.meta; acum.hoje = h
+  rec.set("stats", acum)
+  rec.set("ultima_exec", hoje)
+  app.save(rec)
+  return { lote: lote, stats: stats, erros: erros }
+}
+// Candidatos vindos da extensão: filtra pelo perfil, classifica contra os contatos e fecha o lote.
+function recebeCandidatos(app, rec, cands, erros, opc) {
+  opc = opc || {}
+  const empresaId = rec.getString("empresa")
+  const p = lerJson(rec, "perfil", {})
+  const agora = opc.agora || new Date()
+  const restante = Math.max(0, planoLeads(app, empresaId).teto - usadoNoMes(app, empresaId, agora))
+  const limite = Math.min(p.meta || 10, restante)
+  const erros2 = (erros || []).slice()
+  if (limite < (p.meta || 10)) erros2.push(restante === 0 ? "O teto de leads do mês foi atingido." : "A meta foi reduzida para " + limite + " pelo teto de leads do mês.")
+  const bons = (cands || []).filter((c) => c && String(c.empresa || "").trim() && filtra(c, Object.assign({}, p, { fontes: Object.assign({}, p.fontes, { apify: true }) })))
+  const itens = classifica(criaIndice(app, empresaId), bons.map((c) => ({ empresa: String(c.empresa).slice(0, 120), tel: String(c.tel || "").slice(0, 40), ig: String(c.ig || "").slice(0, 40), email: String(c.email || "").slice(0, 120), site: String(c.site || "").slice(0, 200), endereco: String(c.endereco || "").slice(0, 200), cidade: String(c.cidade || "").slice(0, 80), nota: String(c.nota || "").slice(0, 8), avaliacoes: String(c.avaliacoes || "").slice(0, 8), ramo: String(c.ramo || "").slice(0, 80), fonte: String(c.fonte || "Navegador").slice(0, 40) })))
+  return fechaLote(app, rec, itens, erros2, limite, { agora: agora, prefixo: "x" })
+}
+// Tarefa para a extensão do navegador (uma por perfil e por dia).
+function criaTarefa(app, rec, agora) {
+  const empresaId = rec.getString("empresa"), hoje = diaBR(agora || new Date())
+  const ja = app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && perfil_id = {:p} && dia = {:d}", "", 1, 0, { e: empresaId, p: rec.id, d: hoje })
+  if (ja.length) return ja[0]
+  const p = lerJson(rec, "perfil", {})
+  const t = new Record(app.findCollectionByNameOrId("busca_tarefas"))
+  t.set("empresa", empresaId); t.set("perfil_id", rec.id); t.set("dia", hoje); t.set("estado", "pendente")
+  t.set("passos", { ramos: p.ramos, cidades: p.cidades, meta: p.meta, instagram: !!(p.fontes && p.fontes.instagram) })
+  app.save(t)
+  return t
+}
+// Amostra para mostrar na conversa: roda como um perfil de verdade, mas não grava lote, números nem a data da última execução.
+function amostra(app, rec, http) { return rodaPerfil(app, rec, { amostra: true, http: http }) }
+function enriquecePerfil(c, p, http) { return p.fontes && p.fontes.places !== false ? enriquece(c, http) : c }
+
+// Aprova (todos ou alguns) os itens de um lote pendente. Repetir não cria contato duplicado: o item já existe.
+function aprovaLote(app, lote, ids) {
+  if (lote.getString("status") !== "pendente") return { criados: 0, atualizados: 0 }
+  const itens = lerJson(lote, "itens", [])
+  const sel = itens.filter((c) => c.situacao !== "existente" && (!ids || ids.indexOf(c.id) >= 0))
+  const r = aprovaItens(app, lote.getString("empresa"), sel)
+  const s = lerJson(lote, "stats", {})
+  s.aprovados = r.criados + r.atualizados
+  lote.set("stats", s); lote.set("status", "aprovado")
+  app.save(lote)
+  return r
+}
+
+// ---------- conversa com a IA ----------
+const SISTEMA = "Você ajuda o dono de um negócio a montar uma busca diária de leads (clientes em potencial). Converse em português, curto e direto. " +
+  "Descubra: ramos (o que o lead faz), cidades ou região, filtros (nota mínima no Google, sem site), quantos leads por dia (meta) e com que frequência e horário buscar. " +
+  "Pergunte uma coisa por vez, só o que faltar. Só dá para saber o @ do Instagram pelo site do negócio ou pelo extra Instagram; não prometa mais que isso. " +
+  "Responda SEMPRE em JSON: {\"resposta\": \"texto para o usuário\", \"perfil\": null ou {\"ramos\":[],\"cidades\":[],\"filtros\":{\"temInsta\":false,\"semSite\":false,\"notaMin\":0},\"meta\":10,\"recorr\":{\"tipo\":\"diaria|dias|cada\",\"dias\":[0-6 com 0=domingo],\"cada\":1,\"hora\":7},\"fontes\":{\"places\":true,\"apify\":false},\"nome\":\"nome curto da busca\"}}. " +
+  "Só preencha \"perfil\" quando já souber ramo e cidade; nesse caso resuma o perfil na resposta e pergunte se está bom ou se quer ajustar."
+function conversa(app, cfg, historico, texto, chama) {
+  const hist = (Array.isArray(historico) ? historico : []).slice(-12).map((m) => (m.de === "eu" ? "Usuário: " : "IA: ") + String(m.txt || "").slice(0, 600)).join("\n")
+  const r = chama(app, cfg, "busca", SISTEMA, (hist ? hist + "\n" : "") + "Usuário: " + String(texto || "").slice(0, 1000), true, 900)
+  const n = r && r.perfil ? normalizaPerfil(r.perfil) : null
+  const perfil = n && n.ok ? Object.assign({ nome: String(r.perfil.nome || "").slice(0, 60) }, n.perfil) : null
+  let resposta = String((r && r.resposta) || "").trim() || "Pode me contar mais sobre quem você quer encontrar?"
+  if (r && r.perfil && n && !n.ok) resposta = n.erro
+  return { resposta: resposta, perfil: perfil }
+}
+
+module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }

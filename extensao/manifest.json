@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "AbertoCore: captura de leads",
+  "version": "0.1.0",
+  "description": "Lê o Google Maps, o Google e perfis do Instagram no seu navegador e manda os leads para você aprovar no AbertoCore. Só lê: não envia mensagens, não segue nem curte.",
+  "minimum_chrome_version": "116",
+  "permissions": ["alarms", "storage", "tabs", "scripting"],
+  "host_permissions": ["https://www.google.com/*", "https://www.instagram.com/*", "https://api.abertodigital.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "AbertoCore: captura de leads", "default_popup": "popup.html" }
+}

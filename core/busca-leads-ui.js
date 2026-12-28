@@ -1,0 +1,257 @@
+/* =====================================================================
+   AbertoCore: tela "Buscar leads" (plus). Conversa com a IA, buscas salvas e lotes para aprovar.
+   Fala com /api/abertocore/busca (infra/pocketbase/pb_hooks/busca_leads.pb.js).
+   O CRM entrega o contexto em window.AC antes de abrir a tela.
+   ===================================================================== */
+(function () {
+  'use strict';
+  var st = null;          // resposta de GET /busca
+  var hist = [];          // conversa: {de:'eu'|'ia', txt}
+  var proposto = null;    // perfil montado pela IA, ainda não salvo
+  var amostra = null;     // {itens, erros} da amostra do perfil proposto
+  var editId = null;      // id da busca salva que está sendo ajustada
+  var ocupado = false, carregando = false, erro = '';
+  var sel = {};           // lote id -> {item id: true}
+  var ext = null, receitas = [], codigo = null; // extensão do Chrome: estado, receitas candidatas (só agência) e código de pareamento mostrado
+
+  function AC() { return window.AC; }
+  function esc(s) { return AC().esc(s); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function api(m, c, b) { return window.Nuvem.req(m, '/api/abertocore/busca' + c, b); }
+  function aviso(h) { AC().aviso(h); }
+  function msgErro(e) { return String((e && e.message) || e || 'Não deu certo agora. Tente de novo.'); }
+
+  var DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  function recorrTxt(p) {
+    var r = p.recorr || {}, h = (r.hora == null ? 7 : r.hora) + 'h';
+    if (r.tipo === 'dias') return (r.dias || []).map(function (d) { return DIAS[d]; }).join(', ') + ' às ' + h;
+    if (r.tipo === 'cada') return 'a cada ' + r.cada + ' dias às ' + h;
+    return 'todos os dias às ' + h;
+  }
+  function filtrosTxt(p) {
+    var f = p.filtros || {}, a = [];
+    if (f.semSite) a.push('sem site'); if (f.temInsta) a.push('com Instagram'); if (f.notaMin) a.push('nota ≥ ' + String(f.notaMin).replace('.', ','));
+    return a.join(' · ') || 'sem filtros';
+  }
+  function quadro(p) {
+    return '<div class="bl-perfil"><dl>' +
+      '<dt>Ramos</dt><dd>' + (p.ramos || []).map(function (r) { return '<span class="bl-chip">' + esc(r) + '</span>'; }).join('') + '</dd>' +
+      '<dt>Cidades</dt><dd>' + esc((p.cidades || []).join(', ')) + '</dd>' +
+      '<dt>Filtros</dt><dd>' + esc(filtrosTxt(p)) + '</dd>' +
+      '<dt>Meta</dt><dd>' + p.meta + ' leads por dia</dd>' +
+      '<dt>Recorrência</dt><dd>' + esc(recorrTxt(p)) + '</dd>' +
+      '<dt>Fontes</dt><dd>' + fontesTxt(p) + '</dd></dl></div>';
+  }
+  function fontesTxt(p) {
+    var f = p.fontes || {}, a = [];
+    if (f.places !== false) a.push('Google Places'); if (f.apify) a.push('Instagram (extra)');
+    if (f.navegador) a.push('Meu navegador' + (f.instagram ? ' + Instagram' : ''));
+    return a.join(' · ') || 'nenhuma';
+  }
+  function tabela(itens) {
+    if (!itens.length) return '<p class="nota-bot">Nenhum lead novo nesta busca.</p>';
+    return '<table class="bl-tab"><tr><th>Negócio</th><th>Cidade</th><th>Nota</th><th>Contato</th></tr>' + itens.map(function (c) {
+      return '<tr><td>' + esc(c.empresa) + '</td><td>' + esc(c.cidade || '') + '</td><td>' + esc(c.nota || '') + '</td><td>' + esc(c.tel || (c.ig ? '@' + c.ig : '') || '') + '</td></tr>';
+    }).join('') + '</table>';
+  }
+
+  /* ---------- peças da tela ---------- */
+  function blocoConversa() {
+    var msgs = hist.map(function (m) { return '<div class="bl-msg ' + m.de + '">' + (m.de === 'ia' ? '<small>IA de busca</small>' : '') + esc(m.txt) + '</div>'; }).join('');
+    var prop = '';
+    if (proposto) {
+      prop = '<div class="bl-msg ia"><small>Perfil montado</small>' + quadro(proposto) +
+        (amostra ? '<p class="nota-bot" style="margin:8px 0 4px">Amostra: ' + amostra.itens.length + ' lead(s) que se encaixam.</p>' + tabela(amostra.itens) + (amostra.erros.length ? '<p class="nota-bot">' + esc(amostra.erros.join(' ')) + '</p>' : '') : '') +
+        '<div class="bl-fontes"><label class="bl-modo"><input type="checkbox" id="blNav"' + (proposto.fontes && proposto.fontes.navegador ? ' checked' : '') + '> Buscar também no meu navegador (extensão do Chrome, sem custo de API)</label>' +
+        (proposto.fontes && proposto.fontes.navegador ? '<label class="bl-modo"><input type="checkbox" id="blIg"' + (proposto.fontes.instagram ? ' checked' : '') + '> Incluir Instagram</label>' + (proposto.fontes.instagram ? '<p class="bl-erro">O Instagram proíbe coleta automatizada e pode limitar a sua conta. A extensão só lê, devagar e com teto baixo, mas o risco é seu. Você vê o aviso completo ao conectar a extensão.</p>' : '') : '') + '</div>' +
+        '<div class="bl-bts"><label class="bl-modo">Aprovação <select id="blModo"><option value="manual">Eu aprovo cada varredura</option><option value="auto">Automática</option></select></label>' +
+        '<button class="btn" id="blAmostra"' + (ocupado ? ' disabled' : '') + '>Rodar amostra</button>' +
+        '<button class="btn pri" id="blSalva"' + (ocupado ? ' disabled' : '') + '>' + (editId ? 'Salvar alterações' : 'Salvar e rodar todo dia') + '</button></div></div>';
+    }
+    return '<section class="painel"><h2 class="bl-h">' + (editId ? 'Ajustar busca' : 'Nova busca') + '<small>conversa com a IA</small></h2>' +
+      (msgs || '<p class="nota-bot">Conte quem você quer encontrar: o ramo, a cidade, quantos leads por dia e com que frequência. Ex.: "salões e barbearias em Arujá, 10 por dia, todo dia às 7h".</p>') + prop +
+      (erro ? '<p class="bl-erro">' + esc(erro) + '</p>' : '') +
+      '<form id="blForm" class="bl-prompt"><input id="blTxt" type="text" placeholder="Descreva ou ajuste a busca…" autocomplete="off"' + (ocupado ? ' disabled' : '') + '><button class="bl-send" aria-label="Enviar"' + (ocupado ? ' disabled' : '') + '>↑</button></form></section>';
+  }
+  function cartaoPerfil(p) {
+    var s = p.stats || {}, h = s.hoje && s.hoje.dia === st.dia ? s.hoje : null, meta = p.perfil.meta;
+    var pct = h ? Math.min(100, Math.round(h.novos / meta * 100)) : 0;
+    return '<div class="bl-sp"><div class="bl-t"><b>' + esc(p.nome) + '</b><span class="bl-tag' + (p.ativo ? '' : ' off') + '">' + (p.ativo ? 'Ativa' : 'Pausada') + '</span></div>' +
+      '<div class="bl-s">' + esc((p.perfil.cidades || []).join(', ')) + ' · ' + esc(filtrosTxt(p.perfil)) + ' · ' + esc(recorrTxt(p.perfil)) + '</div>' +
+      '<div class="bl-num"><div><b>' + (s.encontrados || 0) + '</b><span>encontrados</span></div><div><b>' + (s.novos || 0) + '</b><span>novos</span></div><div><b>' + (s.atualizados || 0) + '</b><span>atualizados</span></div><div><b>' + (s.aprovados || 0) + '</b><span>aprovados</span></div></div>' +
+      '<div class="bl-bar"><i style="width:' + pct + '%"></i></div><div class="bl-meta"><span>Hoje: ' + (h ? h.novos : 0) + ' de ' + meta + ' (meta)</span><span>Aprovação ' + (p.modo === 'auto' ? 'automática' : 'manual') + '</span></div>' +
+      '<div class="bl-bts"><button class="btn" data-rodar="' + p.id + '"' + (ocupado ? ' disabled' : '') + '>Rodar agora</button><button class="btn" data-edita="' + p.id + '">Editar</button><button class="btn" data-pausa="' + p.id + '">' + (p.ativo ? 'Pausar' : 'Reativar') + '</button><button class="btn bl-del" data-apaga="' + p.id + '">Apagar</button></div></div>';
+  }
+  function blocoSalvas() {
+    var ativas = st.perfis.filter(function (p) { return p.ativo; }).length;
+    return '<section class="painel"><h2 class="bl-h">Buscas salvas<small>' + ativas + ' ativa(s)</small></h2>' +
+      (st.perfis.length ? st.perfis.map(cartaoPerfil).join('') : '<p class="nota-bot">Nenhuma busca salva ainda. Crie a primeira na conversa ao lado.</p>') +
+      '<p class="nota-bot">Uso do plano neste mês: ' + st.usado + ' de ' + st.teto + ' leads. Os aprovados vão para a aba Prospecção.</p></section>';
+  }
+  function blocoLote(l) {
+    var p = st.perfis.filter(function (x) { return x.id === l.perfil_id; })[0];
+    var s = sel[l.id] = sel[l.id] || (function () { var o = {}; l.itens.forEach(function (c) { if (c.situacao !== 'existente') o[c.id] = true; }); return o; })();
+    var n = Object.keys(s).filter(function (k) { return s[k]; }).length;
+    var rot = { novo: '<b class="bl-novo">Novo</b>', atualizacao: '<b class="bl-atu">Atualização: + ' + 'dados</b>', existente: '<span class="bl-ex">Já existia, sem novidade</span>' };
+    return '<section class="painel"><h2 class="bl-h">Para aprovar · ' + esc(p ? p.nome : 'busca') + '<small>varredura de ' + esc(l.dia.split('-').reverse().join('/')) + '</small></h2>' +
+      (l.erros.length ? '<p class="bl-erro">' + esc(l.erros.join(' ')) + '</p>' : '') +
+      '<table class="bl-tab"><tr><th></th><th>Negócio</th><th>Situação</th><th>Contato</th><th>Nota</th></tr>' + l.itens.map(function (c) {
+        var tx = c.situacao === 'atualizacao' ? '<b class="bl-atu">Atualização: + ' + esc((c.mudou || []).join(', ')) + '</b>' : rot[c.situacao];
+        return '<tr><td><input type="checkbox" data-sel="' + l.id + '" value="' + esc(c.id) + '"' + (s[c.id] ? ' checked' : '') + (c.situacao === 'existente' ? ' disabled' : '') + '></td><td>' + esc(c.empresa) + '</td><td>' + tx + '</td><td>' + esc(c.tel || (c.ig ? '@' + c.ig : '') || '—') + '</td><td>' + esc(c.nota || '') + '</td></tr>';
+      }).join('') + '</table>' +
+      '<div class="bl-bts"><button class="btn pri" data-ap-sel="' + l.id + '"' + (n && !ocupado ? '' : ' disabled') + '>Aprovar selecionados (' + n + ')</button><button class="btn" data-ap-todos="' + l.id + '"' + (ocupado ? ' disabled' : '') + '>Aprovar o lote todo</button><button class="btn" data-desc="' + l.id + '"' + (ocupado ? ' disabled' : '') + '>Descartar</button></div></section>';
+  }
+  function blocoExtensao() {
+    var conectada = ext && ext.extensoes.length;
+    var u = ext && ext.tarefas[0];
+    return '<section class="painel"><h2 class="bl-h">Extensão do Chrome<small>' + (conectada ? 'conectada' : 'não conectada') + '</small></h2>' +
+      '<p class="nota-bot">Busca no seu navegador, com o seu login, sem custo de API. Só lê (Google Maps, Google e, se você ligar, Instagram) e funciona com o Chrome aberto. Você aprova os leads aqui como sempre.</p>' +
+      (conectada ? ext.extensoes.map(function (x) { return '<div class="bl-sp"><div class="bl-t"><b>' + esc(x.nome) + '</b><button class="btn bl-del" data-desc-ext="' + x.id + '">Desconectar</button></div><div class="bl-s">Última vez: ' + esc(x.ultimo_uso ? new Date(x.ultimo_uso).toLocaleString('pt-BR') : '—') + '</div></div>'; }).join('') : '') +
+      (u ? '<p class="nota-bot">Última tarefa (' + esc(u.dia.split('-').reverse().join('/')) + '): ' + esc({ pendente: 'esperando a extensão', em_andamento: 'em andamento', concluida: 'concluída', falhou: 'falhou' }[u.estado] || u.estado) + (u.motivo ? ' · ' + esc(u.motivo) : '') + '</p>' : '') +
+      (codigo ? '<div class="bl-perfil"><p style="margin:0 0 6px">Cole este código na extensão (vale ' + codigo.expira_em_min + ' minutos, uso único):</p><p style="font:700 22px/1.2 ui-monospace,monospace;letter-spacing:2px;margin:0">' + esc(codigo.codigo) + '</p></div>' : '') +
+      '<div class="bl-bts"><button class="btn pri" id="blCodigo"' + (ocupado ? ' disabled' : '') + '>' + (conectada ? 'Conectar outro navegador' : 'Conectar extensão') + '</button></div>' +
+      '<p class="nota-bot">Para instalar a extensão, peça o arquivo à abertodigital. Depois clique no ícone dela e cole o código acima.</p></section>';
+  }
+  function blocoReceitas() {
+    if (!st.agencia || !receitas.length) return '';
+    return '<section class="painel"><h2 class="bl-h">Receitas para aprovar<small>só a equipe da abertodigital</small></h2><p class="nota-bot">Uma página do Google ou do Instagram mudou e a IA propôs uma receita nova. Aprovada, ela vale para todos os clientes na próxima tarefa; se falhar, o servidor volta sozinho para a anterior.</p>' +
+      receitas.map(function (r) {
+        return '<div class="bl-sp"><div class="bl-t"><b>' + esc(r.site + ' / ' + r.passo) + ' · versão ' + r.versao + '</b></div><div class="bl-s">' + esc(r.motivo || '') + '</div>' +
+          '<details><summary>Antes</summary><pre class="bl-pre">' + esc(JSON.stringify(r.ativa, null, 1)) + '</pre></details><details open><summary>Depois</summary><pre class="bl-pre">' + esc(JSON.stringify(r.nova, null, 1)) + '</pre></details>' +
+          '<div class="bl-bts"><button class="btn pri" data-rec-ok="' + r.id + '"' + (ocupado ? ' disabled' : '') + '>Aprovar</button><button class="btn" data-rec-no="' + r.id + '"' + (ocupado ? ' disabled' : '') + '>Recusar</button></div></div>';
+      }).join('') + '</section>';
+  }
+  function semPlus() {
+    return '<section class="painel"><h2 class="bl-h">Buscar leads <span class="bl-plus">PLUS</span></h2><p class="nota-bot">Receba todos os dias uma lista de clientes em potencial do seu ramo e da sua região. Você conversa com a IA, ela monta a busca, e os leads aprovados entram na aba Prospecção. Para ligar este recurso, fale com a abertodigital.</p></section>';
+  }
+
+  /* ---------- desenho e ações ---------- */
+  function desenha() {
+    var el = document.getElementById('blRaiz'); if (!el) return;
+    var foco = document.activeElement && document.activeElement.id === 'blTxt', val = foco ? document.activeElement.value : '';
+    if (!st) el.innerHTML = '<p class="nota-bot">' + (carregando ? 'Carregando…' : esc(erro || 'Sem dados.')) + '</p>';
+    else if (!st.plus) el.innerHTML = semPlus();
+    else el.innerHTML = '<div class="bl-grade"><div class="bl-col">' + blocoConversa() + st.lotes.map(blocoLote).join('') + '</div><div class="bl-col">' + blocoSalvas() + blocoExtensao() + blocoReceitas() + '</div></div>';
+    el.setAttribute('data-ok', '1');
+    liga(el);
+    if (foco) { var i = $('#blTxt', el); if (i) { i.value = val; i.focus(); } }
+  }
+  function carrega() {
+    carregando = true;
+    return api('GET', '').then(function (j) {
+      st = j; erro = '';
+      if (!j.plus) return;
+      return Promise.all([
+        api('GET', '/extensao/estado').then(function (x) { ext = x; }).catch(function () { ext = null; }),
+        j.agencia ? api('GET', '/receitas/pendentes').then(function (x) { receitas = x.receitas || []; }).catch(function () { receitas = []; }) : Promise.resolve()
+      ]);
+    }).catch(function (e) { erro = msgErro(e); }).then(function () { carregando = false; desenha(); });
+  }
+  function roda(f) { // executa uma ação do servidor com a tela travada e redesenha
+    ocupado = true; erro = ''; desenha();
+    return f().catch(function (e) { erro = msgErro(e); }).then(function () { ocupado = false; return carrega(); });
+  }
+  function puxaContatos() { try { if (window.Nuvem && Nuvem.atualizar) Nuvem.atualizar(); } catch (e) {} }
+  function liga(el) {
+    var f = $('#blForm', el);
+    if (f) f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var txt = $('#blTxt', el).value.trim(); if (!txt || ocupado) return;
+      hist.push({ de: 'eu', txt: txt }); ocupado = true; erro = ''; desenha();
+      api('POST', '/conversa', { historico: hist.slice(0, -1), texto: txt }).then(function (j) {
+        hist.push({ de: 'ia', txt: j.resposta });
+        if (j.perfil) { proposto = j.perfil; amostra = null; }
+      }).catch(function (e) { erro = msgErro(e); }).then(function () { ocupado = false; desenha(); });
+    };
+    var am = $('#blAmostra', el);
+    if (am) am.onclick = function () {
+      ocupado = true; erro = ''; desenha();
+      api('POST', '/amostra', { perfil: proposto }).then(function (j) { amostra = j; }).catch(function (e) { erro = msgErro(e); }).then(function () { ocupado = false; desenha(); });
+    };
+    var sv = $('#blSalva', el);
+    if (sv) sv.onclick = function () {
+      var modo = $('#blModo', el).value;
+      roda(function () {
+        return api('POST', '/perfil', { id: editId, nome: proposto.nome, perfil: proposto, modo: modo, ativo: true }).then(function () {
+          aviso('Busca salva. Ela roda ' + esc(recorrTxt(proposto)) + '.'); proposto = null; amostra = null; editId = null; hist = [];
+        });
+      });
+    };
+    var nv = $('#blNav', el); if (nv) nv.onchange = function () { proposto.fontes = proposto.fontes || {}; proposto.fontes.navegador = nv.checked; if (!nv.checked) proposto.fontes.instagram = false; if (nv.checked && proposto.fontes.places === undefined) proposto.fontes.places = true; desenha(); };
+    var ig = $('#blIg', el); if (ig) ig.onchange = function () { proposto.fontes.instagram = ig.checked; desenha(); };
+    var m = $('#blModo', el); if (m && editId) { var p = st.perfis.filter(function (x) { return x.id === editId; })[0]; if (p) m.value = p.modo; }
+    Array.prototype.forEach.call(el.querySelectorAll('[data-rodar]'), function (b) {
+      b.onclick = function () { roda(function () { return api('POST', '/rodar', { id: b.getAttribute('data-rodar') }).then(function (j) { aviso('Varredura pronta: <b>' + j.stats.novos + '</b> novos, <b>' + j.stats.atualizados + '</b> atualizados.'); puxaContatos(); }); }); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-edita]'), function (b) {
+      b.onclick = function () {
+        var p = st.perfis.filter(function (x) { return x.id === b.getAttribute('data-edita'); })[0]; if (!p) return;
+        editId = p.id; proposto = Object.assign({ nome: p.nome }, p.perfil); amostra = null;
+        hist = [{ de: 'ia', txt: 'Esta é a busca "' + p.nome + '". O que você quer mudar?' }]; desenha();
+        var t = $('#blTxt'); if (t) t.focus();
+      };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-pausa]'), function (b) {
+      b.onclick = function () {
+        var p = st.perfis.filter(function (x) { return x.id === b.getAttribute('data-pausa'); })[0]; if (!p) return;
+        roda(function () { return api('POST', '/perfil', { id: p.id, nome: p.nome, perfil: p.perfil, modo: p.modo, ativo: !p.ativo }); });
+      };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-apaga]'), function (b) {
+      b.onclick = function () {
+        var p = st.perfis.filter(function (x) { return x.id === b.getAttribute('data-apaga'); })[0];
+        if (!p || !window.confirm('Apagar a busca "' + p.nome + '"? Os leads já aprovados continuam na Prospecção.')) return;
+        roda(function () { return api('POST', '/perfil/apagar', { id: p.id }); });
+      };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-sel]'), function (c) {
+      c.onchange = function () { sel[c.getAttribute('data-sel')][c.value] = c.checked; desenha(); };
+    });
+    var cb = $('#blCodigo', el); if (cb) cb.onclick = function () { roda(function () { return api('POST', '/extensao/codigo').then(function (j) { codigo = j; }); }); };
+    Array.prototype.forEach.call(el.querySelectorAll('[data-desc-ext]'), function (b) {
+      b.onclick = function () { if (window.confirm('Desconectar este navegador? A extensão para de receber tarefas.')) roda(function () { return api('POST', '/extensao/desconectar', { id: b.getAttribute('data-desc-ext') }).then(function () { codigo = null; }); }); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-rec-ok]'), function (b) {
+      b.onclick = function () { roda(function () { return api('POST', '/receitas/aprovar', { id: b.getAttribute('data-rec-ok') }).then(function () { aviso('Receita aprovada. A próxima tarefa é o teste real.'); }); }); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-rec-no]'), function (b) {
+      b.onclick = function () { roda(function () { return api('POST', '/receitas/recusar', { id: b.getAttribute('data-rec-no') }); }); };
+    });
+    function aprova(id, ids) {
+      roda(function () {
+        return api('POST', '/lote/aprovar', { id: id, itens: ids }).then(function (j) { aviso('<b>' + j.criados + '</b> lead(s) novo(s) na Prospecção e <b>' + j.atualizados + '</b> atualizado(s).'); puxaContatos(); });
+      });
+    }
+    Array.prototype.forEach.call(el.querySelectorAll('[data-ap-sel]'), function (b) {
+      b.onclick = function () { var id = b.getAttribute('data-ap-sel'); aprova(id, Object.keys(sel[id]).filter(function (k) { return sel[id][k]; })); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-ap-todos]'), function (b) { b.onclick = function () { aprova(b.getAttribute('data-ap-todos'), null); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-desc]'), function (b) {
+      b.onclick = function () { roda(function () { return api('POST', '/lote/descartar', { id: b.getAttribute('data-desc') }); }); };
+    });
+  }
+
+  var css = document.createElement('style');
+  css.textContent = '.bl-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:16px;align-items:start}.bl-col{display:grid;gap:16px}@media(max-width:900px){.bl-grade{grid-template-columns:1fr}}' +
+    '.bl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bl-h small{font-size:12.5px;font-weight:600;color:var(--sec)}.bl-plus{font-size:11px;font-weight:800;background:#FFF2D6;color:#8a5a00;padding:3px 8px;border-radius:99px}' +
+    '.bl-msg{padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}.bl-msg.eu{background:#EEF3FF;margin-left:auto}.bl-msg.ia{background:#FFF7E3;border:1px solid #F5DFA8}.bl-msg small{display:block;font-size:11px;font-weight:700;color:#8a5a00;margin-bottom:3px}' +
+    '.bl-perfil{border:1px solid var(--linha2);border-radius:12px;padding:10px 12px;margin:6px 0;background:var(--papel)}.bl-perfil dl{display:grid;grid-template-columns:96px 1fr;gap:3px 8px;font-size:13px}.bl-perfil dt{color:var(--sec)}.bl-chip{display:inline-block;padding:2px 9px;margin:0 6px 4px 0;border-radius:99px;background:#fff;border:1px solid var(--linha2);font-size:12px;font-weight:600}' +
+    '.bl-prompt{display:flex;gap:8px;align-items:center;border:1px solid var(--linha2);border-radius:14px;padding:6px 6px 6px 14px;margin-top:10px}.bl-prompt input{flex:1;border:0;outline:0;font:inherit;background:none;min-width:0}.bl-send{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-size:17px}' +
+    '.bl-bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.bl-modo{font-size:13px;color:var(--sec);display:flex;gap:6px;align-items:center}.bl-modo select{padding:7px;border:1px solid var(--linha2);border-radius:9px;background:#fff}' +
+    '.bl-tab{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.bl-tab th{text-align:left;font-size:11.5px;color:var(--sec);padding:6px;border-bottom:1px solid var(--linha)}.bl-tab td{padding:8px 6px;border-bottom:1px solid var(--linha)}' +
+    '.bl-novo{color:var(--bom)}.bl-atu{color:#B26A00}.bl-ex{color:var(--muted)}.bl-erro{color:var(--ruim);font-size:13px;margin:8px 0}' +
+    '.bl-sp{border:1px solid var(--linha);border-radius:12px;padding:12px;margin:10px 0}.bl-t{display:flex;justify-content:space-between;gap:8px}.bl-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#E4F5EA;color:var(--bom)}.bl-tag.off{background:var(--papel);color:var(--sec)}.bl-s{color:var(--sec);font-size:12.5px;margin:3px 0 8px}' +
+    '.bl-num{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.bl-num div{background:var(--papel);border-radius:8px;padding:6px 2px}.bl-num b{display:block;font-size:16px}.bl-num span{font-size:10.5px;color:var(--sec)}' +
+    '.bl-bar{height:6px;border-radius:9px;background:var(--linha);margin:8px 0 2px}.bl-bar i{display:block;height:100%;background:var(--ceu);border-radius:9px}.bl-meta{font-size:12px;color:var(--sec);display:flex;justify-content:space-between}.bl-del{color:var(--ruim)}.bl-pre{background:var(--papel);border-radius:8px;padding:8px;font-size:11.5px;overflow:auto;max-height:200px;margin:6px 0}.bl-fontes{margin-top:8px}.bl-fontes .bl-modo{margin:4px 0}';
+  document.head.appendChild(css);
+
+  window.BuscaLeadsUI = {
+    vista: function () {
+      var ja = document.getElementById('blRaiz');
+      if (ja && ja.getAttribute('data-ok') === '1') return; // a sincronização pede para redesenhar: não perde o que está sendo digitado
+      document.getElementById('vista').innerHTML = '<div style="max-width:1240px;margin:0 auto"><div id="blRaiz"></div></div>';
+      if (!window.Nuvem || !Nuvem.logado()) { document.getElementById('blRaiz').innerHTML = '<section class="painel"><p class="nota-bot">Entre na sua conta para usar a busca de leads.</p></section>'; return; }
+      st = null; desenha(); carrega();
+    },
+  };
+})();

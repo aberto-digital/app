@@ -3749,6 +3749,7 @@
       c.followup = null; c.status = 'entrada';
       if (ETAPAS.length > 1 && c.etapa === ETAPAS[0]) mudaEtapa(c, ETAPAS[1]);
       abrirReuniao = true;
+      if (data && hora && diffDias(data) >= 0) txt += ' para ' + dataCurta(data) + ' às ' + hora;
     }
     c.msgs.push({de:'sis', txt:txt + '.', ts:agora, k:'l' + agora.toString(36) + Math.random().toString(36).slice(2, 6)});
     if (nota) c.msgs.push({de:'sis', nota:true, txt:nota, autor:meuNome(), ts:agora + 1, k:'n' + (agora + 1).toString(36) + Math.random().toString(36).slice(2, 6)});
@@ -3757,9 +3758,11 @@
       ligPainelId = null;
       desenhaLista(); desenhaConversa(); desenhaDetalhe();
       if (data && hora && diffDias(data) >= 0){
-        var ev = {id:S.prox.e++, contato:c.id, titulo:'Reunião', data:data, hora:hora, tipo:'Reunião', lembrar:true};
-        S.eventos.push(ev); salva(); desenha();
-        aviso('Reunião agendada com <b>' + esc(c.nome) + '</b> em ' + dataCurta(data) + ' às ' + hora + '. O lead passou para a Entrada.');
+        // já agendado pelo botão + para o mesmo dia e hora: não duplica
+        var ev = S.eventos.filter(function(x){ return x.contato === c.id && x.data === data && x.hora === hora && evVale(x); })[0];
+        if (!ev){ ev = {id:S.prox.e++, contato:c.id, titulo:'Reunião', data:data, hora:hora, tipo:'Reunião', lembrar:true}; S.eventos.push(ev); }
+        compromissoFechaRetorno(c, ev); salva(); desenha();
+        aviso('Reunião agendada com <b>' + esc(c.nome) + '</b> em ' + dataCurta(data) + ' às ' + hora + '. Está no Calendário e no próximo retorno do contato.');
       } else {
         aviso('Reunião marcada com <b>' + esc(c.nome) + '</b>. O lead passou para a Entrada. Agende o horário.');
         modalEvento(c.id);
@@ -4546,6 +4549,7 @@
     abrePopCx('mais', '<div class="pop-tt">Adicionar à conversa</div>' +
       '<button type="button" data-mais="arq">' + ic('mais') + '<span><b>Arquivo</b><small>Foto, PDF ou da biblioteca</small></span></button>' +
       '<button type="button" data-mais="nota">' + ic('msg') + '<span><b>' + (nota ? 'Voltar a responder' : 'Nota privada') + '</b><small>' + (nota ? 'Sair do modo nota' : 'Só a equipe vê') + '</small></span></button>' +
+      '<button type="button" data-mais="lig">' + ic('tel') + '<span><b>Registrar ligação</b><small>O que foi combinado por telefone</small></span></button>' +
       '<button type="button" data-mais="ev">' + ic('agenda') + '<span><b>Compromisso</b><small>Agendar com ' + esc(c.nome.split(' ')[0]) + '</small></span></button>' +
       '<button type="button" data-mais="rap">' + icx('rapida') + '<span><b>Respostas rápidas</b><small>Escolher ou editar</small></span></button>', bt);
   }
@@ -4880,6 +4884,7 @@
         if (k === 'arq'){ if (window.Nuvem && Nuvem.logado()) modalArquivos(c.id); else aviso('Na sua conta, o + envia arquivos da biblioteca, fotos e PDFs. Esta é a demonstração.'); }
         else if (k === 'nota') mudaModoCx(modoCx === 'nota' ? 'resp' : 'nota');
         else if (k === 'ev') modalEvento(c.id);
+        else if (k === 'lig'){ ligEmCham = c.id; abreLigacao(c); }
         return;
       }
       var em = e.target.closest('[data-emj]'); if (em){ insereNoTexto(em.getAttribute('data-emj')); return; }
@@ -5071,7 +5076,8 @@
   function resumoDet(c){
     var r = pessoa(c.resp), d = String(chipDias(c) || '').replace(/<[^>]*>/g, '').replace(/ na etapa/i, '');
     function it(k, t, v, extra){ return '<div class="rs-it rs-ed" role="button" tabindex="0" data-ed="' + k + '" title="Clique para alterar"><div class="rs-top"><span>' + t + '</span>' + (extra || '') + '</div><b>' + v + '</b></div>'; }
-    return '<div class="det-resumo">' +
+    var pe = proxEvento(c);
+    return (pe ? '<div class="dado"><span>Próximo compromisso</span><span>' + esc(pe.titulo) + ', ' + dataCurta(pe.data) + ' às ' + esc(pe.hora) + '</span></div>' : '') + '<div class="det-resumo">' +
       it('etapa', 'Etapa', esc(c.etapa || '-'), d ? '<em title="Tempo nesta etapa">' + ic('relogio') + esc(d) + '</em>' : '') +
       it('followup', 'Próximo retorno', c.followup ? dataCurta(c.followup) : '-') +
       it('resp', 'Responsável', r ? esc(r.nome) : 'Ninguém') + it('valor', 'Valor', c.valor ? 'R$ ' + esc(String(c.valor)) : '-') + '</div>' +
@@ -5086,7 +5092,6 @@
     var c = contato(sel), box = $('#detalhe'); if (!box || !c) return;
     if (detPgId !== c.id) detEdita = false;
     if (detEdita) return desenhaEdicaoCard(c, box);
-    var evs = S.eventos.filter(function(e){ return e.contato === c.id && diffDias(e.data) >= 0; });
     var pgAnt = box.querySelector('#detPgs'), topos = pgAnt ? [].map.call(pgAnt.children, function(x){ return x.scrollTop; }) : [0, 0];
     if (detPgId !== c.id){ detPgId = c.id; detPg = 0; topos = [0, 0]; }
     box.classList.add('det2');
@@ -5418,10 +5423,21 @@
     };
   }
   function evOnline(e){ return e && e.online; }
+  function evVale(e){ return e.status !== 'cancelado' && e.status !== 'recusado'; }
+  /* Compromisso novo conclui o retorno antigo: no lead, o próximo retorno passa a ser o dia do compromisso (sai de "Retornar agora" e do follow-up de hoje); no cliente, o retorno só é dado como feito. */
+  function compromissoFechaRetorno(c, e){
+    if (!c || !e.data || diffDias(e.data) < 0) return;
+    c.esgotado = false; c.filaDia = null; c.fuAuto = false; c.evRet = e.id; // evRet: este compromisso já fechou o retorno; um retorno combinado depois dele continua valendo
+    if (c.tipo === 'Cliente'){ if (c.followup && c.followup <= e.data) c.followup = null; return; }
+    if (c.status === 'entrada' && !c.naoLidas && diffDias(e.data) > 14) c.status = 'esperando'; // combinado para longe: espera na Prospecção (Voltam em outro dia) e volta para a Entrada se o lead escrever
+    c.followup = e.data; if (c.lig) c.lig.hora = e.hora || '';
+    if (c.rascunho) c.rascunho = null; // a mensagem pronta era para o retorno que acabou de ser concluído
+  }
+  function proxEvento(c){ return S.eventos.filter(function(e){ return e.contato === c.id && evVale(e) && diffDias(e.data) >= 0; }).sort(function(a, b){ return a.data + a.hora < b.data + b.hora ? -1 : 1; })[0]; }
   function acaoEvento(id, st){
     var e = S.eventos.filter(function(x){ return x.id === id; })[0]; if (!e) return;
     var txt = {confirmado:'Confirmar', recusado:'Recusar', cancelado:'Desmarcar'}[st];
-    if (st !== 'confirmado' && !confirm(txt + ' o horário de ' + ((e.cliente && e.cliente.nome) || '') + ' (' + e.titulo + ', ' + dataCurta(e.data) + ' às ' + e.hora + ')?' + (e.cliente && e.cliente.email ? '\n\nO cliente recebe um e-mail avisando.' : ''))) return;
+    if (st !== 'confirmado' && !confirm(txt + ' o horário de ' + ((e.cliente && e.cliente.nome) || (contato(e.contato) || {}).nome || '') + ' (' + e.titulo + ', ' + dataCurta(e.data) + ' às ' + e.hora + ')?' + (e.cliente && e.cliente.email ? '\n\nO cliente recebe um e-mail avisando.' : ''))) return;
     e.status = st; if (st === 'cancelado') e.canceladoPor = 'empresa';
     var c = contato(e.contato);
     if (c) c.msgs.push({de:'sis', txt:'Horário ' + {confirmado:'confirmado', recusado:'recusado', cancelado:'desmarcado'}[st] + ': ' + e.titulo + ', ' + dataCurta(e.data) + ' às ' + e.hora + '.', ts:agoraMs()});
@@ -5447,7 +5463,8 @@
       return '<div class="dia-col' + (d === HOJE ? ' hoje' : '') + '"><div class="d">' + (d === HOJE ? 'hoje' : dt.toLocaleDateString('pt-BR', {weekday:'short'}).replace('.', '')) + '</div><div class="n">' + dt.getDate() + '</div>' +
         evs.map(function(e){ var c = contato(e.contato); return '<button class="ev ' + ({'Visita':'visita','Ligação':'ligacao','Aplicação':'visita','Manutenção':'ligacao','Remoção':'remocao'}[e.tipo] || '') + '" data-c="' + e.contato + '"><b>' + e.hora + ' ' + e.tipo + '</b>' + esc(e.titulo) + (c ? '<br><span style="color:var(--sec)">' + esc(c.nome) + '</span>' : '') + '</button>'; }).join('') + '</div>';
     }).join('');
-    var fus = S.contatos.filter(function(c){ return c.followup; }).sort(function(a, b){ return a.followup < b.followup ? -1 : 1; });
+    // retorno no mesmo dia de um compromisso já aparece como compromisso
+    var fus = S.contatos.filter(function(c){ return c.followup && !S.eventos.some(function(e){ return e.contato === c.id && e.data === c.followup && evVale(e) && diffDias(e.data) >= 0; }); }).sort(function(a, b){ return a.followup < b.followup ? -1 : 1; });
     /* Follow-up em duas colunas de largura fixa, com os cards rolando dentro: próximos 3 dias e atrasados (o que está mais adiante só entra na contagem). */
     function fuCol(tit, L, vazio, comDia){
       var ult = null;
@@ -5458,10 +5475,19 @@
           '<div class="bts"><button class="btn peq" data-abre="' + c.id + '">Abrir conversa</button><button class="btn peq" data-feito="' + c.id + '">' + ic('ok') + 'Feito</button></div></div></div>';
       }).join('') : '<div class="vazio">' + vazio + '</div>') + '</div></div>';
     }
+    /* Compromissos depois dos 7 dias da semana acima: antes não apareciam em lugar nenhum. */
+    function evCol(){
+      var L = S.eventos.filter(function(e){ return evVale(e) && diffDias(e.data) > 6; }).sort(function(a, b){ return a.data + a.hora < b.data + b.hora ? -1 : 1; }), ult = null;
+      return '<div class="fu-col" data-sec="evs"><div class="fu-col-t"><b>Compromissos mais adiante</b><span>' + L.length + '</span></div><div class="fu-rol">' + (L.length ? L.map(function(e){
+        var c = contato(e.contato), cab = e.data !== ult ? '<div class="grupo-t">' + dataCurta(e.data) + '</div>' : ''; ult = e.data;
+        return cab + '<div class="fu">' + (c ? avatar(c) : '') + '<div class="mid"><div class="nm">' + esc(c ? c.nome : (e.cliente && e.cliente.nome) || 'Contato') + '</div><div class="ac">' + esc(e.hora) + ' · ' + esc(e.tipo || '') + (e.titulo && e.titulo !== e.tipo ? ', ' + esc(e.titulo) : '') + '</div>' +
+          '<div class="bts">' + (c ? '<button class="btn peq" data-abre="' + c.id + '">Abrir conversa</button>' : '') + '<button class="btn peq" data-evst="cancelado" data-ev="' + e.id + '">Desmarcar</button></div></div></div>';
+      }).join('') : '<div class="vazio">Nenhum compromisso depois dos próximos 7 dias.</div>') + '</div></div>';
+    }
     function fuPainel(F){
       var atr = F.filter(function(c){ return diffDias(c.followup) < 0; }), prox = F.filter(function(c){ var d = diffDias(c.followup); return d >= 0 && d <= 3; }), alem = F.filter(function(c){ return diffDias(c.followup) > 3; }).length;
       return '<section class="painel ag-fu" data-sec="fu"><h2>' + (BELEZA ? 'Retornos combinados' : 'Follow-up') + (alem ? '<small class="fu-alem">' + alem + (alem === 1 ? ' retorno mais adiante' : ' retornos mais adiante') + '</small>' : '') + '</h2><div class="fu-cols">' +
-        fuCol('Próximos 3 dias', prox, 'Nenhum retorno nos próximos 3 dias.', true) + fuCol('Atrasados', atr, 'Nenhum retorno atrasado.', false) + painelOnline() + '</div></section>';
+        fuCol('Próximos 3 dias', prox, 'Nenhum retorno nos próximos 3 dias.', true) + fuCol('Atrasados', atr, 'Nenhum retorno atrasado.', false) + evCol() + painelOnline() + '</div></section>';
     }
     var manut = '';
     if (BELEZA){
@@ -5704,7 +5730,7 @@
   /* "Esperando" vence o retorno; o mesmo vale para quem ficou em "Para responder" mas já foi respondido (pela IA ou pela equipe): a bola está com o lead, então o retorno vencido leva de volta à Prospecção. */
   function retornoEsperaVenceu(c){ return (c.status === 'esperando' || (c.status === 'entrada' && !!ultimaFala(c) && ultimaFala(c) !== 'cli' && !c.naoLidas)) && c.tipo !== 'Cliente' && !c.ignorado && !!c.followup && (diffDias(c.followup) <= 0 || !!c.esgotado); }
   /* Lead que pediu para falar mais para frente (adiado) ou com retorno combinado para daqui a mais de 14 dias: sai da Entrada e fica no fim da Prospecção, com a data, até o retorno vencer. */
-  function adiadoComData(c){ return c.tipo !== 'Cliente' && !c.ignorado && c.status !== 'finalizado' && !!c.followup && (c.retomar ? diffDias(c.followup) > 0 : diffDias(c.followup) > 14); } /* sem a marca da IA, vale retorno combinado para daqui a mais de 14 dias (a cadência automática é de 3 a 7 dias úteis) */
+  function adiadoComData(c){ return c.tipo !== 'Cliente' && !c.ignorado && c.status !== 'finalizado' && !!c.followup && (c.retomar ? diffDias(c.followup) > 0 : diffDias(c.followup) > 14 && !(c.status === 'entrada' && ultimaFala(c) === 'cli')); } /* se o lead escrever antes da data, volta para a Entrada */ /* sem a marca da IA, vale retorno combinado para daqui a mais de 14 dias (a cadência automática é de 3 a 7 dias úteis) */
   function stDe(c){ if (c.filaDia === HOJE && c.status !== 'finalizado' && !c.ignorado && c.tipo !== 'Cliente' && !(c.followup && diffDias(c.followup) > 0)) return 'prospeccao'; /* Fila do dia da planilha: entra na Prospecção só por hoje */ if (adiadoComData(c)) return 'prospeccao'; if ((c.status === 'esperando' || c.status === 'prospeccao') && semRetornoLead(c)) return 'prospeccao'; return retornoEsperaVenceu(c) ? 'prospeccao' : c.status; }
   /* Avanço da conversa (ligação atendida, Proposta enviada, Negociação) reinicia a cadência: 3 follow-ups (3, 4 e 7 dias úteis) e depois Esgotados por 30 dias. */
   function engajadoLead(c){ return c.etapa === 'Proposta enviada' || c.etapa === 'Negociação' || ligTent(c).some(function(x){ return x.r !== 'nao' && x.r !== 'caixa'; }); }
@@ -5760,6 +5786,13 @@
   }
   function retomaEsperando(){
     var mudou = false;
+    S.contatos.forEach(function(c){ // compromisso futuro já marcado, mas o retorno antigo ficou aberto (ou sumiu): o retorno passa para o dia do compromisso
+      if (c.tipo === 'Cliente' || c.ignorado || c.status === 'finalizado' || c.naoLidas || !S.eventos.length) return;
+      if (c.status === 'entrada' && ultimaFala(c) === 'cli' && (ligTent(c).slice(-1)[0] || {}).r !== 'reuniao') return; // ainda espera a nossa resposta: não sai da Entrada
+      var e = proxEvento(c); if (!e || diffDias(e.data) <= 0 || c.evRet === e.id) return;
+      mudou = true;
+      if (c.followup && diffDias(c.followup) > 0) c.evRet = e.id; else compromissoFechaRetorno(c, e);
+    });
     (S.contatos || []).forEach(function(c){ // conserta quem foi para Esgotados mesmo estando engajado (ligação atendida ou proposta enviada): reinicia a cadência
       if (c.esgotado && !c.cicloSig && c.tipo !== 'Cliente' && !c.ignorado && engajadoLead(c)){ reiniciaCiclo(c, false); c.followup = proxDiaUtil(1); if (c.lig) c.lig.hora = ''; mudou = true; }
     });
@@ -6184,14 +6217,15 @@
       '<div class="campo"><label for="eT">O que é</label><input id="eT" required value="' + esc(pre.titulo || '') + '" placeholder="' + (BELEZA ? 'Ex.: Aplicação de microcápsula' : 'Ex.: Demonstração do sistema') + '"></div>' +
       '<div class="duas"><div class="campo"><label for="eD">Data</label><input id="eD" type="date" required value="' + (pre.data || addDias(1)) + '"></div>' +
       '<div class="campo"><label for="eH">Hora</label><input id="eH" type="time" required value="' + (pre.hora || (BELEZA ? '09:00' : '10:00')) + '"></div></div>' +
-      '<label style="display:flex;gap:8px;font-size:13.5px;margin-bottom:12px"><input type="checkbox" id="eAv" checked> Enviar confirmação e lembrete automático ao cliente</label>' +
+      '<label style="display:flex;gap:8px;font-size:13.5px;margin-bottom:12px"><input type="checkbox" id="eAv" checked> Enviar lembrete ao cliente antes do horário' + (agCfg().ativo ? '' : ' (só sai com o Agendamento online ligado)') + '</label>' +
       '<div class="bts"><button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Agendar</button></div></form>';
     M.onclose = function(){
       if (M.returnValue === 'ok'){
         var e = {id:S.prox.e++, contato:+$('#eC').value, titulo:$('#eT').value.trim() || 'Compromisso', data:$('#eD').value, hora:$('#eH').value, tipo:$('#eTp').value, lembrar:$('#eAv').checked};
         S.eventos.push(e); var c = contato(e.contato);
         if (BELEZA) efeitoBeleza(c, e);
-        if ($('#eAv').checked){ c.msgs.push({de:'ia', txt:'Oi, ' + c.nome.split(' ')[0] + '! Confirmado: ' + e.titulo.toLowerCase() + ' em ' + dataCurta(e.data) + ' às ' + e.hora + '. Vou te lembrar um dia antes.', ts:agoraMs()}); S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1; }
+        compromissoFechaRetorno(c, e);
+        c.msgs.push({de:'sis', txt:'Compromisso agendado: ' + e.titulo + ', ' + dataCurta(e.data) + ' às ' + e.hora + '.', ts:agoraMs()});
         salva(); aviso('Agendado com <b>' + esc(c.nome) + '</b> em ' + dataCurta(e.data) + ' às ' + e.hora + '.'); desenha();
       }
       M.onclose = null;

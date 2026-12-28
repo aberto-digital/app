@@ -64,7 +64,7 @@ function recebeResultado(app, ext, tarefaId, corpo, agora) {
   const perfil = app.findRecordById("busca_perfis", t.getString("perfil_id"))
   const cands = (Array.isArray(corpo && corpo.candidatos) ? corpo.candidatos : []).slice(0, 200)
   const r = B.recebeCandidatos(app, perfil, cands, Array.isArray(corpo && corpo.avisos) ? corpo.avisos.map((a) => String(a).slice(0, 200)).slice(0, 5) : [], { agora: agora })
-  t.set("estado", "concluida"); app.save(t)
+  t.set("estado", "concluida"); t.set("motivo", (Array.isArray(corpo && corpo.avisos) ? corpo.avisos : []).map(String).join(" ").slice(0, 200)); app.save(t)
   return { ok: true, stats: r.stats }
 }
 

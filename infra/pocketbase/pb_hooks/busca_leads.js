@@ -254,7 +254,7 @@ function rodaPerfil(app, rec, opc) {
   const hoje = diaBR(agora)
   const erros = []
   if (p.fontes && p.fontes.navegador && !opc.amostra) {
-    criaTarefa(app, rec, agora)
+    criaTarefa(app, rec, agora, opc.manual)
     if (p.fontes.places === false && !p.fontes.apify) { rec.set("ultima_exec", hoje); app.save(rec); return { tarefa: true, stats: { encontrados: 0, novos: 0, atualizados: 0, existentes: 0, aprovados: 0 }, erros: ["Tarefa enviada para a extensão do navegador. Os leads aparecem aqui quando ela terminar."] } }
   }
   const restante = Math.max(0, plano.teto - usadoNoMes(app, empresaId, agora))
@@ -345,14 +345,15 @@ function recebeCandidatos(app, rec, cands, erros, opc) {
   const itens = classifica(criaIndice(app, empresaId), bons.map((c) => ({ empresa: String(c.empresa).slice(0, 120), tel: String(c.tel || "").slice(0, 40), ig: String(c.ig || "").slice(0, 40), email: String(c.email || "").slice(0, 120), site: String(c.site || "").slice(0, 200), endereco: String(c.endereco || "").slice(0, 200), cidade: String(c.cidade || "").slice(0, 80), nota: String(c.nota || "").slice(0, 8), avaliacoes: String(c.avaliacoes || "").slice(0, 8), ramo: String(c.ramo || "").slice(0, 80), fonte: String(c.fonte || "Navegador").slice(0, 40) })))
   return fechaLote(app, rec, itens, erros2, limite, { agora: agora, prefixo: "x" })
 }
-// Tarefa para a extensão do navegador (uma por perfil e por dia).
-function criaTarefa(app, rec, agora) {
+// Tarefa para a extensão do navegador (uma por perfil e por dia). "Rodar agora" (manual) devolve à fila a que já terminou ou falhou hoje.
+function criaTarefa(app, rec, agora, manual) {
   const empresaId = rec.getString("empresa"), hoje = diaBR(agora || new Date())
   const ja = app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && perfil_id = {:p} && dia = {:d}", "", 1, 0, { e: empresaId, p: rec.id, d: hoje })
-  if (ja.length) return ja[0]
+  const aberta = ja.length && /^(pendente|em_andamento)$/.test(ja[0].getString("estado"))
+  if (ja.length && (aberta || !manual)) return ja[0]
   const p = lerJson(rec, "perfil", {})
-  const t = new Record(app.findCollectionByNameOrId("busca_tarefas"))
-  t.set("empresa", empresaId); t.set("perfil_id", rec.id); t.set("dia", hoje); t.set("estado", "pendente")
+  const t = ja[0] || new Record(app.findCollectionByNameOrId("busca_tarefas"))
+  t.set("empresa", empresaId); t.set("perfil_id", rec.id); t.set("dia", hoje); t.set("estado", "pendente"); t.set("motivo", "")
   t.set("passos", { ramos: p.ramos, cidades: p.cidades, meta: p.meta, instagram: !!(p.fontes && p.fontes.instagram) })
   app.save(t)
   return t

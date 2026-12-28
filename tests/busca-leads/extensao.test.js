@@ -84,6 +84,15 @@ t('tarefa de outra empresa não é aceita; falha registra o motivo', () => {
   E.recebeResultado(app, ext, tarefa.id, { erro: { tipo: 'captcha', msg: 'Tráfego incomum' } }, agora)
   assert.strictEqual(tarefa.getString('estado'), 'falhou'); assert.ok(/captcha/.test(tarefa.getString('motivo')))
 })
+t('"Rodar agora" devolve à fila a tarefa que falhou hoje; a rotina automática não', () => {
+  const { app, ext, perfil, B } = cenario(); const tarefa = B.criaTarefa(app, perfil, agora)
+  E.recebeResultado(app, ext, tarefa.id, { erro: { tipo: 'janela', msg: 'fechada' } }, agora)
+  B.criaTarefa(app, perfil, agora); assert.strictEqual(tarefa.getString('estado'), 'falhou')
+  B.criaTarefa(app, perfil, agora, true); assert.strictEqual(tarefa.getString('estado'), 'pendente'); assert.strictEqual(tarefa.getString('motivo'), '')
+  assert.strictEqual(app.store.busca_tarefas.length, 1)
+  assert.strictEqual(E.proximaTarefa(app, ext, agora).id, tarefa.id)
+  B.criaTarefa(app, perfil, agora, true); assert.strictEqual(tarefa.getString('estado'), 'em_andamento') // já rodando: não duplica
+})
 function comReceita(app) {
   const r = new Record({ name: 'busca_receitas' }); r.set('site', 'maps'); r.set('passo', 'negocio'); r.set('versao', 1); r.set('estado', 'ativa')
   r.set('json', { campos: { nome: { sel: 'h1', obrig: true } } }); app.save(r); return r

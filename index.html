@@ -1635,6 +1635,16 @@
     .cx-pop .ia-chave-lin[aria-checked="true"] .sw::after{transform:translateX(16px)}
     #cxBarra #cxIA.ia-on::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--verde,#1FAF5A);border:2px solid var(--branco)}
   }
+  @media (max-width:760px){
+    #cx:not(.gravando) .cx-form{display:flex;align-items:flex-end;gap:2px;padding:6px 8px;border-radius:24px}
+    #cx:not(.gravando) .cx-barra{display:contents}
+    #cx:not(.gravando) .cx-esp{display:none}
+    #cx:not(.gravando) #texto{order:1;flex:1;min-width:0;width:auto;padding:9px 6px;min-height:40px;font-size:16px}
+    #cx:not(.gravando) #cxBarra #anexar{order:0;align-self:flex-end;width:40px;height:40px}
+    #cx:not(.gravando) #cxBarra #cxIA{order:2;align-self:flex-end}
+    #cx:not(.gravando) #cxBarra #cxMic,#cx:not(.gravando) #cxBarra .envia{order:3;align-self:flex-end;width:40px;height:40px;margin-left:2px}
+    #cx:not(.gravando) #cxBarra .envia{border-radius:50%}
+  }
 </style>
 </head>
 <body>
@@ -4577,6 +4587,7 @@
   }
   function phCx(c){
     var v = c ? viaDe(c) : '';
+    if (window.matchMedia && window.matchMedia('(max-width:760px)').matches) return v === 'wal' ? 'Abrir no WhatsApp' : v === 'igl' ? 'Abrir no Instagram' : 'Mensagem';
     if (c && viasDe(c).length > 1) return v === 'wal' ? 'Mensagem para abrir no WhatsApp' : v === 'igl' ? 'Mensagem para abrir no Instagram' : 'Mensagem pelo ' + NOME_VIA[v] + ' (/ atalhos)';
     return 'Escreva sua resposta (/ atalhos)';
   }

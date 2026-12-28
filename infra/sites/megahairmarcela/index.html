@@ -16,6 +16,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232A1E19'/%3E%3Cpath d='M22 14c-6 14 8 22 2 36M32 12c-6 16 8 24 2 40M42 14c-6 14 8 22 2 36' stroke='%23D39A55' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="depoimentos.css">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"HairSalon","name":"Mega Hair Marcela","alternateName":"Marcela Pereira Mega Hair","url":"https://megahairmarcela.com.br/","image":"https://megahairmarcela.com.br/fotos/og.jpg","telephone":"+1-561-817-5432","email":"contato@megahairmarcela.com.br","foundingDate":"2008","address":{"@type":"PostalAddress","addressLocality":"Arujá","addressRegion":"SP","postalCode":"07402-295","addressCountry":"BR"},"areaServed":["Arujá","Itaquaquecetuba","Santa Isabel","Mogi das Cruzes","Guarulhos"],"sameAs":["https://www.instagram.com/megahairmarcela/","https://www.facebook.com/aruja.megahair/"],"makesOffer":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Mega hair com queratina"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Mega hair com microcápsula"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Mega hair em ponto americano"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Manutenção de mega hair"}}]}
@@ -218,6 +219,7 @@
     <nav aria-label="Seções">
       <a href="#metodos">Métodos</a>
       <a href="#resultados">Resultados</a>
+      <a href="#depoimentos" id="navDep" hidden>Depoimentos</a>
       <a href="#como">Como funciona</a>
       <a href="#perguntas">Dúvidas</a>
     </nav>
@@ -315,6 +317,22 @@
     </div>
   </section>
 
+  <section class="bloco" id="depoimentos" aria-labelledby="tDep" hidden>
+    <div class="caixa dp-grade">
+      <div class="dp-texto">
+        <div class="eyebrow-dp" style="font:600 .75rem var(--corpo);letter-spacing:.16em;text-transform:uppercase;color:var(--mel-texto);margin-bottom:10px">Quem já fez</div>
+        <h2 id="tDep">O que dizem as clientes</h2>
+        <p class="lead">Depoimentos de clientes da Marcela, em foto e vídeo.</p>
+        <div class="dp-nota"><b class="dp-nota-num"></b><div><div class="dp-estrelas nota"></div><small class="dp-nota-qtd"></small></div></div>
+        <div class="dp-acoes">
+          <button class="btn pri dp-todos" type="button">Ver todos os depoimentos</button>
+          <a class="dp-novo" href="depoimento/">Já é cliente? Deixe seu depoimento</a>
+        </div>
+      </div>
+      <div><div class="dp-deck" aria-label="Depoimentos das clientes"></div></div>
+    </div>
+  </section>
+
   <section class="bloco" id="como" aria-labelledby="tComo" style="padding-top:0">
     <div class="caixa com-foto">
       <div>
@@ -390,6 +408,7 @@
     <nav aria-label="Links do rodapé">
       <a href="https://www.instagram.com/megahairmarcela/" target="_blank" rel="noopener">Instagram</a>
       <a href="https://www.facebook.com/aruja.megahair/" target="_blank" rel="noopener">Facebook</a>
+      <a href="depoimento/">Deixar depoimento</a>
       <a href="privacidade/">Privacidade</a>
     </nav>
     <a class="feito" href="https://abertodigital.com/?utm_source=megahairmarcela&amp;utm_medium=rodape" target="_blank" rel="noopener"><span>Feito com carinho por</span><img src="fotos/abertodigital.svg" width="137" height="24" alt="abertodigital"></a>
@@ -513,5 +532,6 @@
   })();
 })();
 </script>
+<script src="depoimentos.js" defer></script>
 </body>
 </html>

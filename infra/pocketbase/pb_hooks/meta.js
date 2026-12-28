@@ -29,6 +29,13 @@ function graphPost(app, caminho, token, corpo) {
   return res.json || {}
 }
 
+function graphDelete(app, caminho, token) {
+  const res = $http.send({ url: url(app, caminho), method: "DELETE",
+    headers: { "Authorization": "Bearer " + token }, timeout: 20 })
+  if (res.statusCode >= 300) throw new Error(erroGraph(res))
+  return res.json || {}
+}
+
 // ---------- canais ----------
 function canalSocial(app, tipo, contaId) {
   const campo = tipo === "instagram" ? "ig_id" : "page_id"
@@ -189,6 +196,45 @@ function marcaStatus(app, canal, tipo, pessoaId, st, info, tsEvento) {
   app.save(rec)
 }
 
+// Reação do cliente a uma mensagem (webhook messaging_reactions): guarda o emoji na mensagem, sem criar mensagem nova.
+function marcaReacao(app, canal, tipo, pessoaId, reacao) {
+  if (!pessoaId || !reacao || !reacao.mid) return
+  const sid = (tipo === "instagram" ? "ig:" : "fb:") + pessoaId
+  let rec
+  try { rec = app.findFirstRecordByFilter("contatos", "empresa = {:e} && (social_id = {:s} || aliases ~ {:a})", { e: canal.getString("empresa"), s: sid, a: " " + sid + " " }) } catch (e) { return }
+  const d = W.lerDados(rec)
+  const m = (d.msgs || []).find((x) => x.wa === reacao.mid)
+  if (!m) return
+  if (reacao.action === "unreact") delete m.reacaoCli
+  else m.reacaoCli = String(reacao.emoji || "❤").slice(0, 8)
+  rec.set("dados", d)
+  app.save(rec)
+}
+
+// Ações do remetente: marcar como vista e reagir com coração (ou tirar). Instagram e Messenger.
+function acaoSocial(app, canal, pessoaId, acao, extra) {
+  return graphPost(app, canal.getString("page_id") + "/messages", canal.getString("access_token"),
+    Object.assign({ recipient: { id: pessoaId }, sender_action: acao }, extra || {}))
+}
+
+// Acha o contato, a identidade (ig/fb) e o canal para uma ação social (reagir, marcar como visto).
+function alvoSocial(app, e, b) {
+  const empresaId = e.auth.getString("empresa")
+  const localId = parseInt(b.contato, 10)
+  if (!localId) throw new BadRequestError("Contato inválido.")
+  let rec
+  try { rec = app.findFirstRecordByFilter("contatos", "empresa = {:e} && local_id = {:l}", { e: empresaId, l: localId }) }
+  catch (err) { throw new NotFoundError("Contato não encontrado no servidor.") }
+  const todos = [rec.getString("social_id")].concat((rec.getString("aliases") || "").split(" ")).filter(Boolean)
+  const pref = b.via === "fb" ? "fb:" : b.via === "ig" ? "ig:" : null
+  const sid = todos.find((x) => pref ? x.indexOf(pref) === 0 : (x.indexOf("ig:") === 0 || x.indexOf("fb:") === 0)) || ""
+  const tipo = sid.indexOf("ig:") === 0 ? "instagram" : sid.indexOf("fb:") === 0 ? "messenger" : null
+  if (!tipo) throw new BadRequestError("Este contato não veio do Instagram nem do Messenger.")
+  const canal = canalDaEmpresaTipo(app, empresaId, tipo)
+  if (!canal) throw new BadRequestError("O canal desta empresa não está conectado.")
+  return { rec: rec, canal: canal, pessoa: sid.slice(3) }
+}
+
 // Processa o webhook (object = "page" ou "instagram"). Retorna quantas mensagens foram gravadas.
 function processaWebhook(app, corpo) {
   const tipo = corpo.object === "instagram" ? "instagram" : corpo.object === "page" ? "messenger" : null
@@ -203,6 +249,7 @@ function processaWebhook(app, corpo) {
       try { if (comentario(app, canal, String(entry.id), ch.value)) n++ } catch (e) { app.logger().error("automação: erro no comentário", "erro", String(e)) }
     })
     ;(entry.messaging || []).concat(entry.standby || []).forEach((ev) => {
+      if (ev.reaction) { if (String(ev.sender && ev.sender.id) !== String(entry.id)) { try { marcaReacao(app, canal, tipo, String(ev.sender && ev.sender.id), ev.reaction) } catch (e) {} } return }
       if (ev.read || ev.delivery) { try { marcaStatus(app, canal, tipo, String(ev.sender && ev.sender.id), ev.read ? "read" : "delivered", ev.read || ev.delivery, ev.timestamp) } catch (e) {} return }
       const msg = ev.message
       if (!msg || !msg.mid) return
@@ -265,6 +312,8 @@ function processaWebhook(app, corpo) {
       rec.set("dados", d)
       app.save(rec)
       if (eco) return
+      // contato novo (ou ainda sem foto): busca a foto do perfil já, sem esperar a rotina de 10 minutos
+      try { if (!rec.getString("foto")) require(`${__hooks}/fotos.js`).atualiza(app, app.findRecordById("contatos", rec.id)) } catch (e) { app.logger().warn("foto de perfil: erro", "erro", String(e)) }
       n++
       try { if (automacaoDM(app, canal, tipo, app.findRecordById("contatos", rec.id), msg, txt)) return } catch (e) { app.logger().error("automação: erro na DM", "erro", String(e)) }
       try { iaSocial(app, canal, tipo, app.findRecordById("contatos", rec.id)) } catch (e) { app.logger().error("meta: erro na IA", "erro", String(e)) }
@@ -448,7 +497,7 @@ function salvaCanal(app, empresaId, filtro, params, valores) {
 
 // Liga a Página (Messenger) e, se tiver, o Instagram profissional ligado a ela.
 function assinaPagina(app, pageId, tok) {
-  graphPost(app, pageId + "/subscribed_apps?subscribed_fields=messages,message_echoes,messaging_postbacks,standby,message_reads,message_deliveries", tok, {})
+  graphPost(app, pageId + "/subscribed_apps?subscribed_fields=messages,message_echoes,messaging_postbacks,standby,message_reads,message_deliveries,message_reactions", tok, {})
 }
 
 function ligaPagina(app, empresaId, pagina) {
@@ -493,4 +542,4 @@ function ligaWhatsAppComToken(app, empresaId, tok, wabaId, phoneId) {
   return "WhatsApp " + (numero || phoneId)
 }
 
-module.exports = { comentario, iaSocial, contatoSocial, graphPost, assinaPagina, processaWebhook, enviaSocial, enviaAnexoSocial, canalSocial, canaisDaEmpresa, canalDaEmpresaTipo, trocaCodigo, paginasDoToken, ligaPagina, ligaWhatsApp, ligaWhatsAppComToken, graphGet, ROTULO }
+module.exports = { alvoSocial, acaoSocial, graphDelete, comentario, iaSocial, contatoSocial, graphPost, assinaPagina, processaWebhook, enviaSocial, enviaAnexoSocial, canalSocial, canaisDaEmpresa, canalDaEmpresaTipo, trocaCodigo, paginasDoToken, ligaPagina, ligaWhatsApp, ligaWhatsAppComToken, graphGet, ROTULO }

@@ -37,8 +37,8 @@ routerAdd("POST", "/api/abertocore/push/sai", (e) => {
 
 routerAdd("POST", "/api/abertocore/push/teste", (e) => {
   const P = require(`${__hooks}/push.js`)
-  const n = P.notifica($app, e.auth.getString("empresa"), "teste", { titulo: "AbertoCore", corpo: "Notificações ligadas neste aparelho ✅", url: "/#mensagens", tag: "teste" })
-  return e.json(200, { enviadas: n })
+  const r = P.envia($app, e.auth.getString("empresa"), "teste", { titulo: "AbertoCore", corpo: "Notificações ligadas neste aparelho ✅", url: "/#mensagens", tag: "teste" })
+  return e.json(200, r)
 }, $apis.requireAuth("users"))
 
 // cliente escreveu: notifica
@@ -57,7 +57,11 @@ onRecordAfterCreateSuccess((e) => {
     const r = e.record
     if (r.getString("de") === "ia" && r.getString("tipo") === "aviso") {
       const t = r.getString("txt")
-      require(`${__hooks}/push.js`).notifica(e.app, r.getString("empresa"), "ia", {
+      // o aviso de depoimento novo (feito pelo formulário do site) tem interruptor e destino próprios
+      const dep = /^Novo depoimento/.test(t)
+      require(`${__hooks}/push.js`).notifica(e.app, r.getString("empresa"), dep ? "depoimento" : "ia", dep ? {
+        titulo: "Novo depoimento", corpo: t.length > 180 ? t.slice(0, 177) + "…" : t, url: "/#depoimentos", tag: "depoimento",
+      } : {
         titulo: "Assistente AbertoCore", corpo: t.length > 180 ? t.slice(0, 177) + "…" : t, url: "/#mensagens", tag: "ia", ia: true,
         contato: r.getInt("contato") || null,
       })

@@ -69,7 +69,9 @@ Testes: `node tests/site-metricas/site-metricas.test.js`.
 ```
 index.html            o app inteiro (HTML, CSS e JavaScript num arquivo só)
 manifest.webmanifest  permite instalar no celular como app ("Adicionar à tela inicial")
-icone-192.png         ícone do app
+icone-app-*.png       ícones do app instalado (180 iPhone, 192/512 computador e Android, maskable Android)
+icone-badge-96.png    símbolo da barra de status nas notificações do Android
+icone-192.png         ícone das páginas de agendamento e demonstração
 icone-512.png
 CNAME                 domínio app.abertodigital.com (GitHub Pages)
 ```
@@ -200,6 +202,7 @@ Modelo: Mega Hair Marcela (nov/2026). Um AbertoCore só, com várias empresas: c
   - `GET /api/abertocore/whatsapp`: o app pergunta se a empresa tem número conectado.
   - `POST /api/abertocore/whatsapp/enviar`: envia texto pelo número da empresa do usuário logado. Avisa quando passou a janela de 24 horas.
   - Trava em `onRecordUpdateRequest(contatos)`: o app nunca apaga mensagens que só o servidor recebeu (união por `k`/`wa`).
+- **Depoimentos do site** (`pb_hooks/depoimentos.pb.js`, coleção `depoimentos`, só o servidor lê e grava): a cliente envia por `megahairmarcela.com.br/depoimento/` (formulário em 2 etapas; o QR do convite usa `?utm_source=qr`) e todo depoimento entra **pendente**. O @ do Instagram é obrigatório; a foto ou o vídeo (até 400 MB) são opcionais: o servidor converte o vídeo para MP4 leve em segundo plano (ffmpeg, fila de 1 minuto) e o depoimento só pode ser aprovado depois. A empresa aprova em Ajustes > Depoimentos (empresas de beleza). Nos aprovados, o botão "Imagem para story" gera um PNG 1080x1920 (nota, comentário, nome, @ e foto ou ícone de vídeo) e o link do adesivo; `megahairmarcela.com.br/depoimentos/` abre os depoimentos em stories (`/depoimentos/#<id>` abre um deles). Rotas: `POST /api/site/depoimento` (público, 4 por hora por IP), `GET /api/site/depoimentos?chave=` (só aprovados), `GET /api/abertocore/depoimentos` e `POST /api/abertocore/depoimentos/decide` (login). No site, `depoimentos.js` desenha a faixa em cartões 9x16 e o visualizador em stories (filtros e ordenação); sem depoimento aprovado a faixa fica escondida. Teste: `node tests/depoimentos/depoimentos.test.js`.
 - **Chatbot de menu:** configurado no app (`configuracoes.dados.bot`). Responde com botões (até 3), lista (4 a 9) ou texto numerado; `op_N` identifica a opção tocada. Opções podem passar para a equipe; quando a equipe responde, o robô fica quieto por `pausaHoras`. `0` ou `menu` traz o menu de volta.
 - **Tempo real:** `core/nuvem.js` assina `contatos` pelo realtime do PocketBase (SSE) e junta as mensagens sem perder o rascunho digitado.
 - **Meta:** portfólio Abertodigital (2323231835078676), app AbertoCore (2125617558075863, Provedor de Tecnologia), usuário do sistema `abertocore-servidor` com token sem validade. O app só recebe eventos reais depois de publicado, o que exige a verificação da empresa aprovada.

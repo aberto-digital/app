@@ -166,6 +166,32 @@ routerAdd("POST", "/api/abertocore/social/enviar", (e) => {
   return e.json(200, { ok: true, mid: mid, dados: d })
 }, $apis.requireAuth("users"))
 
+// marca as mensagens do cliente como vistas (a pessoa vê "visto" na conversa)
+routerAdd("POST", "/api/abertocore/social/visto", (e) => {
+  const M = require(`${__hooks}/meta.js`)
+  const a = M.alvoSocial($app, e, e.requestInfo().body || {})
+  try { M.acaoSocial($app, a.canal, a.pessoa, "mark_seen") } catch (err) { $app.logger().warn("meta: mark_seen falhou", "erro", String(err.message || err)) }
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+// reage com coração a uma mensagem do cliente (ou tira a reação)
+routerAdd("POST", "/api/abertocore/social/reagir", (e) => {
+  const M = require(`${__hooks}/meta.js`)
+  const W = require(`${__hooks}/wa.js`)
+  const b = e.requestInfo().body || {}
+  const mid = String(b.mid || "")
+  if (!mid) throw new BadRequestError("Mensagem inválida.")
+  const a = M.alvoSocial($app, e, b)
+  try {
+    if (b.remover) M.acaoSocial($app, a.canal, a.pessoa, "unreact", { payload: { message_id: mid } })
+    else M.acaoSocial($app, a.canal, a.pessoa, "react", { payload: { message_id: mid, reaction: "love" } })
+  } catch (err) { throw new BadRequestError("A Meta recusou a reação: " + String(err.message || err)) }
+  const d = W.lerDados(a.rec)
+  const m = (d.msgs || []).find((x) => x.wa === mid)
+  if (m) { if (b.remover) delete m.reacaoEq; else m.reacaoEq = true; a.rec.set("dados", d); $app.save(a.rec) }
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
 // Reassina as Páginas ligadas (garante os campos novos do webhook, como leitura e entrega).
 cronAdd("meta-assina", "23 */6 * * *", () => {
   const M = require(`${__hooks}/meta.js`)

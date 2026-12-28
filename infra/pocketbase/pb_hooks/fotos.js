@@ -14,17 +14,25 @@ function atualiza(app, rec) {
   const W = require(`${__hooks}/wa.js`)
   const d = W.lerDados(rec)
   const sid = sidDe(rec, d)
-  const marca = () => { rec.set("foto_em", new Date().toISOString()); app.save(rec) }
+  // marca a tentativa: sem foto, tenta de novo em 1 hora (até 3 vezes); com foto ou depois disso, só em 7 dias
+  const marca = (motivo) => {
+    const tent = (d.fotoTent || 0) + 1
+    if (motivo) app.logger().warn("foto de perfil: não veio", "contato", rec.id, "motivo", String(motivo).slice(0, 200))
+    const volta = motivo && tent < 3 ? new Date(Date.now() - SEMANA + 3600000) : new Date()
+    rec.set("foto_em", volta.toISOString())
+    if (motivo) { d.fotoTent = tent; rec.set("dados", d) }
+    app.save(rec)
+  }
   if (!sid) return marca()
   const tipo = sid.indexOf("ig:") === 0 ? "instagram" : "messenger"
   const canal = M.canalDaEmpresaTipo(app, rec.getString("empresa"), tipo)
   if (!canal) return marca()
-  let url = ""
-  try { url = (M.graphGet(app, sid.slice(3), canal.getString("access_token"), { fields: "profile_pic" }) || {}).profile_pic || "" } catch (e) {}
-  if (!url) return marca()
+  let url = "", erroGraph = ""
+  try { url = (M.graphGet(app, sid.slice(3), canal.getString("access_token"), { fields: "profile_pic" }) || {}).profile_pic || "" } catch (e) { erroGraph = String(e.message || e) }
+  if (!url) return marca(erroGraph || "a Meta não devolveu profile_pic")
   let res = null
-  try { res = $http.send({ url: url, method: "GET", timeout: 20 }) } catch (e) { return marca() }
-  if (!res || res.statusCode !== 200 || !res.body || !res.body.length || res.body.length > 3 * 1024 * 1024) return marca()
+  try { res = $http.send({ url: url, method: "GET", timeout: 20 }) } catch (e) { return marca("download: " + String(e.message || e)) }
+  if (!res || res.statusCode !== 200 || !res.body || !res.body.length || res.body.length > 3 * 1024 * 1024) return marca("download da foto falhou (HTTP " + (res && res.statusCode) + ")")
   const tipoImg = String((res.headers && (res.headers["Content-Type"] || res.headers["content-type"])) || "").toLowerCase()
   const ext = /png/.test(tipoImg) ? "png" : /webp/.test(tipoImg) ? "webp" : "jpg"
   const f = $filesystem.fileFromBytes(res.body, "perfil." + ext)

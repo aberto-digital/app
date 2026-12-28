@@ -18,7 +18,7 @@ a{color:var(--ceu)}
 .barra .voltar:hover{background:var(--papel)}
 .barra .voltar svg{width:20px;height:20px}
 .barra .marca{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-stretch:85%;font-size:1.15rem;white-space:nowrap}
-.barra .marca svg{width:32px;height:32px}
+.barra .marca>svg{width:32px;height:32px;display:none}.barra .marca .nm svg{height:25px;width:auto;display:block}
 .barra .marca b{color:var(--ceu);font-weight:800}
 .barra .sep{width:1px;height:28px;background:var(--linha2)}
 .barra .tt{font-weight:600;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -92,7 +92,7 @@ a{color:var(--ceu)}
   .abas-mob button[aria-selected="true"]{background:var(--ink);color:#fff}
   body[data-aba="form"] .folha{display:none}
   body[data-aba="doc"] .form{display:none}
-  .barra .tt,.barra .sep,.btn .txt,.barra .marca .nm{display:none}
+  .barra .tt,.barra .sep,.btn .txt,.barra .marca .nm{display:none}.barra .marca>svg{display:block}
   .barra{padding:10px 12px}
   .barra .dir{gap:6px}
   .folha h1{font-size:1.6rem}

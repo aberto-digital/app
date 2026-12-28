@@ -11,26 +11,17 @@
 // Cron "busca-leads" (a cada hora, minuto 5): roda os perfis ativos que estão na hora.
 // Chaves (variáveis de ambiente do servidor): ABERTOCORE_PLACES_KEY e, para o extra Instagram, ABERTOCORE_APIFY_ACTOR e ABERTOCORE_APIFY_TOKEN.
 
-function exigePlus(e, B, alteraPerfil) {
-  const emp = e.auth.getString("empresa")
-  const plano = B.planoLeads($app, emp)
-  if (!plano.plus) throw new ForbiddenError("A busca de leads é um recurso plus. Fale com a abertodigital para ligar.")
-  if (alteraPerfil && e.auth.getString("papel") === "equipe") throw new ForbiddenError("Só o dono da conta altera as buscas.")
-  return { emp: emp, plano: plano }
-}
-function doEmpresa(rec, emp) { if (rec.getString("empresa") !== emp) throw new NotFoundError(); return rec }
-function lerJson(rec, k, p) { try { const v = JSON.parse(rec.getString(k) || "null"); return v == null ? p : v } catch (e) { return p } }
-
 routerAdd("GET", "/api/abertocore/busca", (e) => {
+  const R = require(`${__hooks}/busca_rotas.js`)
   const B = require(`${__hooks}/busca_leads.js`)
   const emp = e.auth.getString("empresa")
   const plano = B.planoLeads($app, emp)
   if (!plano.plus) return e.json(200, { plus: false })
   const perfis = $app.findRecordsByFilter("busca_perfis", "empresa = {:e}", "-created", 100, 0, { e: emp }).map((r) => ({
-    id: r.id, nome: r.getString("nome"), perfil: lerJson(r, "perfil", {}), ativo: r.getBool("ativo"), modo: r.getString("modo") || "manual", ultima_exec: r.getString("ultima_exec"), stats: lerJson(r, "stats", {}),
+    id: r.id, nome: r.getString("nome"), perfil: R.lerJson(r, "perfil", {}), ativo: r.getBool("ativo"), modo: r.getString("modo") || "manual", ultima_exec: r.getString("ultima_exec"), stats: R.lerJson(r, "stats", {}),
   }))
   const lotes = $app.findRecordsByFilter("busca_lotes", "empresa = {:e} && status = 'pendente'", "-created", 20, 0, { e: emp }).map((r) => ({
-    id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), itens: lerJson(r, "itens", []), stats: lerJson(r, "stats", {}), erros: lerJson(r, "erros", []),
+    id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), itens: R.lerJson(r, "itens", []), stats: R.lerJson(r, "stats", {}), erros: R.lerJson(r, "erros", []),
   }))
   let agencia = false
   try { agencia = $app.findRecordById("empresas", emp).getString("nome") === "abertodigital" && e.auth.getString("papel") !== "equipe" } catch (er) {}
@@ -38,8 +29,9 @@ routerAdd("GET", "/api/abertocore/busca", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/conversa", (e) => {
+  const R = require(`${__hooks}/busca_rotas.js`)
   const B = require(`${__hooks}/busca_leads.js`), I = require(`${__hooks}/ia.js`)
-  const { emp } = exigePlus(e, B, true)
+  const { emp } = R.exigePlus(e, B, true)
   const b = e.requestInfo().body || {}
   const cfg = I.cfgDaEmpresa($app, emp)
   if (!cfg || !cfg.getString("api_key")) throw new BadRequestError("Conecte a IA em Atendimento da IA para conversar com a busca.")
@@ -50,8 +42,9 @@ routerAdd("POST", "/api/abertocore/busca/conversa", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/amostra", (e) => {
+  const R = require(`${__hooks}/busca_rotas.js`)
   const B = require(`${__hooks}/busca_leads.js`)
-  const { emp, plano } = exigePlus(e, B, true)
+  const { emp, plano } = R.exigePlus(e, B, true)
   const n = B.normalizaPerfil((e.requestInfo().body || {}).perfil)
   if (!n.ok) throw new BadRequestError(n.erro)
   const col = $app.findCollectionByNameOrId("busca_perfis")
@@ -62,14 +55,15 @@ routerAdd("POST", "/api/abertocore/busca/amostra", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/perfil", (e) => {
+  const R = require(`${__hooks}/busca_rotas.js`)
   const B = require(`${__hooks}/busca_leads.js`)
-  const { emp, plano } = exigePlus(e, B, true)
+  const { emp, plano } = R.exigePlus(e, B, true)
   const b = e.requestInfo().body || {}
   const n = B.normalizaPerfil(b.perfil)
   if (!n.ok) throw new BadRequestError(n.erro)
   if (n.perfil.fontes.apify && !plano.apify) n.perfil.fontes.apify = false
   let rec
-  if (b.id) rec = doEmpresa($app.findRecordById("busca_perfis", String(b.id)), emp)
+  if (b.id) rec = R.doEmpresa($app.findRecordById("busca_perfis", String(b.id)), emp)
   else { rec = new Record($app.findCollectionByNameOrId("busca_perfis")); rec.set("empresa", emp) }
   rec.set("nome", String(b.nome || (b.perfil && b.perfil.nome) || n.perfil.ramos.join(", ")).slice(0, 80))
   rec.set("perfil", n.perfil)
@@ -80,33 +74,37 @@ routerAdd("POST", "/api/abertocore/busca/perfil", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/perfil/apagar", (e) => {
+  const R = require(`${__hooks}/busca_rotas.js`)
   const B = require(`${__hooks}/busca_leads.js`)
-  const { emp } = exigePlus(e, B, true)
-  $app.delete(doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp))
+  const { emp } = R.exigePlus(e, B, true)
+  $app.delete(R.doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp))
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/rodar", (e) => {
+  const R = require(`${__hooks}/busca_rotas.js`)
   const B = require(`${__hooks}/busca_leads.js`)
-  const { emp } = exigePlus(e, B, true)
-  const rec = doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp)
+  const { emp } = R.exigePlus(e, B, true)
+  const rec = R.doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp)
   const r = B.rodaPerfil($app, rec, {})
   return e.json(200, { ok: true, stats: r.stats, erros: r.erros })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/lote/aprovar", (e) => {
+  const R = require(`${__hooks}/busca_rotas.js`)
   const B = require(`${__hooks}/busca_leads.js`)
-  const { emp } = exigePlus(e, B, true)
+  const { emp } = R.exigePlus(e, B, true)
   const b = e.requestInfo().body || {}
-  const lote = doEmpresa($app.findRecordById("busca_lotes", String(b.id || "")), emp)
+  const lote = R.doEmpresa($app.findRecordById("busca_lotes", String(b.id || "")), emp)
   const r = B.aprovaLote($app, lote, Array.isArray(b.itens) ? b.itens.map(String) : null)
   return e.json(200, { ok: true, criados: r.criados, atualizados: r.atualizados })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/lote/descartar", (e) => {
+  const R = require(`${__hooks}/busca_rotas.js`)
   const B = require(`${__hooks}/busca_leads.js`)
-  const { emp } = exigePlus(e, B, true)
-  const lote = doEmpresa($app.findRecordById("busca_lotes", String((e.requestInfo().body || {}).id || "")), emp)
+  const { emp } = R.exigePlus(e, B, true)
+  const lote = R.doEmpresa($app.findRecordById("busca_lotes", String((e.requestInfo().body || {}).id || "")), emp)
   if (lote.getString("status") === "pendente") { lote.set("status", "descartado"); $app.save(lote) }
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))

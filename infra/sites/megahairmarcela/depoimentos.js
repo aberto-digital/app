@@ -134,7 +134,7 @@
     /* toque: esquerda volta, direita avança; segurar pausa; arrastar para baixo fecha */
     var g = null;
     palco.addEventListener('pointerdown', function(e){
-      if (e.target.closest('button,a,.st-painel')) return;
+      if (e.target.closest('button,a,.st-painel,.rola')) return;
       g = {x: e.clientX, y: e.clientY, t: Date.now(), dy: 0, arr: false}; pausa(true);
       try { palco.setPointerCapture(e.pointerId); } catch (x) {}
     });
@@ -228,8 +228,17 @@
     base.innerHTML = g.length > 1 ? dupla(g, false) : quem(it, false) + '<p>' + esc(it.texto) + '</p>' + (it.link_post ? '<a class="ver-ig" href="' + esc(it.link_post) + '" target="_blank" rel="noopener">Ver no Instagram ↗</a>' : '');
     var h = ''; for (var i = 0; i < n; i++) h += '<i class="' + (i < S.k ? 'f' : '') + '"><b></b></i>';
     seg.innerHTML = h;
-    S.ini = performance.now(); S.pausa = 0; S.dur = g.length > 1 ? 11000 : it.texto.length > 220 ? 9000 : 6000;
+    S.ini = performance.now(); S.pausa = 0; if (g.length < 2) ajustaTexto(base.querySelector('p'), !it.midia);
+    S.dur = g.length > 1 ? 11000 : Math.min(45000, Math.max(6000, it.texto.length * 55)); /* texto longo fica mais tempo na tela */
     tick();
+  }
+  /* texto longo: diminui a letra até caber; se mesmo na menor letra não couber, dá para rolar com o dedo */
+  function ajustaTexto(p, soTexto){
+    p.classList.toggle('alto', soTexto);
+    var tam = 17.6;
+    p.style.fontSize = '';
+    while (tam > 13.6 && p.scrollHeight > p.clientHeight + 1){ tam -= .8; p.style.fontSize = tam + 'px'; }
+    p.classList.toggle('rola', p.scrollHeight > p.clientHeight + 1);
   }
   var pausadoDesde = 0, pausadoTotal = 0;
   function pausa(sim){

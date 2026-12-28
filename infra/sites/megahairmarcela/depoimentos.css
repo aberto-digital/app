@@ -107,3 +107,5 @@
 .st-base.dupla{top:104px;padding-bottom:28px}
 .st-base.dupla .dp-um p{margin:0 0 14px;font-size:min(1.45rem,2.9vh);max-height:none;overflow:visible}
 @media (min-width:900px){.dp-dupla{inset:24px}}
+.st-base p.alto{max-height:56vh}
+.st-base p.rola{pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#000 82%,transparent)}

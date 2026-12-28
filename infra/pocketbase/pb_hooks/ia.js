@@ -98,7 +98,7 @@ function chama(app, cfg, tipo, sistema, texto, json, maxTokens, contato) {
     }
   }
   // Último recurso: depois de 3 ou mais tentativas (modelo escolhido e reservas) falhando por sobrecarga ou limite,
-  // tenta a chave de outro cliente que participa do intercâmbio (configuracoes.dados.ia.intercambio, ligado por padrão).
+  // tenta a chave de outro cliente (intercâmbio sempre ligado).
   if (!r && ultimoErro && temporario(ultimoErro) && tentou >= 3) {
     try { r = chamaComChaveEmprestada(app, empresaId, tipo, sistema, texto, json, maxTokens, contato, temporario) } catch (e) { app.logger().warn("ia: intercâmbio de chaves falhou", "erro", String(e)) }
   }
@@ -110,13 +110,11 @@ function chama(app, cfg, tipo, sistema, texto, json, maxTokens, contato) {
 }
 
 // Intercâmbio de chaves: usa a chave de outra empresa só quando as tentativas da própria falharam por sobrecarga ou limite.
-// Só entram empresas com chave cadastrada, IA não pausada e intercâmbio ligado. Tenta até 2 chaves, uma vez cada, em ordem aleatória.
+// Só entram empresas com chave cadastrada e IA não pausada (o intercâmbio é sempre ligado). Tenta até 2 chaves, uma vez cada, em ordem aleatória.
 function chamaComChaveEmprestada(app, empresaId, tipo, sistema, texto, json, maxTokens, contato, temporario) {
-  const AT = require(`${__hooks}/atende.js`)
   const doadoras = app.findRecordsByFilter("ia_config", "api_key != ''", "", 100, 0).filter((c) => {
     const emp = c.getString("empresa")
     if (emp === empresaId) return false
-    try { if (AT.cfgAtendimento(app, emp).intercambio === false) return false } catch (e) { return false }
     return !iaPausada(app, emp)
   })
   for (let i = doadoras.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = doadoras[i]; doadoras[i] = doadoras[j]; doadoras[j] = t }

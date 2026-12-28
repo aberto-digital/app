@@ -1702,6 +1702,14 @@
   .lig-sheet .lig-res button{padding:12px 8px;font-size:14px}
   .lig-sheet .lig-res .pula{border:1px dashed var(--linha2);background:transparent;color:var(--sec);border-radius:10px}
   .lig-sheet .lig-salva{width:100%;height:48px;justify-content:center;font-size:15px}
+  @media (max-width:760px){
+    #cx.multi:not(.gravando) .cx-form{flex-wrap:wrap}
+    #cx.multi:not(.gravando) #texto{order:-2;flex:1 1 100%;width:100%;padding:10px 8px 4px}
+    #cx.multi:not(.gravando) #cxBarra #cxIA{margin-left:auto}
+    #cx:not(.gravando) .cx-form{gap:0;padding:6px 6px}
+    #cx:not(.gravando) #cxBarra #anexar,#cx:not(.gravando) #cxBarra #cxViaM{width:36px}
+    #cx:not(.gravando) #cxBarra #cxIA{width:36px}
+  }
 </style>
 </head>
 <body>
@@ -4859,7 +4867,12 @@
       if (e.target.closest('[data-rapger]')){ fechaPopCx(); modalRespostas(); }
     };
     var cxEl = $('#cx');
-    function sincTexto(){ cxEl.classList.toggle('tem-texto', !!ta.value.trim() || !!(anexoPend && anexoPend.cid === c.id)); }
+    function sincTexto(){
+      cxEl.classList.toggle('tem-texto', !!ta.value.trim() || !!(anexoPend && anexoPend.cid === c.id));
+      // celular: com texto de mais de uma linha, o campo ocupa a largura toda e os botões descem para uma linha embaixo
+      if (!ta.value) cxEl.classList.remove('multi');
+      else if (!cxEl.classList.contains('multi') && ta.scrollHeight > 56) cxEl.classList.add('multi');
+    }
     ta.addEventListener('input', sincTexto); sincTexto();
     ta.addEventListener('input', function(){
       var q = barraAtalho();

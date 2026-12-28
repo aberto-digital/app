@@ -400,6 +400,7 @@ function rodaRetomadas(app) {
   let n = 0
   cfgs.forEach((cfg) => {
     const emp = cfg.getString("empresa")
+    let jaAb = 0 // aberturas que já estão prontas e ainda não foram enviadas: contam na meta de leads novos
     let recs = []
     try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"retomar\":true'", "-updated", 20, 0, { e: emp }) } catch (e) { return }
     const ctx = contextoEmpresa(app, emp)
@@ -443,7 +444,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
     const at = require(`${__hooks}/atende.js`).cfgAtendimento(app, emp)
     const num = (v, pad, mn, mx) => { const n = parseInt(v, 10); return isNaN(n) ? pad : Math.max(mn, Math.min(mx, n)) }
     if (!soEmpresa && at.rascAuto === false) return // geração noturna desligada (o botão continua funcionando)
-    const maxLote = num(at.rascMax, 80, 1, 200), maxEnv = num(at.rascEnvios, 4, 1, 10), antec = num(at.rascDias, 1, 0, 7), minScore = num(at.rascScore, 0, 0, 10)
+    const maxEnv = num(at.rascEnvios, 4, 1, 10), antec = num(at.rascDias, 1, 0, 7), minScore = num(at.rascScore, 0, 0, 10)
     const amanha = diaBR(Date.now() + antec * 86400000)
     const canalOk = (d) => { const k = at.rascCanal; if (!k || k === "todos") return true; const c = String(d.canal || ""); return k === "instagram" ? /insta/i.test(c) : /whats/i.test(c) }
     const faseOk = (d, nEq) => { const e = d.etapa; const k = e === "Proposta enviada" ? "rascProposta" : e === "Negociação" ? "rascNegoc" : nEq === 0 ? "rascAbertura" : "rascFollow"; return at[k] !== false }
@@ -464,7 +465,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       if (d.followup && d.followup > amanha) { pula("retorno_futuro"); return } // retorno combinado ainda no futuro (ex.: ligação "retornar depois"): não sugere contato agora
       if (nEq > 0 && !(d.followup && d.followup <= amanha)) { pula("sem_retorno_vencido"); return } // follow-up só quando vence até amanhã
       const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
-      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq) { pula("ja_tinha"); return } // já tem uma mensagem pronta para esta fase
+      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq) { pula("ja_tinha"); if (nEq === 0) jaAb++; return } // já tem uma mensagem pronta para esta fase
       const sc = parseFloat(String(d.lead.score == null ? "" : d.lead.score).replace(",", ".")) || 0
       if (sc < minScore) { pula("score_baixo"); return }
       fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
@@ -494,9 +495,10 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
     const ordena = (a, b) => (b.sc - a.sc)
     const ab = fila.filter((it) => !it.retorno && it.nEq === 0).sort(ordena)
     const fu = fila.filter((it) => it.retorno || it.nEq > 0).sort(ordena)
-    const quotaAb = Math.min(num(at.rascAbert, 30, 0, 200), maxLote)
-    const escolhidos = ab.slice(0, quotaAb).concat(fu.slice(0, Math.max(0, maxLote - Math.min(ab.length, quotaAb))))
-    if (escolhidos.length < maxLote) ab.slice(quotaAb).slice(0, maxLote - escolhidos.length).forEach((it) => escolhidos.push(it))
+    // A meta (rascAbert) vale só para leads novos: conta as aberturas já prontas. Follow-ups ficam fora da conta e todos recebem mensagem.
+    const quotaAb = Math.max(0, num(at.rascAbert, 30, 0, 200) - jaAb)
+    const escolhidos = ab.slice(0, quotaAb).concat(fu)
+    stats.aberturas_fora_da_meta = (stats.aberturas_fora_da_meta || 0) + Math.max(0, ab.length - quotaAb)
     // cada lead é uma chamada à IA, em sequência: respeita um tempo máximo por rodada; a geração noturna roda várias vezes e continua de onde parou
     const prazo = Date.now() + (soEmpresa ? 50000 : 270000)
     for (let i = 0; i < escolhidos.length; i++) {
@@ -510,7 +512,6 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
         atual.set("dados", dd); app.save(atual); total++
       } catch (e) { pula("erro"); app.logger().warn("ia: rascunho de prospecção falhou", "contato", it.rec.id, "erro", String(e.message || e)) }
     }
-    stats.fora_do_lote = (stats.fora_do_lote || 0) + Math.max(0, fila.length - escolhidos.length)
     app.logger().info("ia: rodada de rascunhos", "geradas", total, "fila", fila.length, "puladas", JSON.stringify(stats))
   })
   return total

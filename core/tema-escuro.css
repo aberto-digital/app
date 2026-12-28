@@ -43,5 +43,4 @@
   html[data-tema="escuro"] .tp .fid.melhor b,html[data-tema="escuro"] .tp .fid.melhor span{color:#101A2C}
   html[data-tema="escuro"] .plano table{background:var(--branco)}
   html[data-tema="escuro"] .plano table td,html[data-tema="escuro"] .plano table th{color:var(--ink)}
-  html[data-tema="escuro"] .barra .marca svg rect{stroke:rgba(255,255,255,.18)}
 }

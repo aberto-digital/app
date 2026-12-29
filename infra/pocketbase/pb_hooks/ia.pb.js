@@ -90,14 +90,15 @@ routerAdd("POST", "/api/abertocore/ia/analisar", (e) => {
   let ia
   try { ia = I.analisaContato($app, cfg, rec) }
   catch (err) { throw new BadRequestError(String(err.message || err)) }
-  if (!ia) throw new BadRequestError("Este contato ainda não tem mensagens do cliente para analisar.")
+  if (!ia) throw new BadRequestError("Este contato ainda não tem mensagem do cliente, ligação ou nota para analisar.")
   const atual = $app.findRecordById("contatos", rec.id)
   return e.json(200, { ia: ia, dados: I.lerDados(atual) })
 }, $apis.requireAuth("users"))
 
-cronAdd("ia-crm", "*/10 * * * *", () => {
+// a cada minuto: relê quem teve mensagem, ligação, nota ou compromisso (2 minutos depois de a conversa assentar)
+cronAdd("ia-crm", "* * * * *", () => {
   const I = require(`${__hooks}/ia.js`)
-  const n = I.rodaCrm($app)
+  const n = I.rodaCrm($app, new Date().getMinutes() % 10 === 0)
   if (n) $app.logger().info("ia: cards atualizados", "n", n)
 })
 

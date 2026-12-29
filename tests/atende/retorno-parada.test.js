@@ -152,7 +152,7 @@ t('index.html: adiado com data futura aparece na Prospecção; vencido volta pel
   const pega = (nome) => { const i = html.indexOf('function ' + nome + '('); assert(i > 0, nome); return html.slice(i, html.indexOf('\n', i)) }
   const ctx = { HOJE: '2026-12-15', diffDias: (s) => Math.round((new Date(s + 'T12:00:00Z') - new Date('2026-12-15T12:00:00Z')) / 864e5) }
   vm.createContext(ctx)
-  ;['temResposta', 'semRetornoLead', 'retornoEsperaVenceu', 'adiadoComData', 'stDe'].forEach((n) => vm.runInContext(pega(n), ctx))
+  ;['temResposta', 'semRetornoLead', 'ultimaFala', 'retornoEsperaVenceu', 'adiadoComData', 'stDe'].forEach((n) => vm.runInContext(pega(n), ctx))
   const msgs = [{ de: 'cli', txt: 'daqui a um mês' }]
   assert.strictEqual(ctx.stDe({ tipo: 'Lead', status: 'esperando', retomar: true, followup: '2027-01-15', msgs }), 'prospeccao')
   assert.strictEqual(ctx.stDe({ tipo: 'Lead', status: 'entrada', retomar: true, followup: '2027-01-15', msgs }), 'prospeccao')

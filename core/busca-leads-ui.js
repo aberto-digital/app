@@ -141,7 +141,7 @@
     var srv = noServidor(p.perfil); if (!srv && !(p.perfil.fontes && p.perfil.fontes.navegador)) return '';
     var t = ext.tarefas.filter(function (x) { return x.perfil_id === p.id && x.dia === st.dia; })[0] || null;
     var por = (t && t.por) || {}, agora = t ? t.onde : '', alvo = (t && t.alvo) || p.perfil.meta;
-    if (t && !t.por && t.resultado) por[agora] = { novos: t.resultado.novos || 0, lidos: 0 };
+    var h = p.stats && p.stats.hoje; if (t && !t.por && h && h.dia === st.dia) por.navegador = { novos: h.novos || 0, lidos: 0 }; // tarefa de antes do placar: veio do Chrome
     var fim = function () { return { concluida: 'terminou por hoje', falhou: 'parou com erro' }[t.estado]; };
     var linha = function (k, nome, estado) {
       var d = por[k] || { novos: 0, lidos: 0 }, vivo = !!t && agora === k && t.estado === 'em_andamento', pr = (vivo && t.progresso) || {};

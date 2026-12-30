@@ -397,6 +397,8 @@ function recebeCandidatos(app, rec, cands, erros, opc) {
   app.findRecordsByFilter("busca_lotes", "empresa = {:e} && perfil_id = {:p} && status = 'pendente'", "", 50, 0, { e: empresaId, p: rec.id }).forEach((l) => lerJson(l, "itens", []).forEach((c) => { if (c.situacao === "novo") ind.linhas.push({ pend: true, r: null, d: {}, t: LA.tel(c.tel), g: LA.ig(c.ig), n: LA.nome(c.empresa) }) }))
   return fechaLote(app, rec, classifica(ind, bons, agora), erros2, limite, { agora: agora, prefixo: "x", junta: true })
 }
+// Placar do dia por fonte. Tarefa sem placar é de antes da busca pelo servidor: o que já entrou hoje veio do Chrome.
+function placarDe(q, feitos) { return q.por || (feitos > 0 ? { navegador: { novos: feitos, lidos: 0 } } : {}) }
 // Tarefa para a extensão do navegador (uma por perfil e por dia). "Rodar agora" (manual) devolve à fila a que já terminou ou falhou hoje.
 function criaTarefa(app, rec, agora, manual) {
   agora = agora || new Date()
@@ -414,7 +416,7 @@ function criaTarefa(app, rec, agora, manual) {
   t.set("empresa", empresaId); t.set("perfil_id", rec.id); t.set("dia", hoje); t.set("estado", "pendente"); t.set("motivo", "")
   const velho = ja.length ? lerJson(ja[0], "passos", {}) : {}
   // quanto cada um já trouxe hoje (servidor e navegador): rodar de novo no mesmo dia continua a conta
-  const por = velho.por || (feitos ? { [velho.onde || "navegador"]: { novos: feitos, lidos: 0 } } : {})
+  const por = placarDe(velho, feitos)
   t.set("passos", { por: por, ramos: p.ramos, cidades: p.cidades, meta: alvo - feitos, alvo: alvo, instagram: !!(p.fontes && p.fontes.instagram), onde: p.fontes && p.fontes.servidor ? "servidor" : "navegador" })
   app.save(t)
   return t
@@ -427,6 +429,7 @@ function ajustaTarefa(app, rec, antes, agora) {
   const t = app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && perfil_id = {:p} && dia = {:d}", "", 1, 0, { e: rec.getString("empresa"), p: rec.id, d: diaBR(agora) })[0]
   if (!t || t.getString("estado") === "falhou") return null
   const q = lerJson(t, "passos", {}), feitos = novosHoje(rec, agora), falta = Math.max(0, meta - feitos)
+  q.por = placarDe(q, feitos)
   q.ramos = p.ramos; q.cidades = p.cidades; q.instagram = !!(p.fontes && p.fontes.instagram)
   if (t.getString("estado") !== "em_andamento") q.onde = p.fontes && p.fontes.servidor && !q.passou ? "servidor" : "navegador"
   if (mudou) {
@@ -472,4 +475,4 @@ function conversa(app, cfg, historico, texto, chama) {
   return { resposta: resposta, perfil: perfil }
 }
 
-module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, ajustaTarefa, novosHoje, somaStats, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }
+module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, ajustaTarefa, placarDe, novosHoje, somaStats, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }

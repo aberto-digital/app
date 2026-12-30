@@ -40,6 +40,7 @@ routerAdd("POST", "/api/abertocore/contatos/juntar", (e) => {
   // dados: o mantido vale; o que estiver vazio vem do outro
   if (generico(da.nome) && !generico(db.nome)) da.nome = db.nome
   ;["negocio", "tel", "wa", "email", "usuario", "followup", "endereco", "site", "empresa", "lead", "lig"].forEach((k) => { if (!da[k] && db[k]) da[k] = db[k] })
+  require(`${__hooks}/ia.js`).herdaPessoa(da, db)
   if (!da.usuario && db.lead && db.lead.insta) da.usuario = String(db.lead.insta).replace(/^@/, "")
   if (db.nota && db.nota !== da.nota) da.nota = [da.nota, db.nota].filter(Boolean).join("\n")
   if ((db.valor || 0) > (da.valor || 0)) da.valor = db.valor

@@ -387,6 +387,9 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
     const norm2 = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "")
     const generico = !atualNome || /^(instagram|facebook|messenger|whatsapp|contato|sem nome|lead)\b/i.test(atualNome) || /\d{4,}/.test(atualNome) || norm2(atualNome) === norm2(dd.usuario) || norm2(atualNome) === norm2(dd.negocio)
     if (nm && nm.length >= 2 && !/[@\d]/.test(nm) && generico && norm2(nm) !== norm2(atualNome)) { dd.nome = nm; mudou.push("nome") }
+    // o nome da pessoa que atende fica à parte: o título do card é o da empresa, mas quem escreve não se perde (a junção de conversas também o leva)
+    else if (nm && nm.length >= 2 && !/[@\d]/.test(nm) && !dd.pessoa && norm2(nm) !== norm2(atualNome) && norm2(nm) !== norm2(dd.negocio)) { dd.pessoa = nm; mudou.push("pessoa de contato") }
+    if (dd.nome && dd.nome === nm && !dd.pessoa) dd.pessoa = nm
   }
   // dados que o próprio contato passou na conversa: só preenchem campos vazios, nunca trocam o que a equipe escreveu
   const k = r.contato || {}, limpo = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n)
@@ -402,6 +405,12 @@ function aplicaAnalise(ctx, atual, dd, r, ate) {
   })
   if (mudou.length) dd.msgs = (dd.msgs || []).concat([{ de: "sis", txt: "IA atualizou o card: " + mudou.join(", ") + ".", ts: Date.now() }])
   return dd.ia
+}
+
+// Junção de contatos: a pessoa de contato do que sai vem para o que fica, se este ainda não tem uma.
+function herdaPessoa(da, db) {
+  if (!da.pessoa && db.pessoa) da.pessoa = db.pessoa
+  return da
 }
 
 // Contatos com movimentação (mensagem, ligação, nota ou compromisso) depois da última leitura da IA.
@@ -959,7 +968,7 @@ function precisaCfg(empresaId) {
 
 module.exports = {
   podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa, resumoRascunhosNoite,
-  REGRA_VENDA, REGRA_ETAPA, fatosLead, ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, ultimaDoCliente, rodaCrm,
+  REGRA_VENDA, REGRA_ETAPA, fatosLead, ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, herdaPessoa, ultimaDoCliente, rodaCrm,
   perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, rodaRetomadas, usoDoMes, contextoEmpresa, conversa, registraUso,
   contatosDaEmpresa, agendaDaEmpresa, linhaContato, notasEquipe, ultimaMsg, dataCurta, validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir, rodaRascunhosProspeccao, jaFeitoTxt,
 }

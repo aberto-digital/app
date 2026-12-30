@@ -152,6 +152,45 @@
     aplicandoRemoto = false;
   }
 
+  /* Ao abrir a página: baixa o servidor e aplica no navegador. */
+  function baixaEAplica() {
+    return baixar().then(function (r) {
+      var local = ler(CHAVE);
+      if (r.vazio) return { vazio: true };
+      var pend = mesclaAbertura(r, local);
+      var mudou = JSON.stringify(r.S.contatos) !== JSON.stringify((local || {}).contatos) || JSON.stringify(r.S.eventos) !== JSON.stringify((local || {}).eventos) || JSON.stringify(r.S.produtos) !== JSON.stringify((local || {}).produtos);
+      aplicarRemoto(r);
+      return { vazio: false, mudou: mudou, pend: pend };
+    });
+  }
+  /* O que foi alterado aqui e ainda não subiu ao servidor não pode ser apagado pelo download da abertura.
+     Isso acontece quando a página congela antes do envio agendado (o iPhone faz isso ao abrir o Instagram para mandar uma mensagem).
+     Item mudado aqui (hash diferente do da última sincronização) ou criado aqui: contato junta com o do servidor (mesclaContato, a mesma regra do tempo real);
+     evento e produto ficam como estão aqui se o servidor não mexeu neles. Se o servidor tem outro item com o mesmo número, vale o do servidor.
+     Devolve true se sobrou algo para enviar. Altera r.S; quem chama grava. */
+  function mesclaAbertura(r, local) {
+    if (!local || !r || !r.S) return false;
+    var pend = false, velho = mapa || {};
+    COLS.forEach(function (col) {
+      var lista = r.S[col] || [], porId = {};
+      lista.forEach(function (x, i) { porId[x.id] = i; });
+      (local[col] || []).forEach(function (it) {
+        var m = (velho[col] || {})[it.id], i = porId[it.id], nm = (r.mapa[col] || {})[it.id];
+        if (m && m.h === hash(it)) return; // igual à última sincronização: vale o servidor
+        if (i === undefined) { if (!m) { lista.push(it); pend = true; } return; } // criado aqui e ainda não enviado; se já estava sincronizado e sumiu do servidor, outro aparelho apagou
+        if (!m) return; // número já usado no servidor por outro item: o do servidor vale
+        if (col === 'contatos') {
+          var temp = { contatos: [it], prox: {} };
+          mesclaContato(temp, { id: nm && nm.rid, local_id: it.id, dados: lista[i] });
+          if (!igual(temp.contatos[0], lista[i])) { lista[i] = temp.contatos[0]; pend = true; }
+        } else if (nm && nm.h === m.h) { lista[i] = it; pend = true; } // o servidor não mexeu: vale a alteração daqui
+      });
+      lista.sort(function (a, b) { return a.id - b.id; });
+      r.S[col] = lista;
+    });
+    return pend;
+  }
+
   function primeiraSincronizacao() {
     marca('sincronizando');
     return baixar().then(function (r) {
@@ -611,21 +650,20 @@
       baixarPerfil().then(function (mudouPerfil) {
         if (mudouPerfil && !sessionStorage.getItem('nv-perfil')) { sessionStorage.setItem('nv-perfil', '1'); location.reload(); return new Promise(function () {}); }
         sessionStorage.removeItem('nv-perfil');
-        return baixar();
-      }).then(function (r) {
+        return baixaEAplica();
+      }).then(function (x) {
         pronto = true;
-        var local = ler(CHAVE);
-        if (r.vazio) { tempoReal(); statusWa(); statusCanais(); return enviarAgora(true); }
-        var mudou = JSON.stringify(r.S.contatos) !== JSON.stringify((local || {}).contatos) || JSON.stringify(r.S.eventos) !== JSON.stringify((local || {}).eventos) || JSON.stringify(r.S.produtos) !== JSON.stringify((local || {}).produtos);
-        aplicarRemoto(r); marca('ok'); tempoReal(); statusWa(); statusCanais();
-        if (mudou && !sessionStorage.getItem('nv-recarregou')) { sessionStorage.setItem('nv-recarregou', '1'); location.reload(); }
+        if (x.vazio) { tempoReal(); statusWa(); statusCanais(); return enviarAgora(true); }
+        marca('ok'); tempoReal(); statusWa(); statusCanais();
+        if (x.pend) agenda(); // havia alterações feitas aqui e ainda não enviadas: seguem para o servidor
+        if (x.mudou && !sessionStorage.getItem('nv-recarregou')) { sessionStorage.setItem('nv-recarregou', '1'); location.reload(); }
         else { sessionStorage.removeItem('nv-recarregou'); if (esperando) { esperando = false; agenda(); } }
       }).catch(function (e) { marca('erro', e.message); });
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciaUI); else iniciaUI();
 
-  window.Nuvem = { atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, separar: separarContato, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
+  window.Nuvem = { _abre: function () { pronto = true; return baixaEAplica().then(function (x) { if (x.pend) agenda(); return x; }); }, atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, separar: separarContato, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
     waConectado: function () { return !!wa.conectado; }, estado: function () { return estado; }, erroMsg: function () { return ultimoErro; }, telaLogin: telaLogin,
     req: req, entrarComResposta: entrarComResposta,
     site: function (metodo, caminho) { return api(metodo, '/api/abertocore/site-metricas' + (caminho || '')); },

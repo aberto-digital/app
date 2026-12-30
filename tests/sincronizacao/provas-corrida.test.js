@@ -144,6 +144,77 @@ async function t(nome, fn) { try { await fn(); n++; console.log('ok -', nome) } 
     assert.strictEqual(s.col.configuracoes[0].dados.ia.nome, 'Nova')
   })
 
+  // ---- abrir o app de novo (o iPhone congela a página ao abrir o Instagram, e o envio de 1,2 s não acontece) ----
+  const reabre = (b, s) => criaNavegador(s, { antes: (ls) => b.copia().forEach(([k, v]) => ls.setItem(k, v)) })
+  const eq = (txt, ts) => ({ de: 'eq', txt, ts, fora: 'Instagram' })
+
+  await t('reabrir o app não apaga a mensagem enviada por fora que ainda não tinha subido ao servidor', async () => {
+    const s = criaServidor({ contatos: [contatoSrv(1, 'Ana'), contatoSrv(2, 'Bia')] })
+    const b = await entra(s)
+    altera(b, (S) => { S.contatos[1].msgs.push(eq('Olá, Bia!', 5)); S.contatos[1].status = 'esperando'; S.contatos[1].followup = '2027-01-05' })
+    // a página congelou aqui: o envio agendado (1,2 s) nunca rodou
+    const b2 = reabre(b, s)
+    const x = await b2.Nuvem._abre(); await b2.espera()
+    const bia = b2.ler(CHAVE).contatos[1]
+    assert.deepStrictEqual(bia.msgs.map((m) => m.txt), ['Olá, Bia!'])
+    assert.strictEqual(bia.status, 'esperando'); assert.strictEqual(bia.followup, '2027-01-05')
+    assert.strictEqual(x.pend, true); assert.strictEqual(x.mudou, false, 'não deve recarregar a página: a cópia daqui já é a certa')
+    await b2.rodaTimers()
+    assert.deepStrictEqual(s.col.contatos[1].dados.msgs.map((m) => m.txt), ['Olá, Bia!'], 'a mensagem tem que chegar ao servidor')
+    assert.strictEqual(s.col.contatos[1].dados.followup, '2027-01-05')
+  })
+
+  await t('reabrir junta a mensagem daqui com a que o servidor recebeu nesse meio-tempo', async () => {
+    const s = criaServidor({ contatos: [contatoSrv(1, 'Ana', [msg('oi', 1, 'a')])] })
+    const b = await entra(s)
+    altera(b, (S) => { S.contatos[0].msgs.push(eq('mandei por fora', 5)); S.contatos[0].status = 'esperando' })
+    s.col.contatos[0].dados.msgs.push(msg('respondeu logo', 6, 'b')) // chegou pelo webhook enquanto a página estava congelada
+    const b2 = reabre(b, s)
+    await b2.Nuvem._abre(); await b2.espera(); await b2.rodaTimers()
+    const t1 = (L) => L.map((m) => m.txt).sort()
+    assert.deepStrictEqual(t1(b2.ler(CHAVE).contatos[0].msgs), ['mandei por fora', 'oi', 'respondeu logo'])
+    assert.deepStrictEqual(t1(s.col.contatos[0].dados.msgs), ['mandei por fora', 'oi', 'respondeu logo'])
+  })
+
+  await t('reabrir traz as mudanças do servidor quando nada ficou pendente aqui', async () => {
+    const s = criaServidor({ contatos: [contatoSrv(1, 'Ana', [msg('oi', 1, 'a')])] })
+    const b = await entra(s)
+    s.col.contatos[0].dados.msgs.push(msg('nova', 2, 'b')); s.col.contatos.push(contatoSrv(2, 'Bia'))
+    const b2 = reabre(b, s); s.chamadas.length = 0
+    const x = await b2.Nuvem._abre(); await b2.espera(); await b2.rodaTimers()
+    assert.strictEqual(x.pend, false); assert.strictEqual(x.mudou, true)
+    assert.deepStrictEqual(b2.ler(CHAVE).contatos.map((c) => c.nome), ['Ana', 'Bia'])
+    assert.strictEqual(b2.ler(CHAVE).contatos[0].msgs.length, 2)
+    assert.deepStrictEqual(s.chamadas.filter((c) => /^(POST|PATCH|DELETE)/.test(c)), [])
+  })
+
+  await t('reabrir mantém o contato criado aqui que ainda não subiu, mas não passa por cima de outro com o mesmo número', async () => {
+    const s = criaServidor({ contatos: [contatoSrv(1, 'Ana')] })
+    const b = await entra(s)
+    altera(b, (S) => { S.contatos.push({ id: 2, nome: 'Novo daqui', tipo: 'Lead', etapa: 'Novo contato', status: 'entrada', msgs: [] }); S.prox.c = 3 })
+    const b2 = reabre(b, s)
+    await b2.Nuvem._abre(); await b2.espera(); await b2.rodaTimers()
+    assert.deepStrictEqual(b2.ler(CHAVE).contatos.map((c) => c.nome), ['Ana', 'Novo daqui'])
+    assert.ok(s.col.contatos.some((c) => c.local_id === 2 && c.dados.nome === 'Novo daqui'))
+    // outro aparelho já usou o número 3 para outra pessoa: o do servidor vale, o daqui não o sobrescreve
+    const b3 = reabre(b2, s)
+    altera(b3, (S) => { S.contatos.push({ id: 3, nome: 'Conflito daqui', tipo: 'Lead', status: 'entrada', msgs: [] }) })
+    s.col.contatos.push(contatoSrv(3, 'Do servidor'))
+    const b4 = reabre(b3, s)
+    await b4.Nuvem._abre(); await b4.espera()
+    assert.strictEqual(b4.ler(CHAVE).contatos.find((c) => c.id === 3).nome, 'Do servidor')
+  })
+
+  await t('reabrir não traz de volta o contato que outro aparelho apagou e que não foi mexido aqui', async () => {
+    const s = criaServidor({ contatos: [contatoSrv(1, 'Ana'), contatoSrv(2, 'Bia')] })
+    const b = await entra(s)
+    s.col.contatos.splice(1, 1)
+    const b2 = reabre(b, s)
+    await b2.Nuvem._abre(); await b2.espera(); await b2.rodaTimers()
+    assert.deepStrictEqual(b2.ler(CHAVE).contatos.map((c) => c.nome), ['Ana'])
+    assert.deepStrictEqual(s.col.contatos.map((c) => c.local_id), [1])
+  })
+
   console.log('\n' + n + ' testes passaram' + (falhas ? ', ' + falhas + ' falharam' : ''))
   if (falhas) process.exitCode = 1
 })()

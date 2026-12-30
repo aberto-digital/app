@@ -7490,6 +7490,7 @@
       if (docCarrega || iaCxOcupada){ S = Core.garante(n); if (!S.ia) S.ia = semente().ia; recPend = true; recRaw = raw; if (atual === "mensagens") desenhaLista(); return; }
       var ta = $('#texto'), rasc = ta ? ta.value : '', foco = ta && document.activeElement === ta;
       var md = $('#modal'), modalAberto = md && md.open;
+      var antesSel = (atual === 'mensagens' && sel != null && sel !== 'ia') ? JSON.stringify(contato(sel) || null) : null;
       S = Core.garante(n); if (!S.ia) S.ia = semente().ia; carregaFiltros();
       /* telas de configuração não mostram contatos nem eventos: nada a redesenhar */
       if (atual === 'ajustes' || atual === 'assistente' || atual === 'canais'){ desenhaNav(); return; }
@@ -7497,6 +7498,19 @@
       var fa = document.activeElement;
       if (!ta && fa && /^(INPUT|TEXTAREA|SELECT)$/.test(fa.tagName) && fa.closest('#vista')){ recPend = true; return; }
       if (modalAberto) return;
+      /* Conversas já abertas: atualiza só a lista e, se o contato aberto mudou, a conversa e os dados dele. Refazer a página inteira fechava os dados do lead e tirava o cursor de quem estava digitando. */
+      if (atual === 'mensagens' && $('#itens') && $('#conversa')){
+        var ini = ta ? ta.selectionStart : 0, fim = ta ? ta.selectionEnd : 0;
+        desenhaNav(); desenhaLista();
+        var mudouSel = sel != null && sel !== 'ia' && JSON.stringify(contato(sel) || null) !== antesSel;
+        if (mudouSel){
+          desenhaConversa();
+          var det = $('#detalhe'); if (!(det && fa && det.contains(fa) && /^(INPUT|TEXTAREA|SELECT)$/.test(fa.tagName))) desenhaDetalhe();
+          var t3 = $('#texto'); if (t3 && rasc){ t3.value = rasc; t3.dispatchEvent(new Event('input')); }
+          if (t3 && foco){ t3.focus(); try { t3.setSelectionRange(ini, fim); } catch (er) {} }
+        }
+        return;
+      }
       desenha();
       var t2 = $('#texto'); if (t2 && rasc){ t2.value = rasc; t2.dispatchEvent(new Event('input')); }
       if (t2 && foco) t2.focus();

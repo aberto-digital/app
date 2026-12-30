@@ -340,7 +340,12 @@
       final = localMudou ? Object.assign({}, antes) : Object.assign({}, srv);
       final.msgs = unirMsgs(antes.msgs, srv.msgs);
       var cliDepois = final.msgs.filter(function (m) { return m.de === 'cli'; }).length;
-      if (cliDepois > cliAntes) { final.naoLidas = Math.max(final.naoLidas || 0, srv.naoLidas || 0); final.status = 'entrada'; }
+      if (cliDepois > cliAntes) { 
+        final.naoLidas = Math.max(final.naoLidas || 0, srv.naoLidas || 0);
+        // só vai para "Para responder" se a última fala é do cliente; se a IA já respondeu no servidor, vale o status de lá
+        var falas = final.msgs.filter(function (m) { return m.de !== 'sis'; });
+        final.status = falas[falas.length - 1].de === 'cli' ? 'entrada' : (srv.status || final.status);
+      }
       if (srv.wa) final.wa = srv.wa;
       if (srv.social) final.social = srv.social;
       if (srv.usuario && (!localMudou || !final.usuario)) final.usuario = srv.usuario; // edição feita aqui e ainda não enviada vale mais que o @ antigo do servidor

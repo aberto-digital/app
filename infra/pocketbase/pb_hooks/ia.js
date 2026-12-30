@@ -3,7 +3,6 @@
 // Provedor atual: Google Gemini (API generateContent). A chave fica em ia_config.api_key (escondida).
 
 const ETAPAS = ["Novo contato", "Qualificado", "Proposta enviada", "Negociação", "Fechado", "Perdido"]
-const FINAIS = ["Fechado", "Perdido"]
 const MODELO_PADRAO = "gemini-3.5-flash-lite"
 const FUSO_MS = -3 * 3600000 // Brasília
 

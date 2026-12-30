@@ -86,7 +86,7 @@ t('Instagram: acha os perfis no Google, lê só o necessário e não relê quem 
   const ja = new Record({ name: 'contatos' }); ja.set('empresa', c.emp.id); ja.set('dados', { usuario: '@perfil0', nome: 'Já existe' }); c.app.save(ja)
   c.roda(h)
   assert.deepStrictEqual(h.runs.map((r) => r.ator), ['apify~google-search-scraper', 'apify~instagram-profile-scraper'])
-  assert.strictEqual(h.runs[1].e.usernames.length, 8); assert.ok(!h.runs[1].e.usernames.includes('perfil0')); assert.ok(h.runs[1].teto < 0.03)
+  assert.strictEqual(h.runs[1].e.usernames.length, 8); assert.ok(!h.runs[1].e.usernames.includes('perfil0')); assert.ok(h.runs[1].teto < 0.03); assert.strictEqual(c.passos().por.servidor.lidos, 8) // só perfis, sem as páginas do Google
   const d = JSON.parse(c.app.store.contatos[1].getString('dados')); assert.ok(d.lead.score >= 6, 'score ' + d.lead.score); assert.ok(d.tel)
   c.roda(h, 1); const lidos = h.runs.filter((r) => /instagram/.test(r.ator)).flatMap((r) => r.e.usernames); assert.strictEqual(new Set(lidos).size, lidos.length)
 })
@@ -133,6 +133,16 @@ t('limite do Apify antes da meta: o Chrome continua, e cada um tem o seu placar'
   q = d.passos(); assert.deepStrictEqual(q.por, { servidor: { novos: 5, lidos: 6 }, navegador: { novos: 2, lidos: 7 } }); assert.strictEqual(q.onde, 'navegador')
   B.ajustaTarefa(d.app, d.perfil(), JSON.parse(d.perfil().getString('perfil')), a); assert.strictEqual(d.passos().onde, 'navegador') // editar não devolve ao servidor sem cota
   V.trabalha(d.app, { agora: new Date(t0.getTime() + 86400000), http: h2 }); assert.strictEqual(d.tarefa().getString('estado'), 'concluida') // o dia virou
+})
+t('busca que começou no Chrome e mudou para o servidor no mesmo dia: cada lead fica com quem trouxe', () => {
+  const c = cenario(5), ext = { getString: () => c.emp.id }, h = apify(), a = new Date(t0.getTime() + 60000)
+  const muda = (srv) => { const r = c.perfil(), antes = JSON.parse(r.getString('perfil')); r.set('perfil', Object.assign({}, antes, { fontes: srv ? { servidor: true } : { navegador: true } })); c.app.save(r); return antes }
+  const prepara = () => { muda(false); B.rodaPerfil(c.app, c.perfil(), { agora: t0, manual: true }); const tf = X.proximaTarefa(c.app, ext, t0); X.recebeResultado(c.app, ext, tf.id, { candidatos: [{ empresa: 'Do Chrome', tel: '(11) 95555-0001', chave: 'c1' }], continua: 'ja' }, t0) }
+  prepara(); const semPlacar = c.tarefa(), q = c.passos(); delete q.por; semPlacar.set('passos', q); c.app.save(semPlacar) // como as tarefas de antes do placar
+  const antes = muda(true); B.ajustaTarefa(c.app, c.perfil(), antes, a); assert.deepStrictEqual(c.passos().por, { navegador: { novos: 1, lidos: 0 } })
+  const s = c.tarefa(), q2 = c.passos(); delete q2.por; s.set('passos', q2); c.app.save(s) // já trocada, ainda sem placar
+  for (let i = 1; i < 20 && !V.trabalha(c.app, { agora: new Date(t0.getTime() + i * 60000), http: h }).length; i++);
+  assert.deepStrictEqual(c.passos().por, { navegador: { novos: 1, lidos: 0 }, servidor: { novos: 4, lidos: 6 } })
 })
 t('sem extensão conectada não passa; com o Chrome fechado pede para abrir; meta batida não passa', () => {
   let c = cenario(5), h = apify({ usado: 4.74 }); c.roda(h); assert.strictEqual(c.tarefa().getString('estado'), 'concluida')

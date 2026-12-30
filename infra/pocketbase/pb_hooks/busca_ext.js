@@ -75,7 +75,7 @@ function recebeResultado(app, ext, tarefaId, corpo, agora) {
   const total = B.somaStats(passos.resultado, r.stats)
   const depois = proximaHora(corpo && corpo.continua, alvo - r.hoje, t.getString("dia"), agora, app, t.getString("empresa"))
   // Placar do dia de cada um: o servidor manda o total lido hoje; a extensão conta por rodada (o último progresso dela).
-  const onde = passos.onde === "servidor" ? "servidor" : "navegador", por = Object.assign({}, passos.por), pl = por[onde] || { novos: 0, lidos: 0 }
+  const onde = passos.onde === "servidor" ? "servidor" : "navegador", por = Object.assign({}, B.placarDe(passos, r.hoje - r.stats.novos)), pl = por[onde] || { novos: 0, lidos: 0 }
   const lidos = onde === "servidor" ? Math.max(pl.lidos, Number(corpo && corpo.lidos) || 0) : pl.lidos + (Number((lerJson(t, "progresso", null) || {}).lidos) || 0)
   por[onde] = { novos: pl.novos + r.stats.novos, lidos: lidos }
   const novo = Object.assign({}, passos, { por: por, resultado: total, meta: Math.max(0, alvo - r.hoje) })

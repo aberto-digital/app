@@ -104,7 +104,7 @@ function recolhe(http, tk, m, agora) {
   if (viva) { try { chama(http, tk, "POST", "actor-runs/" + r.id + "/abort") } catch (e) {} }
   const itens = chama(http, tk, "GET", "datasets/" + (d.defaultDatasetId || r.ds) + "/items?clean=true&format=json&limit=300" + (r.etapa === "google" ? "&fields=searchQuery,organicResults" : ""))
   const l = Array.isArray(itens) ? itens : []
-  m.run = null; m.dia.usd += Number(d.usageTotalUsd) || r.custo; m.dia.lidos = (m.dia.lidos || 0) + l.length
+  m.run = null; m.dia.usd += Number(d.usageTotalUsd) || r.custo; m.dia.lidos = (m.dia.lidos || 0) + (r.etapa === "google" ? 0 : l.length) // página do Google não é negócio nem perfil
   if (d.status !== "SUCCEEDED" && !l.length) { // falhou de vez: tenta amanhã, não agora
     m.dia.nao[r.etapa] = "A leitura do " + NOME[r.etapa] + " falhou hoje."
     if (r.etapa === "insta") m.fila = r.itens.filter((x) => (x.n = (x.n || 0) + 1) < 3).concat(m.fila)

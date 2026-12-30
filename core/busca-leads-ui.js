@@ -22,7 +22,7 @@
   function esc(s) { return AC().esc(s); }
   function $(s, r) { return (r || document).querySelector(s); }
   function api(m, c, b) { return window.Nuvem.req(m, '/api/abertocore/busca' + c, b); }
-  function aviso(h) { AC().aviso(h); }
+  function aviso(h, alvo) { AC().aviso(h, alvo); }
   function msgErro(e) { return String((e && e.message) || e || 'Não deu certo agora. Tente de novo.'); }
 
   var DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -86,7 +86,7 @@
     if (!t) return '';
     if (esperaHora(t)) { // bateu o teto por hora sem chegar à meta: volta sozinha
       var a = t.resultado || {}, h0 = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje.novos : 0;
-      return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? (p.modo === 'auto' ? ' <button class="bl-link" data-ver-leads>Ver os leads</button>' : ' O que já chegou espera a sua aprovação nesta tela.') : '') + '</p>';
+      return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? (p.modo === 'auto' ? ' <button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>' : ' O que já chegou espera a sua aprovação nesta tela.') : '') + '</p>';
     }
     if (t.estado === 'pendente') return '<p class="nota-bot">Na fila: a extensão começa em até 1 minuto, com o Chrome aberto.</p>';
     if (t.estado === 'em_andamento') return '<p class="nota-bot">Buscando agora em uma janela separada. Pode levar alguns minutos; não feche essa janela.</p>';
@@ -98,8 +98,9 @@
     if (r.novos) partes.push('<b>' + pl(r.novos, 'lead novo', 'leads novos') + '</b>');
     if (r.atualizados) partes.push(pl(r.atualizados, 'contato com dados novos', 'contatos com dados novos'));
     if (!partes.length) return '<p class="nota-bot">Busca concluída sem leads novos' + (r.existentes ? ': ' + pl(r.existentes, 'encontrado já estava', 'encontrados já estavam') + ' na sua base' : ' para os filtros (' + esc(filtrosTxt(p.perfil)) + ')') + '.' + mot + '</p>';
-    return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + (p.modo === 'auto' ? ' em Conversas > Leads. <button class="bl-link" data-ver-leads>Ver os leads</button>' : ', esperando a sua aprovação nesta tela.') + mot + '</p>';
+    return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + (p.modo === 'auto' ? ' em Conversas > Leads. <button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>' : ', esperando a sua aprovação nesta tela.') + mot + '</p>';
   }
+  function rodadasDe(t) { return t.dia + '-' + t.perfil_id + '-'; } // todas as rodadas de hoje desta busca
   function esperaHora(t) { return t.estado === 'pendente' && Date.parse(t.depois || '') > Date.now(); }
   function horaTxt(iso) { return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   function motivoTxt(m) {
@@ -270,7 +271,7 @@
     Array.prototype.forEach.call(el.querySelectorAll('[data-sel]'), function (c) {
       c.onchange = function () { sel[c.getAttribute('data-sel')][c.value] = c.checked; desenha(); };
     });
-    Array.prototype.forEach.call(el.querySelectorAll('[data-ver-leads]'), function (b) { b.onclick = function () { puxaContatos(); AC().abreLeads(); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-ver-leads]'), function (b) { b.onclick = function () { puxaContatos(); AC().abreLeads(b.getAttribute('data-ver-leads'), true); }; });
     el.querySelectorAll('[data-ajuda]').forEach(function (d) { d.querySelector('summary').onclick = function () { ajudaAberta[d.getAttribute('data-ajuda')] = !d.open; }; });
     el.querySelectorAll('[data-copia-ext]').forEach(function (b) {
       b.onclick = function () { // o Chrome não deixa uma página abrir chrome://, só copiar
@@ -289,7 +290,7 @@
     });
     function aprova(id, ids) {
       roda(function () {
-        return api('POST', '/lote/aprovar', { id: id, itens: ids }).then(function (j) { aviso('<b>' + j.criados + '</b> lead(s) novo(s) na Prospecção e <b>' + j.atualizados + '</b> atualizado(s).'); puxaContatos(); });
+        return api('POST', '/lote/aprovar', { id: id, itens: ids }).then(function (j) { aviso('<b>' + j.criados + '</b> lead(s) novo(s) na Prospecção e <b>' + j.atualizados + '</b> atualizado(s).', j.rodada && j.criados + j.atualizados ? { l: j.rodada } : null); puxaContatos(); });
       });
     }
     Array.prototype.forEach.call(el.querySelectorAll('[data-ap-sel]'), function (b) {

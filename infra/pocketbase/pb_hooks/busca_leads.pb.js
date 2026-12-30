@@ -98,7 +98,7 @@ routerAdd("POST", "/api/abertocore/busca/lote/aprovar", (e) => {
   const b = e.requestInfo().body || {}
   const lote = R.doEmpresa($app.findRecordById("busca_lotes", String(b.id || "")), emp)
   const r = B.aprovaLote($app, lote, Array.isArray(b.itens) ? b.itens.map(String) : null)
-  return e.json(200, { ok: true, criados: r.criados, atualizados: r.atualizados })
+  return e.json(200, { ok: true, criados: r.criados, atualizados: r.atualizados, rodada: r.rodada || "" })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/lote/descartar", (e) => {
@@ -124,9 +124,9 @@ cronAdd("busca-leads", "5 * * * *", () => {
     try {
       if (!B.planoLeads($app, emp).plus || !B.devido(rec, agora)) return
       const r = B.rodaPerfil($app, rec, { agora: agora })
-      const a = porEmpresa[emp] || (porEmpresa[emp] = { pend: 0, auto: 0 })
+      const a = porEmpresa[emp] || (porEmpresa[emp] = { pend: 0, auto: 0, rodadas: [] })
       const n = r.stats.novos + r.stats.atualizados
-      if (rec.getString("modo") === "auto") a.auto += n; else a.pend += n
+      if (rec.getString("modo") === "auto") { a.auto += n; if (n) a.rodadas.push(r.rodada) } else a.pend += n
     } catch (er) { console.log("busca-leads: " + rec.id + ": " + er) }
   })
   Object.keys(porEmpresa).forEach((emp) => {
@@ -134,8 +134,7 @@ cronAdd("busca-leads", "5 * * * *", () => {
     const txt = a.pend > 0 ? a.pend + (a.pend === 1 ? " lead novo espera" : " leads novos esperam") + " sua aprovação em Buscar leads." : (a.auto > 0 ? a.auto + (a.auto === 1 ? " lead novo entrou" : " leads novos entraram") + " na Prospecção." : "")
     if (!txt) return
     try {
-      require(`${__hooks}/ia.js`).postaChat($app, emp, "ia", "aviso", txt, "")
-      require(`${__hooks}/push.js`).notifica($app, emp, "ia", { titulo: "Busca de leads", corpo: txt, url: "/#buscaleads", tag: "busca-leads" })
+      require(`${__hooks}/ia.js`).postaChat($app, emp, "ia", "aviso", txt, "", null, a.pend > 0 ? "tela:buscaleads" : "leads:" + (a.rodadas.length === 1 ? a.rodadas[0] : B.diaBR(agora) + "-")) // o push sai junto (push.pb.js)
     } catch (er) {}
   })
 })

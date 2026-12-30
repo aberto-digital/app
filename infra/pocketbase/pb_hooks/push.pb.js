@@ -59,6 +59,14 @@ onRecordAfterCreateSuccess((e) => {
       const t = r.getString("txt")
       // o aviso de depoimento novo (feito pelo formulário do site) tem interruptor e destino próprios
       const dep = /^Novo depoimento/.test(t)
+      const alvo = r.getString("alvo") // aviso com destino (busca de leads): abre os leads daquela busca ou a tela
+      if (alvo) {
+        const leads = alvo.indexOf("leads:") === 0 ? alvo.slice(6) : ""
+        require(`${__hooks}/push.js`).notifica(e.app, r.getString("empresa"), "ia", {
+          titulo: leads === "prontas" ? "Mensagens prontas" : "Busca de leads", corpo: t, tag: leads === "prontas" ? "rascunhos-noite" : "busca-leads", url: leads ? "/?busca=" + encodeURIComponent(leads) + "#mensagens" : "/#" + alvo.replace(/^tela:/, ""),
+        })
+        e.next(); return
+      }
       require(`${__hooks}/push.js`).notifica(e.app, r.getString("empresa"), dep ? "depoimento" : "ia", dep ? {
         titulo: "Novo depoimento", corpo: t.length > 180 ? t.slice(0, 177) + "…" : t, url: "/#depoimentos", tag: "depoimento",
       } : {

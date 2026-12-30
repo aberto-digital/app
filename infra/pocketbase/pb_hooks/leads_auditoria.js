@@ -148,6 +148,8 @@ function statusContatos(app) {
       nome: d.nome || "", negocio: d.negocio || "",
       usuario: d.usuario || (d.lead && d.lead.insta) || "",
       tel: d.tel || rec.getString("telefone") || "",
+      // dados básicos do lead (para a planilha criar a linha de um lead que nasceu no app, ex.: Buscar leads)
+      lead: ((l) => ({ ramo: l.ramo || "", cidade: l.cidade || "", uf: l.uf || "", pais: l.pais || "", site: l.site || "", endereco: l.endereco || "", bairro: l.bairro || "", insta: l.insta || "", fonte: l.fonte || "" }))(d.lead || {}),
       canal: d.canal || "",
       etapa: d.etapa || "", status: d.status || "", tipo: d.tipo || "",
       ignorado: !!d.ignorado, optout: !!d.optout, motivoPerda: d.motivoPerda || "",

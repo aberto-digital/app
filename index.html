@@ -5244,7 +5244,7 @@
     var pgAnt = box.querySelector('#detPgs'), topos = pgAnt ? [].map.call(pgAnt.children, function(x){ return x.scrollTop; }) : [0, 0];
     if (detPgId !== c.id){ detPgId = c.id; detPg = 0; topos = [0, 0]; }
     box.classList.add('det2');
-    box.innerHTML = '<div class="det-topo"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.negocio) + '</div>' : '') + '</div>' + prioContato(c) + '</div>' +
+    box.innerHTML = '<div class="det-topo"><div class="cab-id">' + avatar(c, true) + '<div class="cab-tx"><div class="nm">' + esc(c.nome) + '</div>' + (c.negocio && c.negocio !== c.nome ? '<div class="ng">' + esc(c.negocio) + '</div>' : '') + (c.pessoa && c.pessoa !== c.nome ? '<div class="ng">Falar com ' + esc(c.pessoa) + '</div>' : '') + '</div>' + prioContato(c) + '</div>' +
         '<div class="det-abas"><span class="det-tit">Detalhes</span><button type="button" class="det-x" id="detFecha" aria-label="Fechar detalhes" title="Fechar detalhes">' + ic('x') + '</button></div></div>' +
       '<div class="det-pgs" id="detPgs">' +
       '<div class="det-pg" data-pg="0">' + viaContato(c) + blocoLead(c) + '<div id="detResumo">' + resumoDet(c) + '</div>' + etiquetasDet(c) +

@@ -3938,8 +3938,7 @@
   function filtroChave(){ var u = window.Nuvem && Nuvem.logado && Nuvem.logado() && Nuvem.usuario && Nuvem.usuario(); return (u && u.id) || MEU_ID || 'eu'; }
   function gravaFiltros(){
     var o = {c:canaisSel, r:respSel, e:etiqSel, t:tipoSel, et:etapaSel, p:soRasc, s:secSel, cs:COM.status, cp:COM.post};
-    S.filtros = S.filtros || {}; S.filtros[filtroChave()] = o; salva();
-    if (window.Nuvem && Nuvem.enviar) Nuvem.enviar();
+    S.filtros = S.filtros || {}; S.filtros[filtroChave()] = o; salva(); // salvar já agenda o envio (só o que mudou); Nuvem.enviar() reenviaria todos os contatos
   }
   function carregaFiltros(){
     var o = S.filtros && S.filtros[filtroChave()]; if (!o) return false;

@@ -186,4 +186,22 @@ t('os leads que entram juntos recebem a mesma marca, que volta na resposta para 
   assert.ok(r.rodada.indexOf('2026-12-24-' + perfil.id + '-') === 0)
   assert.deepStrictEqual(app.store.contatos.map((c) => JSON.parse(c.getString('dados')).lead.rodada), [r.rodada, r.rodada])
 })
+t('progresso: só da própria empresa e só em andamento; some quando a tarefa termina', () => {
+  const { app, ext, perfil, B } = cenario(); const tarefa = B.criaTarefa(app, perfil, agora)
+  assert.ok(E.registraProgresso(app, ext, tarefa.id, { texto: 'x' }, agora).ignorado) // ainda na fila
+  E.proximaTarefa(app, ext, agora)
+  assert.ok(E.registraProgresso(app, ext, tarefa.id, { texto: 'Google Maps: "salão em Arujá"', fonte: 'maps', lidos: 7, candidatos: '3' }, agora).ok)
+  const pr = JSON.parse(tarefa.getString('progresso')); assert.strictEqual(pr.lidos, 7); assert.strictEqual(pr.candidatos, 3); assert.ok(/salão/.test(pr.texto))
+  const outra = new Record({ name: 'busca_extensoes' }); outra.set('empresa', 'E2')
+  assert.throws(() => E.registraProgresso(app, outra, tarefa.id, { texto: 'x' }, agora), /não encontrada/)
+  E.recebeResultado(app, ext, tarefa.id, { candidatos: [] }, agora)
+  assert.ok(!tarefa.getString('progresso') || tarefa.getString('progresso') === 'null')
+})
+t('resumo do fim da busca: com leads, sem leads novos e falha', () => {
+  assert.strictEqual(E.resumoFinal({ novos: 9, atualizados: 2 }, false), 'A busca de leads de hoje terminou: 9 leads novos e 2 contatos com dados novos, esperando a sua aprovação em Buscar leads.')
+  assert.strictEqual(E.resumoFinal({ novos: 1 }, true), 'A busca de leads de hoje terminou: 1 lead novo, já em Conversas > Leads.')
+  assert.strictEqual(E.resumoFinal({ novos: 0, existentes: 12 }, false), 'A busca de leads de hoje terminou sem leads novos: os 12 encontrados já estavam na sua base.')
+  assert.strictEqual(E.resumoFinal({}, false), 'A busca de leads de hoje terminou sem leads novos.')
+  assert.ok(/parou: A janela da busca foi fechada/.test(E.resumoFinal(null, false, 'janela: A janela da busca foi fechada.')))
+})
 console.log(n + ' testes passaram')

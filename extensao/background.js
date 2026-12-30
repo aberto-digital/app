@@ -99,6 +99,13 @@ async function abreMemoria(passos, id) {
 // A pessoa pode fechar a janela da busca no meio do trabalho.
 function janelaSumiu(e) { return /No tab with id|No window with id|Frame with ID .* was removed|tab was closed/i.test(String((e && e.message) || '')); }
 
+// Conta ao app o que está fazendo (no máximo a cada 4 s), para a tela mostrar a busca ao vivo. Nunca atrapalha a busca.
+var progUlt = 0;
+function conta_(tarefa, texto, fonte, lidos, candidatos, forca) {
+  var agora = Date.now(); if (!forca && agora - progUlt < 4000) return; progUlt = agora;
+  api('POST', '/progresso', { tarefa: tarefa, texto: texto, fonte: fonte, lidos: lidos, candidatos: candidatos }).catch(function () {});
+}
+
 // ---------- uma tarefa ----------
 var PAGINAS_GOOGLE = 5;
 async function rodaTarefa(t) {
@@ -109,6 +116,8 @@ async function rodaTarefa(t) {
   var mem = await abreMemoria(t.passos, t.id), M = mem.m, alvo = t.passos.meta * 3;
   var aba = await abreAba('about:blank');
   var tab = aba.tabId, reabriu = false;
+  function prog(texto, fonte, forca) { conta_(t.id, texto, fonte, lidos.length, candidatos.length, forca); }
+  prog('Abrindo a janela da busca', '', true);
   // Roda um passo; se a janela sumiu, abre outra uma única vez e repete o passo.
   async function passo(f) {
     try { return await f(); } catch (e) {
@@ -131,6 +140,7 @@ async function rodaTarefa(t) {
       var ramo = buscas[i].ramo, cidade = buscas[i].cidade;
       if (!rec['maps/lista'] || !rec['maps/negocio']) break;
       if (!podeLer('maps') || candidatos.length >= alvo) { mapsSobrou = true; break; } // ainda há buscas para ver na próxima rodada
+      prog('Google Maps: "' + ramo + ' em ' + cidade + '"', 'maps', true);
       var links = await passo(async function () {
         await vai(tab, 'https://www.google.com/maps/search/' + encodeURIComponent(ramo + ' em ' + cidade) + '?hl=pt-BR');
         await espera(4000);
@@ -145,6 +155,7 @@ async function rodaTarefa(t) {
       for (var k = 0; k < links.itens.length; k++) {
         if (!podeLer('maps') || candidatos.length >= alvo) { mapsSobrou = true; break; }
         await espera(Limites.pausa());
+        prog('Lendo negócios no Google Maps (' + ramo + ', ' + cidade + ')', 'maps');
         var r = await passo(async function () {
           await vai(tab, links.itens[k]);
           var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'maps');
@@ -162,6 +173,7 @@ async function rodaTarefa(t) {
       while (M.fila.length < Limites.restante(cont, 'instagram') && abertas().length && podeLer('google')) {
         var q = abertas().sort(function (a, b) { return ((M.g[a.k] || {}).pg || 0) - ((M.g[b.k] || {}).pg || 0); })[0], g = M.g[q.k] = M.g[q.k] || { pg: 0 };
         await espera(Limites.pausa());
+        prog('Procurando Instagram de "' + q.ramo + ' em ' + q.cidade + '" no Google', 'google');
         var hs = await passo(async function () {
           await vai(tab, 'https://www.google.com/search?hl=pt-BR&start=' + g.pg * 10 + '&q=' + encodeURIComponent('site:instagram.com "' + q.ramo + '" "' + q.cidade + '"'));
           var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'google');
@@ -177,6 +189,7 @@ async function rodaTarefa(t) {
       while (M.fila.length && podeLer('instagram')) {
         var x = M.fila[0];
         await espera(Limites.pausa());
+        prog('Lendo perfil @' + x.h + ' no Instagram', 'instagram');
         var p = await passo(async function () {
           await vai(tab, 'https://www.instagram.com/' + encodeURIComponent(x.h) + '/');
           var b = await bloqueio(tab); if (b) await para(b.tipo, b.msg, 'instagram');

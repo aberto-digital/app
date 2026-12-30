@@ -412,7 +412,10 @@ function criaTarefa(app, rec, agora, manual) {
   const t = ja[0] || new Record(app.findCollectionByNameOrId("busca_tarefas"))
   const feitos = novosHoje(rec, agora), meta = p.meta || 10, alvo = feitos >= meta ? feitos + meta : meta
   t.set("empresa", empresaId); t.set("perfil_id", rec.id); t.set("dia", hoje); t.set("estado", "pendente"); t.set("motivo", "")
-  t.set("passos", { ramos: p.ramos, cidades: p.cidades, meta: alvo - feitos, alvo: alvo, instagram: !!(p.fontes && p.fontes.instagram), onde: p.fontes && p.fontes.servidor ? "servidor" : "navegador" })
+  const velho = ja.length ? lerJson(ja[0], "passos", {}) : {}
+  // quanto cada um já trouxe hoje (servidor e navegador): rodar de novo no mesmo dia continua a conta
+  const por = velho.por || (feitos ? { [velho.onde || "navegador"]: { novos: feitos, lidos: 0 } } : {})
+  t.set("passos", { por: por, ramos: p.ramos, cidades: p.cidades, meta: alvo - feitos, alvo: alvo, instagram: !!(p.fontes && p.fontes.instagram), onde: p.fontes && p.fontes.servidor ? "servidor" : "navegador" })
   app.save(t)
   return t
 }
@@ -425,7 +428,7 @@ function ajustaTarefa(app, rec, antes, agora) {
   if (!t || t.getString("estado") === "falhou") return null
   const q = lerJson(t, "passos", {}), feitos = novosHoje(rec, agora), falta = Math.max(0, meta - feitos)
   q.ramos = p.ramos; q.cidades = p.cidades; q.instagram = !!(p.fontes && p.fontes.instagram)
-  if (t.getString("estado") !== "em_andamento") q.onde = p.fontes && p.fontes.servidor ? "servidor" : "navegador"
+  if (t.getString("estado") !== "em_andamento") q.onde = p.fontes && p.fontes.servidor && !q.passou ? "servidor" : "navegador"
   if (mudou) {
     q.alvo = meta; q.meta = falta
     if (t.getString("estado") === "concluida" && falta > 0 && meta > ((antes && antes.meta) || 10) && rec.getBool("ativo") && p.fontes && (p.fontes.navegador || p.fontes.servidor)) { t.set("estado", "pendente"); t.set("motivo", "") }

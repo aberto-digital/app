@@ -118,6 +118,29 @@ t('só a abertodigital; a extensão não pega tarefa do servidor; a chave nunca 
   const e = c.app.findRecordById('empresas', c.emp.id); e.set('nome', 'Salão X'); e.set('perfil', { leadsPlus: true }); c.app.save(e)
   assert.strictEqual(B.planoLeads(c.app, c.emp.id).servidor, false); V.trabalha(c.app, { agora: t0, http: h }); assert.strictEqual(h.runs.length, 0); assert.strictEqual(c.tarefa().getString('estado'), 'falhou')
 })
+const chrome = (c, uso) => { const x = new Record({ name: 'busca_extensoes' }); x.set('empresa', c.emp.id); x.set('ativo', true); x.set('ultimo_uso', uso.toISOString()); c.app.save(x); return x }
+t('limite do Apify antes da meta: o Chrome continua, e cada um tem o seu placar', () => {
+  const c = cenario(8), h = apify({ usado: 4.15 }), x = chrome(c, t0); c.roda(h) // uma leitura do Maps cabe; a do fim não
+  c.app.store.busca_servidor.forEach((r) => { if (/^mem/.test(r.getString('chave'))) { const m = JSON.parse(r.getString('dados')); assert.strictEqual(m.dia.lidos, 6) } })
+  assert.strictEqual(c.passos().onde, 'servidor') // leu tudo que havia: não foi limite, então não passa
+  const d = cenario(8), h2 = apify({ usado: 4.15 }); chrome(d, t0)
+  const pf = d.perfil(); pf.set('perfil', Object.assign(JSON.parse(pf.getString('perfil')), { ramos: ['salão', 'barbearia'] })); d.app.save(pf); d.roda(h2)
+  assert.strictEqual(d.tarefa().getString('estado'), 'pendente'); let q = d.passos()
+  assert.strictEqual(q.onde, 'navegador'); assert.deepStrictEqual(q.por, { servidor: { novos: 5, lidos: 6 } }); assert.strictEqual(q.meta, 3); assert.match(chat[0][0], /limite do Apify.*5 leads novos.*continua agora pelo seu Chrome/)
+  const ext = { getString: () => d.emp.id }, a = new Date(t0.getTime() + 600000), tf = X.proximaTarefa(d.app, ext, a); assert.strictEqual(tf.passos.meta, 3)
+  X.registraProgresso(d.app, ext, tf.id, { texto: 'x', lidos: 7 }, a)
+  const r = X.recebeResultado(d.app, ext, tf.id, { candidatos: [1, 2].map((i) => ({ empresa: 'Do Chrome ' + i, tel: '(11) 95555-000' + i, chave: 'c' + i })), continua: 'ja' }, a); assert.ok(r.continua)
+  q = d.passos(); assert.deepStrictEqual(q.por, { servidor: { novos: 5, lidos: 6 }, navegador: { novos: 2, lidos: 7 } }); assert.strictEqual(q.onde, 'navegador')
+  B.ajustaTarefa(d.app, d.perfil(), JSON.parse(d.perfil().getString('perfil')), a); assert.strictEqual(d.passos().onde, 'navegador') // editar não devolve ao servidor sem cota
+  V.trabalha(d.app, { agora: new Date(t0.getTime() + 86400000), http: h2 }); assert.strictEqual(d.tarefa().getString('estado'), 'concluida') // o dia virou
+})
+t('sem extensão conectada não passa; com o Chrome fechado pede para abrir; meta batida não passa', () => {
+  let c = cenario(5), h = apify({ usado: 4.74 }); c.roda(h); assert.strictEqual(c.tarefa().getString('estado'), 'concluida')
+  c = cenario(5); chrome(c, new Date(t0.getTime() - 3600000)); c.roda(apify({ usado: 4.74 })); assert.strictEqual(c.passos().onde, 'navegador'); assert.match(chat[0][0], /Abra o Chrome/)
+  c = cenario(5); chrome(c, t0); c.roda(apify({ http: 402 })); assert.strictEqual(c.passos().onde, 'navegador')
+  c = cenario(5); chrome(c, t0); c.roda(apify({ http: 401 })); assert.strictEqual(c.tarefa().getString('estado'), 'falhou')
+  c = cenario(3); chrome(c, t0); c.roda(apify()); assert.strictEqual(c.tarefa().getString('estado'), 'concluida'); assert.deepStrictEqual(c.passos().por, { servidor: { novos: 3, lidos: 6 } })
+})
 t('país da pesquisa e perfis válidos', () => {
   assert.strictEqual(V.pais('Arujá'), 'br'); assert.strictEqual(V.pais('Belém, PA'), 'br'); assert.strictEqual(V.pais('Newark, NJ'), 'us')
   assert.deepStrictEqual(V.arrobas({ organicResults: [{ url: 'https://www.instagram.com/Studio.Um/?hl=pt' }, { url: 'https://www.instagram.com/p/abc/' }, { url: 'https://instagram.com/studio_dois/reel/x' }] }), ['studio.um', 'studio_dois'])

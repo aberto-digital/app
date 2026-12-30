@@ -125,14 +125,15 @@ function recolhe(http, tk, m, agora) {
   }
   return true
 }
-// Escolhe e começa a próxima leitura. Devolve '' quando começou, ou o motivo de não haver mais o que ler hoje.
+// Escolhe e começa a próxima leitura. Devolve null quando começou, ou { motivo, limite } quando não dá para ler mais hoje (limite: parou pelo gasto).
 function proxima(app, http, tk, rec, p, m, falta, agora) {
   const c = cota(http, tk, agora); guardaCota(app, c, agora)
   const volta = c.fim ? " Ela renova em " + B.diaBR(new Date(Date.parse(c.fim) + 1000)).split("-").reverse().slice(0, 2).join("/") + "." : ""
-  if (c.resta < 0.03) return "A cota gratuita do Apify deste mês acabou." + volta
+  if (c.resta < 0.03) return { motivo: "A cota gratuita do Apify deste mês acabou." + volta, limite: true }
+  let limite = false
   const cs = combos(p), f = p.fontes || {}, avisos = []
   const comeca = (etapa, itens, entrada, custo, txt) => { m.run = Object.assign(inicia(http, tk, etapa, entrada, custo), { itens: itens, ini: agora.toISOString(), txt: txt }); return true }
-  const semSaldo = () => { if (m.dia.usd >= TETO_DIA) { avisos.push("O limite de gasto de hoje foi atingido."); return true } if (c.resta < MINIMO_RUN) { avisos.push("A cota gratuita do Apify deste mês está no fim." + volta); return true } return false }
+  const semSaldo = () => { if (m.dia.usd >= TETO_DIA) { limite = true; avisos.push("O limite de gasto de hoje foi atingido."); return true } if (c.resta < MINIMO_RUN) { limite = true; avisos.push("A cota gratuita do Apify deste mês está no fim." + volta); return true } return false }
   const insta = () => {
     if (!f.instagram || m.dia.nao.insta) { if (m.dia.nao.insta) avisos.push(m.dia.nao.insta); return false }
     const ind = B.criaIndice(app, rec.getString("empresa")), tem = {}
@@ -141,7 +142,7 @@ function proxima(app, http, tk, rec, p, m, falta, agora) {
     if (m.fila.length) {
       const ritmo = Math.max(10, Math.floor(1.5 * c.resta / c.dias / PRECO.insta)) // divide a cota pelos dias que faltam no mês
       const n = Math.min(m.fila.length, IG_POR_VEZ, Math.max(5, falta * 2), ritmo - m.dia.ig, Math.floor(c.resta / PRECO.insta))
-      if (n <= 0) { avisos.push("O limite de perfis do Instagram de hoje foi atingido."); return false }
+      if (n <= 0) { limite = true; avisos.push("O limite de perfis do Instagram de hoje foi atingido."); return false }
       const vez = m.fila.slice(0, n)
       comeca("insta", vez, { usernames: vez.map((x) => x.h) }, n * PRECO.insta, "Lendo " + n + " perfis do Instagram")
       m.fila = m.fila.slice(n); m.dia.ig += n
@@ -161,17 +162,24 @@ function proxima(app, http, tk, rec, p, m, falta, agora) {
     return comeca("maps", [x], { searchStringsArray: [x.ramo], locationQuery: x.cidade + (pais(x.cidade) === "us" ? ", USA" : ", Brasil"), maxCrawledPlacesPerSearch: n, language: "pt-BR", maxImages: 0, maxReviews: 0, scrapePlaceDetailPage: false, scrapeContacts: false }, n * PRECO.maps, "Lendo o Google Maps: " + x.ramo + " em " + x.cidade)
   }
   const ordem = f.instagram && p.filtros && p.filtros.temInsta ? [insta, maps] : [maps, insta]
-  if (ordem[0]() || ordem[1]()) return ""
-  return avisos.filter((a, i) => avisos.indexOf(a) === i).join(" ") || "Todos os negócios encontrados para esta busca já foram lidos. Para achar mais, inclua outros ramos ou cidades."
+  if (ordem[0]() || ordem[1]()) return null
+  const motivo = avisos.filter((a, i) => avisos.indexOf(a) === i).join(" ") || "Todos os negócios encontrados para esta busca já foram lidos. Para achar mais, inclua outros ramos ou cidades."
+  return { motivo: motivo, limite: limite }
 }
 // Entrega candidatos pelo mesmo caminho da extensão. A tarefa segue aberta enquanto faltar lead e houver o que ler.
-function entrega(app, t, cands, fim, aviso, agora) {
+function entrega(app, t, cands, fim, aviso, agora, lidos) {
   const emp = t.getString("empresa")
-  const r = X.recebeResultado(app, { getString: () => emp }, t.id, { candidatos: cands, avisos: aviso ? [aviso] : [], continua: fim ? "" : "ja" }, agora)
+  const r = X.recebeResultado(app, { getString: () => emp }, t.id, { candidatos: cands, avisos: aviso ? [aviso] : [], continua: fim ? "" : "ja", lidos: lidos }, agora)
   if (r.continua) { // recebeResultado gravou outra cópia da tarefa: mexer na antiga desfaria o que ele somou
     const n = app.findRecordById("busca_tarefas", t.id), q = JSON.parse(n.getString("passos") || "{}"); delete q.depois
     n.set("passos", q); n.set("estado", "em_andamento"); app.save(n); r.tarefa = n
   } else r.fim = true
+  return r
+}
+// Fecha a parte do servidor. Se parou pelo limite do Apify e ainda falta lead, a extensão do Chrome continua hoje.
+function encerra(app, t, motivo, limite, agora, lidos) {
+  const r = entrega(app, t, [], true, motivo, agora, lidos)
+  r.passou = limite ? X.passaAoChrome(app, t.id, motivo, agora) : null
   return r
 }
 function passo(app, t, agora, http) {
@@ -185,33 +193,40 @@ function passo(app, t, agora, http) {
     guarda(app, chaveMem, m)
   }
   const q = JSON.parse(t.getString("passos") || "{}"), falta = (q.alvo || p.meta || 10) - B.novosHoje(rec, agora)
-  if (t.getString("dia") !== B.diaBR(agora) || falta <= 0) return entrega(app, t, [], true, "", agora) // o dia virou ou a meta já foi batida
+  if (t.getString("dia") !== B.diaBR(agora) || falta <= 0) return entrega(app, t, [], true, "", agora, m.dia.lidos) // o dia virou ou a meta já foi batida
   if (m.est.length) {
     const vez = m.est.slice(0, Math.min(40, Math.max(10, falta * 2))), abrir = vez.filter((c) => c.site && !c.ig && !c.lido)
     abrir.slice(0, SITES_POR_PASSO).forEach((c) => { Object.assign(c, B.enriquece(c, http)); c.lido = true }) // o site do negócio costuma ter o @ e o e-mail; isso não custa
     if (abrir.length > SITES_POR_PASSO) { guarda(app, chaveMem, m); progresso(app, t, "Abrindo os sites dos negócios para achar o contato", m, agora); return null }
-    const r = entrega(app, t, vez, false, "", agora), hoje = B.diaBR(agora), sobras = r.sobras || []
+    const r = entrega(app, t, vez, false, "", agora, m.dia.lidos), hoje = B.diaBR(agora), sobras = r.sobras || []
     m.est = m.est.slice(vez.length)
     vez.slice().reverse().forEach((c) => { if (sobras.indexOf(c.chave) >= 0) m.est.unshift(c); else m.v[c.chave] = hoje })
     guarda(app, chaveMem, m)
     if (!r.fim) progresso(app, r.tarefa, "Conferindo o que chegou", m, agora)
     return r
   }
-  const motivo = proxima(app, http, tk, rec, p, m, falta, agora)
+  const parou = proxima(app, http, tk, rec, p, m, falta, agora)
   guarda(app, chaveMem, m)
-  if (motivo) return entrega(app, t, [], true, motivo, agora)
+  if (parou) return encerra(app, t, parou.motivo, parou.limite, agora, m.dia.lidos)
   progresso(app, t, m.run.txt, m, agora)
   return null
 }
 function avisa(app, emp, r, motivo) {
-  try { require(`${__hooks}/ia.js`).postaChat(app, emp, "ia", "aviso", X.resumoFinal(r.total, r.auto, r.falhou ? motivo || "motivo não informado." : ""), "", null, r.rodadas && !r.falhou ? "leads:" + r.rodadas : "tela:buscaleads") } catch (e) {}
+  const n = (r.total && r.total.novos) || 0
+  const txt = r.passou ? "O limite do Apify acabou antes da meta" + (n ? ", com " + n + (n === 1 ? " lead novo" : " leads novos") : "") + ". " + (r.passou.aberto ? "A busca continua agora pelo seu Chrome." : "Abra o Chrome no computador para a busca continuar por ele ainda hoje.")
+    : X.resumoFinal(r.total, r.auto, r.falhou ? motivo || "motivo não informado." : "")
+  try { require(`${__hooks}/ia.js`).postaChat(app, emp, "ia", "aviso", txt, "", null, r.rodadas && !r.falhou ? "leads:" + r.rodadas : "tela:buscaleads") } catch (e) {}
 }
 // Chamado a cada minuto. Uma busca com problema não atrapalha as outras; três erros seguidos encerram a tarefa do dia.
 function trabalha(app, opc) {
   opc = opc || {}
   const agora = opc.agora || new Date(), http = opc.http || B.httpPadrao(), feitos = []
   app.findRecordsByFilter("busca_tarefas", "estado = 'pendente' || estado = 'em_andamento'", "created", 100, 0, {}).forEach((t) => {
-    if (JSON.parse(t.getString("passos") || "{}").onde !== "servidor") return
+    const ps = JSON.parse(t.getString("passos") || "{}")
+    if (ps.onde !== "servidor") { // passou para o Chrome e o dia virou sem ele terminar: a busca de hoje começa do zero
+      if (ps.passou && t.getString("dia") !== B.diaBR(agora) && (t.getString("estado") === "pendente" || Date.parse(t.getString("iniciada").replace(" ", "T")) < agora.getTime() - 30 * 60000)) { t.set("estado", "concluida"); t.set("progresso", null); app.save(t) }
+      return
+    }
     const emp = t.getString("empresa")
     let r = null, motivo = ""
     try {
@@ -221,7 +236,7 @@ function trabalha(app, opc) {
     } catch (e) {
       motivo = String((e && e.message) || e)
       const n = app.findRecordById("busca_tarefas", t.id), q = JSON.parse(n.getString("passos") || "{}"); q.erros = (q.erros || 0) + 1; n.set("passos", q); app.save(n)
-      if (e && e.tipo === "cota") r = entrega(app, t, [], true, motivo, agora)
+      if (e && e.tipo === "cota") r = encerra(app, t, motivo, true, agora)
       else if ((e && e.tipo === "chave") || q.erros >= 3) r = Object.assign(X.recebeResultado(app, { getString: () => emp }, t.id, { erro: { tipo: (e && e.tipo) || "outro", msg: motivo } }, agora), { fim: true })
       else console.log("busca-servidor: " + t.id + ": " + motivo)
     }

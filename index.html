@@ -22,7 +22,7 @@
     --ink:#101A2C; --navy:#1E3050; --slate:#384358;
     --ambar:#FFB020; --ceu:#2F6FED; --pessego:#FFA586;
     --papel:#F6F7F9; --branco:#fff; --texto:#101A2C; --sec:#5B6678;
-    --muted:#8A93A6; --linha:#E2E6ED; --linha2:#D5DAE3;
+    --muted:#667085; --linha:#E2E6ED; --linha2:#D5DAE3;
     --verde:#1F9D55; --vermelho:#D64545;
     --wa:#1FAF5A; --ig:#C13584; --fb:#1877F2; --em:#5B6678;
     --display:"Archivo",system-ui,sans-serif;
@@ -195,6 +195,7 @@
   .lista .busca{display:flex;align-items:center;gap:8px;margin:14px 14px 8px;padding:9px 12px;border-radius:10px;background:var(--papel);border:1px solid var(--linha)}
   .lista .busca svg{width:17px;height:17px;color:var(--muted)}
   .lista .busca input{border:0;background:none;outline:0;width:100%}
+  .lista .busca:focus-within{outline:3px solid var(--ambar);outline-offset:2px}
   .lista .busca input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
   .lista .busca .busca-x{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--sec);background:transparent}
   .lista .busca .busca-x:hover{background:var(--linha)}
@@ -772,7 +773,7 @@
   .kpi .r{font-size:13px;color:var(--sec);font-weight:600}
   .kpi .n{font-family:var(--display);font-weight:800;font-stretch:85%;font-size:2.1rem;line-height:1.1;margin:4px 0 2px}
   .kpi .s{font-size:12.5px;color:var(--sec)}
-  .kpi .s.up{color:var(--verde);font-weight:600}
+  .kpi .s.up{color:#17803F;font-weight:600}
   .kpi.flash .n{animation:flash 1.2s}
   @keyframes flash{0%{color:var(--ceu)}100%{color:var(--ink)}}
   .g6{grid-column:span 6}.g4{grid-column:span 4}.g8{grid-column:span 8}.g12{grid-column:span 12}
@@ -1141,7 +1142,7 @@
     .topo{position:fixed;top:0;left:0;right:0;z-index:45;height:calc(60px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0 14px;gap:10px;background:var(--branco);border-bottom:1px solid var(--linha)}
     .marca-topo svg{display:block;width:34px;height:34px}
     .nome-sis{font-size:1.25rem}
-    .aviso{top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;align-items:stretch;z-index:90}
+    .aviso{top:calc(68px + env(safe-area-inset-top));left:10px;right:10px;align-items:stretch;z-index:90}
     .aviso div{max-width:100%;min-height:44px;padding:12px 15px;text-align:center;border-radius:14px;box-shadow:0 6px 20px rgba(16,26,44,.25)}
     .sep,.tit{display:none}
     .topo .dir{gap:8px}
@@ -1780,7 +1781,7 @@
 <script src="core/armazem.js?v=1"></script>
 <script src="core/i18n.js?v=9"></script>
 <script src="core/dados.js?v=3"></script>
-<script src="core/nuvem.js?v=27"></script>
+<script src="core/nuvem.js?v=29"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=4"></script>
 <script src="core/busca-leads-ui.js?v=11"></script>

@@ -1,11 +1,11 @@
-// Provas sobre a sincronização do navegador com o servidor (core/nuvem.js), sem tela.
-// Estes testes DESCREVEM O COMPORTAMENTO DE HOJE, inclusive dois pontos fracos encontrados na revisão
-// de arquitetura de 30/12/2026. Quando um deles for corrigido, o teste correspondente deve falhar de propósito
-// e ser trocado pelo comportamento novo (os nomes começam com "LACUNA:" para facilitar achar).
-//   1. LACUNA: o navegador envia o contato inteiro (PATCH sem versão). Uma mensagem que o servidor gravou depois
-//      da última leitura e que o navegador ainda não recebeu é apagada pela próxima gravação local.
-//   2. LACUNA: se o navegador cria um contato com um local_id que o servidor acabou de usar para outra pessoa,
-//      o envio falha com "erro" a cada tentativa, e o que vem depois na fila (como a configuração) não é enviado.
+// Testes da sincronização do navegador com o servidor (core/nuvem.js), sem tela.
+// Nasceram como provas de duas lacunas achadas na revisão de arquitetura de 30/12/2026 e agora fixam as correções:
+//   1. Mensagem que o servidor gravou e o navegador ainda não recebeu (tempo real caído) não é mais apagada:
+//      antes de enviar um contato que já existe, o navegador confere o servidor e junta.
+//   2. Um item que o servidor recusa (contato novo com local_id já usado por outra pessoa) continua dando "erro",
+//      mas não segura mais o resto da fila (como a configuração).
+//   Ainda aberto: o contato com local_id repetido não ganha outro id sozinho (renumerar mexe em eventos e avisos
+//   que apontam para o id); fica em "erro" até alguém resolver.
 // Rodar: node tests/sincronizacao/provas-corrida.test.js
 const assert = require('assert')
 const { criaServidor, criaNavegador } = require('../_comum/navegador-falso.js')
@@ -43,17 +43,42 @@ async function t(nome, fn) { try { await fn(); n++; console.log('ok -', nome) } 
     assert.strictEqual(s.col.contatos[1].dados.nota, 'ligar amanhã')
   })
 
-  await t('LACUNA: mensagem gravada no servidor e ainda não recebida some quando o navegador grava o mesmo contato', async () => {
+  await t('mensagem gravada no servidor e ainda não recebida é mantida quando o navegador grava o mesmo contato', async () => {
     const s = criaServidor({ contatos: [contatoSrv(1, 'Ana', [msg('oi', 1, 'a')])] })
     const b = await entra(s)
     s.col.contatos[0].dados.msgs.push(msg('chegou pelo webhook', 2, 'b')) // tempo real caiu: o navegador não soube
     altera(b, (S) => { S.contatos[0].nota = 'editei aqui' })
     await b.rodaTimers()
     assert.strictEqual(s.col.contatos[0].dados.nota, 'editei aqui')
-    assert.deepStrictEqual(s.col.contatos[0].dados.msgs.map((m) => m.wa), ['a']) // a mensagem "b" foi perdida
+    assert.deepStrictEqual(s.col.contatos[0].dados.msgs.map((m) => m.wa), ['a', 'b'])
+    assert.deepStrictEqual(b.ler(CHAVE).contatos[0].msgs.map((m) => m.wa), ['a', 'b']) // e aparece na tela
+    assert.strictEqual(b.Nuvem.estado(), 'ok')
+    assert.ok(b.eventos.some((e) => e.type === 'nuvem:atualizado')) // a tela é avisada para redesenhar
   })
 
-  await t('controle: se o navegador atualizou antes de editar, a mensagem do servidor é mantida', async () => {
+  await t('o servidor mudou, mas o navegador já tinha tudo: o envio segue, sem ficar em laço', async () => {
+    const s = criaServidor({ contatos: [contatoSrv(1, 'Ana', [msg('oi', 1, 'a')])] })
+    const b = await entra(s)
+    s.col.contatos[0].dados.etiquetas = ['Quente'] // só uma etiqueta nova no servidor
+    altera(b, (S) => { S.contatos[0].nota = 'editei aqui' })
+    await b.rodaTimers(); await b.rodaTimers()
+    assert.strictEqual(s.col.contatos[0].dados.nota, 'editei aqui')
+    assert.deepStrictEqual(s.col.contatos[0].dados.etiquetas, ['Quente'])
+    assert.strictEqual(b.Nuvem.estado(), 'ok')
+    assert.strictEqual(s.chamadas.filter((c) => c.indexOf('PATCH') === 0).length, 1)
+  })
+
+  await t('editar um contato custa uma leitura do servidor para esse contato, e as outras edições seguem em paralelo', async () => {
+    const s = criaServidor({ contatos: [contatoSrv(1, 'Ana'), contatoSrv(2, 'Bia'), contatoSrv(3, 'Cris')] })
+    const b = await entra(s)
+    const antes = s.chamadas.length
+    altera(b, (S) => { S.contatos[0].nota = 'a'; S.contatos[2].nota = 'c' })
+    await b.rodaTimers()
+    const novas = s.chamadas.slice(antes).filter((c) => /contatos\/records\/c\d/.test(c))
+    assert.deepStrictEqual(novas.sort(), ['GET /api/collections/contatos/records/c1', 'GET /api/collections/contatos/records/c3', 'PATCH /api/collections/contatos/records/c1', 'PATCH /api/collections/contatos/records/c3'])
+  })
+
+  await t('se o navegador já tinha atualizado antes de editar, a mensagem do servidor também é mantida', async () => {
     const s = criaServidor({ contatos: [contatoSrv(1, 'Ana', [msg('oi', 1, 'a')])] })
     const b = await entra(s)
     s.col.contatos[0].dados.msgs.push(msg('chegou pelo webhook', 2, 'b'))
@@ -64,7 +89,7 @@ async function t(nome, fn) { try { await fn(); n++; console.log('ok -', nome) } 
     assert.strictEqual(s.col.contatos[0].dados.nota, 'editei aqui')
   })
 
-  await t('LACUNA: contato novo do navegador com o mesmo local_id de outra pessoa criada no servidor trava o envio', async () => {
+  await t('contato novo do navegador com o mesmo local_id de outra pessoa criada no servidor dá erro e não sobrescreve ninguém', async () => {
     const s = criaServidor({ contatos: [contatoSrv(1, 'Ana')], configuracoes: [{ id: 'cfg1', empresa: 'E', dados: { ia: { nome: 'Assistente' }, msgsCanal: {}, prox: { c: 2 } } }] })
     const b = await entra(s)
     altera(b, (S) => { S.contatos.push({ id: 2, nome: 'Cliente criado no navegador', tipo: 'Lead', etapa: 'Novo contato', status: 'entrada', msgs: [] }); S.prox.c = 3 })
@@ -78,7 +103,20 @@ async function t(nome, fn) { try { await fn(); n++; console.log('ok -', nome) } 
     assert.strictEqual(b.ler(CHAVE).contatos.find((c) => c.nome === 'Cliente criado no navegador').id, 2)
   })
 
-  await t('LACUNA: o envio é em lotes de 4; se o contato travado fecha um lote, o que vem depois (a configuração) não é enviado', async () => {
+  await t('envio de tudo (forçado) lê os contatos do servidor numa lista só, não um por um, e também junta a mensagem nova', async () => {
+    const s = criaServidor({ contatos: [1, 2, 3, 4, 5].map((i) => contatoSrv(i, 'C' + i, [msg('oi', 1, 'a' + i)])) })
+    const b = await entra(s)
+    s.col.contatos[2].dados.msgs.push(msg('nova', 2, 'novaC3'))
+    const antes = s.chamadas.length
+    await b.Nuvem.enviar(); await b.espera()
+    const novas = s.chamadas.slice(antes)
+    assert.strictEqual(novas.filter((c) => c === 'GET /api/collections/contatos/records').length, 1)
+    assert.strictEqual(novas.filter((c) => /^GET \/api\/collections\/contatos\/records\/c\d/.test(c)).length, 0)
+    assert.deepStrictEqual(s.col.contatos[2].dados.msgs.map((m) => m.wa), ['a3', 'novaC3'])
+    assert.strictEqual(b.Nuvem.estado(), 'ok')
+  })
+
+  await t('um contato recusado pelo servidor não segura o resto da fila: a configuração é enviada mesmo assim', async () => {
     const lista = [1, 2, 3].map((i) => contatoSrv(i, 'C' + i))
     const s = criaServidor({ contatos: lista, configuracoes: [{ id: 'cfg1', empresa: 'E', dados: { ia: { nome: 'Assistente', tom: 'Próximo' }, msgsCanal: {}, prox: { c: 4 } } }] })
     const b = await entra(s)
@@ -89,13 +127,13 @@ async function t(nome, fn) { try { await fn(); n++; console.log('ok -', nome) } 
     })
     s.col.contatos.push(contatoSrv(4, 'Outra pessoa no id 4'))
     await b.rodaTimers()
-    // fila: 3 PATCH + 1 POST (lote 1, o POST falha) e depois a configuração (lote 2, nunca começa)
+    // fila: 3 PATCH + 1 POST (lote 1, o POST falha) e depois a configuração (lote 2)
     assert.strictEqual(b.Nuvem.estado(), 'erro')
     assert.strictEqual(s.col.contatos.slice(0, 3).every((c) => c.dados.nota === 'ajustado'), true)
-    assert.strictEqual(s.col.configuracoes[0].dados.ia.nome, 'Assistente') // a configuração ficou para trás
+    assert.strictEqual(s.col.configuracoes[0].dados.ia.nome, 'Assistente da Ana')
   })
 
-  await t('controle: com o travado no meio de um lote, a configuração ainda é enviada (depende da posição na fila)', async () => {
+  await t('o mesmo vale quando o contato recusado está no meio de um lote', async () => {
     const lista = [1, 2].map((i) => contatoSrv(i, 'C' + i))
     const s = criaServidor({ contatos: lista, configuracoes: [{ id: 'cfg1', empresa: 'E', dados: { ia: { nome: 'Assistente' }, msgsCanal: {}, prox: { c: 3 } } }] })
     const b = await entra(s)

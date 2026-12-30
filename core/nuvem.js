@@ -221,6 +221,13 @@
     var S = ler(CHAVE); if (!S) return Promise.resolve();
     enviando = true;
     var ops = [];
+    // Envio de tudo (sair, tentar de novo): uma lista só em vez de uma leitura por contato
+    var listaSrv = null;
+    function srvDoContato(rid) {
+      if (!forcar) return api('GET', '/api/collections/contatos/records/' + rid);
+      listaSrv = listaSrv || listarTudo('contatos').then(function (l) { var m = {}; l.forEach(function (r) { m[r.id] = r; }); return m; });
+      return listaSrv.then(function (m) { return m[rid] || null; });
+    }
     COLS.forEach(function (col) {
       mapa[col] = mapa[col] || {};
       var vistos = {};
@@ -230,10 +237,26 @@
         var h = hash(item), atual = mapa[col][item.id];
         if (!forcar && atual && atual.h === h) return;
         var corpo = Object.assign({ empresa: auth.empresa, local_id: item.id, dados: item }, campos(col, item));
+        function enviaItem(c, hh) {
+          var p = atual && atual.rid ? api('PATCH', '/api/collections/' + col + '/records/' + atual.rid, c) : api('POST', '/api/collections/' + col + '/records', c);
+          return p.then(function (rec) { mapa[col][item.id] = { rid: rec.id, h: hh }; });
+        }
         ops.push(function () {
-          var p = atual && atual.rid ? api('PATCH', '/api/collections/' + col + '/records/' + atual.rid, corpo)
-            : api('POST', '/api/collections/' + col + '/records', corpo);
-          return p.then(function (rec) { mapa[col][item.id] = { rid: rec.id, h: h }; });
+          // Contato que já existe no servidor: o PATCH leva o contato inteiro, então antes confere se o servidor mudou
+          // desde a última leitura (mensagem que chegou pelo webhook e o tempo real não entregou) e junta, para não apagá-la.
+          if (col === 'contatos' && atual && atual.rid) {
+            return srvDoContato(atual.rid).then(function (srv) {
+              if (!srv) return enviaItem(corpo, h);
+              var dsrv = srv.dados || {}; dsrv.id = srv.local_id;
+              var Sx = hash(dsrv) !== atual.h ? ler(CHAVE) : null, r = Sx && Sx.contatos ? mesclaContato(Sx, srv) : null;
+              if (!r) return enviaItem(corpo, h);
+              aplicandoRemoto = true; gravar(CHAVE, Sx); aplicandoRemoto = false;
+              var junto = null; Sx.contatos.forEach(function (c) { if (c.id === item.id) junto = c; });
+              window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: r.detail }));
+              return enviaItem(Object.assign({}, corpo, { dados: junto }, campos(col, junto)), hash(junto));
+            });
+          }
+          return enviaItem(corpo, h);
         });
       });
       Object.keys(mapa[col]).forEach(function (lid) {
@@ -265,13 +288,15 @@
     if (!ops.length) { enviando = false; marca('ok'); if (pendente) { pendente = false; agenda(); } return Promise.resolve(); }
     marca('sincronizando');
     // em sequência, 4 por vez
-    var i = 0;
+    var i = 0, primeiroErro = null;
     function lote() {
       var bloco = ops.slice(i, i + 4); i += 4;
       if (!bloco.length) return Promise.resolve();
-      return Promise.all(bloco.map(function (f) { return f(); })).then(lote);
+      // um item que o servidor recusa não segura os outros: o erro é guardado e mostrado no fim
+      return Promise.all(bloco.map(function (f) { return f().catch(function (e) { if (!primeiroErro) primeiroErro = e; }); })).then(lote);
     }
     emCurso = lote().then(function () {
+      if (primeiroErro) throw primeiroErro;
       gravar(CHAVE_SYNC, mapa); enviando = false; marca('ok');
       if (pendente) { pendente = false; agenda(); }
     }).catch(function (e) {
@@ -542,19 +567,30 @@
   }
   function telaLogin() {
     var f = document.createElement('div'); f.className = 'nv-fundo';
-    f.innerHTML = '<form class="nv-caixa"><div class="nv-marca"><svg viewBox="217 201 2314 322" role="img" aria-label="AbertoCore"><linearGradient id="nvmg" gradientUnits="userSpaceOnUse" x1="400" y1="340" x2="860" y2="871"><stop stop-color="#FFC81E"/><stop offset=".55" stop-color="#FF9E08"/><stop offset="1" stop-color="#FFC62A"/></linearGradient><linearGradient id="nvmb" gradientUnits="userSpaceOnUse" x1="660" y1="0" x2="774" y2="0"><stop stop-color="#20B4FF"/><stop offset=".4" stop-color="#0A6CFF"/><stop offset="1" stop-color="#0046D2"/></linearGradient><linearGradient id="nvmc" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFC21A"/><stop offset="1" stop-color="#FF9A12"/></linearGradient><g transform="translate(-7.72 8.16) scale(0.58802)"><path d="M481 848V574a146.5 146.5 0 0 1 293 0v274z" fill="#0B1B33"/><path d="M660 805V430.8A146.5 146.5 0 0 1 774 574v274z" fill="url(#nvmb)"/><path d="M481 848l179-43 114 43z" fill="#148CFF"/><path d="M382 871V578a246.5 246.5 0 0 1 493 0v293l-101-23V574a146.5 146.5 0 0 0-293 0v274z" fill="url(#nvmg)"/></g><path transform="translate(1591.6 506.8) rotate(-90)" d="M33.7,286.8V143.4A109.7,109.7 0 0 1 253.1,143.4V286.8" fill="none" stroke="url(#nvmc)" stroke-width="67.3"/><path fill="currentColor" d="M664.4 506.4Q644.8 506.4 628.4 498.2Q612 490 601.6 476.2Q591.2 462.4 589.6 445.2V363.2Q591.2 346 601.6 332.6Q612 319.2 628.4 311.6Q644.8 304 664.4 304Q692 304 713.4 317.2Q734.8 330.4 747 353.2Q759.2 376 759.2 405.2Q759.2 434.4 747 457.2Q734.8 480 713.4 493.2Q692 506.4 664.4 506.4ZM552.4 502.4V212H613.6V355.6L603.6 402.8L612.8 450V502.4ZM653.6 451.2Q666.4 451.2 676.2 445.2Q686 439.2 691.6 428.8Q697.2 418.4 697.2 405.2Q697.2 391.6 691.6 381.2Q686 370.8 676.2 365Q666.4 359.2 653.6 359.2Q640.8 359.2 630.8 365Q620.8 370.8 615.4 381.2Q610 391.6 610 405.2Q610 418.8 615.6 429.2Q621.2 439.6 631 445.4Q640.8 451.2 653.6 451.2ZM886.4 506.8Q854.8 506.8 830.2 493.8Q805.6 480.8 791.6 457.6Q777.6 434.4 777.6 405.2Q777.6 376 791.4 353Q805.2 330 828.8 316.8Q852.4 303.6 882 303.6Q910.8 303.6 932.8 316Q954.8 328.4 967.4 350.4Q980 372.4 980 400.8Q980 406 979.4 411.8Q978.8 417.6 977.2 425.2L809.6 425.6V383.6L951.2 383.2L924.8 400.8Q924.4 384 919.6 373Q914.8 362 905.4 356.2Q896 350.4 882.4 350.4Q868 350.4 857.4 357Q846.8 363.6 841 375.6Q835.2 387.6 835.2 404.8Q835.2 422 841.4 434.2Q847.6 446.4 859 453Q870.4 459.6 886 459.6Q900.4 459.6 912 454.6Q923.6 449.6 932.4 439.6L966 473.2Q951.6 490 931.2 498.4Q910.8 506.8 886.4 506.8ZM1009.6 502.4V308H1070.8V502.4ZM1070.8 395.6 1045.2 375.6Q1052.8 341.6 1070.8 322.8Q1088.8 304 1120.8 304Q1134.8 304 1145.4 308.2Q1156 312.4 1164 321.2L1127.6 367.2Q1123.6 362.8 1117.6 360.4Q1111.6 358 1104 358Q1088.8 358 1079.8 367.4Q1070.8 376.8 1070.8 395.6ZM1214.8 502.4V227.6H1276V502.4ZM1170.8 360V308H1320V360ZM1440.4 506.8Q1410.4 506.8 1386.2 493.4Q1362 480 1348 456.8Q1334 433.6 1334 404.8Q1334 376 1348 353.2Q1362 330.4 1386 317Q1410 303.6 1440.4 303.6Q1470.8 303.6 1494.8 316.8Q1518.8 330 1532.8 353Q1546.8 376 1546.8 404.8Q1546.8 433.6 1532.8 456.8Q1518.8 480 1494.8 493.4Q1470.8 506.8 1440.4 506.8ZM1440.4 451.2Q1453.6 451.2 1463.6 445.4Q1473.6 439.6 1479 429Q1484.4 418.4 1484.4 404.8Q1484.4 391.2 1478.8 381Q1473.2 370.8 1463.4 365Q1453.6 359.2 1440.4 359.2Q1427.6 359.2 1417.6 365Q1407.6 370.8 1402 381.2Q1396.4 391.6 1396.4 405.2Q1396.4 418.4 1402 429Q1407.6 439.6 1417.6 445.4Q1427.6 451.2 1440.4 451.2ZM2017.6 506.8Q1987.6 506.8 1963.4 493.4Q1939.2 480 1925.2 456.8Q1911.2 433.6 1911.2 404.8Q1911.2 376 1925.2 353.2Q1939.2 330.4 1963.2 317Q1987.2 303.6 2017.6 303.6Q2048 303.6 2072 316.8Q2096 330 2110 353Q2124 376 2124 404.8Q2124 433.6 2110 456.8Q2096 480 2072 493.4Q2048 506.8 2017.6 506.8ZM2017.6 451.2Q2030.8 451.2 2040.8 445.4Q2050.8 439.6 2056.2 429Q2061.6 418.4 2061.6 404.8Q2061.6 391.2 2056 381Q2050.4 370.8 2040.6 365Q2030.8 359.2 2017.6 359.2Q2004.8 359.2 1994.8 365Q1984.8 370.8 1979.2 381.2Q1973.6 391.6 1973.6 405.2Q1973.6 418.4 1979.2 429Q1984.8 439.6 1994.8 445.4Q2004.8 451.2 2017.6 451.2ZM2154.4 502.4V308H2215.6V502.4ZM2215.6 395.6 2190 375.6Q2197.6 341.6 2215.6 322.8Q2233.6 304 2265.6 304Q2279.6 304 2290.2 308.2Q2300.8 312.4 2308.8 321.2L2272.4 367.2Q2268.4 362.8 2262.4 360.4Q2256.4 358 2248.8 358Q2233.6 358 2224.6 367.4Q2215.6 376.8 2215.6 395.6ZM2428 506.8Q2396.4 506.8 2371.8 493.8Q2347.2 480.8 2333.2 457.6Q2319.2 434.4 2319.2 405.2Q2319.2 376 2333 353Q2346.8 330 2370.4 316.8Q2394 303.6 2423.6 303.6Q2452.4 303.6 2474.4 316Q2496.4 328.4 2509 350.4Q2521.6 372.4 2521.6 400.8Q2521.6 406 2521 411.8Q2520.4 417.6 2518.8 425.2L2351.2 425.6V383.6L2492.8 383.2L2466.4 400.8Q2466 384 2461.2 373Q2456.4 362 2447 356.2Q2437.6 350.4 2424 350.4Q2409.6 350.4 2399 357Q2388.4 363.6 2382.6 375.6Q2376.8 387.6 2376.8 404.8Q2376.8 422 2383 434.2Q2389.2 446.4 2400.6 453Q2412 459.6 2427.6 459.6Q2442 459.6 2453.6 454.6Q2465.2 449.6 2474 439.6L2507.6 473.2Q2493.2 490 2472.8 498.4Q2452.4 506.8 2428 506.8Z"/></svg></div><h2>Entrar no AbertoCore</h2><p>Seus dados ficam salvos no servidor e aparecem em qualquer aparelho.</p>' +
+    f.innerHTML = '<form class="nv-caixa" role="dialog" aria-modal="true" aria-labelledby="nv-titulo"><div class="nv-marca"><svg viewBox="217 201 2314 322" role="img" aria-label="AbertoCore"><linearGradient id="nvmg" gradientUnits="userSpaceOnUse" x1="400" y1="340" x2="860" y2="871"><stop stop-color="#FFC81E"/><stop offset=".55" stop-color="#FF9E08"/><stop offset="1" stop-color="#FFC62A"/></linearGradient><linearGradient id="nvmb" gradientUnits="userSpaceOnUse" x1="660" y1="0" x2="774" y2="0"><stop stop-color="#20B4FF"/><stop offset=".4" stop-color="#0A6CFF"/><stop offset="1" stop-color="#0046D2"/></linearGradient><linearGradient id="nvmc" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFC21A"/><stop offset="1" stop-color="#FF9A12"/></linearGradient><g transform="translate(-7.72 8.16) scale(0.58802)"><path d="M481 848V574a146.5 146.5 0 0 1 293 0v274z" fill="#0B1B33"/><path d="M660 805V430.8A146.5 146.5 0 0 1 774 574v274z" fill="url(#nvmb)"/><path d="M481 848l179-43 114 43z" fill="#148CFF"/><path d="M382 871V578a246.5 246.5 0 0 1 493 0v293l-101-23V574a146.5 146.5 0 0 0-293 0v274z" fill="url(#nvmg)"/></g><path transform="translate(1591.6 506.8) rotate(-90)" d="M33.7,286.8V143.4A109.7,109.7 0 0 1 253.1,143.4V286.8" fill="none" stroke="url(#nvmc)" stroke-width="67.3"/><path fill="currentColor" d="M664.4 506.4Q644.8 506.4 628.4 498.2Q612 490 601.6 476.2Q591.2 462.4 589.6 445.2V363.2Q591.2 346 601.6 332.6Q612 319.2 628.4 311.6Q644.8 304 664.4 304Q692 304 713.4 317.2Q734.8 330.4 747 353.2Q759.2 376 759.2 405.2Q759.2 434.4 747 457.2Q734.8 480 713.4 493.2Q692 506.4 664.4 506.4ZM552.4 502.4V212H613.6V355.6L603.6 402.8L612.8 450V502.4ZM653.6 451.2Q666.4 451.2 676.2 445.2Q686 439.2 691.6 428.8Q697.2 418.4 697.2 405.2Q697.2 391.6 691.6 381.2Q686 370.8 676.2 365Q666.4 359.2 653.6 359.2Q640.8 359.2 630.8 365Q620.8 370.8 615.4 381.2Q610 391.6 610 405.2Q610 418.8 615.6 429.2Q621.2 439.6 631 445.4Q640.8 451.2 653.6 451.2ZM886.4 506.8Q854.8 506.8 830.2 493.8Q805.6 480.8 791.6 457.6Q777.6 434.4 777.6 405.2Q777.6 376 791.4 353Q805.2 330 828.8 316.8Q852.4 303.6 882 303.6Q910.8 303.6 932.8 316Q954.8 328.4 967.4 350.4Q980 372.4 980 400.8Q980 406 979.4 411.8Q978.8 417.6 977.2 425.2L809.6 425.6V383.6L951.2 383.2L924.8 400.8Q924.4 384 919.6 373Q914.8 362 905.4 356.2Q896 350.4 882.4 350.4Q868 350.4 857.4 357Q846.8 363.6 841 375.6Q835.2 387.6 835.2 404.8Q835.2 422 841.4 434.2Q847.6 446.4 859 453Q870.4 459.6 886 459.6Q900.4 459.6 912 454.6Q923.6 449.6 932.4 439.6L966 473.2Q951.6 490 931.2 498.4Q910.8 506.8 886.4 506.8ZM1009.6 502.4V308H1070.8V502.4ZM1070.8 395.6 1045.2 375.6Q1052.8 341.6 1070.8 322.8Q1088.8 304 1120.8 304Q1134.8 304 1145.4 308.2Q1156 312.4 1164 321.2L1127.6 367.2Q1123.6 362.8 1117.6 360.4Q1111.6 358 1104 358Q1088.8 358 1079.8 367.4Q1070.8 376.8 1070.8 395.6ZM1214.8 502.4V227.6H1276V502.4ZM1170.8 360V308H1320V360ZM1440.4 506.8Q1410.4 506.8 1386.2 493.4Q1362 480 1348 456.8Q1334 433.6 1334 404.8Q1334 376 1348 353.2Q1362 330.4 1386 317Q1410 303.6 1440.4 303.6Q1470.8 303.6 1494.8 316.8Q1518.8 330 1532.8 353Q1546.8 376 1546.8 404.8Q1546.8 433.6 1532.8 456.8Q1518.8 480 1494.8 493.4Q1470.8 506.8 1440.4 506.8ZM1440.4 451.2Q1453.6 451.2 1463.6 445.4Q1473.6 439.6 1479 429Q1484.4 418.4 1484.4 404.8Q1484.4 391.2 1478.8 381Q1473.2 370.8 1463.4 365Q1453.6 359.2 1440.4 359.2Q1427.6 359.2 1417.6 365Q1407.6 370.8 1402 381.2Q1396.4 391.6 1396.4 405.2Q1396.4 418.4 1402 429Q1407.6 439.6 1417.6 445.4Q1427.6 451.2 1440.4 451.2ZM2017.6 506.8Q1987.6 506.8 1963.4 493.4Q1939.2 480 1925.2 456.8Q1911.2 433.6 1911.2 404.8Q1911.2 376 1925.2 353.2Q1939.2 330.4 1963.2 317Q1987.2 303.6 2017.6 303.6Q2048 303.6 2072 316.8Q2096 330 2110 353Q2124 376 2124 404.8Q2124 433.6 2110 456.8Q2096 480 2072 493.4Q2048 506.8 2017.6 506.8ZM2017.6 451.2Q2030.8 451.2 2040.8 445.4Q2050.8 439.6 2056.2 429Q2061.6 418.4 2061.6 404.8Q2061.6 391.2 2056 381Q2050.4 370.8 2040.6 365Q2030.8 359.2 2017.6 359.2Q2004.8 359.2 1994.8 365Q1984.8 370.8 1979.2 381.2Q1973.6 391.6 1973.6 405.2Q1973.6 418.4 1979.2 429Q1984.8 439.6 1994.8 445.4Q2004.8 451.2 2017.6 451.2ZM2154.4 502.4V308H2215.6V502.4ZM2215.6 395.6 2190 375.6Q2197.6 341.6 2215.6 322.8Q2233.6 304 2265.6 304Q2279.6 304 2290.2 308.2Q2300.8 312.4 2308.8 321.2L2272.4 367.2Q2268.4 362.8 2262.4 360.4Q2256.4 358 2248.8 358Q2233.6 358 2224.6 367.4Q2215.6 376.8 2215.6 395.6ZM2428 506.8Q2396.4 506.8 2371.8 493.8Q2347.2 480.8 2333.2 457.6Q2319.2 434.4 2319.2 405.2Q2319.2 376 2333 353Q2346.8 330 2370.4 316.8Q2394 303.6 2423.6 303.6Q2452.4 303.6 2474.4 316Q2496.4 328.4 2509 350.4Q2521.6 372.4 2521.6 400.8Q2521.6 406 2521 411.8Q2520.4 417.6 2518.8 425.2L2351.2 425.6V383.6L2492.8 383.2L2466.4 400.8Q2466 384 2461.2 373Q2456.4 362 2447 356.2Q2437.6 350.4 2424 350.4Q2409.6 350.4 2399 357Q2388.4 363.6 2382.6 375.6Q2376.8 387.6 2376.8 404.8Q2376.8 422 2383 434.2Q2389.2 446.4 2400.6 453Q2412 459.6 2427.6 459.6Q2442 459.6 2453.6 454.6Q2465.2 449.6 2474 439.6L2507.6 473.2Q2493.2 490 2472.8 498.4Q2452.4 506.8 2428 506.8Z"/></svg></div><h2 id="nv-titulo">Entrar no AbertoCore</h2><p>Seus dados ficam salvos no servidor e aparecem em qualquer aparelho.</p>' +
       '<label for="nv-email">E-mail</label><input id="nv-email" type="email" autocomplete="username" required>' +
       '<label for="nv-senha">Senha</label><input id="nv-senha" type="password" autocomplete="current-password" required>' +
-      '<div class="nv-erro" id="nv-erro"></div><div class="nv-acoes"><button type="button" id="nv-cancela">Cancelar</button><button class="nv-pri" type="submit">Entrar</button></div></form>';
+      '<div class="nv-erro" id="nv-erro" role="alert"></div><div class="nv-acoes"><button type="button" id="nv-cancela">Cancelar</button><button class="nv-pri" type="submit">Entrar</button></div></form>';
+    var voltaA = document.activeElement; // o foco volta para quem abriu a janela
+    function fecha() { f.remove(); if (voltaA && voltaA.focus && document.contains(voltaA)) voltaA.focus(); }
     document.body.appendChild(f);
     f.querySelector('#nv-email').focus();
-    f.querySelector('#nv-cancela').onclick = function () { f.remove(); };
+    f.onkeydown = function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); return fecha(); }
+      if (ev.key !== 'Tab') return;
+      var itens = [].slice.call(f.querySelectorAll('input,button')).filter(function (x) { return !x.disabled; });
+      if (!itens.length) return;
+      var ini = itens[0], fim = itens[itens.length - 1];
+      if (ev.shiftKey && (document.activeElement === ini || !f.contains(document.activeElement))) { ev.preventDefault(); fim.focus(); }
+      else if (!ev.shiftKey && (document.activeElement === fim || !f.contains(document.activeElement))) { ev.preventDefault(); ini.focus(); }
+    };
+    f.querySelector('#nv-cancela').onclick = fecha;
     f.querySelector('form').onsubmit = function (ev) {
       ev.preventDefault();
       var b = f.querySelector('.nv-pri'); b.disabled = true; b.textContent = 'Entrando…';
       entrar(f.querySelector('#nv-email').value.trim(), f.querySelector('#nv-senha').value).then(function (r) {
         f.remove(); location.reload();
-      }).catch(function (e) { f.querySelector('#nv-erro').textContent = /fetch|network/i.test(e.message) ? 'Sem conexão com o servidor. Verifique a internet e tente de novo.' : e.message; b.disabled = false; b.textContent = 'Entrar'; });
+      }).catch(function (e) { f.querySelector('#nv-erro').textContent = /fetch|network/i.test(e.message) ? 'Sem conexão com o servidor. Verifique a internet e tente de novo.' : e.message; b.disabled = false; b.textContent = 'Entrar'; f.querySelector('#nv-senha').focus(); });
     };
   }
   function iniciaUI() {

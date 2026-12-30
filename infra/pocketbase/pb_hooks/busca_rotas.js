@@ -19,9 +19,7 @@ function donoComPlus(e) {
   if (e.auth.getString("papel") === "equipe") throw new ForbiddenError("Só o dono da conta conecta a extensão.")
   return emp
 }
-function agencia(e) {
-  try { return $app.findRecordById("empresas", e.auth.getString("empresa")).getString("nome") === "abertodigital" && e.auth.getString("papel") !== "equipe" } catch (er) { return false }
-}
+function agencia(e) { return require(`${__hooks}/acesso.js`).ehAgencia($app, e.auth) }
 function daExtensao(e) {
   const X = require(`${__hooks}/busca_ext.js`)
   const ext = X.autentica($app, e.request.header.get("X-Ext-Token") || "")

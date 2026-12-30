@@ -168,7 +168,6 @@ console.log('\n' + ok + ' testes passaram')
 // ---- rascunho para leads que responderam e voltaram à Prospecção ----
 {
   const D = 86400000, agora = Date.now()
-  const hojeIso = new Date(agora - 3 * 3600000).toISOString().slice(0, 10)
   const ontemIso = new Date(agora - 27 * 3600000).toISOString().slice(0, 10)
   const futuro = '2099-01-10'
   const mk = (id, extra) => rec(id, dados(Object.assign({ msgs: [{ de: 'cli', txt: 'Vamos ver isso em janeiro', ts: agora - 8 * D }, { de: 'eq', txt: 'Combinado, falamos em janeiro', ts: agora - 8 * D + 60000 }], followup: ontemIso }, extra)))

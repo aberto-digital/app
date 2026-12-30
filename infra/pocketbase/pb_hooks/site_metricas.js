@@ -146,9 +146,7 @@ function leitura(app, empresaId) {
 }
 
 // ---------- configuração por empresa (só a agência, pela tela Clientes) ----------
-function ehAgencia(app, auth) {
-  try { return auth.getString("papel") !== "equipe" && app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (e) { return false }
-}
+function ehAgencia(app, auth) { return require(`${__hooks}/acesso.js`).ehAgencia(app, auth) }
 
 function agenciaCfg(app) {
   try {

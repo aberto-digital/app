@@ -404,12 +404,6 @@
     mapa.eventos[rec.local_id] = { rid: rec.id, h: hash(srv) };
     return { detail: { novas: 0, evento: srv.id } };
   }
-  function aplicaEvento(rec) {
-    var S = ler(CHAVE); if (!S || !S.eventos) return;
-    var r = mesclaEvento(S, rec); if (!r) return;
-    aplicandoRemoto = true; gravar(CHAVE, S); gravar(CHAVE_SYNC, mapa); aplicandoRemoto = false;
-    window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: r.detail }));
-  }
   // Tudo de uma vez: lê o estado uma vez, junta todos os contatos e eventos que mudaram e grava uma vez só
   // (antes cada contato relia e regravava o estado inteiro: com centenas de leads o celular travava).
   function aplicaLote(contatos, eventos, pulaIguais) {

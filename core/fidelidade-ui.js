@@ -16,7 +16,6 @@
   function dataBR(iso) { return iso ? String(iso).split('-').reverse().join('/') : ''; }
   function num(v) { v = parseFloat(String(v).replace(',', '.')); return isFinite(v) ? v : null; }
   function modal() { return document.getElementById('modal'); }
-  function fecha() { var M = modal(); M.onclose = null; if (M.open) M.close(); }
   function salvaEDesenha(msg) { ctx().salva(); if (msg) ctx().aviso(msg); ctx().desenha(); }
   function contatoPor(id) { return ctx().contato(id); }
   function foneWa(tel) { var d = String(tel || '').replace(/\D/g, ''); if (d.length <= 11) d = '55' + d; return d; }

@@ -1,0 +1,35 @@
+# Roda os testes em todo pull request. Não publica nada e não mexe no deploy da VPS (deploy-vps.yml).
+name: Testes
+on:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  rapidos:
+    name: Testes sem navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/rodar-todos.js --sem-navegador
+  navegador:
+    name: Testes com navegador (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # ainda não bloqueia: o fluxo ponta a ponta da extensão (tarefa.test.js) travava antes desta etapa existir
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/rodar-todos.js extensao

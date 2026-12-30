@@ -31,7 +31,8 @@ function normalizaPerfil(o) {
       filtros: { temInsta: !!f.temInsta, semSite: !!f.semSite, notaMin: isNaN(nota) ? 0 : Math.max(0, Math.min(5, nota)) },
       meta: meta,
       recorr: { tipo: tipo, dias: tipo === "dias" && dias.length ? dias : (tipo === "dias" ? [1, 2, 3, 4, 5] : []), cada: Math.max(1, Math.min(30, parseInt(r.cada, 10) || 1)), hora: hora },
-      fontes: { places: fo.places !== false, apify: !!fo.apify, navegador: !!fo.navegador, instagram: !!fo.navegador && !!fo.instagram },
+      // servidor: roda sozinha pelo Apify (busca_servidor.js); quando ligado, as outras fontes ficam de fora
+      fontes: fo.servidor ? { places: false, apify: false, navegador: false, servidor: true, instagram: !!fo.instagram } : { places: fo.places !== false, apify: !!fo.apify, navegador: !!fo.navegador, servidor: false, instagram: !!fo.navegador && !!fo.instagram },
     },
   }
 }
@@ -65,8 +66,8 @@ function planoLeads(app, empresaId) {
     const emp = app.findRecordById("empresas", empresaId)
     const p = perfilEmp(emp)
     const agencia = /^abertodigital$/i.test(emp.getString("nome").trim())
-    return { plus: agencia || p.leadsPlus === true, apify: agencia || p.leadsApify === true, teto: Math.max(1, parseInt(p.leadsTeto, 10) || TETO_PADRAO) }
-  } catch (e) { return { plus: false, apify: false, teto: TETO_PADRAO } }
+    return { plus: agencia || p.leadsPlus === true, apify: agencia || p.leadsApify === true, servidor: agencia, teto: Math.max(1, parseInt(p.leadsTeto, 10) || TETO_PADRAO) }
+  } catch (e) { return { plus: false, apify: false, servidor: false, teto: TETO_PADRAO } }
 }
 function usadoNoMes(app, empresaId, agora) {
   const mes = mesBR(agora || new Date())
@@ -270,6 +271,12 @@ function rodaPerfil(app, rec, opc) {
     criaTarefa(app, rec, agora, opc.manual)
     if (p.fontes.places === false && !p.fontes.apify) { rec.set("ultima_exec", hoje); app.save(rec); return { tarefa: true, stats: { encontrados: 0, novos: 0, atualizados: 0, existentes: 0, aprovados: 0 }, erros: ["Tarefa enviada para a extensão do navegador. Os leads aparecem aqui quando ela terminar."] } }
   }
+  if (p.fontes && p.fontes.servidor) {
+    const zero = { encontrados: 0, novos: 0, atualizados: 0, existentes: 0, aprovados: 0 }
+    if (opc.amostra) return { itens: [], stats: zero, erros: ["A busca pelo servidor não tem amostra: cada leitura gasta a cota do mês."] }
+    criaTarefa(app, rec, agora, opc.manual); rec.set("ultima_exec", hoje); app.save(rec)
+    return { tarefa: true, stats: zero, erros: [] }
+  }
   const restante = Math.max(0, plano.teto - usadoNoMes(app, empresaId, agora))
   const limite = Math.min(p.meta || 10, restante)
   if (limite < (p.meta || 10)) erros.push(restante === 0 ? "O teto de leads do mês foi atingido." : "A meta foi reduzida para " + limite + " pelo teto de leads do mês.")
@@ -405,7 +412,7 @@ function criaTarefa(app, rec, agora, manual) {
   const t = ja[0] || new Record(app.findCollectionByNameOrId("busca_tarefas"))
   const feitos = novosHoje(rec, agora), meta = p.meta || 10, alvo = feitos >= meta ? feitos + meta : meta
   t.set("empresa", empresaId); t.set("perfil_id", rec.id); t.set("dia", hoje); t.set("estado", "pendente"); t.set("motivo", "")
-  t.set("passos", { ramos: p.ramos, cidades: p.cidades, meta: alvo - feitos, alvo: alvo, instagram: !!(p.fontes && p.fontes.instagram) })
+  t.set("passos", { ramos: p.ramos, cidades: p.cidades, meta: alvo - feitos, alvo: alvo, instagram: !!(p.fontes && p.fontes.instagram), onde: p.fontes && p.fontes.servidor ? "servidor" : "navegador" })
   app.save(t)
   return t
 }
@@ -418,9 +425,10 @@ function ajustaTarefa(app, rec, antes, agora) {
   if (!t || t.getString("estado") === "falhou") return null
   const q = lerJson(t, "passos", {}), feitos = novosHoje(rec, agora), falta = Math.max(0, meta - feitos)
   q.ramos = p.ramos; q.cidades = p.cidades; q.instagram = !!(p.fontes && p.fontes.instagram)
+  if (t.getString("estado") !== "em_andamento") q.onde = p.fontes && p.fontes.servidor ? "servidor" : "navegador"
   if (mudou) {
     q.alvo = meta; q.meta = falta
-    if (t.getString("estado") === "concluida" && falta > 0 && meta > ((antes && antes.meta) || 10) && rec.getBool("ativo") && p.fontes && p.fontes.navegador) { t.set("estado", "pendente"); t.set("motivo", "") }
+    if (t.getString("estado") === "concluida" && falta > 0 && meta > ((antes && antes.meta) || 10) && rec.getBool("ativo") && p.fontes && (p.fontes.navegador || p.fontes.servidor)) { t.set("estado", "pendente"); t.set("motivo", "") }
     else if (t.getString("estado") === "pendente" && !falta) { t.set("estado", "concluida"); delete q.depois }
   }
   t.set("passos", q); app.save(t)

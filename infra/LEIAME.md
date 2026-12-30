@@ -21,6 +21,7 @@ A tela **Buscar leads** (Configurações, Negócio) deixa o cliente conversar co
 
 **Variáveis de ambiente do servidor** (nunca no repositório):
 - `ABERTOCORE_PLACES_KEY`: chave da Google Places API (New). Ative "Places API (New)" no Google Cloud; telefone e site entram na faixa Enterprise da cobrança.
+- Busca pelo servidor (só a abertodigital): a chave do Apify entra pelo app, em Leads > Extensão do Chrome, e fica na coleção fechada `busca_servidor`. O teto é US$ 4,75 por mês (`TETO_MES` em `busca_servidor.js`). Para usar variável de ambiente no lugar, defina `ABERTOCORE_APIFY_TOKEN`.
 - `ABERTOCORE_APIFY_ACTOR` e `ABERTOCORE_APIFY_TOKEN`: só para o extra Instagram. O actor escolhido precisa devolver nome, telefone, site, @ do Instagram e e-mail; ajuste a tradução em `buscaApify` se o formato for outro.
 
 **Ligar para uma empresa:** no registro da empresa (coleção `empresas`), campo `perfil` (JSON): `{"leadsPlus": true}`; o extra Instagram é `"leadsApify": true`; o teto mensal de leads (novos + atualizados) é `"leadsTeto"` (padrão 600). A abertodigital tem tudo ligado. A IA da conversa usa a chave de Atendimento da IA da própria empresa.

@@ -221,6 +221,13 @@
     var S = ler(CHAVE); if (!S) return Promise.resolve();
     enviando = true;
     var ops = [];
+    // Envio de tudo (sair, tentar de novo): uma lista só em vez de uma leitura por contato
+    var listaSrv = null;
+    function srvDoContato(rid) {
+      if (!forcar) return api('GET', '/api/collections/contatos/records/' + rid);
+      listaSrv = listaSrv || listarTudo('contatos').then(function (l) { var m = {}; l.forEach(function (r) { m[r.id] = r; }); return m; });
+      return listaSrv.then(function (m) { return m[rid] || null; });
+    }
     COLS.forEach(function (col) {
       mapa[col] = mapa[col] || {};
       var vistos = {};
@@ -230,10 +237,26 @@
         var h = hash(item), atual = mapa[col][item.id];
         if (!forcar && atual && atual.h === h) return;
         var corpo = Object.assign({ empresa: auth.empresa, local_id: item.id, dados: item }, campos(col, item));
+        function enviaItem(c, hh) {
+          var p = atual && atual.rid ? api('PATCH', '/api/collections/' + col + '/records/' + atual.rid, c) : api('POST', '/api/collections/' + col + '/records', c);
+          return p.then(function (rec) { mapa[col][item.id] = { rid: rec.id, h: hh }; });
+        }
         ops.push(function () {
-          var p = atual && atual.rid ? api('PATCH', '/api/collections/' + col + '/records/' + atual.rid, corpo)
-            : api('POST', '/api/collections/' + col + '/records', corpo);
-          return p.then(function (rec) { mapa[col][item.id] = { rid: rec.id, h: h }; });
+          // Contato que já existe no servidor: o PATCH leva o contato inteiro, então antes confere se o servidor mudou
+          // desde a última leitura (mensagem que chegou pelo webhook e o tempo real não entregou) e junta, para não apagá-la.
+          if (col === 'contatos' && atual && atual.rid) {
+            return srvDoContato(atual.rid).then(function (srv) {
+              if (!srv) return enviaItem(corpo, h);
+              var dsrv = srv.dados || {}; dsrv.id = srv.local_id;
+              var Sx = hash(dsrv) !== atual.h ? ler(CHAVE) : null, r = Sx && Sx.contatos ? mesclaContato(Sx, srv) : null;
+              if (!r) return enviaItem(corpo, h);
+              aplicandoRemoto = true; gravar(CHAVE, Sx); aplicandoRemoto = false;
+              var junto = null; Sx.contatos.forEach(function (c) { if (c.id === item.id) junto = c; });
+              window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: r.detail }));
+              return enviaItem(Object.assign({}, corpo, { dados: junto }, campos(col, junto)), hash(junto));
+            });
+          }
+          return enviaItem(corpo, h);
         });
       });
       Object.keys(mapa[col]).forEach(function (lid) {
@@ -265,13 +288,15 @@
     if (!ops.length) { enviando = false; marca('ok'); if (pendente) { pendente = false; agenda(); } return Promise.resolve(); }
     marca('sincronizando');
     // em sequência, 4 por vez
-    var i = 0;
+    var i = 0, primeiroErro = null;
     function lote() {
       var bloco = ops.slice(i, i + 4); i += 4;
       if (!bloco.length) return Promise.resolve();
-      return Promise.all(bloco.map(function (f) { return f(); })).then(lote);
+      // um item que o servidor recusa não segura os outros: o erro é guardado e mostrado no fim
+      return Promise.all(bloco.map(function (f) { return f().catch(function (e) { if (!primeiroErro) primeiroErro = e; }); })).then(lote);
     }
     emCurso = lote().then(function () {
+      if (primeiroErro) throw primeiroErro;
       gravar(CHAVE_SYNC, mapa); enviando = false; marca('ok');
       if (pendente) { pendente = false; agenda(); }
     }).catch(function (e) {

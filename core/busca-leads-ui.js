@@ -84,7 +84,7 @@
   function blocoOnde() {
     var f = proposto.fontes = proposto.fontes || {}, op = function (v, on, t, d) { return '<label class="bl-op' + (on ? ' on' : '') + '"><input type="radio" name="blOnde" value="' + v + '"' + (on ? ' checked' : '') + '><span><b>' + t + '</b><small>' + d + '</small></span></label>'; };
     return '<fieldset class="bl-onde"><legend>Onde rodar</legend>' +
-      op('servidor', !!f.servidor, 'Servidor', 'Roda sozinha, com o computador desligado. Usa a cota do Apify.') +
+      op('servidor', !!f.servidor, 'Servidor', 'Roda sozinha, com o computador desligado. Usa a cota do Apify; se ela acabar antes da meta, o seu Chrome continua.') +
       op('navegador', !f.servidor, 'Meu Chrome', 'Usa a extensão, sem custo. O Chrome precisa ficar aberto.') + '</fieldset>' +
       '<div class="bl-fontes"><label class="bl-modo"><input type="checkbox" id="blIg"' + (f.instagram ? ' checked' : '') + '> Incluir Instagram</label></div>' +
       (f.servidor && !st.servidor.chave ? '<p class="bl-erro">Falta a chave do Apify para esta busca rodar. <button class="bl-link" data-ir="extensao">Colocar a chave</button></p>' : '') +
@@ -119,9 +119,10 @@
       var a = t.resultado || {}, h0 = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje.novos : 0;
       return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? { espera: ' O que já chegou espera a sua aprovação nesta tela.', leads: ' ' + verLeads(t), revisto: ' Você já revisou o que chegou.' }[ondeEstao(p, t)] : '') + '</p>';
     }
+    if (t.estado === 'pendente' && t.passou) return '<p class="nota-bot">O limite do Apify acabou antes da meta. ' + (chromeAberto() ? 'O seu Chrome continua a busca em até 1 minuto.' : '<b>Abra o Chrome no computador</b> para a busca continuar por ele ainda hoje.') + '</p>';
     if (t.estado === 'pendente' && t.onde === 'servidor') return '<p class="nota-bot">Na fila: o servidor começa em até 1 minuto. Pode fechar o app e o computador.</p>';
     if (t.estado === 'pendente') return '<p class="nota-bot">Na fila: a extensão começa em até 1 minuto, com o Chrome aberto.</p>';
-    if (t.estado === 'em_andamento') return aoVivo(t.progresso, t.iniciada, t.onde === 'servidor');
+    if (t.estado === 'em_andamento') return aoVivo(t.progresso, t.iniciada, t.onde === 'servidor', !!st.servidor);
     if (t.estado === 'falhou') return '<p class="bl-erro">A busca de hoje falhou: ' + esc(motivoTxt(t.motivo)) + ' Clique em Rodar agora para tentar de novo.</p>';
     if (t.dia !== st.dia) return '';
     var r = t.resultado, mot = t.motivo ? ' ' + esc(t.motivo) : '';
@@ -133,13 +134,34 @@
     return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + { espera: ', esperando a sua aprovação nesta tela.', leads: ' em Conversas > Leads. ' + verLeads(t), revisto: '. Você já revisou esta lista.' }[ondeEstao(p, t)] + mot + '</p>';
   }
   // Busca rodando agora: barra animada, o que a extensão está lendo e quanto já leu (vem da extensão a cada poucos segundos).
-  function aoVivo(pr, iniciada, srv) {
+  // Placar de hoje de cada um dentro da busca: o que o servidor (Apify) trouxe e o que o Chrome trouxe.
+  function chromeAberto() { return !!ext && ext.extensoes.some(function (x) { return Date.parse(String(x.ultimo_uso).replace(' ', 'T')) > Date.now() - 5 * 60000; }); }
+  function placar(p) {
+    if (!st.servidor || !ext) return '';
+    var srv = noServidor(p.perfil); if (!srv && !(p.perfil.fontes && p.perfil.fontes.navegador)) return '';
+    var t = ext.tarefas.filter(function (x) { return x.perfil_id === p.id && x.dia === st.dia; })[0] || null;
+    var por = (t && t.por) || {}, agora = t ? t.onde : '', alvo = (t && t.alvo) || p.perfil.meta;
+    if (t && !t.por && t.resultado) por[agora] = { novos: t.resultado.novos || 0, lidos: 0 };
+    var fim = function () { return { concluida: 'terminou por hoje', falhou: 'parou com erro' }[t.estado]; };
+    var linha = function (k, nome, estado) {
+      var d = por[k] || { novos: 0, lidos: 0 }, vivo = !!t && agora === k && t.estado === 'em_andamento', pr = (vivo && t.progresso) || {};
+      var lidos = k === 'servidor' ? Math.max(d.lidos, pr.lidos || 0) : d.lidos + (pr.lidos || 0), pct = Math.min(100, Math.round(d.novos / alvo * 100));
+      return '<div class="bl-fo ' + k + (vivo ? ' vivo' : '') + '"><div class="bl-fo-t"><b>' + nome + '</b><span>' + (vivo ? '<i class="bl-pulso"></i>buscando agora' : estado) + '</span></div>' +
+        '<div class="bl-fo-b" role="progressbar" aria-label="' + nome + '" aria-valuemin="0" aria-valuemax="' + alvo + '" aria-valuenow="' + d.novos + '"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="bl-fo-n"><span><b>' + d.novos + '</b> ' + (d.novos === 1 ? 'lead novo' : 'leads novos') + '</span><span>' + lidos + (lidos === 1 ? ' lido' : ' lidos') + '</span></div></div>';
+    };
+    var o = '';
+    if (srv || por.servidor) o += linha('servidor', 'Servidor (Apify)', !st.servidor.chave ? 'falta a chave' : !t ? 'ainda não rodou hoje' : agora === 'servidor' ? fim() || 'na fila' : t.passou ? 'limite atingido' : 'já rodou hoje');
+    o += linha('navegador', 'Meu Chrome', !ext.extensoes.length ? 'não conectado' : agora !== 'navegador' ? (srv ? 'entra se o limite do Apify acabar' : 'ainda não rodou hoje') : fim() || (esperaHora(t) ? 'volta às ' + horaTxt(t.depois) : chromeAberto() ? 'na fila' : 'esperando o Chrome abrir'));
+    return '<div class="bl-placar">' + o + '</div>';
+  }
+  function aoVivo(pr, iniciada, srv, comPlacar) {
     var seg = pr && pr.em ? Math.max(0, Math.round((Date.now() - Date.parse(pr.em)) / 1000)) : null;
     var txt = pr && pr.texto ? esc(pr.texto) : srv ? 'Começando a busca' : 'Abrindo a janela da busca';
-    var cont = pr ? '<span><b>' + (pr.lidos || 0) + '</b> lidos</span><span><b>' + (pr.candidatos || 0) + '</b> candidatos</span>' : '';
+    var cont = pr ? (comPlacar ? '' : '<span><b>' + (pr.lidos || 0) + '</b> lidos</span>') + '<span><b>' + (pr.candidatos || 0) + '</b> candidatos</span>' : '';
     var ini = iniciada ? '<span>desde ' + horaTxt(iniciada) + '</span>' : '';
     var vel = seg !== null && seg > 180 ? '<span class="bl-vel">sem sinal ' + (srv ? 'do servidor' : 'da extensão') + ' há ' + Math.round(seg / 60) + ' min' + (srv ? '' : ': confira se o Chrome está aberto') + '</span>' : '';
-    return '<div class="bl-vivo" role="status"><div class="bl-vivo-t"><i class="bl-pulso"></i><b>Buscando agora</b></div><div class="bl-vivo-x">' + txt + '</div><div class="bl-vivo-b"><i></i></div><div class="bl-vivo-n">' + cont + ini + vel + '</div><div class="bl-vivo-d">Pode fechar o aplicativo ou usar o celular: quando a busca terminar, você recebe um aviso aqui e uma notificação.' + (srv ? ' A busca roda no servidor: pode desligar o computador.' : ' Não feche a janela da busca no computador.') + '</div></div>';
+    return '<div class="bl-vivo" role="status"><div class="bl-vivo-t"><i class="bl-pulso"></i><b>Buscando agora</b></div><div class="bl-vivo-x">' + txt + '</div>' + (comPlacar ? '' : '<div class="bl-vivo-b"><i></i></div>') + '<div class="bl-vivo-n">' + cont + ini + vel + '</div><div class="bl-vivo-d">Pode fechar o aplicativo ou usar o celular: quando a busca terminar, você recebe um aviso aqui e uma notificação.' + (srv ? ' A busca roda no servidor: pode desligar o computador.' : ' Não feche a janela da busca no computador.') + '</div></div>';
   }
   function rodadasDe(t) { return t.dia + '-' + t.perfil_id + '-'; } // todas as rodadas de hoje desta busca
   function verLeads(t) { return '<button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>'; }
@@ -170,7 +192,7 @@
       '<div class="bl-s">' + esc((p.perfil.cidades || []).join(', ')) + ' · ' + esc(filtrosTxt(p.perfil)) + ' · ' + esc(recorrTxt(p.perfil)) + '</div>' +
       '<div class="bl-num"><div><b>' + (s.encontrados || 0) + '</b><span>encontrados</span></div><div><b>' + (s.novos || 0) + '</b><span>novos</span></div><div><b>' + (s.atualizados || 0) + '</b><span>atualizados</span></div><div><b>' + (s.aprovados || 0) + '</b><span>aprovados</span></div></div>' +
       '<div class="bl-bar"><i style="width:' + pct + '%"></i></div><div class="bl-meta"><span>Hoje: ' + (h ? h.novos : 0) + ' de ' + meta + ' (meta)</span><span>Aprovação ' + (p.modo === 'auto' ? 'automática' : 'manual') + '</span></div>' +
-      situacaoBusca(p) +
+      placar(p) + situacaoBusca(p) +
       '<div class="bl-bts"><button class="btn" data-rodar="' + p.id + '"' + (ocupado ? ' disabled' : '') + '>Rodar agora</button><button class="btn" data-edita="' + p.id + '">Editar</button><button class="btn" data-pausa="' + p.id + '">' + (p.ativo ? 'Pausar' : 'Reativar') + '</button><button class="btn bl-del" data-apaga="' + p.id + '">Apagar</button></div></div>';
   }
   function blocoSalvas() {
@@ -380,6 +402,7 @@
     '.bl-bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.bl-modo{font-size:13px;color:var(--sec);display:flex;gap:6px;align-items:center}.bl-modo select{padding:7px;border:1px solid var(--linha2);border-radius:9px;background:var(--branco)}' +
     '.bl-tab{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.bl-tab th{text-align:left;font-size:11.5px;color:var(--sec);padding:6px;border-bottom:1px solid var(--linha)}.bl-tab td{padding:8px 6px;border-bottom:1px solid var(--linha)}' +
     '.bl-vivo{margin:10px 0;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--ceu) 9%,transparent);border:1px solid color-mix(in srgb,var(--ceu) 35%,transparent)}.bl-vivo-t{display:flex;align-items:center;gap:8px;font-size:14px}.bl-pulso{width:9px;height:9px;border-radius:50%;background:var(--ceu);animation:blPulso 1.2s ease-in-out infinite}@keyframes blPulso{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ceu) 55%,transparent)}50%{box-shadow:0 0 0 7px transparent}}.bl-vivo-x{font-size:13.5px;margin:6px 0 8px;overflow-wrap:anywhere}.bl-vivo-b{height:5px;border-radius:9px;background:var(--linha);overflow:hidden;position:relative}.bl-vivo-b i{position:absolute;inset:0 auto 0 0;width:35%;border-radius:9px;background:var(--ceu);animation:blVai 1.6s ease-in-out infinite}@keyframes blVai{0%{left:-35%}100%{left:100%}}.bl-vivo-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--sec);margin-top:8px}.bl-vivo-n b{color:var(--texto)}.bl-vel{color:#B26A00}.bl-vivo-d{font-size:11.5px;color:var(--muted);margin-top:6px}@media (prefers-reduced-motion:reduce){.bl-pulso,.bl-vivo-b i{animation:none}.bl-vivo-b i{width:100%}}' +
+    '.bl-placar{display:grid;gap:12px;margin:12px 0;padding-top:12px;border-top:1px solid var(--linha)}.bl-fo{--cor:var(--ceu)}.bl-fo.navegador{--cor:var(--verde)}.bl-fo-t,.bl-fo-n{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--sec)}.bl-fo-t b{font-size:13.5px;color:var(--texto)}.bl-fo-t span{text-align:right}.bl-fo-t .bl-pulso{display:inline-block;margin-right:7px;background:var(--cor)}.bl-fo-n b{color:var(--texto)}.bl-fo-b{height:8px;border-radius:9px;background:var(--linha);margin:5px 0 4px;overflow:hidden;position:relative}.bl-fo-b i{display:block;height:100%;border-radius:9px;background:var(--cor)}.bl-fo.vivo .bl-fo-b::after{content:"";position:absolute;inset:0 auto 0 0;width:30%;border-radius:9px;background:var(--cor);opacity:.4;animation:blVai 1.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.bl-fo.vivo .bl-fo-b::after{animation:none;width:100%;opacity:.25}}' +
     '.bl-novo{color:var(--verde)}.bl-atu{color:#B26A00}.bl-ex{color:var(--muted)}.bl-erro{color:var(--vermelho);font-size:13px;margin:8px 0}' +
     '.bl-sp{border:1px solid var(--linha);border-radius:12px;padding:12px;margin:10px 0}.bl-t{display:flex;justify-content:space-between;gap:8px}.bl-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#E4F5EA;color:var(--verde)}.bl-tag.off{background:var(--papel);color:var(--sec)}.bl-s{color:var(--sec);font-size:12.5px;margin:3px 0 8px}' +
     '.bl-num{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.bl-num div{background:var(--papel);border-radius:8px;padding:6px 2px}.bl-num b{display:block;font-size:16px}.bl-num span{font-size:10.5px;color:var(--sec)}' +

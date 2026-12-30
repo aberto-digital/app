@@ -1782,7 +1782,7 @@
 <script src="core/nuvem.js?v=27"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=4"></script>
-<script src="core/busca-leads-ui.js?v=10"></script>
+<script src="core/busca-leads-ui.js?v=11"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -6030,7 +6030,7 @@
         pill.title = txt + (pr.candidatos ? ' (' + pr.candidatos + ' candidatos)' : '') + '. Toque para ver.';
         pill.hidden = false;
       } else pill.hidden = true;
-      if (buscaVivoAntes && !t){
+      if (buscaVivoAntes && !t && !(j.rodando || []).some(function(x){ return x.passou && !x.depois; })){ // passou do servidor para o Chrome: o aviso já veio pelo chat
         var novos = (j.perfis || []).reduce(function(n, p){ var h = p.stats && p.stats.hoje; return n + (h && h.dia === j.dia ? h.novos || 0 : 0); }, 0);
         var volta = (j.rodando || []).filter(function(x){ return x.depois; })[0];
         aviso(volta ? 'A busca de leads fez uma pausa e continua sozinha mais tarde: <b>' + novos + '</b> novos hoje.' : 'A busca de leads terminou: <b>' + novos + (novos === 1 ? ' lead novo' : ' leads novos') + '</b> hoje.', {v:'buscaleads'});

@@ -74,10 +74,26 @@ function recebeResultado(app, ext, tarefaId, corpo, agora) {
   const alvo = passos.alvo || (lerJson(perfil, "perfil", {}).meta || 10)
   const total = B.somaStats(passos.resultado, r.stats)
   const depois = proximaHora(corpo && corpo.continua, alvo - r.hoje, t.getString("dia"), agora, app, t.getString("empresa"))
-  const novo = Object.assign({}, passos, { resultado: total, meta: Math.max(0, alvo - r.hoje) })
+  // Placar do dia de cada um: o servidor manda o total lido hoje; a extensão conta por rodada (o último progresso dela).
+  const onde = passos.onde === "servidor" ? "servidor" : "navegador", por = Object.assign({}, passos.por), pl = por[onde] || { novos: 0, lidos: 0 }
+  const lidos = onde === "servidor" ? Math.max(pl.lidos, Number(corpo && corpo.lidos) || 0) : pl.lidos + (Number((lerJson(t, "progresso", null) || {}).lidos) || 0)
+  por[onde] = { novos: pl.novos + r.stats.novos, lidos: lidos }
+  const novo = Object.assign({}, passos, { por: por, resultado: total, meta: Math.max(0, alvo - r.hoje) })
   if (depois) novo.depois = depois; else delete novo.depois
   t.set("estado", depois ? "pendente" : "concluida"); t.set("motivo", avisos.join(" ").slice(0, 300)); t.set("passos", novo); t.set("progresso", null); app.save(t)
   return { ok: true, stats: r.stats, total: total, sobras: r.sobras, rodada: r.rodada, continua: depois || "", auto: perfil.getString("modo") === "auto" }
+}
+// O limite do Apify acabou antes da meta: a tarefa de hoje passa para a extensão, se houver uma conectada. Devolve null quando não dá.
+const CHROME_ABERTO_MIN = 5
+function passaAoChrome(app, tarefaId, motivo, agora) {
+  const t = app.findRecordById("busca_tarefas", tarefaId), emp = t.getString("empresa"), q = lerJson(t, "passos", {})
+  if (t.getString("dia") !== B.diaBR(agora) || B.planoLeads(app, emp).teto - B.usadoNoMes(app, emp, agora) <= 0) return null
+  const falta = (q.alvo || 0) - B.novosHoje(app.findRecordById("busca_perfis", t.getString("perfil_id")), agora)
+  const exts = app.findRecordsByFilter("busca_extensoes", "empresa = {:e} && ativo = true", "", 20, 0, { e: emp })
+  if (falta <= 0 || !exts.length) return null
+  q.onde = "navegador"; q.passou = agoraIso(agora); q.meta = falta; delete q.depois; delete q.erros
+  t.set("passos", q); t.set("estado", "pendente"); t.set("motivo", String(motivo).slice(0, 300)); t.set("progresso", null); app.save(t)
+  return { aberto: exts.some((x) => Date.parse(x.getString("ultimo_uso").replace(" ", "T") || "0") > agora.getTime() - CHROME_ABERTO_MIN * 60000) }
 }
 // A extensão conta o que está fazendo (a cada poucos segundos). Só vale para tarefa em andamento da própria empresa.
 function registraProgresso(app, ext, tarefaId, corpo, agora) {
@@ -199,4 +215,4 @@ function recusaReceita(app, id) {
   if (c.getString("estado") === "candidata") { c.set("estado", "recusada"); app.save(c) }
 }
 
-module.exports = { registraProgresso, resumoFinal, criaCodigo, parear, autentica, proximaTarefa, recebeResultado, receitasAtivas, validaReceita, recebeRelatorio, limpaRelatorios, consertaReceita, aprovaReceita, recusaReceita }
+module.exports = { passaAoChrome, registraProgresso, resumoFinal, criaCodigo, parear, autentica, proximaTarefa, recebeResultado, receitasAtivas, validaReceita, recebeRelatorio, limpaRelatorios, consertaReceita, aprovaReceita, recusaReceita }

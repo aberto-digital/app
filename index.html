@@ -5959,7 +5959,20 @@
     });
     if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
   }
-  setTimeout(function(){ try { limpaEmails(); limpaDuplicadas(); retomaEsperando(); } catch (e) {} }, 2500);
+  /* Lead que já respondeu, com retorno vencido, e a quem já escrevemos depois da data: o retorno foi cumprido. Se o reagendamento do envio se perdeu (sincronização, mensagem que saiu pelo servidor, outro aparelho), conserta aqui em vez de deixar em "Retornar agora". */
+  function corrigeRetornoVencido(){
+    var mudou = false;
+    (S.contatos || []).forEach(function(c){
+      if (c.tipo === 'Cliente' || c.ignorado || c.status === 'finalizado' || !c.lead || !c.followup || diffDias(c.followup) > 0 || !temResposta(c)) return;
+      if (c.fuComb && c.fuComb === c.followup) return; // retorno combinado com a pessoa (ligação, compromisso): vale a data combinada
+      var u = (c.msgs || []).filter(function(m){ return m.de !== 'sis'; }).pop();
+      if (!u || u.de !== 'eq' || u.erro || (u.ts || 0) < new Date(c.followup + 'T00:00:00').getTime()) return;
+      if (c.rascunho && (c.rascunho.ts || 0) <= u.ts){ c.rascunho = null; c.rascunhoUsado = u.ts; }
+      c.filaDia = null; agendaFollowDM(c, true); mudou = true;
+    });
+    if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
+  }
+  setTimeout(function(){ try { limpaEmails(); limpaDuplicadas(); retomaEsperando(); corrigeRetornoVencido(); } catch (e) {} }, 2500);
   /* Auditoria que o lead aceitou receber: assim que a captura chega ao app, gera o PDF sozinho (o gerador roda aqui no navegador) e deixa o link pronto na caixa da conversa. */
   function auditoriaPedidaDe(c){
     if (!c || c.ignorado || c.optout || c.tipo === 'Cliente') return 0;
@@ -7460,6 +7473,7 @@
   window.addEventListener('nuvem:atualizado', function(e){
     var d = e.detail || {};
     if (d.novas && d.nome) recarregaJa(); else recarrega();
+    try { corrigeRetornoVencido(); } catch (er) {}
     if (d.novas && d.nome){ var cn = S.contatos.filter(function(x){ return x.nome === d.nome; })[0]; aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.', cn ? {c:cn.id} : {v:'mensagens'}); }
   });
   /* canais: só redesenha o bloco de canais, e só se algo mudou (sem refazer a página toda) */

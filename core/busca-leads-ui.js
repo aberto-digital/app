@@ -87,7 +87,7 @@
     if (!t) return '';
     if (esperaHora(t)) { // bateu o teto por hora sem chegar à meta: volta sozinha
       var a = t.resultado || {}, h0 = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje.novos : 0;
-      return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? (p.modo === 'auto' ? ' <button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>' : ' O que já chegou espera a sua aprovação nesta tela.') : '') + '</p>';
+      return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? { espera: ' O que já chegou espera a sua aprovação nesta tela.', leads: ' ' + verLeads(t), revisto: ' Você já revisou o que chegou.' }[ondeEstao(p, t)] : '') + '</p>';
     }
     if (t.estado === 'pendente') return '<p class="nota-bot">Na fila: a extensão começa em até 1 minuto, com o Chrome aberto.</p>';
     if (t.estado === 'em_andamento') return '<p class="nota-bot">Buscando agora em uma janela separada. Pode levar alguns minutos; não feche essa janela.</p>';
@@ -99,9 +99,16 @@
     if (r.novos) partes.push('<b>' + pl(r.novos, 'lead novo', 'leads novos') + '</b>');
     if (r.atualizados) partes.push(pl(r.atualizados, 'contato com dados novos', 'contatos com dados novos'));
     if (!partes.length) return '<p class="nota-bot">Busca concluída sem leads novos' + (r.existentes ? ': ' + pl(r.existentes, 'encontrado já estava', 'encontrados já estavam') + ' na sua base' : ' para os filtros (' + esc(filtrosTxt(p.perfil)) + ')') + '.' + mot + '</p>';
-    return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + (p.modo === 'auto' ? ' em Conversas > Leads. <button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>' : ', esperando a sua aprovação nesta tela.') + mot + '</p>';
+    return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + { espera: ', esperando a sua aprovação nesta tela.', leads: ' em Conversas > Leads. ' + verLeads(t), revisto: '. Você já revisou esta lista.' }[ondeEstao(p, t)] + mot + '</p>';
   }
   function rodadasDe(t) { return t.dia + '-' + t.perfil_id + '-'; } // todas as rodadas de hoje desta busca
+  function verLeads(t) { return '<button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>'; }
+  // Onde está o que a busca de hoje achou: no lote para aprovar, já em Leads, ou revisto (descartado, ou aprovado antes de existir a marca da busca).
+  function ondeEstao(p, t) {
+    if (st.lotes.some(function (l) { return l.perfil_id === p.id; })) return 'espera';
+    if (p.modo === 'auto') return 'leads';
+    return AC().S().contatos.some(function (c) { return c.lead && String(c.lead.rodada || '').indexOf(rodadasDe(t)) === 0; }) ? 'leads' : 'revisto';
+  }
   function esperaHora(t) { return t.estado === 'pendente' && Date.parse(t.depois || '') > Date.now(); }
   function horaTxt(iso) { return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   function motivoTxt(m) {

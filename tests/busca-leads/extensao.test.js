@@ -169,4 +169,10 @@ t('recusar candidata e apagar relatórios com mais de 7 dias', () => {
   E.recebeRelatorio(app, ext, { site: 'maps', passo: 'negocio', esboco: 'x' }, new Date('2026-12-10T12:00:00Z'))
   E.limpaRelatorios(app, agora); assert.strictEqual(app.store.busca_relatorios.length, 0)
 })
+t('os leads que entram juntos recebem a mesma marca, que volta na resposta para o aviso abrir só eles', () => {
+  const { app, ext, perfil, B } = cenario(); perfil.set('modo', 'auto'); const tarefa = B.criaTarefa(app, perfil, agora)
+  const r = E.recebeResultado(app, ext, tarefa.id, { candidatos: [{ empresa: 'Salão Um', ig: 'salaoum' }, { empresa: 'Salão Dois', ig: 'salaodois' }] }, agora)
+  assert.ok(r.rodada.indexOf('2026-12-24-' + perfil.id + '-') === 0)
+  assert.deepStrictEqual(app.store.contatos.map((c) => JSON.parse(c.getString('dados')).lead.rodada), [r.rodada, r.rodada])
+})
 console.log(n + ' testes passaram')

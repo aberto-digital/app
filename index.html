@@ -937,7 +937,7 @@
   .msg.resp-ia{max-width:min(620px,88%)}.msg.resp-ia .quem{color:#B7791F}
   .msg.resp-ia.t-aviso{border-left:3px solid #F5891F}.msg.resp-ia.t-erro{border-left:3px solid #D64545}
   .msg.resp-ia.t-resumo{border-left:3px solid #2F6FED}
-  .msg.resp-ia .abre-ct{margin-top:8px}
+  .msg.resp-ia .abre-ct,.msg.resp-ia [data-alvo-l],.msg.resp-ia [data-alvo-v]{margin-top:8px}
   .msg.eq.pend{opacity:.7}.msg.eq .quem{color:#C9D6F5}
   .lista-ia{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--sec)}
   .teste-ia{align-self:start}
@@ -947,6 +947,7 @@
   .alerta-ia{display:flex;gap:8px;font-size:12.5px;line-height:1.45;background:#FFF6E0;color:#6B4E00;border-radius:10px;padding:10px 12px;margin:4px 0 14px}.alerta-ia svg{flex:none;width:16px;height:16px;margin-top:1px}
   .botoes-ia{display:flex;gap:8px;flex-wrap:wrap}
   .sug-junta{display:flex;gap:8px;align-items:flex-start;width:calc(100% - 20px);margin:8px 10px;padding:9px 12px;border:1px dashed var(--ceu);border-radius:10px;background:var(--branco);color:var(--texto);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+  .faixa-rodada{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:8px 10px;padding:10px 12px;border:1px solid var(--ceu);border-radius:10px;background:var(--branco);font-size:13px;line-height:1.4}
   .sug-junta:hover{background:var(--papel)}.sug-junta span{line-height:1.4}.sug-junta b{font-weight:600}
   .sj-nomes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
   .sj-n{display:flex;gap:8px;align-items:center;background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:8px;min-width:0}.sj-n .av{flex:none}
@@ -1768,10 +1769,10 @@
 
 <script src="core/i18n.js?v=9"></script>
 <script src="core/dados.js?v=3"></script>
-<script src="core/nuvem.js?v=26"></script>
+<script src="core/nuvem.js?v=27"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=4"></script>
-<script src="core/busca-leads-ui.js?v=4"></script>
+<script src="core/busca-leads-ui.js?v=6"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -2056,7 +2057,7 @@
     if (m.de === 'eu') return '<div class="msg eq' + (m.pend ? ' pend' : '') + '"><span class="quem">' + esc(m.autor || 'Equipe') + '</span>' + esc(m.txt) + '<span class="h">' + (m.pend ? 'enviando…' : hm(m.ts)) + '</span></div>';
     var rot = {resposta:'Assistente', resumo:'Resumo do dia', aviso:'Aviso', erro:'Assistente'}[m.tipo] || 'Assistente';
     return '<div class="msg cli resp-ia t-' + esc(m.tipo || 'resposta') + '"><span class="quem">' + ic(m.tipo === 'aviso' ? 'info' : 'ia') + rot + '</span><div class="txt-ia">' + esc(m.tipo === 'resumo' ? m.txt.replace(/^Resumo do dia [^\n]*\n+/, '') : m.txt) + '</div>' +
-      (m.contato && contato(m.contato) ? '<button class="btn peq abre-ct" data-c="' + m.contato + '">Abrir conversa com ' + esc(contato(m.contato).nome) + '</button>' : '') +
+      (m.contato && contato(m.contato) ? '<button class="btn peq abre-ct" data-c="' + m.contato + '">Abrir conversa com ' + esc(contato(m.contato).nome) + '</button>' : '') + botaoAviso(m) +
       '<span class="h">' + hm(m.ts) + '</span></div>';
   }
   function desenhaIA(){
@@ -2086,6 +2087,8 @@
     fio.addEventListener('click', function(e){
       var c = e.target.closest('.chip-ia'); if (c && c.hasAttribute('data-sugj')) return modalSugJuntar(); if (c) return perguntaIA(c.textContent);
       var a = e.target.closest('.abre-ct'); if (a) abre(+a.getAttribute('data-c'));
+      var al = e.target.closest('[data-alvo-l]'); if (al) return abreRodada(al.getAttribute('data-alvo-l'));
+      if (e.target.closest('[data-alvo-v]')) vai('buscaleads');
     });
     var ta = $('#texto');
     ta.addEventListener('input', function(){ cresceCx(ta); });
@@ -2180,7 +2183,8 @@
   if (atual === 'demos' || atual === 'paginas'){ clAbaIni = atual; atual = 'clientes'; history.replaceState(null, '', '#clientes'); }
   if (atual === 'canais'){ atual = 'ajustes'; history.replaceState(null, '', '#ajustes'); }
   if (!VISTAS.some(function(v){ return v.id === atual; })) atual = 'mensagens';
-  var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], soRasc = false, secSel = [];
+  var BUSCA_INI = Core.param('busca'); if (BUSCA_INI) history.replaceState(null, '', location.pathname + '#mensagens'); // veio da notificação de leads encontrados
+  var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], soRasc = false, secSel = [], rodadaSel = ''; // rodadaSel: mostra só os leads de uma busca; não é salvo entre aparelhos
   /* Lista de conversas: posição de rolagem e quantas conversas aparecem, por aba (sobrevivem a abrir uma conversa e a redesenhar a tela). */
   var PAG = 30, posLista = {entrada:0, prospeccao:0, finalizado:0}, limLista = {entrada:PAG, prospeccao:PAG, finalizado:PAG}, maisCarregando = {}, atualizandoLista = false, travaAba = 0;
   function ehMovel(){ return matchMedia('(max-width:760px)').matches; }
@@ -2311,7 +2315,38 @@
   /* ---------- avisos ---------- */
   /* Ponte para core/fidelidade-ui.js (recompensas, estoque e notas). */
   window.AC = {S:function(){ return S; }, salva:function(){ salva(); }, aviso:aviso, desenha:desenha, esc:esc, ic:ic, hoje:function(){ return HOJE; }, addDias:addDias, contato:contato, vai:vai,
-    abreContato:function(id){ vai('mensagens'); abre(id); }, abreLeads:function(){ aba = 'prospeccao'; busca = ''; canaisSel = []; sel = null; vai('mensagens'); }, empresa:function(){ try { return localStorage.getItem('abertocore-empresa-nome') || CONFIG.empresa; } catch (e){ return CONFIG.empresa; } }};
+    abreContato:function(id){ vai('mensagens'); abre(id); }, abreLeads:function(r, senao){ abreRodada(r, senao); }, empresa:function(){ try { return localStorage.getItem('abertocore-empresa-nome') || CONFIG.empresa; } catch (e){ return CONFIG.empresa; } }};
+  /* abre Leads só com os contatos de uma busca. r pode ser o começo da marca (todas as rodadas do dia).
+     senaoTodos: sem nenhum lead marcado (buscas antigas), mostra a lista toda em vez de uma tela vazia. */
+  function daRodada(c, r){
+    r = r || rodadaSel; if (!r) return false;
+    if (r === 'prontas') return !c.ignorado && stDe(c) !== 'finalizado' && temRasc(c); // a mensagem usada sai da lista
+    if (r.indexOf('t:') === 0){ var t = +r.slice(2), k = c.criadoTs || 0; return c.origem === 'Busca de leads' && k > t - 90000 && k < t + 30000; } // avisos antigos, sem a marca da busca: pelo horário em que o lead entrou
+    return !!c.lead && String(c.lead.rodada || '').indexOf(r) === 0;
+  }
+  function deRodada(c){ return daRodada(c); }
+  /* para onde um aviso do assistente leva: {l: leads} ou {v: tela}. Avisos antigos não têm destino gravado: sai do texto. */
+  function alvoAviso(m){
+    var a = m.alvo || '', t = m.txt || '';
+    if (m.de !== 'ia' || m.tipo !== 'aviso') return null;
+    if (a.indexOf('leads:') === 0) return {l: a.slice(6)};
+    if (a.indexOf('tela:') === 0) return {v: a.slice(5)};
+    if (/^Mensagens prontas da noite/.test(t)) return {l: 'prontas'};
+    if (/^\d+ leads? da busca entr/.test(t)) return {l: 't:' + m.ts};
+    return /esperam? .*em Buscar leads\.$/.test(t) ? {v: 'buscaleads'} : null;
+  }
+  function botaoAviso(m){
+    var a = alvoAviso(m); if (!a) return '';
+    if (a.v) return a.v === 'buscaleads' ? '<button class="btn peq" data-alvo-v="buscaleads">Abrir Buscar leads</button>' : '';
+    var n = S.contatos.filter(function(c){ return daRodada(c, a.l); }).length;
+    if (!n) return '';
+    return '<button class="btn peq" data-alvo-l="' + esc(a.l) + '">' + (a.l === 'prontas' ? 'Ver leads com mensagem pronta (' + n + ')' : n === 1 ? 'Ver o lead' : 'Ver os ' + n + ' leads') + '</button>';
+  }
+  function abreRodada(r, senaoTodos){
+    rodadaSel = String(r || ''); aba = 'prospeccao'; busca = ''; sel = null; convMovel = false;
+    if (senaoTodos && !S.contatos.some(deRodada)) rodadaSel = '';
+    vai('mensagens');
+  }
   function aviso(html, alvo){
     var d = document.createElement('div'); d.innerHTML = html; $('#aviso').appendChild(d);
     setTimeout(function(){ d.remove(); }, 4200);
@@ -2338,7 +2373,8 @@
   }
   function abreAlvo(a){
     if (!a) return;
-    if (a.c != null && contato(a.c)) { vai('mensagens'); abre(a.c); }
+    if (a.l) abreRodada(a.l);
+    else if (a.c != null && contato(a.c)) { vai('mensagens'); abre(a.c); }
     else if (a.v && VISTAS.some(function(v){ return v.id === a.v; })) vai(a.v);
   }
   (function(){
@@ -3128,6 +3164,8 @@
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('message', function(e){
       var d = e.data || {}; if (!d.abertocoreNotif) return;
+      if (d.busca){ abreRodada(decodeURIComponent(d.busca)); return; }
+      if (d.destino === 'buscaleads'){ vai('buscaleads'); return; }
       if (d.destino === 'depoimentos' && BELEZA){ vai('depoimentos'); return; }
       if (d.ia){ if (atual !== 'mensagens') vai('mensagens'); abreIA(); return; }
       if (d.contato && contato(d.contato)){ if (atual !== 'mensagens') vai('mensagens'); abre(d.contato); }
@@ -3298,9 +3336,9 @@
     bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; if (abre){ montaPop(nFiltros()); acoesProspeccao(); } pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
     pf.addEventListener('click', function(e){ e.stopPropagation(); });
     pf.addEventListener('toggle', function(e){ var d = e.target; if (d && d.classList && d.classList.contains('pf-sec')) pfAberto[d.getAttribute('data-nome')] = d.open; }, true);
-    pf.addEventListener('click', function(e){ var bo = e.target.closest('[data-ord]'); if (bo){ e.preventDefault(); var k = +bo.getAttribute('data-ord'); ordemLeads = ordemLeads === k ? -1 : k; try { localStorage.setItem('abertocore-ordem-leads', String(ordemLeads)); } catch (x){} desenhaLista(); acoesProspeccao(); return; } if (e.target.closest('#filLimpa')){ canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
+    pf.addEventListener('click', function(e){ var bo = e.target.closest('[data-ord]'); if (bo){ e.preventDefault(); var k = +bo.getAttribute('data-ord'); ordemLeads = ordemLeads === k ? -1 : k; try { localStorage.setItem('abertocore-ordem-leads', String(ordemLeads)); } catch (x){} desenhaLista(); acoesProspeccao(); return; } if (e.target.closest('#filLimpa')){ rodadaSel = ''; canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
     pf.addEventListener('change', function(e){
-      var v = e.target.value;
+      var v = e.target.value; rodadaSel = ''; // escolheu um filtro: volta a valer a lista toda
       if (e.target.name === 'fComSt'){ COM.status = v; desenhaLista(); return; }
       if (e.target.name === 'fComPost'){ COM.post = v; desenhaLista(); return; }
       if (e.target.name === 'fResp'){ respSel = v; desenhaLista(); return; }
@@ -3432,6 +3470,7 @@
     var global = !!q && !soAba && (!a || a === aba);
     return S.contatos.filter(function(c){
       var st = a || aba;
+      if (rodadaSel && !q && st === 'prospeccao') return daRodada(c); // da busca clicada, em qualquer aba que estejam agora
       var vis = global || (c.ignorado ? st === 'finalizado' : (stDe(c) === st || (st === 'entrada' && stDe(c) === 'esperando')));
       return vis && (!canaisSel.length || canaisSel.indexOf(c.canal) >= 0) &&
         (!respSel || (respSel === 'eu' ? c.resp === MEU_ID : respSel === 'sem' ? !c.resp : c.resp === respSel)) &&
@@ -3457,6 +3496,12 @@
   }
   /* ---------- linha de Arquivados no topo de cada caixa ---------- */
   function nArquivados(){ return S.contatos.filter(function(c){ return abaDe(c) === 'finalizado'; }).length; }
+  function faixaRodada(){
+    if (!rodadaSel || busca.trim()) return '';
+    var n = S.contatos.filter(deRodada).length, pr = rodadaSel === 'prontas', ts = +rodadaSel.split(/[-:]/).pop(), dia = rodadaSel.indexOf('t:') === 0 ? new Date(ts).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : rodadaSel.slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+    var de = pr ? 'com mensagem pronta' : 'da busca de ' + dia + (!pr && ts > 1e12 ? ' às ' + new Date(ts).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '');
+    return '<div class="faixa-rodada" role="status"><span>' + (n ? 'Mostrando <b>' + n + (n === 1 ? ' lead' : ' leads') + '</b> ' + de : 'Nenhum lead ' + de + (pr ? ' agora' : ' por aqui. Eles podem ter sido excluídos ou ainda estar chegando')) + '.</span><button type="button" class="btn peq" data-todos-leads>Mostrar todos os leads</button></div>';
+  }
   function linhaTopoPane(k){
     if (k === 'finalizado') return '<button type="button" class="arq-linha volta" data-volta-arq>' + ic('voltar') + '<span>Voltar</span><b>Arquivados</b></button>';
     var n = nArquivados();
@@ -3972,12 +4017,13 @@
         var ordem = [0, 1, 2, 3]; if (ordemLeads >= 0){ ordem.splice(ordem.indexOf(ordemLeads), 1); ordem.unshift(ordemLeads); }
         html = ordem.map(function(i){ var g = grp[i]; return g.length ? '<div class="div-lista' + (i >= 2 ? ' esp' : '') + '">' + rotG[i] + ' <span>' + g.length + '</span></div>' + fatia(g).map(itemContato).join('') : ''; }).join('');
       }
-      pane.innerHTML = linhaTopoPane(a[0]) + (a[0] === 'entrada' ? fixo : '') + ((a[0] === 'entrada' || a[0] === 'prospeccao') ? avisoSug : '') + (html ? html : L.length ? fatia(L).map(itemContato).join('') :
-        (S.contatos.length ? '<div class="vazio">Nenhuma conversa ' + {entrada:'na entrada', esperando:'esperando o cliente', finalizado:'arquivada', prospeccao:'em prospecção'}[a[0]] + '.' + (a[0] === 'prospeccao' ? '<br>Importe uma lista de leads em <b>Ajustes</b>.' : '') + '</div>' :
+      pane.innerHTML = linhaTopoPane(a[0]) + (a[0] === 'entrada' ? fixo : '') + ((a[0] === 'prospeccao' && faixaRodada()) || ((a[0] === 'entrada' || a[0] === 'prospeccao') ? avisoSug : '')) + (html ? html : L.length ? fatia(L).map(itemContato).join('') :
+        a[0] === 'prospeccao' && rodadaSel && !q ? '' : (S.contatos.length ? '<div class="vazio">Nenhuma conversa ' + {entrada:'na entrada', esperando:'esperando o cliente', finalizado:'arquivada', prospeccao:'em prospecção'}[a[0]] + '.' + (a[0] === 'prospeccao' ? '<br>Importe uma lista de leads em <b>Ajustes</b>.' : '') + '</div>' :
           '<div class="vazio">Nenhum contato ainda.<br>Cadastre o primeiro cliente ou lead.<br><button class="btn pri" id="vazioNovo">' + ic('mais') + 'Novo contato</button></div>'));
       var mostradas = lim - resto;
       if (L.length > mostradas) pane.insertAdjacentHTML('beforeend', '<div class="mais-rod" data-mais="' + a[0] + '"><span class="spin" aria-hidden="true"></span><button type="button" class="btn peq" data-mais-btn>Mostrar mais conversas (' + (L.length - mostradas) + ')</button></div>');
       pane.scrollTop = y; if (lisEl){ lisEl.scrollTop = yl; atualizaFaixa(); }
+      var tl = pane.querySelector('[data-todos-leads]'); if (tl) tl.onclick = function(){ rodadaSel = ''; pane.scrollTop = 0; desenhaLista(); };
       var sj = pane.querySelector('[data-sugj]'); if (sj) sj.onclick = modalSugJuntar;
     });
   }
@@ -7378,7 +7424,7 @@
       desenhaLista();
     } else {
       desenhaNav(); if (atual === 'mensagens') desenhaLista();
-      if (m.de === 'ia' && (m.tipo === 'aviso' || m.tipo === 'resumo')) aviso('<b>Assistente:</b> ' + esc(m.tipo === 'resumo' ? 'o resumo do dia chegou.' : m.txt.slice(0, 120)));
+      if (m.de === 'ia' && (m.tipo === 'aviso' || m.tipo === 'resumo')) aviso('<b>Assistente:</b> ' + esc(m.tipo === 'resumo' ? 'o resumo do dia chegou.' : m.txt.slice(0, 120)), alvoAviso(m));
     }
   });
   document.addEventListener('focusout', function(){
@@ -7476,6 +7522,7 @@
     };
     atualizaTrUser();
   })();
+  if (BUSCA_INI){ rodadaSel = BUSCA_INI; aba = 'prospeccao'; sel = null; }
   desenha();
   ligaVivo();
   if (CONVITE) telaConvite(CONVITE);

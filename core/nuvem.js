@@ -475,7 +475,7 @@
       var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (!d || !d.record || d.record.empresa !== auth.empresa || d.action !== 'create') return;
       var r = d.record;
-      window.dispatchEvent(new CustomEvent('nuvem:iachat', { detail: { id: r.id, de: r.de, tipo: r.tipo, txt: r.txt, autor: r.autor, contato: r.contato || null, ts: r.ts } }));
+      window.dispatchEvent(new CustomEvent('nuvem:iachat', { detail: { id: r.id, de: r.de, tipo: r.tipo, txt: r.txt, autor: r.autor, contato: r.contato || null, alvo: r.alvo || '', ts: r.ts } }));
     });
   }
   function statusWa() {

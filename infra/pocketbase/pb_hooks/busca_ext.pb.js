@@ -64,8 +64,7 @@ routerAdd("POST", "/api/abertocore/busca/extensao/resultado", (e) => {
     try {
       const emp = ext.getString("empresa")
       const txt = r.auto ? n + (n === 1 ? " lead da busca entrou" : " leads da busca entraram") + " em Conversas > Leads." : n + (n === 1 ? " lead da extensão espera" : " leads da extensão esperam") + " em Buscar leads."
-      require(`${__hooks}/ia.js`).postaChat($app, emp, "ia", "aviso", txt, "")
-      require(`${__hooks}/push.js`).notifica($app, emp, "ia", { titulo: "Busca de leads", corpo: txt, url: r.auto ? "/#mensagens" : "/#buscaleads", tag: "busca-leads" })
+      require(`${__hooks}/ia.js`).postaChat($app, emp, "ia", "aviso", txt, "", null, r.rodada ? "leads:" + r.rodada : "tela:buscaleads") // o push sai junto (push.pb.js)
     } catch (er) {}
   }
   return e.json(200, r)

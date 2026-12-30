@@ -76,7 +76,7 @@ function recebeResultado(app, ext, tarefaId, corpo, agora) {
   const novo = Object.assign({}, passos, { resultado: total, meta: Math.max(0, alvo - r.hoje) })
   if (depois) novo.depois = depois; else delete novo.depois
   t.set("estado", depois ? "pendente" : "concluida"); t.set("motivo", avisos.join(" ").slice(0, 300)); t.set("passos", novo); app.save(t)
-  return { ok: true, stats: r.stats, total: total, sobras: r.sobras, continua: depois || "", auto: perfil.getString("modo") === "auto" }
+  return { ok: true, stats: r.stats, total: total, sobras: r.sobras, rodada: r.rodada, continua: depois || "", auto: perfil.getString("modo") === "auto" }
 }
 // Quando a busca volta sozinha. pedido: "ja" (parou antes do teto por hora) ou "hora" (bateu o teto por hora). '' = terminou por hoje.
 function proximaHora(pedido, falta, dia, agora, app, emp) {

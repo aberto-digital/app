@@ -267,17 +267,19 @@ function agendaDaEmpresa(app, empresaId, de, ate) {
 }
 
 // ---------- conversa "Assistente AbertoCore" ----------
-function postaChat(app, empresaId, de, tipo, txt, autor, contato) {
+// alvo (opcional): para onde o aviso leva ao ser clicado, "leads:<rodada>", "leads:prontas" (com mensagem pronta) ou "tela:<nome>"
+function postaChat(app, empresaId, de, tipo, txt, autor, contato, alvo) {
   const r = new Record(app.findCollectionByNameOrId("ia_chat"))
   r.set("empresa", empresaId); r.set("de", de); r.set("tipo", tipo)
   r.set("txt", String(txt || "").slice(0, 20000)); r.set("autor", autor || "")
   if (contato) r.set("contato", contato)
+  if (alvo) r.set("alvo", alvo)
   r.set("ts", Date.now())
   app.save(r)
   return chatJson(r)
 }
 function chatJson(r) {
-  return { id: r.id, de: r.getString("de"), tipo: r.getString("tipo"), txt: r.getString("txt"), autor: r.getString("autor"), contato: r.getInt("contato") || null, ts: r.getInt("ts") }
+  return { id: r.id, de: r.getString("de"), tipo: r.getString("tipo"), txt: r.getString("txt"), autor: r.getString("autor"), contato: r.getInt("contato") || null, alvo: r.getString("alvo"), ts: r.getInt("ts") }
 }
 function chatDaEmpresa(app, empresaId, limite) {
   return app.findRecordsByFilter("ia_chat", "empresa = {:e}", "-ts", limite || 200, 0, { e: empresaId }).map(chatJson).reverse()
@@ -611,8 +613,7 @@ function resumoRascunhosNoite(app) {
       })
       if (!ab && !fu) return
       const txt = "Mensagens prontas da noite: " + ab + (ab === 1 ? " abertura" : " aberturas") + " e " + fu + (fu === 1 ? " follow-up" : " follow-ups") + " para a Prospecção de hoje."
-      try { postaChat(app, emp, "ia", "aviso", txt, "") } catch (e) {}
-      try { require(`${__hooks}/push.js`).notifica(app, emp, "ia", { titulo: "Mensagens prontas", corpo: txt, url: "/#mensagens", tag: "rascunhos-noite" }) } catch (e) {}
+      try { postaChat(app, emp, "ia", "aviso", txt, "", null, "leads:prontas") } catch (e) {} // o push sai junto (push.pb.js)
     } catch (e) { app.logger().warn("ia: resumo da noite falhou", "erro", String(e.message || e)) }
   })
 }

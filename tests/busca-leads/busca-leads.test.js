@@ -137,7 +137,8 @@ t('aprovaLote: aprova alguns, e aprovar de novo não faz nada', () => {
   const app = fakeApp()
   const r = B.rodaPerfil(app, recPerfil(app, perfilBusca({ meta: 3 })), { http: httpPlaces([lugares(0, 3)]) })
   const ids = JSON.parse(r.lote.getString('itens')).map((c) => c.id)
-  assert.deepStrictEqual(B.aprovaLote(app, r.lote, [ids[0]]), { criados: 1, atualizados: 0 })
+  const a1 = B.aprovaLote(app, r.lote, [ids[0]]); assert.strictEqual(a1.criados, 1); assert.strictEqual(a1.atualizados, 0)
+  assert.strictEqual(JSON.parse(app.store.contatos[0].getString('dados')).lead.rodada, a1.rodada) // o aviso de aprovação abre só estes
   assert.deepStrictEqual(B.aprovaLote(app, r.lote, ids), { criados: 0, atualizados: 0 })
   assert.strictEqual(app.store.contatos.length, 1)
 })

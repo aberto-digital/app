@@ -15,11 +15,14 @@
   var sel = {};           // lote id -> {item id: true}
   var ext = null, receitas = [], codigo = null; // extensão do Chrome: estado, receitas candidatas (só agência) e código de pareamento mostrado
 
+  var VERSAO_EXT = '0.2.0', ZIP_EXT = 'downloads/extensao-abertocore.zip?v=' + VERSAO_EXT; // gerado por extensao/empacota.sh
+  var ajudaAberta = {}; // quais passo a passo a pessoa abriu ou fechou: a tela se redesenha sozinha
+
   function AC() { return window.AC; }
   function esc(s) { return AC().esc(s); }
   function $(s, r) { return (r || document).querySelector(s); }
   function api(m, c, b) { return window.Nuvem.req(m, '/api/abertocore/busca' + c, b); }
-  function aviso(h) { AC().aviso(h); }
+  function aviso(h, alvo) { AC().aviso(h, alvo); }
   function msgErro(e) { return String((e && e.message) || e || 'Não deu certo agora. Tente de novo.'); }
 
   var DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -83,7 +86,7 @@
     if (!t) return '';
     if (esperaHora(t)) { // bateu o teto por hora sem chegar à meta: volta sozinha
       var a = t.resultado || {}, h0 = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje.novos : 0;
-      return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? (p.modo === 'auto' ? ' <button class="bl-link" data-ver-leads>Ver os leads</button>' : ' O que já chegou espera a sua aprovação nesta tela.') : '') + '</p>';
+      return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? (p.modo === 'auto' ? ' <button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>' : ' O que já chegou espera a sua aprovação nesta tela.') : '') + '</p>';
     }
     if (t.estado === 'pendente') return '<p class="nota-bot">Na fila: a extensão começa em até 1 minuto, com o Chrome aberto.</p>';
     if (t.estado === 'em_andamento') return '<p class="nota-bot">Buscando agora em uma janela separada. Pode levar alguns minutos; não feche essa janela.</p>';
@@ -95,8 +98,9 @@
     if (r.novos) partes.push('<b>' + pl(r.novos, 'lead novo', 'leads novos') + '</b>');
     if (r.atualizados) partes.push(pl(r.atualizados, 'contato com dados novos', 'contatos com dados novos'));
     if (!partes.length) return '<p class="nota-bot">Busca concluída sem leads novos' + (r.existentes ? ': ' + pl(r.existentes, 'encontrado já estava', 'encontrados já estavam') + ' na sua base' : ' para os filtros (' + esc(filtrosTxt(p.perfil)) + ')') + '.' + mot + '</p>';
-    return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + (p.modo === 'auto' ? ' em Conversas > Leads. <button class="bl-link" data-ver-leads>Ver os leads</button>' : ', esperando a sua aprovação nesta tela.') + mot + '</p>';
+    return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + (p.modo === 'auto' ? ' em Conversas > Leads. <button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>' : ', esperando a sua aprovação nesta tela.') + mot + '</p>';
   }
+  function rodadasDe(t) { return t.dia + '-' + t.perfil_id + '-'; } // todas as rodadas de hoje desta busca
   function esperaHora(t) { return t.estado === 'pendente' && Date.parse(t.depois || '') > Date.now(); }
   function horaTxt(iso) { return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   function motivoTxt(m) {
@@ -140,6 +144,26 @@
       }).join('') + '</table>' +
       '<div class="bl-bts"><button class="btn pri" data-ap-sel="' + l.id + '"' + (n && !ocupado ? '' : ' disabled') + '>Aprovar selecionados (' + n + ')</button><button class="btn" data-ap-todos="' + l.id + '"' + (ocupado ? ' disabled' : '') + '>Aprovar o lote todo</button><button class="btn" data-desc="' + l.id + '"' + (ocupado ? ' disabled' : '') + '>Descartar</button></div></section>';
   }
+  function ajuda(id, titulo, aberta, passos) {
+    var ab = ajudaAberta[id] == null ? aberta : ajudaAberta[id];
+    return '<details class="bl-ajuda" data-ajuda="' + id + '"' + (ab ? ' open' : '') + '><summary>' + titulo + '</summary><ol>' + passos.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ol></details>';
+  }
+  function blocoInstalar(conectada) {
+    var pag = '<b>chrome://extensions</b> <button class="bl-link" data-copia-ext>Copiar endereço</button>';
+    return '<p class="nota-bot" style="margin:10px 0 0">Versão ' + VERSAO_EXT + ', para o Chrome no computador (Windows, Mac ou Linux). Não funciona no celular.</p>' +
+      ajuda('instalar', 'Como instalar', !conectada, [
+        'Baixe o arquivo e extraia o ZIP em um lugar fixo, como Documentos. Não apague essa pasta depois: o Chrome usa a extensão a partir dela.',
+        'No Chrome, digite ' + pag + ' na barra de endereço e tecle Enter.',
+        'Ligue o <b>Modo do desenvolvedor</b>, no canto superior direito.',
+        'Clique em <b>Carregar sem compactação</b> e escolha a pasta <b>abertocore-extensao</b>.',
+        'Aqui, clique em <b>Conectar extensão</b> para gerar o código.',
+        'Clique no ícone da extensão, ao lado da barra de endereço, leia o aviso, marque que aceita e cole o código.',
+        'Crie uma busca, ou clique em <b>Editar</b> em uma salva, e marque <b>Buscar também no meu navegador</b>. Ela roda com o Chrome aberto.']) +
+      ajuda('atualizar', 'Como atualizar', false, [
+        'Abra ' + pag + ' e veja a versão da extensão do AbertoCore. Se já for ' + VERSAO_EXT + ', está tudo certo.',
+        'Se for menor, baixe o arquivo e substitua os arquivos da pasta onde você instalou pelos novos.',
+        'Em chrome://extensions, clique no botão de recarregar da extensão. Ela continua conectada.']);
+  }
   function blocoExtensao() {
     var conectada = ext && ext.extensoes.length;
     var u = ext && ext.tarefas[0];
@@ -149,8 +173,8 @@
       (u ? '<p class="nota-bot">Última tarefa (' + esc(u.dia.split('-').reverse().join('/')) + '): ' + esc({ pendente: 'esperando a extensão', em_andamento: 'em andamento', concluida: 'concluída', falhou: 'falhou' }[u.estado] || u.estado) + (u.motivo ? ' · ' + esc(motivoTxt(u.motivo)) : '') + '</p>' : '') +
       (codigo ? '<div class="bl-perfil"><p style="margin:0 0 6px">Cole este código na extensão (vale ' + codigo.expira_em_min + ' minutos, uso único):</p><p style="font:700 22px/1.2 ui-monospace,monospace;letter-spacing:2px;margin:0">' + esc(codigo.codigo) + '</p></div>' : '') +
       (erro ? '<p class="bl-erro">' + esc(erro) + '</p>' : '') +
-      '<div class="bl-bts"><button class="btn pri" id="blCodigo"' + (ocupado ? ' disabled' : '') + '>' + (conectada ? 'Conectar outro navegador' : 'Conectar extensão') + '</button></div>' +
-      '<p class="nota-bot">Para instalar a extensão, peça o arquivo à abertodigital. Depois clique no ícone dela e cole o código acima.</p></section>';
+      '<div class="bl-bts"><a class="btn' + (conectada ? '' : ' pri') + '" id="blBaixa" href="' + ZIP_EXT + '" download="extensao-abertocore.zip">Baixar a extensão</a><button class="btn' + (conectada ? ' pri' : '') + '" id="blCodigo"' + (ocupado ? ' disabled' : '') + '>' + (conectada ? 'Conectar outro navegador' : 'Conectar extensão') + '</button></div>' +
+      blocoInstalar(conectada) + '</section>';
   }
   function blocoReceitas() {
     if (!st.agencia || !receitas.length) return '';
@@ -247,7 +271,13 @@
     Array.prototype.forEach.call(el.querySelectorAll('[data-sel]'), function (c) {
       c.onchange = function () { sel[c.getAttribute('data-sel')][c.value] = c.checked; desenha(); };
     });
-    Array.prototype.forEach.call(el.querySelectorAll('[data-ver-leads]'), function (b) { b.onclick = function () { puxaContatos(); AC().abreLeads(); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-ver-leads]'), function (b) { b.onclick = function () { puxaContatos(); AC().abreLeads(b.getAttribute('data-ver-leads'), true); }; });
+    el.querySelectorAll('[data-ajuda]').forEach(function (d) { d.querySelector('summary').onclick = function () { ajudaAberta[d.getAttribute('data-ajuda')] = !d.open; }; });
+    el.querySelectorAll('[data-copia-ext]').forEach(function (b) {
+      b.onclick = function () { // o Chrome não deixa uma página abrir chrome://, só copiar
+        Promise.resolve().then(function () { return navigator.clipboard.writeText('chrome://extensions'); }).then(function () { aviso('Endereço copiado. Cole na barra de endereço do Chrome.'); }, function () { aviso('Não consegui copiar. Digite <b>chrome://extensions</b> na barra de endereço.'); });
+      };
+    });
     var cb = $('#blCodigo', el); if (cb) cb.onclick = function () { roda(function () { return api('POST', '/extensao/codigo').then(function (j) { codigo = j; }); }); };
     Array.prototype.forEach.call(el.querySelectorAll('[data-desc-ext]'), function (b) {
       b.onclick = function () { if (window.confirm('Desconectar este navegador? A extensão para de receber tarefas.')) roda(function () { return api('POST', '/extensao/desconectar', { id: b.getAttribute('data-desc-ext') }).then(function () { codigo = null; }); }); };
@@ -260,7 +290,7 @@
     });
     function aprova(id, ids) {
       roda(function () {
-        return api('POST', '/lote/aprovar', { id: id, itens: ids }).then(function (j) { aviso('<b>' + j.criados + '</b> lead(s) novo(s) na Prospecção e <b>' + j.atualizados + '</b> atualizado(s).'); puxaContatos(); });
+        return api('POST', '/lote/aprovar', { id: id, itens: ids }).then(function (j) { aviso('<b>' + j.criados + '</b> lead(s) novo(s) na Prospecção e <b>' + j.atualizados + '</b> atualizado(s).', j.rodada && j.criados + j.atualizados ? { l: j.rodada } : null); puxaContatos(); });
       });
     }
     Array.prototype.forEach.call(el.querySelectorAll('[data-ap-sel]'), function (b) {
@@ -274,6 +304,7 @@
 
   var css = document.createElement('style');
   css.textContent = '.bl-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:16px;align-items:start}.bl-col{display:grid;gap:16px}@media(max-width:900px){.bl-grade{grid-template-columns:1fr}}' +
+    '.bl-ajuda{border-top:1px solid var(--linha);padding:10px 0 0;margin-top:10px}.bl-ajuda summary{cursor:pointer;font-weight:700;font-size:14px}.bl-ajuda ol{margin:8px 0 0;padding-left:22px;font-size:14px;line-height:1.5}.bl-ajuda li{margin-bottom:6px;overflow-wrap:anywhere}' +
     '.bl-link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--azul,#2f6fed);text-decoration:underline;cursor:pointer}' +
     '.bl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bl-h small{font-size:12.5px;font-weight:600;color:var(--sec)}.bl-plus{font-size:11px;font-weight:800;background:#FFF2D6;color:#8a5a00;padding:3px 8px;border-radius:99px}' +
     '.bl-msg{padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}.bl-msg.eu{background:#EEF3FF;margin-left:auto}.bl-msg.ia{background:#FFF7E3;border:1px solid #F5DFA8}.bl-msg small{display:block;font-size:11px;font-weight:700;color:#8a5a00;margin-bottom:3px}' +

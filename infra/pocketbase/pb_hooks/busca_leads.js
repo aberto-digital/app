@@ -143,7 +143,8 @@ function dadosLead(c) {
   return l
 }
 // Grava no AbertoCore os itens aprovados: novo vira contato, atualizacao preenche só o que estava vazio.
-function aprovaItens(app, empresaId, itens) {
+// rodada: marca quais leads vieram juntos, para a notificação abrir só eles.
+function aprovaItens(app, empresaId, itens, rodada) {
   const ind = criaIndice(app, empresaId)
   const col = app.findCollectionByNameOrId("contatos")
   const hoje = diaBR()
@@ -160,6 +161,7 @@ function aprovaItens(app, empresaId, itens) {
       CAMPOS_LEAD.map(noLead).concat(FATOS_LEAD).forEach((k) => { if (!vazio(l[k]) && vazio(d.lead[k])) d.lead[k] = l[k] })
       if (m.indexOf("score") >= 0) { d.lead.score = l.score; d.lead.scoreMotivo = l.scoreMotivo }
       if (d.status === "prospeccao" && vazio(d.lead.oportunidade)) d.lead.preparar = true
+      if (rodada) d.lead.rodada = rodada
       if (m.indexOf("telefone") >= 0) { d.tel = String(c.tel).slice(0, 40); x.r.set("telefone", d.tel); x.t = LA.tel(d.tel) }
       if (m.indexOf("instagram") >= 0) { d.usuario = LA.ig(c.ig); d.lead.insta = d.usuario; x.g = d.usuario }
       x.r.set("dados", d)
@@ -174,7 +176,7 @@ function aprovaItens(app, empresaId, itens) {
     const d = {
       id: ind.maior, nome: String(c.empresa), negocio: String(c.empresa), canal: canal, tipo: "Lead", etapa: "Novo contato", valor: 0, followup: null,
       status: "prospeccao", tel: telTxt, origem: "Busca de leads", nota: "", naoLidas: 0, criado: hoje, criadoTs: Date.now(),
-      lead: Object.assign(dadosLead(c), { preparar: true }), // busca_preparo.js escreve a oportunidade e a primeira mensagem
+      lead: Object.assign(dadosLead(c), rodada ? { preparar: true, rodada: rodada } : { preparar: true }), // busca_preparo.js escreve a oportunidade e a primeira mensagem
       msgs: [{ de: "sis", txt: "Lead trazido pela busca de leads em " + hoje.split("-").reverse().join("/") + (c.fonte ? " (fonte: " + c.fonte + ")" : "") + ". Nenhuma mensagem foi enviada.", ts: Date.now() }],
     }
     if (g) d.usuario = g
@@ -334,9 +336,10 @@ function fechaLote(app, rec, itens, erros, limite, opc) {
   const jaAberto = !!lote
   if (!lote) { lote = new Record(col); lote.set("empresa", empresaId); lote.set("perfil_id", rec.id); lote.set("dia", hoje) }
   lote.set("itens", jaAberto ? antes.itens.concat(itens) : itens); lote.set("erros", erros)
-  let status = "pendente"
+  let status = "pendente", rodada = ""
   if (rec.getString("modo") === "auto" && itens.length) {
-    const r = aprovaItens(app, empresaId, itens.filter((c) => c.situacao !== "existente"))
+    rodada = novaRodada(hoje, rec.id)
+    const r = aprovaItens(app, empresaId, itens.filter((c) => c.situacao !== "existente"), rodada)
     stats.aprovados = r.criados + r.atualizados
     status = "aprovado"
   } else if (!itens.length) status = "descartado" // nada a aprovar
@@ -350,8 +353,10 @@ function fechaLote(app, rec, itens, erros, limite, opc) {
   rec.set("stats", acum)
   rec.set("ultima_exec", hoje)
   app.save(rec)
-  return { lote: lote, stats: stats, erros: erros, sobras: sobras, hoje: h.novos }
+  return { lote: lote, stats: stats, erros: erros, sobras: sobras, hoje: h.novos, rodada: rodada }
 }
+// "dia-perfil-momento": o começo serve para juntar as rodadas do mesmo dia.
+function novaRodada(dia, perfilId) { return dia + "-" + perfilId + "-" + Date.now() }
 function somaStats(a, b) {
   const o = {}
   ;["encontrados", "novos", "atualizados", "existentes", "aprovados"].forEach((k) => { o[k] = ((a && a[k]) || 0) + ((b && b[k]) || 0) })
@@ -413,7 +418,9 @@ function aprovaLote(app, lote, ids) {
   if (lote.getString("status") !== "pendente") return { criados: 0, atualizados: 0 }
   const itens = lerJson(lote, "itens", [])
   const sel = itens.filter((c) => c.situacao !== "existente" && (!ids || ids.indexOf(c.id) >= 0))
-  const r = aprovaItens(app, lote.getString("empresa"), sel)
+  const rodada = novaRodada(lote.getString("dia"), lote.getString("perfil_id"))
+  const r = aprovaItens(app, lote.getString("empresa"), sel, rodada)
+  r.rodada = rodada
   const s = lerJson(lote, "stats", {})
   s.aprovados = r.criados + r.atualizados
   lote.set("stats", s); lote.set("status", "aprovado")

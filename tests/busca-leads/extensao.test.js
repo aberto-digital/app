@@ -111,6 +111,17 @@ t('continua sozinha: volta na próxima hora com o que falta, soma o dia e para n
   // meta batida e "Rodar agora": busca mais uma meta
   B.criaTarefa(app, perfil, h2, true); assert.strictEqual(E.proximaTarefa(app, ext, h2).passos.meta, 3)
 })
+t('meta editada no meio do dia vale para a busca de hoje: continua até a meta nova e reabre a que terminou', () => {
+  const { app, ext, perfil, B } = cenario(), p0 = JSON.parse(perfil.getString('perfil'))
+  const muda = (meta) => { const antes = JSON.parse(perfil.getString('perfil')); perfil.set('perfil', Object.assign({}, p0, { meta })); if (B.ajustaTarefa) B.ajustaTarefa(app, perfil, antes, agora) }
+  perfil.set('ativo', true); perfil.set('perfil', Object.assign({}, p0, { meta: 2 }))
+  const tarefa = B.criaTarefa(app, perfil, agora); E.proximaTarefa(app, ext, agora)
+  muda(5) // com a busca rodando
+  const r = E.recebeResultado(app, ext, tarefa.id, { candidatos: ['um', 'dois', 'tres'].map((n) => ({ empresa: 'Salão ' + n, ig: 'salao' + n })), continua: 'hora' }, agora)
+  assert.strictEqual(r.stats.novos, 3); assert.ok(r.continua); assert.strictEqual(tarefa.getString('estado'), 'pendente')
+  muda(3); assert.strictEqual(tarefa.getString('estado'), 'concluida') // já bateu
+  muda(6); assert.strictEqual(tarefa.getString('estado'), 'pendente'); assert.strictEqual(E.proximaTarefa(app, ext, agora).passos.meta, 3)
+})
 t('não continua depois da meia-noite nem sem pedido da extensão; "Rodar agora" não espera a hora', () => {
   const { app, ext, perfil, B } = cenario(), noite = new Date('2026-12-25T02:30:00Z') // 23h30 em Brasília
   const tarefa = B.criaTarefa(app, perfil, noite); E.proximaTarefa(app, ext, noite)

@@ -66,11 +66,13 @@ routerAdd("POST", "/api/abertocore/busca/perfil", (e) => {
   let rec
   if (b.id) rec = R.doEmpresa($app.findRecordById("busca_perfis", String(b.id)), emp)
   else { rec = new Record($app.findCollectionByNameOrId("busca_perfis")); rec.set("empresa", emp) }
+  const antes = b.id ? R.lerJson(rec, "perfil", {}) : null
   rec.set("nome", String(b.nome || (b.perfil && b.perfil.nome) || n.perfil.ramos.join(", ")).slice(0, 80))
   rec.set("perfil", n.perfil)
   rec.set("ativo", b.ativo !== false)
   rec.set("modo", b.modo === "auto" ? "auto" : "manual")
   $app.save(rec)
+  if (antes) B.ajustaTarefa($app, rec, antes)
   return e.json(200, { ok: true, id: rec.id })
 }, $apis.requireAuth("users"))
 

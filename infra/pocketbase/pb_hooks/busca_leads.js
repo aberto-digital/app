@@ -409,6 +409,23 @@ function criaTarefa(app, rec, agora, manual) {
   app.save(t)
   return t
 }
+// A busca foi editada: a tarefa de hoje guardou uma cópia da meta e dos critérios, então passa a valer o que acabou de ser salvo.
+// Meta maior reabre a busca que já tinha terminado; meta já batida encerra a que esperava a próxima hora.
+function ajustaTarefa(app, rec, antes, agora) {
+  agora = agora || new Date()
+  const p = lerJson(rec, "perfil", {}), meta = p.meta || 10, mudou = meta !== ((antes && antes.meta) || 10)
+  const t = app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && perfil_id = {:p} && dia = {:d}", "", 1, 0, { e: rec.getString("empresa"), p: rec.id, d: diaBR(agora) })[0]
+  if (!t || t.getString("estado") === "falhou") return null
+  const q = lerJson(t, "passos", {}), feitos = novosHoje(rec, agora), falta = Math.max(0, meta - feitos)
+  q.ramos = p.ramos; q.cidades = p.cidades; q.instagram = !!(p.fontes && p.fontes.instagram)
+  if (mudou) {
+    q.alvo = meta; q.meta = falta
+    if (t.getString("estado") === "concluida" && falta > 0 && meta > ((antes && antes.meta) || 10) && rec.getBool("ativo") && p.fontes && p.fontes.navegador) { t.set("estado", "pendente"); t.set("motivo", "") }
+    else if (t.getString("estado") === "pendente" && !falta) { t.set("estado", "concluida"); delete q.depois }
+  }
+  t.set("passos", q); app.save(t)
+  return t
+}
 // Amostra para mostrar na conversa: roda como um perfil de verdade, mas não grava lote, números nem a data da última execução.
 function amostra(app, rec, http) { return rodaPerfil(app, rec, { amostra: true, http: http }) }
 function enriquecePerfil(c, p, http) { return p.fontes && p.fontes.places !== false ? enriquece(c, http) : c }
@@ -444,4 +461,4 @@ function conversa(app, cfg, historico, texto, chama) {
   return { resposta: resposta, perfil: perfil }
 }
 
-module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, novosHoje, somaStats, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }
+module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, ajustaTarefa, novosHoje, somaStats, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }

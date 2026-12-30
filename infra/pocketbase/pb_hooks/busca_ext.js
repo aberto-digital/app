@@ -47,6 +47,7 @@ function proximaTarefa(app, ext, agora) {
   agora = agora || new Date()
   const emp = ext.getString("empresa")
   const todas = app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && (estado = 'pendente' || estado = 'em_andamento')", "created", 20, 0, { e: emp }).filter((x) => {
+    if (lerJson(x, "passos", {}).onde === "servidor") return false // essa roda sem o Chrome
     if (!lerJson(x, "passos", {}).depois || x.getString("dia") === B.diaBR(agora)) return true
     x.set("estado", "concluida"); app.save(x); return false // o dia virou sem bater a meta: a busca de hoje começa do zero
   })

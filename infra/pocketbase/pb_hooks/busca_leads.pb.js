@@ -32,7 +32,7 @@ routerAdd("GET", "/api/abertocore/busca", (e) => {
   })
   let agencia = false
   try { agencia = $app.findRecordById("empresas", emp).getString("nome") === "abertodigital" && e.auth.getString("papel") !== "equipe" } catch (er) {}
-  return e.json(200, { plus: true, agencia: agencia, apify: plano.apify, teto: plano.teto, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, rodando: rodando, dia: B.diaBR() })
+  return e.json(200, { plus: true, agencia: agencia, apify: plano.apify, servidor: plano.servidor ? require(`${__hooks}/busca_servidor.js`).estado($app) : null, teto: plano.teto, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, rodando: rodando, dia: B.diaBR() })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/conversa", (e) => {
@@ -69,6 +69,7 @@ routerAdd("POST", "/api/abertocore/busca/perfil", (e) => {
   const n = B.normalizaPerfil(b.perfil)
   if (!n.ok) throw new BadRequestError(n.erro)
   if (n.perfil.fontes.apify && !plano.apify) n.perfil.fontes.apify = false
+  if (n.perfil.fontes.servidor && !plano.servidor) throw new BadRequestError("A busca pelo servidor não está ligada para esta empresa.")
   let rec
   if (b.id) rec = R.doEmpresa($app.findRecordById("busca_perfis", String(b.id)), emp)
   else { rec = new Record($app.findCollectionByNameOrId("busca_perfis")); rec.set("empresa", emp) }
@@ -86,7 +87,10 @@ routerAdd("POST", "/api/abertocore/busca/perfil/apagar", (e) => {
   const R = require(`${__hooks}/busca_rotas.js`)
   const B = require(`${__hooks}/busca_leads.js`)
   const { emp } = R.exigePlus(e, B, true)
-  $app.delete(R.doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp))
+  const rec = R.doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp), id = rec.id
+  $app.delete(rec)
+  try { $app.delete($app.findFirstRecordByFilter("busca_servidor", "chave = {:c}", { c: "mem:" + id })) } catch (er) {} // o que a busca pelo servidor guardou
+  $app.findRecordsByFilter("busca_tarefas", "perfil_id = {:p} && (estado = 'pendente' || estado = 'em_andamento')", "", 5, 0, { p: id }).forEach((t) => { t.set("estado", "concluida"); $app.save(t) })
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
 
@@ -96,7 +100,7 @@ routerAdd("POST", "/api/abertocore/busca/rodar", (e) => {
   const { emp } = R.exigePlus(e, B, true)
   const rec = R.doEmpresa($app.findRecordById("busca_perfis", String((e.requestInfo().body || {}).id || "")), emp)
   const r = B.rodaPerfil($app, rec, { manual: true })
-  return e.json(200, { ok: true, tarefa: !!(R.lerJson(rec, "perfil", {}).fontes || {}).navegador, stats: r.stats, erros: r.erros })
+  return e.json(200, { ok: true, tarefa: !!r.tarefa || !!(R.lerJson(rec, "perfil", {}).fontes || {}).navegador, servidor: !!(R.lerJson(rec, "perfil", {}).fontes || {}).servidor, stats: r.stats, erros: r.erros })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/lote/aprovar", (e) => {
@@ -117,6 +121,22 @@ routerAdd("POST", "/api/abertocore/busca/lote/descartar", (e) => {
   if (lote.getString("status") === "pendente") { lote.set("status", "descartado"); $app.save(lote) }
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
+
+// Chave do Apify (só a abertodigital). Entra, é conferida na hora e nunca volta para o app.
+routerAdd("POST", "/api/abertocore/busca/servidor/chave", (e) => {
+  const R = require(`${__hooks}/busca_rotas.js`)
+  if (!R.agencia(e)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const V = require(`${__hooks}/busca_servidor.js`), b = e.requestInfo().body || {}
+  try { return e.json(200, b.apagar ? V.apagaChave($app) : V.salvaChave($app, b.token)) } catch (er) { throw new BadRequestError(String((er && er.message) || er).replace(/^Error:\s*/, "")) }
+}, $apis.requireAuth("users"))
+
+// Busca pelo servidor: um passo por minuto. Se um passo demorar, o próximo minuto espera.
+cronAdd("busca-servidor", "* * * * *", () => {
+  const s = $app.store(), ocupado = Number(s.get("busca-servidor")) || 0
+  if (Date.now() - ocupado < 5 * 60000) return
+  s.set("busca-servidor", Date.now())
+  try { require(`${__hooks}/busca_servidor.js`).trabalha($app) } finally { s.set("busca-servidor", 0) }
+})
 
 cronAdd("busca-leads-preparo", "*/5 * * * *", () => {
   const r = require(`${__hooks}/busca_preparo.js`).prepara($app)

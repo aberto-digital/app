@@ -3,15 +3,11 @@
 //   A equipe da abertodigital cria o acesso de uma empresa cliente e recebe um link de convite.
 //   A cliente abre o link, cria a própria senha e já entra no app. Ninguém mais conhece a senha.
 
-// Quem pode criar acessos: dono/admin da empresa "abertodigital" (a função fica dentro de cada rota
-// porque o PocketBase isola o escopo de cada handler).
+// Quem pode criar acessos: dono/admin da empresa "abertodigital" (acesso.js: ehAgencia).
 
 routerAdd("GET", "/api/abertocore/admin/empresas", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const lista = e.app.findRecordsByFilter("empresas", "id != ''", "nome", 200, 0).map((r) => {
     const us = e.app.findRecordsByFilter("users", "empresa = {:e}", "email", 50, 0, { e: r.id })
     return { id: r.id, nome: r.getString("nome"), plano: r.getString("plano"), usuarios: us.map((u) => ({ email: u.getString("email"), papel: u.getString("papel") })) }
@@ -21,11 +17,8 @@ routerAdd("GET", "/api/abertocore/admin/empresas", (e) => {
 
 // cria uma empresa cliente nova (vazia), para depois gerar o acesso dela
 routerAdd("POST", "/api/abertocore/admin/empresa", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const b = e.requestInfo().body || {}
   const nome = String(b.nome || "").replace(/\s+/g, " ").trim().slice(0, 80)
   const plano = ["Start", "Presença", "Completo", "Piloto", "Teste"].indexOf(b.plano) >= 0 ? b.plano : "Completo"
@@ -45,11 +38,8 @@ routerAdd("POST", "/api/abertocore/admin/empresa", (e) => {
 
 // muda o plano de uma empresa cliente (valores internos: Start, "Presença" = Completo, Completo = Personalizado, Piloto, Teste)
 routerAdd("POST", "/api/abertocore/admin/plano", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const b = e.requestInfo().body || {}
   if (["Start", "Presença", "Completo", "Piloto", "Teste"].indexOf(b.plano) < 0) throw new BadRequestError("Plano inválido.")
   let emp
@@ -60,11 +50,8 @@ routerAdd("POST", "/api/abertocore/admin/plano", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/admin/acesso", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const b = e.requestInfo().body || {}
   const email = String(b.email || "").trim().toLowerCase().slice(0, 200)
   const papel = b.papel === "equipe" ? "equipe" : "dono"
@@ -139,22 +126,16 @@ routerAdd("POST", "/api/abertocore/convite", (e) => {
 // endereço e aparência da página de agendamento de uma empresa cliente (só a equipe da abertodigital)
 //   fica em empresas.perfil.agenda = { dominio, slug, marca:{ topo, cor, fundo, fonte, logo } }
 routerAdd("GET", "/api/abertocore/admin/agenda-marca", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   let emp; try { emp = e.app.findRecordById("empresas", e.request.url.query().get("empresa")) } catch (x) { throw new NotFoundError("Empresa não encontrada.") }
   let p = {}; try { p = JSON.parse(emp.getString("perfil") || "{}") || {} } catch (x) {}
   return e.json(200, { agenda: p.agenda || {}, site: p.site || "" })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/admin/agenda-marca", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const b = e.requestInfo().body || {}
   let emp; try { emp = e.app.findRecordById("empresas", String(b.empresa || "")) } catch (x) { throw new NotFoundError("Empresa não encontrada.") }
   const dom = String(b.dominio || "").toLowerCase().trim().replace(/^https?:\/\//, "").replace(/[\/:?#].*$/, "").replace(/\.$/, "")

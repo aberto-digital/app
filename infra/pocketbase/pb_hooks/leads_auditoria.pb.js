@@ -10,10 +10,7 @@
 // A chave fica na coleção leads_sync (painel do PocketBase), nunca neste repositório.
 
 routerAdd("POST", "/api/abertocore/leads-auditoria/sync", (e) => {
-  let chave = ""
-  try { chave = e.app.findRecordsByFilter("leads_sync", "chave != ''", "", 1, 0)[0].getString("chave") } catch (er) { chave = "" }
-  const enviada = e.request.header.get("X-Sync-Key") || ""
-  if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
+  require(`${__hooks}/acesso.js`).exigeChaveSync(e)
   const b = e.requestInfo().body || {}
   const linhas = Array.isArray(b.linhas) ? b.linhas : []
   if (linhas.length > 1000) throw new BadRequestError("Máximo de 1000 linhas por envio.")
@@ -23,10 +20,7 @@ routerAdd("POST", "/api/abertocore/leads-auditoria/sync", (e) => {
 })
 
 routerAdd("POST", "/api/abertocore/leads-importar", (e) => {
-  let chave = ""
-  try { chave = e.app.findRecordsByFilter("leads_sync", "chave != ''", "", 1, 0)[0].getString("chave") } catch (er) { chave = "" }
-  const enviada = e.request.header.get("X-Sync-Key") || ""
-  if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
+  require(`${__hooks}/acesso.js`).exigeChaveSync(e)
   const b = e.requestInfo().body || {}
   const leads = Array.isArray(b.leads) ? b.leads : []
   if (leads.length > 300) throw new BadRequestError("Máximo de 300 leads por envio.")
@@ -44,11 +38,8 @@ routerAdd("POST", "/api/abertocore/leads-importar", (e) => {
 })
 
 routerAdd("GET", "/api/abertocore/leads-auditoria", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const L = require(`${__hooks}/leads_auditoria.js`)
   const q = e.request.url.query()
   const r = L.acha(e.app, { tel: q.get("tel"), ig: q.get("ig"), nome: q.get("nome") })
@@ -57,20 +48,14 @@ routerAdd("GET", "/api/abertocore/leads-auditoria", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("GET", "/api/abertocore/leads-status", (e) => {
-  let chave = ""
-  try { chave = e.app.findRecordsByFilter("leads_sync", "chave != ''", "", 1, 0)[0].getString("chave") } catch (er) { chave = "" }
-  const enviada = e.request.header.get("X-Sync-Key") || ""
-  if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
+  require(`${__hooks}/acesso.js`).exigeChaveSync(e)
   const L = require(`${__hooks}/leads_auditoria.js`)
   return e.json(200, { ok: true, contatos: L.statusContatos(e.app) })
 })
 
 routerAdd("POST", "/api/abertocore/leads-auditoria/editar", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const b = e.requestInfo().body || {}
   const L = require(`${__hooks}/leads_auditoria.js`)
   const d = L.edita(e.app, b.lead_id, b.edicoes && typeof b.edicoes === "object" ? b.edicoes : {})
@@ -79,19 +64,13 @@ routerAdd("POST", "/api/abertocore/leads-auditoria/editar", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("GET", "/api/abertocore/leads-edicoes", (e) => {
-  let chave = ""
-  try { chave = e.app.findRecordsByFilter("leads_sync", "chave != ''", "", 1, 0)[0].getString("chave") } catch (er) { chave = "" }
-  const enviada = e.request.header.get("X-Sync-Key") || ""
-  if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
+  require(`${__hooks}/acesso.js`).exigeChaveSync(e)
   const L = require(`${__hooks}/leads_auditoria.js`)
   return e.json(200, { ok: true, edicoes: L.edicoesPendentes(e.app) })
 })
 
 routerAdd("POST", "/api/abertocore/leads-fila", (e) => {
-  let chave = ""
-  try { chave = e.app.findRecordsByFilter("leads_sync", "chave != ''", "", 1, 0)[0].getString("chave") } catch (er) { chave = "" }
-  const enviada = e.request.header.get("X-Sync-Key") || ""
-  if (!chave || chave.length < 24 || !$security.equal(chave, enviada)) throw new ForbiddenError("Chave inválida.")
+  require(`${__hooks}/acesso.js`).exigeChaveSync(e)
   const b = e.requestInfo().body || {}
   const itens = Array.isArray(b.itens) ? b.itens : []
   if (itens.length > 300) throw new BadRequestError("Máximo de 300 itens por envio.")

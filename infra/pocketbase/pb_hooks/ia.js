@@ -929,7 +929,7 @@ function assistir(app, cfg, rec, acao, rascunho) {
 }
 
 // ---------- usados pelas rotas ----------
-function podeConfigurar(auth) { return auth.getString("papel") !== "equipe" }
+function podeConfigurar(auth) { return require(`${__hooks}/acesso.js`).podeConfigurar(auth) }
 
 function situacao(cfg, empresaId) {
   if (!cfg) return { conectada: false, provedor: "gemini", modelo: MODELO_PADRAO, crm_auto: true, resumo_dia: true, uso: usoDoMes($app, empresaId), franquia: franquia($app, empresaId), resumo: null }

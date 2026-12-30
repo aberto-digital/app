@@ -30,8 +30,7 @@ routerAdd("GET", "/api/abertocore/busca", (e) => {
     const p = R.lerJson(t, "passos", {}) || {}
     return { perfil_id: t.getString("perfil_id"), estado: t.getString("estado"), iniciada: t.getString("iniciada"), progresso: R.lerJson(t, "progresso", null), depois: p.depois || "", passou: p.passou || "" }
   })
-  let agencia = false
-  try { agencia = $app.findRecordById("empresas", emp).getString("nome") === "abertodigital" && e.auth.getString("papel") !== "equipe" } catch (er) {}
+  const agencia = require(`${__hooks}/acesso.js`).ehAgencia($app, e.auth)
   return e.json(200, { plus: true, agencia: agencia, apify: plano.apify, servidor: plano.servidor ? require(`${__hooks}/busca_servidor.js`).estado($app) : null, teto: plano.teto, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, rodando: rodando, dia: B.diaBR() })
 }, $apis.requireAuth("users"))
 

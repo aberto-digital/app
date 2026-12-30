@@ -19,11 +19,8 @@ routerAdd("GET", "/api/abertocore/equipe", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("GET", "/api/abertocore/admin/ia-uso", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const I = require(`${__hooks}/ia.js`)
   const out = {}
   e.app.findRecordsByFilter("empresas", "id != ''", "nome", 200, 0).forEach((r) => {
@@ -33,11 +30,8 @@ routerAdd("GET", "/api/abertocore/admin/ia-uso", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/admin/franquia", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const I = require(`${__hooks}/ia.js`)
   const b = e.requestInfo().body || {}
   let emp
@@ -56,11 +50,8 @@ routerAdd("POST", "/api/abertocore/admin/franquia", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/admin/ia-extra", (e) => {
-  function agencia(app, auth) {
-    if (!auth || auth.getString("papel") === "equipe") return false
-    try { return app.findRecordById("empresas", auth.getString("empresa")).getString("nome") === "abertodigital" } catch (er) { return false }
-  }
-  if (!agencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
+  const { ehAgencia } = require(`${__hooks}/acesso.js`)
+  if (!ehAgencia(e.app, e.auth)) throw new ForbiddenError("Só a equipe da abertodigital.")
   const I = require(`${__hooks}/ia.js`)
   const b = e.requestInfo().body || {}
   let emp

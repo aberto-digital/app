@@ -24,7 +24,7 @@
   var auth = ler(CHAVE_AUTH);
   var mapa = ler(CHAVE_SYNC) || {};
   var timer = null, enviando = false, pendente = false, aplicandoRemoto = false, travado = false, emCurso = null;
-  var estado = 'local';
+  var estado = 'local', ultimoErro = '';
   var pronto = !auth, esperando = false; // com login, só envia depois de baixar o que está no servidor
 
   function ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -534,8 +534,8 @@
     '.nv-caixa button.nv-pri{background:#2F6FED;color:#fff;border-color:#2F6FED}.nv-erro{color:#d64545;font-size:13px;margin-top:10px;min-height:1em}';
   var chip;
   function marca(e, msg) {
-    var mudou = estado !== e;
-    estado = e;
+    var mudou = estado !== e || (e === 'erro' && ultimoErro !== (msg || ''));
+    estado = e; ultimoErro = e === 'erro' ? String(msg || '') : '';
     if (mudou) setTimeout(function () { window.dispatchEvent(new CustomEvent('nuvem:estado', { detail: { estado: e } })); }, 0);
     if (!chip) return;
     var txt = !auth ? 'Entrar' : e === 'ok' ? 'Salvo no servidor' : e === 'sincronizando' ? 'Salvando…' : e === 'erro' ? 'Sem conexão · tentar de novo' : 'Servidor';
@@ -596,7 +596,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciaUI); else iniciaUI();
 
   window.Nuvem = { atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, separar: separarContato, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
-    waConectado: function () { return !!wa.conectado; }, estado: function () { return estado; }, telaLogin: telaLogin,
+    waConectado: function () { return !!wa.conectado; }, estado: function () { return estado; }, erroMsg: function () { return ultimoErro; }, telaLogin: telaLogin,
     req: req, entrarComResposta: entrarComResposta,
     site: function (metodo, caminho) { return api(metodo, '/api/abertocore/site-metricas' + (caminho || '')); },
     ia: function (metodo, caminho, corpo) { return api(metodo, '/api/abertocore/ia' + (caminho || ''), corpo); }, waNumero: function () { return wa.numero; }, enviarWhatsApp: enviarWhatsApp,

@@ -3104,7 +3104,7 @@
   function vAjustes(){
     var m = temaEscolhido(), N = window.Nuvem, u = N && N.usuario();
     var st = N ? N.estado() : 'local';
-    var stTxt = {ok:'Tudo salvo no servidor', sincronizando:'Salvando…', erro:'Sem conexão com o servidor'}[st] || 'Conectando';
+    var stTxt = {ok:'Tudo salvo no servidor', sincronizando:'Salvando…', erro:'Sem conexão com o servidor'}[st] || 'Conectando'; if (st === 'erro' && N && N.erroMsg && N.erroMsg()) stTxt += ' (' + esc(N.erroMsg().slice(0, 120)) + ')';
     var segT = '<div class="seg seg-tema" id="segTema">' + [['claro','Claro'],['escuro','Escuro'],['sistema','Igual ao aparelho']].map(function(t){ return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (m === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var segI = '<div class="seg seg-tema" id="segIdioma" data-sem-traducao>' + [['pt','Português'],['en','English']].map(function(t){ return '<button type="button" data-l="' + t[0] + '" aria-pressed="' + (I18n.idioma() === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
     $('#vista').innerHTML = '<div class="ajustes aj-grade">' +
@@ -7606,7 +7606,7 @@
     /* salvar no servidor só troca o texto e a bolinha de estado; a página continua usável */
     if (atual === 'ajustes'){
       var d = $('.aj-em .d'), st = window.Nuvem ? Nuvem.estado() : 'local';
-      if (d) d.innerHTML = '<span class="pt-st ' + st + '"></span>' + ({ok:'Tudo salvo no servidor', sincronizando:'Salvando…', erro:'Sem conexão com o servidor'}[st] || 'Conectando');
+      if (d) d.innerHTML = '<span class="pt-st ' + st + '"></span>' + ({ok:'Tudo salvo no servidor', sincronizando:'Salvando…', erro:'Sem conexão com o servidor'}[st] || 'Conectando') + (st === 'erro' && window.Nuvem.erroMsg && Nuvem.erroMsg() ? ' (' + esc(Nuvem.erroMsg().slice(0, 120)) + ')' : '');
       else vAjustes();
     }
     if (window.atualizaTrUser) atualizaTrUser(); desenhaNav(); });

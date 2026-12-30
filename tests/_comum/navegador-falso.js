@@ -69,7 +69,7 @@ function criaNavegador(servidor, opcoes) {
   async function espera() { for (let i = 0; i < 6; i++) { do { await new Promise((r) => setImmediate(r)) } while (servidor.emVoo() > 0) } }
   async function rodaTimers() { const l = timers.splice(0).filter(Boolean); l.forEach((f) => f()); await espera() }
   const ler = (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }
-  return { ctx, Nuvem: ctx.window.Nuvem, localStorage, ler, espera, rodaTimers, eventos, pendentes: () => timers.filter(Boolean).length }
+  return { ctx, Nuvem: ctx.window.Nuvem, localStorage, copia: () => Array.from(mem.entries()), ler, espera, rodaTimers, eventos, pendentes: () => timers.filter(Boolean).length }
 }
 
 module.exports = { criaServidor, criaNavegador }

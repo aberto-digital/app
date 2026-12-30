@@ -421,6 +421,44 @@ function enviarFilaAoApp_(seco) {
 function enviarFilaHoje() { return enviarFilaAoApp_(false); }
 
 /** 1) Situação das conversas do AbertoCore -> aba Leads. */
+
+/**
+ * Leads que nasceram no AbertoCore (ex.: Buscar leads) e pediram a auditoria não têm linha na planilha, então a Tarefa 2 não os vê.
+ * Devolve as linhas novas (objetos {coluna: valor}) para os contatos com auditoria pedida que não batem com nenhum lead da planilha.
+ * leads: linhas atuais; contatos: o que o AbertoCore devolveu; hoje: AAAA-MM-DD.
+ */
+function linhasNovasDoApp_(leads, contatos, hoje) {
+  var idx = indiceLeads_(leads), maior = 0, novas = [], vistos = {};
+  leads.forEach(function (l) { var m = String(l['ID'] || '').match(/^L(\d+)$/); if (m) maior = Math.max(maior, Number(m[1])); });
+  contatos.forEach(function (c) {
+    if (!c.auditoriaPedida) return;
+    var t = tel_(c.tel), g = ig_(c.usuario), n1 = nome_(c.negocio), n2 = nome_(c.nome);
+    // qualquer chave já presente na planilha (mesmo repetida) = o lead existe: não cria linha duplicada
+    if ((t && idx.tel[t] !== undefined) || (g && idx.ig[g] !== undefined) || (n1 && idx.nome[n1] !== undefined) || (n2 && idx.nome[n2] !== undefined)) return;
+    var chave = t || g || n1 || n2; if (!chave || vistos[chave]) return; vistos[chave] = true;
+    var empresa = String(c.negocio || c.nome || '').trim(); if (!empresa) return;
+    var ld = c.lead || {};
+    maior++;
+    var o = { 'ID': 'L' + ('000' + maior).slice(-3), 'Empresa': empresa, 'WhatsApp': c.tel || '', 'Instagram': c.usuario || ld.insta || '', 'Ramo': ld.ramo || '',
+      'Endereço': ld.endereco || '', 'Bairro': ld.bairro || '', 'Cidade': ld.cidade || '', 'UF': ld.uf || '', 'País': ld.pais || '', 'Site': ld.site || '',
+      'Fonte': 'AbertoCore (lead criado no app)', 'Cadastrado em': hoje, 'Status': 'Interessado', 'Observações': 'Criado a partir do AbertoCore: auditoria pedida pelo lead.' };
+    o[COL_ENVIADO_APP_] = hoje; // já está no app: não reenviar
+    novas.push(o);
+  });
+  return novas;
+}
+
+/** Acrescenta no fim da aba Leads as linhas novas (só as colunas que existem). Devolve quantas. */
+function acrescentaLinhas_(aba, novas, seco) {
+  if (!novas.length) return 0;
+  if (seco) { novas.forEach(function (o) { Logger.log('[teste] criaria a linha ' + o['ID'] + ' · ' + o['Empresa']); }); return novas.length; }
+  var cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getDisplayValues()[0], ini = aba.getLastRow() + 1;
+  var vals = novas.map(function (o) { return cab.map(function (n) { return o[n] === undefined ? '' : o[n]; }); });
+  var rng = aba.getRange(ini, 1, vals.length, cab.length);
+  rng.setNumberFormat('@'); rng.setValues(vals);
+  return novas.length;
+}
+
 function puxarStatus_(seco) {
   var res = UrlFetchApp.fetch(URL_STATUS, { method: 'get', headers: { 'X-Sync-Key': chave_() }, muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error('AbertoCore respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
@@ -428,6 +466,11 @@ function puxarStatus_(seco) {
   var ss = planilha_(), aba = ss.getSheetByName(ABA);
   if (!seco) { garanteColuna_(aba, 'Resumo da conversa'); garanteColuna_(aba, 'Assumido em'); garanteColuna_(aba, 'Mensagens enviadas'); garanteColuna_(aba, 'Últimas mensagens'); garanteColuna_(aba, 'Último contato'); garanteColuna_(aba, 'Auditoria pedida em'); }
   var L = lerAba_(aba);
+  try { // lead que nasceu no app e pediu auditoria ganha linha na planilha, para a Tarefa 2 capturar
+    var criadas = acrescentaLinhas_(aba, linhasNovasDoApp_(L.linhas, contatos, diaBR_(Date.now())), seco);
+    if (criadas && !seco) L = lerAba_(aba);
+    if (criadas) Logger.log('Linhas criadas para leads do AbertoCore: ' + criadas);
+  } catch (e) { Logger.log('Linhas dos leads do app não criadas: ' + e.message); } // não derruba a rotina
   ['ID', 'Empresa', 'Status', 'Último contato', 'Data 1º contato', 'Score (0-10)', 'Motivo de perda', 'Última mensagem do lead', 'Follow-up 1 (dia 3)'].forEach(function (n) { if (L.h[n] === undefined) throw new Error('Coluna não encontrada: ' + n); });
   // variante do texto usada ontem (aba Fila do dia): coluna H, só das aberturas
   var variante = {}, fila = ss.getSheetByName(ABA_FILA);

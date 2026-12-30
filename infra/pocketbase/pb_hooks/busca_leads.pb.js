@@ -28,7 +28,7 @@ routerAdd("GET", "/api/abertocore/busca", (e) => {
   const parada = Date.now() - 30 * 60000
   const rodando = $app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && (estado = 'pendente' || estado = 'em_andamento')", "created", 10, 0, { e: emp }).filter((t) => t.getString("estado") === "pendente" || Date.parse(t.getString("iniciada") || "0") > parada).map((t) => {
     const p = R.lerJson(t, "passos", {}) || {}
-    return { perfil_id: t.getString("perfil_id"), estado: t.getString("estado"), iniciada: t.getString("iniciada"), progresso: R.lerJson(t, "progresso", null), depois: p.depois || "" }
+    return { perfil_id: t.getString("perfil_id"), estado: t.getString("estado"), iniciada: t.getString("iniciada"), progresso: R.lerJson(t, "progresso", null), depois: p.depois || "", passou: p.passou || "" }
   })
   let agencia = false
   try { agencia = $app.findRecordById("empresas", emp).getString("nome") === "abertodigital" && e.auth.getString("papel") !== "equipe" } catch (er) {}

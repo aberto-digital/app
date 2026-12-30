@@ -60,7 +60,7 @@ function botao(app, payload) {
   return b ? { a: a, texto: String(b.r) } : null
 }
 function publica(a) {
-  let posts = [], bs = []
+  let posts = []
   try { posts = JSON.parse(a.getString("posts") || "[]") || [] } catch (e) {}
   return {
     id: a.id, nome: a.getString("nome"), ativo: a.getBool("ativo"), gatilho: a.getString("gatilho"),

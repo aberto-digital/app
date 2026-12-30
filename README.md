@@ -64,6 +64,8 @@ Cartão "Site abertodigital.com" no fim do Dashboard (só aparece para a empresa
 
 Testes: `node tests/site-metricas/site-metricas.test.js`.
 
+**Todos os testes:** `node tests/rodar-todos.js` (ou `--sem-navegador` para pular os que abrem o Chrome pelo Playwright; também aceita um trecho do caminho, como `node tests/rodar-todos.js entrada`). Em todo pull request o workflow `testes.yml` roda os dois grupos; o de navegador ainda não bloqueia, porque `tests/extensao/tarefa.test.js` trava.
+
 ## Estrutura dos arquivos
 
 ```

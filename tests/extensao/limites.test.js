@@ -1,6 +1,6 @@
 // Testes dos tetos, do ritmo e da detecção de bloqueio da extensão (extensao/limites.js).
 // Rodar: node tests/extensao/limites.test.js
-const assert = require('assert'), path = require('path'), fs = require('fs')
+const assert = require('assert')
 const L = require('../../extensao/limites.js')
 const { chromium } = require('playwright')
 let n = 0

@@ -3,7 +3,6 @@
 // Provedor atual: Google Gemini (API generateContent). A chave fica em ia_config.api_key (escondida).
 
 const ETAPAS = ["Novo contato", "Qualificado", "Proposta enviada", "Negociação", "Fechado", "Perdido"]
-const FINAIS = ["Fechado", "Perdido"]
 const MODELO_PADRAO = "gemini-3.5-flash-lite"
 const FUSO_MS = -3 * 3600000 // Brasília
 
@@ -930,7 +929,7 @@ function assistir(app, cfg, rec, acao, rascunho) {
 }
 
 // ---------- usados pelas rotas ----------
-function podeConfigurar(auth) { return auth.getString("papel") !== "equipe" }
+function podeConfigurar(auth) { return require(`${__hooks}/acesso.js`).podeConfigurar(auth) }
 
 function situacao(cfg, empresaId) {
   if (!cfg) return { conectada: false, provedor: "gemini", modelo: MODELO_PADRAO, crm_auto: true, resumo_dia: true, uso: usoDoMes($app, empresaId), franquia: franquia($app, empresaId), resumo: null }

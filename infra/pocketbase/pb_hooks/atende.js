@@ -311,4 +311,4 @@ function registra(app, rec, r, extra) {
   app.save(rec)
 }
 
-module.exports = { diaUtilBR, agendaRetornoSemResposta, pedidoDeParada, marcaParada, rodaParadas, fatosDoContato, PADRAO, liga, recursoLigado, decide, registra, cfgAtendimento, aguardaRajada, segundosDeEspera }
+module.exports = { diaUtilBR, hojeBR, agendaRetornoSemResposta, pedidoDeParada, marcaParada, rodaParadas, fatosDoContato, PADRAO, liga, recursoLigado, decide, registra, cfgAtendimento, aguardaRajada, segundosDeEspera }

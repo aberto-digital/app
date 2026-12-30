@@ -33,7 +33,7 @@
     var el = document.querySelector('.rel') || document.querySelector('#doc');
     if (!el || !el.textContent.trim()) return devolve({ erro: 'O documento está vazio.' });
     // auditoria: cabe numa página A4 (piso de 66% para continuar legível)
-    var larg = 700, alvo = el, escala = 2;
+    var alvo = el;
     if (el.matches('.rel') && /\/auditoria\//.test(location.pathname)) {
       var alto = 1032 * 0.97, h = el.scrollHeight, z = h > alto ? Math.max(0.66, Math.floor(alto / h * 100) / 100) : 1;
       if (z < 1) {

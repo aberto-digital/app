@@ -227,7 +227,6 @@
     return '<div class="aud-l' + (e === 'confirmar' ? ' vz' : '') + '"><span>' + esc(rot) + '</span><span><b>' + val + '</b>' + tag + '</span></div>';
   }
 
-  var NO_CARD = ['Contato (pessoa)','Ramo','Serviço/produto','Endereço','Bairro','Cidade','UF','País','Score (0-10)'];
   function chip(t, k){ return '<span class="aud-chip' + (k ? ' ' + k : '') + '">' + esc(t) + '</span>'; }
 
   /* Cabeçalho: card do contato com os dados de "quem é" e os principais sinais */

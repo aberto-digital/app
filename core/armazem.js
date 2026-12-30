@@ -14,15 +14,18 @@
 
   function comprime(str) {
     var bytes = new TextEncoder().encode(str), n = bytes.length;
-    var out = new Uint16Array(n + 1), no = 0, dict = new Map(), prox = 256, w = -1;
+    var out = new Uint16Array(n + 1), no = 0, prox = 256, w = -1;
+    // dicionário em tabela de endereçamento aberto (vetores tipados): mesma saída do Map anterior, bem mais rápido em textos grandes
+    var TAM = 1 << 16, MASC = TAM - 1, chaves = new Int32Array(TAM).fill(-1), valores = new Uint16Array(TAM);
     for (var i = 0; i < n; i++) {
       var b = bytes[i];
       if (w < 0) { w = b; continue; }
-      var k = w * 256 + b, c = dict.get(k);
-      if (c !== undefined) { w = c; continue; }
+      var k = w * 256 + b, h = (Math.imul(k, -1640531535) >>> 16) & MASC;
+      while (chaves[h] !== -1 && chaves[h] !== k) h = (h + 1) & MASC;
+      if (chaves[h] === k) { w = valores[h]; continue; }
       out[no++] = w;
-      dict.set(k, prox++);
-      if (prox === MAX) { dict.clear(); prox = 256; }
+      chaves[h] = k; valores[h] = prox++;
+      if (prox === MAX) { chaves.fill(-1); prox = 256; }
       w = b;
     }
     if (w >= 0) out[no++] = w;

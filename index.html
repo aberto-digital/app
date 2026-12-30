@@ -4338,14 +4338,14 @@
           } else window.open('https://www.instagram.com/' + encodeURIComponent(uIg) + '/', '_blank', 'noopener'); // no computador o link de mensagem direta (ig.me/m) abre uma página preta: abre o perfil, onde está o botão Mensagem
         } else window.open('https://wa.me/' + foneWa(c.tel) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
         try { localStorage.setItem('abertocore_volta', JSON.stringify({id:c.id, ts:Date.now()})); } catch (e) {} // ao voltar do Instagram/WhatsApp, reabre este contato
-        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = ''; posEnvio(c, daProsp); novoRascunho(c);
+        c.msgs.push({de:'eq', txt:t, ts:agoraMs(), fora:igFora ? 'Instagram' : 'WhatsApp'}); c.status = stEnvio(c); agendaFollowDM(c); salva(); ta.value = ''; posEnvio(c, daProsp);
         desenhaLista(); desenhaConversa();
         return;
       }
       var m = {de:'eq', txt:t, ts:agoraMs()};
       if (via){ m.k = 'k' + m.ts.toString(36) + Math.random().toString(36).slice(2, 7); m.pend = true; }
       c.msgs.push(m); c.status = stEnvio(c); agendaFollowDM(c);
-      S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1; salva(); posEnvio(c, daProsp); novoRascunho(c);
+      S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1; salva(); posEnvio(c, daProsp);
       desenhaLista(); desenhaConversa();
       if (via){
         var cid = c.id;
@@ -5981,7 +5981,7 @@
     });
     if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
   }
-  setTimeout(function(){ try { limpaEmails(); limpaDuplicadas(); retomaEsperando(); corrigeRetornoVencido(); } catch (e) {} }, 2500);
+  setTimeout(function(){ try { limpaEmails(); limpaDuplicadas(); retomaEsperando(); corrigeRetornoVencido(); limpaRascunhosCedo(); } catch (e) {} }, 2500);
   /* Auditoria que o lead aceitou receber: assim que a captura chega ao app, gera o PDF sozinho (o gerador roda aqui no navegador) e deixa o link pronto na caixa da conversa. */
   function auditoriaPedidaDe(c){
     if (!c || c.ignorado || c.optout || c.tipo === 'Cliente') return 0;
@@ -6050,42 +6050,20 @@
   function stEnvio(c){ return semRetornoLead(c) ? 'prospeccao' : 'esperando'; }
   /* Mensagem enviada a um lead da Prospecção que ainda não respondeu: agenda o próximo follow-up (3, 7 e 14 dias desde a abertura). */
   function ligEnvios(c){ return (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).length; } // mensagens nossas que saíram (as que falharam não contam)
-  /* Depois de mandar uma mensagem a um lead da Prospecção, a IA já prepara a próxima (sem esperar a noite), a menos que a mensagem enviada combine uma data de retorno. */
-  function temDataRetorno(t){ return /\d{1,2} ?\/ ?\d{1,2}/.test(String(t || '')) || /\b(amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|semana que vem|proxima semana|mes que vem|daqui a \d+|dia \d{1,2})\b/.test(normTxt(t)); }
-  /* Várias DMs em seguida: as mensagens prontas são geradas uma de cada vez, sem sincronizar tudo de novo a cada uma e sem redesenhar a lista a cada resposta da IA */
-  var rascFila = [], rascRodando = false, rascTimer = null;
-  function rascRedesenha(){
-    if (rascTimer) return;
-    rascTimer = setTimeout(function(){ rascTimer = null; if (atual === 'mensagens' && !document.hidden) desenhaLista(); }, 500);
-  }
-  function rodaRascFila(){
-    if (rascRodando) return;
-    var it = rascFila.shift(); if (!it) return;
-    rascRodando = true;
-    var cid = it.cid, tsEq = it.tsEq;
-    Promise.resolve(Nuvem.enviar ? Nuvem.enviar() : null).then(function(){
-      return Nuvem.ia('POST', '/assistir', {contato:cid, acao:it.haCli ? 'retomar' : 'sugerir', texto:''});
-    }).then(function(j){
-      var cc = contato(cid); if (!cc || !j || !j.texto) return;
-      var ult = (cc.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).pop();
-      if (!ult || ult.ts !== tsEq || stDe(cc) !== 'prospeccao') return; // mandou outra coisa nesse meio tempo, ou o lead mudou de lugar
-      cc.rascunho = {txt:String(j.texto).slice(0, 900), ts:Date.now(), n:ligEnvios(cc)};
-      salva(); // o envio ao servidor sai sozinho logo em seguida
-      rascRedesenha();
-    }).catch(function(){}).then(function(){ rascRodando = false; setTimeout(rodaRascFila, 300); });
-  }
-  function novoRascunho(c){
-    if (!c || c.ignorado || c.esgotado || stDe(c) !== 'prospeccao' || !iaLogado() || !(iaSt && iaSt.conectada) || !Nuvem.ia) return;
-    var eq = (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).pop();
-    if (!eq || temDataRetorno(eq.txt)) return;
-    var cid = c.id;
-    rascFila = rascFila.filter(function(x){ return x.cid !== cid; });
-    rascFila.push({cid:cid, tsEq:eq.ts, haCli:(c.msgs || []).some(function(m){ return m.de === 'cli'; })});
-    rodaRascFila();
+  /* A mensagem de follow-up nasce só na véspera do retorno (à noite, no servidor, conforme "Antecedência do retorno"). Joga fora a que foi escrita cedo demais ou antes da última fala da conversa: ela não consideraria o que aconteceu depois. */
+  function limpaRascunhosCedo(){
+    var antec = S.ia && S.ia.rascDias != null && S.ia.rascDias !== '' ? (parseInt(S.ia.rascDias, 10) || 0) : 1, mudou = false;
+    (S.contatos || []).forEach(function(c){
+      var r = c.rascunho; if (!r || !r.txt || !ligEnvios(c)) return; // abertura de lead novo não tem data de retorno: fica
+      var cedo = c.followup && diffDias(c.followup) > antec;
+      var velha = (c.msgs || []).some(function(m){ return m.de !== 'sis' && !m.nota && !m.erro && (m.ts || 0) > (r.ts || 0); });
+      if (cedo || velha){ c.rascunho = null; c.rascunhoUsado = Math.max(c.rascunhoUsado || 0, r.ts || 0); mudou = true; }
+    });
+    if (mudou){ salva(); try { desenhaLista(); } catch (e) {} }
   }
   function agendaFollowDM(c, forca){
     if (!forca) c.filaDia = null; // saiu da fila de hoje: segue o retorno agendado
-    if (!forca && c.rascunho){ c.rascunhoUsado = Date.now(); c.rascunho = null; } // a mensagem pronta foi usada: a IA prepara a próxima à noite
+    if (!forca && c.rascunho){ c.rascunhoUsado = Date.now(); c.rascunho = null; } // a mensagem pronta foi usada: a próxima nasce na véspera do retorno
     if (c.tipo !== 'Cliente' && !c.ignorado && !semRetornoLead(c)){ // já respondeu antes: sem nova resposta, volta em 3, 4 e 7 dias úteis
       if (!forca && c.followup && diffDias(c.followup) > 0) return;
       var k = envSemResposta(c); c.esgotado = false;

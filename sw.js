@@ -19,6 +19,12 @@ self.addEventListener('push', function (e) {
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var d = e.notification.data || {};
+  // notificação que já estava na tela antes de existir o destino: sai do texto e do horário
+  if (!/[?&]busca=/.test(d.url || '')) {
+    var txt = e.notification.body || '';
+    var quem = /^Mensagens prontas da noite/.test(txt) ? 'prontas' : /^\d+ leads? da busca entr/.test(txt) ? 't:' + e.notification.timestamp : '';
+    if (quem) d = Object.assign({}, d, { ia: false, contato: null, url: '/?busca=' + encodeURIComponent(quem) + '#mensagens' });
+  }
   var alvo = new URL(d.url || '/#mensagens', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (lista) {
     for (var i = 0; i < lista.length; i++) {

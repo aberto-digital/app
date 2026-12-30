@@ -1084,6 +1084,7 @@
   .aviso{position:fixed;right:18px;top:86px;z-index:80;display:flex;flex-direction:column;gap:8px;pointer-events:none}
   .aviso div{background:var(--ink);color:#fff;padding:11px 15px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(16,26,44,.3);animation:sobe .25s ease-out;max-width:340px}
   .aviso div b{color:var(--ambar)}
+  .aviso .clica{pointer-events:auto;cursor:pointer}
   @keyframes sobe{from{transform:translateY(-10px);opacity:0}}
 
   @media (max-width:1180px){
@@ -2183,7 +2184,11 @@
   if (atual === 'demos' || atual === 'paginas'){ clAbaIni = atual; atual = 'clientes'; history.replaceState(null, '', '#clientes'); }
   if (atual === 'canais'){ atual = 'ajustes'; history.replaceState(null, '', '#ajustes'); }
   if (!VISTAS.some(function(v){ return v.id === atual; })) atual = 'mensagens';
-  var BUSCA_INI = Core.param('busca'); if (BUSCA_INI) history.replaceState(null, '', location.pathname + '#mensagens'); // veio da notificação de leads encontrados
+  var BUSCA_INI = Core.param('busca'); if (BUSCA_INI) { history.replaceState(null, '', location.pathname + '#mensagens'); guardaRodada(BUSCA_INI); } // veio da notificação de leads encontrados
+  else BUSCA_INI = rodadaGuardada();
+  /* o app se recarrega sozinho ao abrir com dados novos ou ao sair versão nova: sem isto o filtro da notificação se perdia */
+  function guardaRodada(r){ try { if (r) sessionStorage.setItem('abertocore-rodada', JSON.stringify({r:r, ts:Date.now()})); else sessionStorage.removeItem('abertocore-rodada'); } catch (e){} }
+  function rodadaGuardada(){ try { var g = JSON.parse(sessionStorage.getItem('abertocore-rodada') || 'null'); return g && Date.now() - g.ts < 60000 ? g.r : ''; } catch (e){ return ''; } }
   var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], soRasc = false, secSel = [], rodadaSel = ''; // rodadaSel: mostra só os leads de uma busca; não é salvo entre aparelhos
   /* Lista de conversas: posição de rolagem e quantas conversas aparecem, por aba (sobrevivem a abrir uma conversa e a redesenhar a tela). */
   var PAG = 30, posLista = {entrada:0, prospeccao:0, finalizado:0}, limLista = {entrada:PAG, prospeccao:PAG, finalizado:PAG}, maisCarregando = {}, atualizandoLista = false, travaAba = 0;
@@ -2345,11 +2350,13 @@
   function abreRodada(r, senaoTodos){
     rodadaSel = String(r || ''); aba = 'prospeccao'; busca = ''; sel = null; convMovel = false;
     if (senaoTodos && !S.contatos.some(deRodada)) rodadaSel = '';
+    guardaRodada(rodadaSel);
     vai('mensagens');
   }
   function aviso(html, alvo){
     var d = document.createElement('div'); d.innerHTML = html; $('#aviso').appendChild(d);
-    setTimeout(function(){ d.remove(); }, 4200);
+    if (alvo){ d.className = 'clica'; d.onclick = function(){ d.remove(); abreAlvo(alvo); }; }
+    setTimeout(function(){ d.remove(); }, alvo ? 8000 : 4200);
     guardaNotif(html, alvo);
   }
   /* ---------- central de notificações (sino): guarda os avisos deste aparelho ---------- */
@@ -2371,9 +2378,14 @@
     }).join('') : '<div class="sino-vazio">Nenhuma notificação por aqui.</div>';
     $('#sinoLimpa').hidden = !NOTIFS.length;
   }
+  // notificação guardada antes de existir o destino: sai do texto, como no chat do assistente
+  function alvoGuardado(n){
+    var e = document.createElement('div'); e.innerHTML = n.h;
+    return alvoAviso({de:'ia', tipo:'aviso', txt:e.textContent.replace(/^Assistente:\s*/, ''), ts:n.ts});
+  }
   function abreAlvo(a){
     if (!a) return;
-    if (a.l) abreRodada(a.l);
+    if (a.l) abreRodada(a.l, a.l.indexOf('t:') === 0);
     else if (a.c != null && contato(a.c)) { vai('mensagens'); abre(a.c); }
     else if (a.v && VISTAS.some(function(v){ return v.id === a.v; })) vai(a.v);
   }
@@ -2391,7 +2403,7 @@
       if (x){ var id = x.getAttribute('data-x'); NOTIFS = NOTIFS.filter(function(n){ return n.id !== id; }); salvaNotifs(); desenhaSino(); return; }
       var it = e.target.closest('[data-n]'); if (!it) return;
       var n = NOTIFS.filter(function(z){ return z.id === it.getAttribute('data-n'); })[0]; if (!n) return;
-      n.nova = false; salvaNotifs(); fecha(); desenhaSino(); abreAlvo(n.a);
+      n.nova = false; salvaNotifs(); fecha(); desenhaSino(); abreAlvo(n.a || alvoGuardado(n));
     });
     pn.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-n]')){ e.preventDefault(); e.target.click(); } });
     document.addEventListener('click', function(e){ if (!pn.hidden && document.contains(e.target) && !pn.contains(e.target) && !bt.contains(e.target)) fecha(); });
@@ -3164,7 +3176,7 @@
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('message', function(e){
       var d = e.data || {}; if (!d.abertocoreNotif) return;
-      if (d.busca){ abreRodada(decodeURIComponent(d.busca)); return; }
+      if (d.busca){ var rd = decodeURIComponent(d.busca); abreRodada(rd, rd.indexOf('t:') === 0); return; }
       if (d.destino === 'buscaleads'){ vai('buscaleads'); return; }
       if (d.destino === 'depoimentos' && BELEZA){ vai('depoimentos'); return; }
       if (d.ia){ if (atual !== 'mensagens') vai('mensagens'); abreIA(); return; }
@@ -3336,9 +3348,9 @@
     bf.onclick = function(e){ e.stopPropagation(); var abre = pf.hidden; if (abre){ montaPop(nFiltros()); acoesProspeccao(); } pf.hidden = !abre; bf.setAttribute('aria-expanded', abre); };
     pf.addEventListener('click', function(e){ e.stopPropagation(); });
     pf.addEventListener('toggle', function(e){ var d = e.target; if (d && d.classList && d.classList.contains('pf-sec')) pfAberto[d.getAttribute('data-nome')] = d.open; }, true);
-    pf.addEventListener('click', function(e){ var bo = e.target.closest('[data-ord]'); if (bo){ e.preventDefault(); var k = +bo.getAttribute('data-ord'); ordemLeads = ordemLeads === k ? -1 : k; try { localStorage.setItem('abertocore-ordem-leads', String(ordemLeads)); } catch (x){} desenhaLista(); acoesProspeccao(); return; } if (e.target.closest('#filLimpa')){ rodadaSel = ''; canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
+    pf.addEventListener('click', function(e){ var bo = e.target.closest('[data-ord]'); if (bo){ e.preventDefault(); var k = +bo.getAttribute('data-ord'); ordemLeads = ordemLeads === k ? -1 : k; try { localStorage.setItem('abertocore-ordem-leads', String(ordemLeads)); } catch (x){} desenhaLista(); acoesProspeccao(); return; } if (e.target.closest('#filLimpa')){ rodadaSel = ''; guardaRodada(''); canaisSel = []; respSel = ''; etiqSel = []; tipoSel = []; etapaSel = []; secSel = []; soRasc = false; COM.status = 'todos'; COM.post = ''; desenhaLista(); } });
     pf.addEventListener('change', function(e){
-      var v = e.target.value; rodadaSel = ''; // escolheu um filtro: volta a valer a lista toda
+      var v = e.target.value; rodadaSel = ''; guardaRodada(''); // escolheu um filtro: volta a valer a lista toda
       if (e.target.name === 'fComSt'){ COM.status = v; desenhaLista(); return; }
       if (e.target.name === 'fComPost'){ COM.post = v; desenhaLista(); return; }
       if (e.target.name === 'fResp'){ respSel = v; desenhaLista(); return; }
@@ -4023,7 +4035,7 @@
       var mostradas = lim - resto;
       if (L.length > mostradas) pane.insertAdjacentHTML('beforeend', '<div class="mais-rod" data-mais="' + a[0] + '"><span class="spin" aria-hidden="true"></span><button type="button" class="btn peq" data-mais-btn>Mostrar mais conversas (' + (L.length - mostradas) + ')</button></div>');
       pane.scrollTop = y; if (lisEl){ lisEl.scrollTop = yl; atualizaFaixa(); }
-      var tl = pane.querySelector('[data-todos-leads]'); if (tl) tl.onclick = function(){ rodadaSel = ''; pane.scrollTop = 0; desenhaLista(); };
+      var tl = pane.querySelector('[data-todos-leads]'); if (tl) tl.onclick = function(){ rodadaSel = ''; guardaRodada(''); pane.scrollTop = 0; desenhaLista(); };
       var sj = pane.querySelector('[data-sugj]'); if (sj) sj.onclick = modalSugJuntar;
     });
   }

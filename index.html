@@ -900,6 +900,8 @@
   @media (max-width:1000px){.ck-cols{grid-template-columns:1fr}.ck-pag{padding:10px 14px 64px}}
   .ia-st-linha{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}.ia-st-linha .ia-st{margin:0}
   .ck-abas{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+  .ld-pag .ro-item .bts{display:flex;gap:8px}@media (min-width:1100px){.ld-pag .ro-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.ld-pag .ro-lista .ro-txt{height:420px}}
+  .ld-pag .ck-aba[hidden]{display:none}.ld-pag .painel{margin:0 0 16px}
   .ck-aba{border:1px solid var(--linha,#e3e6ec);background:transparent;color:inherit;border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
   .ck-aba[aria-selected="true"]{background:var(--azul,#2F5BD3);border-color:var(--azul,#2F5BD3);color:#fff}
   .ck-item{border:1px solid var(--linha,#e3e6ec);border-radius:12px;padding:12px 14px;margin-bottom:10px}
@@ -1773,7 +1775,7 @@
 <script src="core/nuvem.js?v=27"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=4"></script>
-<script src="core/busca-leads-ui.js?v=6"></script>
+<script src="core/busca-leads-ui.js?v=7"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -2166,13 +2168,12 @@
     {id:'estoque', grupo:'config', cat:'Negócio', curto:'Estoque', nome:'Estoque', ic:'estoque', sub:'Saldo dos produtos, entradas e aviso de estoque baixo'},
     {id:'notas', grupo:'config', cat:'Negócio', curto:'Notas', nome:'Notas fiscais', ic:'arquivo', sub:'Rascunho, espelho e emissão das notas'},
     {id:'agendamento', grupo:'config', cat:'Negócio', curto:'Agendamento', nome:'Agendamento online', ic:'agenda', sub:'Página para o cliente marcar horário, com lembretes'},
-    {id:'buscaleads', grupo:'config', cat:'Negócio', curto:'Buscar leads', nome:'Buscar leads', ic:'busca', sub:'A IA busca leads novos todo dia, do jeito que você definir'},
-    {id:'leads', grupo:'config', cat:'Negócio', curto:'Leads', nome:'Importar leads', ic:'funil', sub:'Listas de prospecção em Excel ou CSV'},
     {id:'assistente', grupo:'config', cat:'Atendimento', curto:'Atendimento IA', nome:'Atendimento da IA', ic:'ia', sub:'Configurações gerais, chatbot e o que a IA sabe e usa nas respostas'},
+    {id:'leads', grupo:'config', cat:'Atendimento', curto:'Leads', nome:'Leads', ic:'funil', sub:'Busque com a IA, importe planilhas e organize as ligações'},
     {id:'clientes', grupo:'config', cat:'Agência', curto:'Clientes', nome:'Clientes', ic:'pessoas', sub:'Acesso ao app, páginas de cada cliente e links de demonstração', agencia:true},
     {id:'config', curto:'Ajustes', nome:'Configurações', ic:'prod', sub:'Produtos, atendimento automático e canais', oculta:true}
   ];
-  if (BELEZA) VISTAS.splice(VISTAS.map(function(v){ return v.id; }).indexOf('leads'), 0, {id:'depoimentos', grupo:'config', cat:'Negócio', curto:'Depoimentos', nome:'Depoimentos', ic:'msg', sub:'Aprove o que as clientes escrevem antes de aparecer no site'});
+  if (BELEZA) VISTAS.splice(VISTAS.map(function(v){ return v.id; }).indexOf('assistente'), 0, {id:'depoimentos', grupo:'config', cat:'Negócio', curto:'Depoimentos', nome:'Depoimentos', ic:'msg', sub:'Aprove o que as clientes escrevem antes de aparecer no site'});
   if (BELEZA) VISTAS.forEach(function(v){ if (v.id === 'agenda'){ v.nome = 'Agenda'; v.sub = 'Horários da semana, manutenções e retornos'; } if (v.id === 'produtos'){ v.nome = 'Serviços e preços'; v.curto = 'Serviços'; v.sub = 'O que você faz e por quanto'; } });
   var CONVITE = (location.hash.match(/^#convite=([A-Za-z0-9]{20,80})$/) || [])[1];
   if (CONVITE) history.replaceState(null, '', '#mensagens');
@@ -2182,6 +2183,8 @@
   var iaAbaSel = 'geral', clAbaIni = null;
   if (atual === 'conhecimento'){ atual = 'assistente'; iaAbaSel = 'config'; history.replaceState(null, '', '#assistente'); }
   if (atual === 'demos' || atual === 'paginas'){ clAbaIni = atual; atual = 'clientes'; history.replaceState(null, '', '#clientes'); }
+  var ldAba = '', ldPlus = null; // página Leads: aba escolhida pela pessoa ('' = a padrão) e estado do plus
+  if (atual === 'buscaleads'){ atual = 'leads'; ldAba = 'busca'; history.replaceState(null, '', '#leads'); } // endereço antigo, ainda usado nas notificações
   if (atual === 'canais'){ atual = 'ajustes'; history.replaceState(null, '', '#ajustes'); }
   if (!VISTAS.some(function(v){ return v.id === atual; })) atual = 'mensagens';
   var BUSCA_INI = Core.param('busca'); if (BUSCA_INI) { history.replaceState(null, '', location.pathname + '#mensagens'); guardaRodada(BUSCA_INI); } // veio da notificação de leads encontrados
@@ -2302,7 +2305,10 @@
     if (SUBS_NAV[id] && desktopLargo() && grupoNav(atual) === id && $('.trilho').classList.contains('aberta')){ subFechado[id] = !subFechado[id]; desenhaNav(); return; } // clicar de novo em Conversas, Calendário ou Painel recolhe as abas
     subFechado[id] = false; vai(id);
   });
-  function vai(id){ if (id !== atual) convMovel = false; atual = id; if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id); desenha(); }
+  function vai(id){
+    if (id === 'buscaleads'){ ldAba = 'busca'; id = 'leads'; }
+    if (id !== atual) convMovel = false; atual = id; if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id); desenha();
+  }
   function desenha(){
     var v = VISTAS.filter(function(x){ return x.id === atual; })[0];
     $('#titulo').textContent = v.nome; $('#subtitulo').textContent = v.sub;
@@ -2313,14 +2319,14 @@
     var app = $('#app'), emCfg = atual === 'config' || v.grupo === 'config';
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
-    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, 'dash-site':vDashSite, 'dash-ads':vDashAds, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, buscaleads:vBuscaLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, 'dash-site':vDashSite, 'dash-ads':vDashAds, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, buscaleads:vBuscaLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual]() : window.FidUI.vistas[atual]();
+    ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, 'dash-site':vDashSite, 'dash-ads':vDashAds, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, 'dash-site':vDashSite, 'dash-ads':vDashAds, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual]() : window.FidUI.vistas[atual]();
     desenhaMenuCfg();
   }
 
   /* ---------- avisos ---------- */
   /* Ponte para core/fidelidade-ui.js (recompensas, estoque e notas). */
   window.AC = {S:function(){ return S; }, salva:function(){ salva(); }, aviso:aviso, desenha:desenha, esc:esc, ic:ic, hoje:function(){ return HOJE; }, addDias:addDias, contato:contato, vai:vai,
-    abreContato:function(id){ vai('mensagens'); abre(id); }, abreLeads:function(r, senao){ abreRodada(r, senao); }, empresa:function(){ try { return localStorage.getItem('abertocore-empresa-nome') || CONFIG.empresa; } catch (e){ return CONFIG.empresa; } }};
+    abreContato:function(id){ vai('mensagens'); abre(id); }, abreLeads:function(r, senao){ abreRodada(r, senao); }, abaLeads:function(k){ ldAba = k; vai('leads'); }, empresa:function(){ try { return localStorage.getItem('abertocore-empresa-nome') || CONFIG.empresa; } catch (e){ return CONFIG.empresa; } }};
   /* abre Leads só com os contatos de uma busca. r pode ser o começo da marca (todas as rodadas do dia).
      senaoTodos: sem nenhum lead marcado (buscas antigas), mostra a lista toda em vez de uma tela vazia. */
   function daRodada(c, r){
@@ -2387,7 +2393,7 @@
     if (!a) return;
     if (a.l) abreRodada(a.l, a.l.indexOf('t:') === 0);
     else if (a.c != null && contato(a.c)) { vai('mensagens'); abre(a.c); }
-    else if (a.v && VISTAS.some(function(v){ return v.id === a.v; })) vai(a.v);
+    else if (a.v && (a.v === 'buscaleads' || VISTAS.some(function(v){ return v.id === a.v; }))) vai(a.v);
   }
   (function(){
     var pn = document.createElement('div'); pn.className = 'sino-pn'; pn.id = 'sinoPn'; pn.hidden = true; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Notificações');
@@ -2493,10 +2499,31 @@
     }).join('') + '</div>';
     $('#vista').onclick = function(e){ var b = e.target.closest('[data-v]'); if (b) vai(b.getAttribute('data-v')); };
   }
-  function vBuscaLeads(){ window.BuscaLeadsUI.vista(); }
+  /* Leads: tudo o que traz leads e prepara a ligação, numa página só. */
+  var LD_ABAS = [['busca','Buscar com a IA'], ['importar','Importar planilha'], ['roteiros','Roteiros de ligação'], ['extensao','Extensão do Chrome']];
+  function ldAtual(){ // quem não tem o plus (ou está na demonstração) começa pela planilha
+    var sem = ldPlus === false || !(window.Nuvem && Nuvem.logado && Nuvem.logado());
+    return ldAba && !(ldAba === 'extensao' && sem) ? ldAba : sem ? 'importar' : 'busca';
+  }
+  function ldEstado(e){ // vem de core/busca-leads-ui.js quando o servidor responde
+    ldPlus = e.plus; if (atual !== 'leads' || !$('#ldCorpo')) return;
+    if (ldAtual() !== $('#ldCorpo').getAttribute('data-ld')){ vLeads(); return; }
+    var x = $('#vista [data-ld-aba=extensao]'), b = $('#vista [data-ld-aba=busca]');
+    x.hidden = !e.plus;
+    x.innerHTML = 'Extensão do Chrome' + (e.receitas ? ' <span class="ck-bolha">' + e.receitas + '</span>' : '');
+    b.innerHTML = 'Buscar com a IA' + (e.plus ? '' : ' <span class="bl-plus">PLUS</span>') + (e.aprovar ? ' <span class="ck-bolha">' + e.aprovar + ' para aprovar</span>' : '');
+  }
   function vLeads(){
-    $('#vista').innerHTML = '<div class="ajustes">' + secImportLeads() + '</div>';
-    ligaImportLeads();
+    var k = ldAtual(), c = $('#ldCorpo'), srv = k === 'busca' || k === 'extensao';
+    if (!c || c.getAttribute('data-ld') !== k || !srv){
+      $('#vista').innerHTML = '<div class="ck-pag ld-pag"><div class="ck-abas" role="tablist">' + LD_ABAS.map(function(t){
+        return '<button class="ck-aba" type="button" role="tab" data-ld-aba="' + t[0] + '" aria-selected="' + (t[0] === k) + '"' + (t[0] === 'extensao' && !ldPlus ? ' hidden' : '') + '>' + t[1] + '</button>'; }).join('') + '</div><div id="ldCorpo" data-ld="' + k + '"></div></div>';
+      $$('#vista [data-ld-aba]').forEach(function(b){ b.onclick = function(){ ldAba = b.getAttribute('data-ld-aba'); vLeads(); }; });
+      c = $('#ldCorpo');
+    }
+    if (k === 'importar'){ c.innerHTML = secImportLeads(); ligaImportLeads(); }
+    if (k === 'roteiros'){ c.innerHTML = secRoteiros(); ligaRoteiros(); }
+    window.BuscaLeadsUI.vista(c, k, ldEstado);
   }
   var clAba = clAbaIni || 'clientes';
   function vClientesPag(){
@@ -3026,17 +3053,17 @@
   function secImportLeads(){
     return '<section class="painel" id="ajImport"><h2>Importar leads</h2><p class="nota-bot">Traga uma lista de prospecção em Excel (.xlsx) ou CSV, no formato padrão da planilha de leads. Os novos entram na aba <b>Prospecção</b>, sem repetir quem já está no AbertoCore e sem enviar nenhuma mensagem.</p>' +
         '<label class="imp-drop" id="impDrop">' + ic('mais') + '<b>Escolher arquivo</b><span>ou arraste aqui (.xlsx ou .csv)</span><input type="file" id="impArq" hidden accept=".xlsx,.xls,.ods,.csv"></label>' +
-        '<button class="btn" id="impModelo" type="button" style="margin-top:10px">Baixar modelo de planilha</button></section>' + secRoteiros();
+        '<button class="btn" id="impModelo" type="button" style="margin-top:10px">Baixar modelo de planilha</button></section>';
   }
   function secRoteiros(){
     var st = ligStats(), R = ligRoteiros();
     return '<section class="painel" id="ajRoteiros"><h2>Roteiros de ligação</h2><p class="nota-bot">Até ' + LIG_MAX_RO + ' roteiros. Cada lead novo recebe o roteiro ativo com menos leads, para comparar qual converte mais; o mesmo lead mantém o roteiro nas tentativas seguintes. Use {nome}, {negocio}, {resp}, {empresa} e {google}. Linhas com **negrito** viram destaque; separe os blocos com uma linha em branco.</p>' +
-      R.map(function(r){ var x = st[r.id] || {n:0, at:0, re:0};
+      '<div class="ro-lista">' + R.map(function(r){ var x = st[r.id] || {n:0, at:0, re:0};
         return '<div class="ro-item" data-ro="' + r.id + '"><div class="duas"><div class="campo"><label>Nome</label><input class="ro-nome" maxlength="40" value="' + esc(r.nome) + '"></div>' +
           '<label class="ro-at"><input type="checkbox" class="ro-ativo"' + (r.ativo ? ' checked' : '') + '> Ativo</label></div>' +
           '<div class="campo"><textarea class="ro-txt" rows="9">' + esc(r.txt) + '</textarea></div>' +
           '<div class="ro-met">' + x.n + (x.n === 1 ? ' ligação' : ' ligações') + ' · ' + x.at + ' atendidas' + (x.n ? ' (' + Math.round(100 * x.at / x.n) + '%)' : '') + ' · ' + x.re + (x.re === 1 ? ' reunião' : ' reuniões') + (x.at ? ' (' + Math.round(100 * x.re / x.at) + '% das atendidas)' : '') + '</div>' +
-          '<div class="bts"><button class="btn peq ro-salva" type="button">Salvar</button>' + (R.length > 1 ? '<button class="btn peq ro-del" type="button">Excluir</button>' : '') + '</div></div>'; }).join('') +
+          '<div class="bts"><button class="btn peq ro-salva" type="button">Salvar</button>' + (R.length > 1 ? '<button class="btn peq ro-del" type="button">Excluir</button>' : '') + '</div></div>'; }).join('') + '</div>' +
       (R.length < LIG_MAX_RO ? '<button class="btn" id="roNovo" type="button">Adicionar roteiro</button>' : '') + '</section>';
   }
   function ligaRoteiros(){
@@ -3062,7 +3089,6 @@
   function ligaImportLeads(){
     $('#impArq').onchange = function(e){ importaArquivoLeads(e.target.files[0]); e.target.value = ''; };
     $('#impModelo').onclick = baixaModeloLeads;
-    ligaRoteiros();
     var dz = $('#impDrop');
     ['dragenter','dragover'].forEach(function(t){ dz.addEventListener(t, function(e){ e.preventDefault(); dz.classList.add('sobre'); }); });
     ['dragleave','drop'].forEach(function(t){ dz.addEventListener(t, function(e){ e.preventDefault(); dz.classList.remove('sobre'); }); });
@@ -3689,7 +3715,7 @@
     var sem = ligSemAtend(c);
     return '<span class="chip etapa">' + (sem ? sem + '/' + LIG_MAX + ' sem atender' : n + (n === 1 ? ' ligação' : ' ligações')) + '</span>' + (c.followup ? '<span class="chip etapa">Ligar ' + dataCurta(c.followup) + (ligHora(c) ? ' ' + ligHora(c) : '') + '</span>' : '');
   }
-  /* ---- Roteiros de ligação (até 3, editáveis em Configurações > Importar leads) ---- */
+  /* ---- Roteiros de ligação (até 3, editáveis em Leads > Roteiros de ligação) ---- */
   var LIG_MAX_RO = 3;
   var RO_PADRAO = '**1. Abrir.** "Olá, aqui é o {resp}, da {empresa}, aqui de Arujá. Falo com {nome}?"\n\n**2. Motivo.** "Eu ajudo negócios daqui a serem encontrados no Google e a atender melhor pelo WhatsApp. Vi a {negocio}{google} e queria te mostrar uma ideia rápida. Tem 1 minuto?"\n\n**3. Pedir 10 minutos.** "Posso te mostrar em 10 minutos, por vídeo ou aí no seu espaço? Hoje à tarde ou amanhã cedo?"\n\n**Pediu pelo WhatsApp.** "Mando sim. Mas é mais fácil ver junto, são só 10 minutos. Amanhã cedo funciona? Confirmo o WhatsApp para te chamar."\n\n**Não é o dono.** "Qual o nome dele e o melhor horário para falar? É só para pedir 10 minutos."\n\n**Já tem site ou agência.** "Que bom, não vou trocar nada. Posso só te mostrar o que vimos no Google, sem compromisso?"\n\n**Sem tempo.** "Sem problema. Qual horário fica melhor para eu ligar de novo?"\n\n**Sem interesse.** "Tudo bem, obrigado pelo tempo." Marque Sem interesse. Se pedirem para não ligar mais, não ligue de novo.\n\n**Regras.** No máximo 3 tentativas sem atender, em horários diferentes. Melhores horários: começo da manhã e de 13h30 às 14h30. Não prometa resultado nem diga que algo já está pronto se não estiver.';
   var RO_RESTO = '\n\n**Não é o dono.** "Qual o nome dele e o melhor horário para falar? É só para pedir 10 minutos."\n\n**Sem tempo.** "Sem problema. Qual horário fica melhor para eu ligar de novo?"\n\n**Pediu pelo WhatsApp.** "Mando sim. Mas é mais fácil ver junto, são só 10 minutos. Amanhã cedo funciona?"\n\n**Sem interesse.** "Tudo bem, obrigado pelo tempo." Marque Sem interesse. Se pedirem para não ligar mais, não ligue de novo.\n\n**Regras.** No máximo 3 tentativas sem atender, em horários diferentes (começo da manhã e 13h30 às 14h30). Não prometa resultado nem diga que algo já está pronto se não estiver.';
@@ -7365,7 +7391,7 @@
   function ligaVivo(){ clearInterval(timer); if (vivo) timer = setInterval(chega, CONFIG.intervaloAoVivo); }
   if (!vivo){ $('#aovivo').setAttribute('aria-pressed', 'false'); $('#aovivo').style.display = 'none'; var dm = document.querySelector('.demo'); if (dm) dm.style.display = 'none'; }
   $('#aovivo').onclick = function(){ vivo = !vivo; this.setAttribute('aria-pressed', vivo); aviso(vivo ? 'Simulação ao vivo <b>ligada</b>.' : 'Simulação ao vivo pausada.'); ligaVivo(); };
-  window.addEventListener('hashchange', function(){ var h = location.hash.slice(1); if (h === 'conhecimento'){ iaAbaSel = 'config'; h = 'assistente'; history.replaceState(null, '', '#assistente'); } if (h === 'chatbot'){ abaAt = 'chatbot'; h = 'assistente'; if (atual === 'assistente'){ iaAbaSel = 'geral'; var jb = $('#conhecBloco'); if (jb) jb.removeAttribute('data-ok'); vConhecimento(); return; } } if (h && h !== atual && VISTAS.some(function(v){ return v.id === h; })) vai(h); });
+  window.addEventListener('hashchange', function(){ var h = location.hash.slice(1); if (h === 'conhecimento'){ iaAbaSel = 'config'; h = 'assistente'; history.replaceState(null, '', '#assistente'); } if (h === 'chatbot'){ abaAt = 'chatbot'; h = 'assistente'; if (atual === 'assistente'){ iaAbaSel = 'geral'; var jb = $('#conhecBloco'); if (jb) jb.removeAttribute('data-ok'); vConhecimento(); return; } } if (h === 'buscaleads'){ vai(h); return; } if (h && h !== atual && VISTAS.some(function(v){ return v.id === h; })) vai(h); });
 
   document.addEventListener('focusin', function(e){ if (e.target.matches('textarea, input:not([type=checkbox]):not([type=date]):not([type=time]), select')) document.body.classList.add('teclado'); });
   document.addEventListener('focusout', function(){ setTimeout(function(){ if (!document.activeElement || !document.activeElement.matches('textarea, input, select')) document.body.classList.remove('teclado'); }, 50); });

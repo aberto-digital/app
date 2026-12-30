@@ -1768,7 +1768,7 @@
 
 <script src="core/i18n.js?v=9"></script>
 <script src="core/dados.js?v=3"></script>
-<script src="core/nuvem.js?v=25"></script>
+<script src="core/nuvem.js?v=26"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=4"></script>
 <script src="core/busca-leads-ui.js?v=4"></script>
@@ -5803,6 +5803,12 @@
   }
   function retomaEsperando(){
     var mudou = false;
+    S.contatos.forEach(function(c){ // a IA já respondeu e não pediu a equipe, mas a conversa ficou em "Para responder": vai para "Aguardando retorno do cliente"
+      var u = (c.msgs || []).filter(function(m){ return m.de !== 'sis'; }).pop();
+      if (!u || u.de !== 'ia' || u.erro || c.status !== 'entrada' || c.tipo === 'Cliente' || c.ignorado || c.iaEsp === u.ts || (c.ia && c.ia.atencao)) return;
+      if (c.iaChamou && u.ts - c.iaChamou < 12 * 3600000) return; // a IA chamou a equipe nesta conversa
+      c.status = 'esperando'; c.iaEsp = u.ts; mudou = true;
+    });
     S.contatos.forEach(function(c){ // retornos marcados pela equipe antes de existir a marca fuComb: horário de ligação, "Retornar depois" ou compromisso
       if (c.fuComb !== undefined || !c.followup || c.tipo === 'Cliente') return;
       var l = ligTent(c).slice(-1)[0], eq = (c.msgs || []).filter(function(m){ return m.de === 'eq' && !m.erro; }).pop();

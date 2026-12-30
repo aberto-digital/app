@@ -24,9 +24,15 @@ routerAdd("GET", "/api/abertocore/busca", (e) => {
   const lotes = $app.findRecordsByFilter("busca_lotes", "empresa = {:e} && status = 'pendente'", "-created", 20, 0, { e: emp }).map((r) => ({
     id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), itens: R.lerJson(r, "itens", []), stats: R.lerJson(r, "stats", {}), erros: R.lerJson(r, "erros", []),
   }))
+  // buscas na fila ou rodando agora (o app mostra "buscando..." mesmo em outra tela e no celular)
+  const parada = Date.now() - 30 * 60000
+  const rodando = $app.findRecordsByFilter("busca_tarefas", "empresa = {:e} && (estado = 'pendente' || estado = 'em_andamento')", "created", 10, 0, { e: emp }).filter((t) => t.getString("estado") === "pendente" || Date.parse(t.getString("iniciada") || "0") > parada).map((t) => {
+    const p = R.lerJson(t, "passos", {}) || {}
+    return { perfil_id: t.getString("perfil_id"), estado: t.getString("estado"), iniciada: t.getString("iniciada"), progresso: R.lerJson(t, "progresso", null), depois: p.depois || "" }
+  })
   let agencia = false
   try { agencia = $app.findRecordById("empresas", emp).getString("nome") === "abertodigital" && e.auth.getString("papel") !== "equipe" } catch (er) {}
-  return e.json(200, { plus: true, agencia: agencia, apify: plano.apify, teto: plano.teto, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, dia: B.diaBR() })
+  return e.json(200, { plus: true, agencia: agencia, apify: plano.apify, teto: plano.teto, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, rodando: rodando, dia: B.diaBR() })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/conversa", (e) => {

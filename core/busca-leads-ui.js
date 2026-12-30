@@ -16,7 +16,7 @@
   var sel = {};           // lote id -> {item id: true}
   var ext = null, receitas = [], codigo = null; // extensão do Chrome: estado, receitas candidatas (só agência) e código de pareamento mostrado
 
-  var VERSAO_EXT = '0.2.0', ZIP_EXT = 'downloads/extensao-abertocore.zip?v=' + VERSAO_EXT; // gerado por extensao/empacota.sh
+  var VERSAO_EXT = '0.3.0', ZIP_EXT = 'downloads/extensao-abertocore.zip?v=' + VERSAO_EXT; // gerado por extensao/empacota.sh
   var ajudaAberta = {}; // quais passo a passo a pessoa abriu ou fechou: a tela se redesenha sozinha
 
   function AC() { return window.AC; }
@@ -90,7 +90,7 @@
       return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? (p.modo === 'auto' ? ' <button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>' : ' O que já chegou espera a sua aprovação nesta tela.') : '') + '</p>';
     }
     if (t.estado === 'pendente') return '<p class="nota-bot">Na fila: a extensão começa em até 1 minuto, com o Chrome aberto.</p>';
-    if (t.estado === 'em_andamento') return '<p class="nota-bot">Buscando agora em uma janela separada. Pode levar alguns minutos; não feche essa janela.</p>';
+    if (t.estado === 'em_andamento') return aoVivo(t.progresso, t.iniciada);
     if (t.estado === 'falhou') return '<p class="bl-erro">A busca de hoje falhou: ' + esc(motivoTxt(t.motivo)) + ' Clique em Rodar agora para tentar de novo.</p>';
     if (t.dia !== st.dia) return '';
     var r = t.resultado, mot = t.motivo ? ' ' + esc(t.motivo) : '';
@@ -100,6 +100,15 @@
     if (r.atualizados) partes.push(pl(r.atualizados, 'contato com dados novos', 'contatos com dados novos'));
     if (!partes.length) return '<p class="nota-bot">Busca concluída sem leads novos' + (r.existentes ? ': ' + pl(r.existentes, 'encontrado já estava', 'encontrados já estavam') + ' na sua base' : ' para os filtros (' + esc(filtrosTxt(p.perfil)) + ')') + '.' + mot + '</p>';
     return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + (p.modo === 'auto' ? ' em Conversas > Leads. <button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>' : ', esperando a sua aprovação nesta tela.') + mot + '</p>';
+  }
+  // Busca rodando agora: barra animada, o que a extensão está lendo e quanto já leu (vem da extensão a cada poucos segundos).
+  function aoVivo(pr, iniciada) {
+    var seg = pr && pr.em ? Math.max(0, Math.round((Date.now() - Date.parse(pr.em)) / 1000)) : null;
+    var txt = pr && pr.texto ? esc(pr.texto) : 'Abrindo a janela da busca';
+    var cont = pr ? '<span><b>' + (pr.lidos || 0) + '</b> lidos</span><span><b>' + (pr.candidatos || 0) + '</b> candidatos</span>' : '';
+    var ini = iniciada ? '<span>desde ' + horaTxt(iniciada) + '</span>' : '';
+    var vel = seg !== null && seg > 180 ? '<span class="bl-vel">sem sinal da extensão há ' + Math.round(seg / 60) + ' min: confira se o Chrome está aberto</span>' : '';
+    return '<div class="bl-vivo" role="status"><div class="bl-vivo-t"><i class="bl-pulso"></i><b>Buscando agora</b></div><div class="bl-vivo-x">' + txt + '</div><div class="bl-vivo-b"><i></i></div><div class="bl-vivo-n">' + cont + ini + vel + '</div><div class="bl-vivo-d">Pode fechar o aplicativo ou usar o celular: quando a busca terminar, você recebe um aviso aqui e uma notificação. Não feche a janela da busca no computador.</div></div>';
   }
   function rodadasDe(t) { return t.dia + '-' + t.perfil_id + '-'; } // todas as rodadas de hoje desta busca
   function esperaHora(t) { return t.estado === 'pendente' && Date.parse(t.depois || '') > Date.now(); }
@@ -114,7 +123,7 @@
     clearTimeout(relogio);
     if (!ext || !ext.tarefas.some(function (t) { return t.estado === 'pendente' || t.estado === 'em_andamento'; })) return;
     var perto = ext.tarefas.some(function (t) { return (t.estado === 'pendente' && !esperaHora(t)) || t.estado === 'em_andamento'; });
-    relogio = setTimeout(function () { if (!document.getElementById('blRaiz')) return; if (ocupado || document.hidden) return acompanha(); carrega(true); }, perto ? 15000 : 120000);
+    relogio = setTimeout(function () { if (!document.getElementById('blRaiz')) return; if (ocupado || document.hidden) return acompanha(); carrega(true); }, perto ? 6000 : 120000);
   }
   function cartaoPerfil(p) {
     var s = p.stats || {}, h = s.hoje && s.hoje.dia === st.dia ? s.hoje : null, meta = p.perfil.meta;
@@ -320,6 +329,7 @@
     '.bl-prompt{display:flex;gap:8px;align-items:center;border:1px solid var(--linha2);border-radius:14px;padding:6px 6px 6px 14px;margin-top:10px}.bl-prompt input{flex:1;border:0;outline:0;font:inherit;background:none;min-width:0}.bl-send{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-size:17px}' +
     '.bl-bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.bl-modo{font-size:13px;color:var(--sec);display:flex;gap:6px;align-items:center}.bl-modo select{padding:7px;border:1px solid var(--linha2);border-radius:9px;background:var(--branco)}' +
     '.bl-tab{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.bl-tab th{text-align:left;font-size:11.5px;color:var(--sec);padding:6px;border-bottom:1px solid var(--linha)}.bl-tab td{padding:8px 6px;border-bottom:1px solid var(--linha)}' +
+    '.bl-vivo{margin:10px 0;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--ceu) 9%,transparent);border:1px solid color-mix(in srgb,var(--ceu) 35%,transparent)}.bl-vivo-t{display:flex;align-items:center;gap:8px;font-size:14px}.bl-pulso{width:9px;height:9px;border-radius:50%;background:var(--ceu);animation:blPulso 1.2s ease-in-out infinite}@keyframes blPulso{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ceu) 55%,transparent)}50%{box-shadow:0 0 0 7px transparent}}.bl-vivo-x{font-size:13.5px;margin:6px 0 8px;overflow-wrap:anywhere}.bl-vivo-b{height:5px;border-radius:9px;background:var(--linha);overflow:hidden;position:relative}.bl-vivo-b i{position:absolute;inset:0 auto 0 0;width:35%;border-radius:9px;background:var(--ceu);animation:blVai 1.6s ease-in-out infinite}@keyframes blVai{0%{left:-35%}100%{left:100%}}.bl-vivo-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--sec);margin-top:8px}.bl-vivo-n b{color:var(--texto)}.bl-vel{color:#B26A00}.bl-vivo-d{font-size:11.5px;color:var(--muted);margin-top:6px}@media (prefers-reduced-motion:reduce){.bl-pulso,.bl-vivo-b i{animation:none}.bl-vivo-b i{width:100%}}' +
     '.bl-novo{color:var(--verde)}.bl-atu{color:#B26A00}.bl-ex{color:var(--muted)}.bl-erro{color:var(--vermelho);font-size:13px;margin:8px 0}' +
     '.bl-sp{border:1px solid var(--linha);border-radius:12px;padding:12px;margin:10px 0}.bl-t{display:flex;justify-content:space-between;gap:8px}.bl-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#E4F5EA;color:var(--verde)}.bl-tag.off{background:var(--papel);color:var(--sec)}.bl-s{color:var(--sec);font-size:12.5px;margin:3px 0 8px}' +
     '.bl-num{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.bl-num div{background:var(--papel);border-radius:8px;padding:6px 2px}.bl-num b{display:block;font-size:16px}.bl-num span{font-size:10.5px;color:var(--sec)}' +

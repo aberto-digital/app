@@ -61,7 +61,7 @@ function recebeResultado(app, ext, tarefaId, corpo, agora) {
   if (t.getString("empresa") !== ext.getString("empresa")) throw new Error("Tarefa não encontrada.")
   if (t.getString("estado") === "concluida" || t.getString("estado") === "falhou") return { duplicado: true }
   if (corpo && corpo.erro) {
-    t.set("estado", "falhou"); t.set("motivo", String(corpo.erro.tipo || "outro").slice(0, 20) + ": " + String(corpo.erro.msg || "").slice(0, 200)); app.save(t)
+    t.set("estado", "falhou"); t.set("motivo", String(corpo.erro.tipo || "outro").slice(0, 20) + ": " + String(corpo.erro.msg || "").slice(0, 200)); t.set("progresso", null); app.save(t)
     return { ok: true, falhou: true }
   }
   agora = agora || new Date()
@@ -75,8 +75,27 @@ function recebeResultado(app, ext, tarefaId, corpo, agora) {
   const depois = proximaHora(corpo && corpo.continua, alvo - r.hoje, t.getString("dia"), agora, app, t.getString("empresa"))
   const novo = Object.assign({}, passos, { resultado: total, meta: Math.max(0, alvo - r.hoje) })
   if (depois) novo.depois = depois; else delete novo.depois
-  t.set("estado", depois ? "pendente" : "concluida"); t.set("motivo", avisos.join(" ").slice(0, 300)); t.set("passos", novo); app.save(t)
+  t.set("estado", depois ? "pendente" : "concluida"); t.set("motivo", avisos.join(" ").slice(0, 300)); t.set("passos", novo); t.set("progresso", null); app.save(t)
   return { ok: true, stats: r.stats, total: total, sobras: r.sobras, rodada: r.rodada, continua: depois || "", auto: perfil.getString("modo") === "auto" }
+}
+// A extensão conta o que está fazendo (a cada poucos segundos). Só vale para tarefa em andamento da própria empresa.
+function registraProgresso(app, ext, tarefaId, corpo, agora) {
+  const t = app.findRecordById("busca_tarefas", String(tarefaId || ""))
+  if (t.getString("empresa") !== ext.getString("empresa")) throw new Error("Tarefa não encontrada.")
+  if (t.getString("estado") !== "em_andamento") return { ignorado: true }
+  const n = (v) => Math.max(0, Math.min(100000, parseInt(v, 10) || 0))
+  t.set("progresso", { texto: String((corpo && corpo.texto) || "").slice(0, 140), fonte: String((corpo && corpo.fonte) || "").slice(0, 20), lidos: n(corpo && corpo.lidos), candidatos: n(corpo && corpo.candidatos), em: agoraIso(agora) })
+  app.save(t)
+  return { ok: true }
+}
+// Texto do aviso quando a busca do dia termina ou falha. total = soma das rodadas de hoje (novos, atualizados, existentes, encontrados).
+function resumoFinal(total, auto, falhou) {
+  const pl = (k, um, muitos) => k + " " + (k === 1 ? um : muitos)
+  if (falhou) return "A busca de leads parou: " + String(falhou).replace(/^\w+:\s*/, "").slice(0, 200) + " Abra Buscar leads e clique em Rodar agora para tentar de novo."
+  const nv = (total && total.novos) || 0, at = (total && total.atualizados) || 0, ex = (total && total.existentes) || 0
+  if (!nv && !at) return "A busca de leads de hoje terminou sem leads novos" + (ex ? ": os " + pl(ex, "encontrado já estava", "encontrados já estavam") + " na sua base." : ".")
+  const partes = [pl(nv, "lead novo", "leads novos")].concat(at ? [pl(at, "contato com dados novos", "contatos com dados novos")] : [])
+  return "A busca de leads de hoje terminou: " + partes.join(" e ") + (auto ? ", já em Conversas > Leads." : ", esperando a sua aprovação em Buscar leads.")
 }
 // Quando a busca volta sozinha. pedido: "ja" (parou antes do teto por hora) ou "hora" (bateu o teto por hora). '' = terminou por hoje.
 function proximaHora(pedido, falta, dia, agora, app, emp) {
@@ -179,4 +198,4 @@ function recusaReceita(app, id) {
   if (c.getString("estado") === "candidata") { c.set("estado", "recusada"); app.save(c) }
 }
 
-module.exports = { criaCodigo, parear, autentica, proximaTarefa, recebeResultado, receitasAtivas, validaReceita, recebeRelatorio, limpaRelatorios, consertaReceita, aprovaReceita, recusaReceita }
+module.exports = { registraProgresso, resumoFinal, criaCodigo, parear, autentica, proximaTarefa, recebeResultado, receitasAtivas, validaReceita, recebeRelatorio, limpaRelatorios, consertaReceita, aprovaReceita, recusaReceita }

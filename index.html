@@ -476,6 +476,12 @@
   .marca-ia .nv-ponto,.marca-ia-topo .nv-ponto{position:absolute;right:-4px;bottom:-4px;margin:0;width:11px;height:11px;border:2px solid var(--navy);box-sizing:content-box}
   .marca-ia-topo .nv-ponto{border-color:var(--branco)}
   html[data-tema="escuro"] .trilho .marca-ia .nv-ponto{border-color:#121B2A}
+  .busca-vivo{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:99px;background:color-mix(in srgb,var(--ceu) 12%,transparent);color:var(--ceu);font-size:12.5px;font-weight:700;max-width:46vw}
+  .busca-vivo[hidden]{display:none}
+  .busca-vivo i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ceu);animation:bvPulso 1.2s ease-in-out infinite}
+  .busca-vivo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @keyframes bvPulso{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ceu) 55%,transparent)}50%{box-shadow:0 0 0 6px transparent}}
+  @media (prefers-reduced-motion:reduce){.busca-vivo i{animation:none}}
   .topo-novo{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--ceu);color:#fff;flex:none}
   .topo-novo svg{width:22px;height:22px}
   .topo-novo[hidden]{display:none}
@@ -1757,6 +1763,7 @@
       <div class="tit"><h1 id="titulo">Mensagens</h1><div class="sub" id="subtitulo"></div></div>
       <div class="dir">
         <button class="topo-novo" id="topoNovo" type="button" aria-label="Novo contato" title="Novo contato" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="busca-vivo" id="buscaVivo" type="button" hidden aria-live="polite" title="Buscar leads: busca em andamento"><i></i><span id="buscaVivoTxt">Buscando leads</span></button>
         <button class="aovivo" id="aovivo" hidden aria-pressed="true" title="Simula mensagens chegando em tempo real"><i></i><span>Ao vivo</span></button>
         <button class="ia-btn" id="iaBtn" aria-label="Assistente AbertoCore" title="Assistente AbertoCore" hidden><span class="ic-ia"></span><span class="bolha" id="iaBolha" hidden></span></button>
         <button class="sino-btn" id="sinoBtn" type="button" aria-label="Notificações" aria-haspopup="true" aria-expanded="false" title="Notificações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="sino-n" id="sinoN" hidden></span></button>
@@ -5971,6 +5978,31 @@
   }
   setTimeout(function(){ try { preparaAuditorias(); } catch (e) {} }, 15000);
   setInterval(function(){ try { preparaAuditorias(); } catch (e) {} }, 300000);
+  /* Buscar leads ao vivo: enquanto a extensão varre a internet (no computador), uma bolinha no topo mostra o que ela está lendo, e ao terminar o app avisa na tela. */
+  var buscaVivoAntes = false, buscaVivoSemPlus = false;
+  function buscaVivoPoll(){
+    var pill = $('#buscaVivo'); if (!pill || buscaVivoSemPlus || document.hidden || !(window.Nuvem && Nuvem.logado && Nuvem.logado())) return;
+    Nuvem.req('GET', '/api/abertocore/busca').then(function(j){
+      if (!j || !j.plus){ buscaVivoSemPlus = true; pill.hidden = true; return; }
+      var rodando = (j.rodando || []).filter(function(t){ return t.estado === 'em_andamento'; }), t = rodando[0];
+      if (t){
+        var pr = t.progresso || {}, txt = pr.texto || 'Buscando leads';
+        $('#buscaVivoTxt').textContent = 'Buscando leads' + (pr.lidos ? ' · ' + pr.lidos + ' lidos' : '');
+        pill.title = txt + (pr.candidatos ? ' (' + pr.candidatos + ' candidatos)' : '') + '. Toque para ver.';
+        pill.hidden = false;
+      } else pill.hidden = true;
+      if (buscaVivoAntes && !t){
+        var novos = (j.perfis || []).reduce(function(n, p){ var h = p.stats && p.stats.hoje; return n + (h && h.dia === j.dia ? h.novos || 0 : 0); }, 0);
+        var volta = (j.rodando || []).filter(function(x){ return x.depois; })[0];
+        aviso(volta ? 'A busca de leads fez uma pausa e continua sozinha mais tarde: <b>' + novos + '</b> novos hoje.' : 'A busca de leads terminou: <b>' + novos + (novos === 1 ? ' lead novo' : ' leads novos') + '</b> hoje.', {v:'buscaleads'});
+      }
+      buscaVivoAntes = !!t;
+    }).catch(function(){});
+  }
+  (function(){ var pill = $('#buscaVivo'); if (pill) pill.addEventListener('click', function(){ vai('buscaleads'); }); })();
+  setTimeout(buscaVivoPoll, 6000);
+  setInterval(buscaVivoPoll, 20000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) buscaVivoPoll(); });
 
   setTimeout(function(){ try { juntaAutomatica(); } catch (e) {} }, 8000);
   setInterval(function(){ try { juntaAutomatica(); } catch (e) {} }, 180000);

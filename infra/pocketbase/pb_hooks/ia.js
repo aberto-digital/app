@@ -483,13 +483,14 @@ function rodaRetomadas(app) {
   cfgs.forEach((cfg) => {
     const emp = cfg.getString("empresa")
     let recs = []
-    try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"retomar\":true'", "-updated", 20, 0, { e: emp }) } catch (e) { return }
+    try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"retomar\":true'", "-updated", 0, 0, { e: emp }) } catch (e) { return }
     const ctx = contextoEmpresa(app, emp)
-    let feitos = 0
+    let feitos = 0, tentados = 0
     recs.some((rec) => {
       try {
         const d = lerDados(rec)
         if (!d.retomar || d.optout || d.ignorado || d.status === "finalizado" || !d.followup || d.followup > hoje) return false
+        if (++tentados > 20) return true // no máximo 20 por rodada; o resto fica para a próxima
         d.id = rec.getInt("local_id")
         const sis = "Você escreve, para a equipe de " + ctx.nome + " aprovar, UMA mensagem curta de retomada para um contato que disse que agora não era o momento. " +
           "Tom natural, leve e sem pressão, no idioma da conversa. Retome o assunto exato da conversa e lembre o que ficou combinado, sem inventar nada, sem preço e sem prometer resultado. Termine com UMA pergunta fácil de responder. Até 350 caracteres. " +
@@ -534,8 +535,10 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
     const faseOk = (d, nEq) => { const e = d.etapa; const k = e === "Proposta enviada" ? "rascProposta" : e === "Negociação" ? "rascNegoc" : nEq === 0 ? "rascAbertura" : "rascFollow"; return at[k] !== false }
     if (!prospeccaoLigada(app, emp)) return
     if (iaPausada(app, emp)) { stats.pausada = true; return }
-    let recs = []
-    try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"lead\"'", "-updated", 600, 0, { e: emp }) } catch (e) { return }
+    let recs = [] // sem limite (0): com teto, os leads parados há mais tempo, justo os de retorno vencido, ficavam de fora
+    try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"lead\"'", "-updated", 0, 0, { e: emp }) } catch (e) { return }
+    // mensagem de follow-up só vale se foi escrita na véspera do retorno (ou depois): a que nasceu cedo demais é refeita
+    const escritaCedo = (d) => !!d.followup && diaBR(d.rascunho.ts || 1) < diaBR(Date.parse(d.followup + "T12:00:00Z") - antec * 86400000)
     let jaAb = 0 // aberturas que já estão prontas e ainda não foram enviadas: contam na meta de leads novos
     const fila = []
     recs.forEach((rec) => {
@@ -550,14 +553,14 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       if (d.followup && d.followup > amanha) { pula("retorno_futuro"); return } // retorno combinado ainda no futuro (ex.: ligação "retornar depois"): não sugere contato agora
       if (nEq > 0 && !(d.followup && d.followup <= amanha)) { pula("sem_retorno_vencido"); return } // follow-up só quando vence até amanhã
       const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
-      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq) { pula("ja_tinha"); if (nEq === 0) jaAb++; return } // já tem uma mensagem pronta para esta fase
+      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq && !(nEq > 0 && escritaCedo(d))) { pula("ja_tinha"); if (nEq === 0) jaAb++; return } // já tem uma mensagem pronta para esta fase
       const sc = parseFloat(String(d.lead.score == null ? "" : d.lead.score).replace(",", ".")) || 0
       if (sc < minScore) { pula("score_baixo"); return }
       fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
     })
     // leads que já responderam e voltaram à Prospecção (calaram ou combinaram uma data): retorno vencido até amanhã
     let comRetorno = []
-    try { comRetorno = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"followup\":\"'", "-updated", 600, 0, { e: emp }) } catch (e) {}
+    try { comRetorno = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"followup\":\"'", "-updated", 0, 0, { e: emp }) } catch (e) {}
     const jaNaFila = {}
     fila.forEach((it) => { jaNaFila[it.rec.id] = true })
     comRetorno.forEach((rec) => {
@@ -571,7 +574,7 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       const ult = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq" || m.de === "ia").map((m) => m.ts || 0)))
       const ultCli = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "cli").map((m) => m.ts || 0)))
       if (ultCli > ult) return // o cliente falou por último: a resposta é da conversa normal, não um retorno
-      if (d.rascunho && (d.rascunho.ts || 0) > ult) return // já tem uma mensagem pronta para esta fase
+      if (d.rascunho && (d.rascunho.ts || 0) > ult && !escritaCedo(d)) return // já tem uma mensagem pronta para esta fase
       if (d.ia && d.ia.retomada && (d.ia.retomada.ts || 0) > ult) return // a retomada do adiado já foi preparada
       const sc = parseFloat(String((d.lead && d.lead.score) == null ? "" : d.lead.score).replace(",", ".")) || 0
       fila.push({ rec: rec, nEq: (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length, sc: sc, venc: 1, retorno: true })
@@ -614,7 +617,7 @@ function resumoRascunhosNoite(app) {
       if (!prospeccaoLigada(app, emp)) return
       const desde = Date.now() - 10 * 3600000
       let ab = 0, fu = 0
-      app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"rascunho\"'", "-updated", 800, 0, { e: emp }).forEach((r) => {
+      app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"rascunho\"'", "-updated", 0, 0, { e: emp }).forEach((r) => {
         const d = lerDados(r)
         if (!d.rascunho || (d.rascunho.ts || 0) < desde) return
         if (d.rascunho.n === 0 && !(d.msgs || []).some((m) => m.de === "cli")) ab++; else fu++
@@ -701,7 +704,7 @@ function resumoDia(app, cfg) {
   const empresaId = cfg.getString("empresa")
   const ctx = contextoEmpresa(app, empresaId)
   const hoje = diaBR(), amanha = diaBR(Date.now() + 86400000)
-  const contatos = contatosDaEmpresa(app, empresaId, 500)
+  const contatos = contatosDaEmpresa(app, empresaId, 5000)
   const doDia = contatos.filter((d) => (d.msgs || []).some((m) => m.de !== "sis" && diaBR(m.ts || 0) === hoje))
   const novos = contatos.filter((d) => { const p = (d.msgs || [])[0]; return p && diaBR(p.ts || 0) === hoje })
   const atencao = contatos.filter((d) => d.status === "entrada" && ctx.finais.indexOf(d.etapa) < 0 && (d.ia && d.ia.atencao || (ultimaMsg(d) || {}).de === "cli"))

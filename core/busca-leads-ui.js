@@ -273,7 +273,7 @@
     var foco = document.activeElement && document.activeElement.id === 'blTxt';
     if (!st) el.innerHTML = '<p class="nota-bot">' + (carregando ? 'Carregando…' : esc(erro || 'Sem dados.')) + '</p>';
     else if (!st.plus) el.innerHTML = semPlus();
-    else el.innerHTML = parte === 'extensao' ? blocoReceitas() + blocoUso() + blocoServidor() + blocoExtensao() : blocoTotais() + st.lotes.map(blocoLote).join('') + (editId || hist.length ? blocoConversa() + blocoSalvas() : blocoSalvas() + blocoConversa()) + faixaExtensao();
+    else el.innerHTML = parte === 'extensao' ? blocoReceitas() + blocoUso() + blocoServidor() + blocoExtensao() : blocoConversa() + blocoTotais() + st.lotes.map(blocoLote).join('') + blocoSalvas() + faixaExtensao();
     el.setAttribute('data-ok', '1');
     liga(el);
     var i = $('#blTxt', el); if (i) { i.value = escrito; i.oninput = function () { escrito = i.value; }; if (foco) i.focus(); }

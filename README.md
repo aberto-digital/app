@@ -18,6 +18,7 @@ Sistema integrado de atendimento da **abertodigital**. Ele junta mensagens, funi
 | Funil | Quadro com 6 etapas e cards arrastáveis (no celular, toque no card para mover). Mostra o total em R$ por etapa. Ao fechar, o contato vira Cliente. | O mesmo, salvo no banco |
 | Agenda e follow-up | Próximos 7 dias e retornos atrasados, de hoje e futuros. Novo compromisso com confirmação automática ao cliente. | Integração com Google Agenda e lembretes reais |
 | Dashboard | Conversas abertas, novos leads, conversão, valor em negociação, leads por dia, mensagens por canal, funil e números da IA. | Números calculados do banco |
+| Anúncios (Painel > Anúncios) | Resultado dos anúncios da Meta: gasto, alcance, conversas e cadastros, custo por resultado, campanhas e anúncios. **Hoje com dados de exemplo** (`core/ads-meta.js`), marcados na tela. | Mesma tela com dados do Graph API: falta a permissão `ads_read` na Meta, `GET /api/abertocore/ads-meta` no servidor e `Nuvem.ads()`; o formato esperado está no topo de `core/ads-meta.js` |
 | Produtos e serviços | Cadastro com implantação, mensalidade e ativo/inativo. | O mesmo, salvo no banco |
 | Assistente de IA | Liga e desliga, passa para humano, pré-agenda e tem base de conhecimento, com chat de teste. | Respostas geradas por modelo de IA usando a base de conhecimento |
 | Canais | Estado de cada canal conectado e botão para restaurar os dados de exemplo. | Conexão real de cada conta |

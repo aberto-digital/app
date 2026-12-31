@@ -215,7 +215,7 @@ function aprovaItens(app, empresaId, itens, rodada) {
       id: ind.maior, nome: String(c.empresa), negocio: String(c.empresa), canal: canal, tipo: "Lead", etapa: "Novo contato", valor: 0, followup: null,
       status: "prospeccao", tel: telTxt, origem: "Busca de leads", nota: "", naoLidas: 0, criado: hoje, criadoTs: Date.now(),
       lead: Object.assign(dadosLead(c), rodada ? { preparar: true, rodada: rodada } : { preparar: true }), // busca_preparo.js escreve a oportunidade e a primeira mensagem
-      msgs: [{ de: "sis", txt: "Lead trazido pela busca de leads em " + hoje.split("-").reverse().join("/") + (c.fonte ? " (fonte: " + c.fonte + ")" : "") + ". Nenhuma mensagem foi enviada.", ts: Date.now() }],
+      msgs: [{ de: "sis", txt: "Lead encontrado automaticamente em " + hoje.split("-").reverse().join("/"), ts: Date.now() }],
     }
     if (g) d.usuario = g
     const rec = new Record(col)

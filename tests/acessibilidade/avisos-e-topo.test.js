@@ -76,6 +76,15 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
       const m = await p.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), g = q('.tit-marca'), h = q('#titulo'); return { meio: (g.left + g.right) / 2, meioH: (h.left + h.right) / 2, tela: innerWidth / 2, embaixo: h.top >= g.bottom, volta: q('#voltarCfg').right <= g.left, sino: q('#sinoBtn').left >= g.right, pagina: document.querySelector('#titulo').textContent } })
       assert.ok(Math.abs(m.meio - m.tela) <= 1 && Math.abs(m.meioH - m.tela) <= 1 && m.embaixo && m.volta && m.sino, JSON.stringify(m)); assert.strictEqual(m.pagina, 'Produtos')
     })
+    await t('Conversas: lead da busca mostra "encontrado automaticamente" com a data inteira, também nos antigos', async () => {
+      const p = await abre('mensagens')
+      await p.evaluate(() => { const c = AC.S().contatos.find((x) => x.status !== 'finalizado'); c.msgs = [{ de: 'sis', txt: 'Lead trazido pela busca de leads em 31/12/2026 (fonte: Google Maps (servidor)). Nenhuma mensagem foi enviada.', ts: Date.now() }]; AC.abreContato(c.id) })
+      await p.waitForTimeout(300)
+      assert.strictEqual(await p.locator('.nota-sis').first().innerText(), 'Lead encontrado automaticamente em 31/12/2026')
+      await p.evaluate(() => { document.querySelector('#inbox').classList.remove('mostra-conv') }); await p.waitForTimeout(200)
+      const l = await p.locator('.item .ult', { hasText: 'encontrado automaticamente' }).first().evaluate((e) => ({ t: e.textContent, corta: e.scrollWidth > e.clientWidth }))
+      assert.deepStrictEqual(l, { t: 'Lead encontrado automaticamente em 31/12/2026', corta: false })
+    })
     await t('Conversas: a faixa do grupo para logo abaixo da barra', async () => {
       const p = await abre('mensagens'); await p.evaluate(() => { document.querySelector('.inbox>.lista').scrollTop = 175 }); await p.waitForTimeout(200)
       const d = await p.evaluate(() => document.querySelector('.faixa-fix.on .div-lista').getBoundingClientRect().top - document.querySelector('.topo').getBoundingClientRect().bottom)

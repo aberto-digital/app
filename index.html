@@ -88,7 +88,7 @@
   .ag-dias{display:grid;gap:8px}
   .ag-dia{display:grid;grid-template-columns:130px 1fr auto 1fr;gap:8px;align-items:center;font-size:14px}
   .ag-dia label{display:flex;gap:8px;align-items:center;font-weight:600}
-  .ag-dia input[type=time]{padding:7px 8px;border:1px solid var(--linha);border-radius:9px;background:var(--branco);color:var(--ink)}
+  .ag-dia input[type=time]{padding:7px 8px;border:1px solid var(--linha);border-radius:9px;background:var(--branco);color:var(--texto)}
   .ag-dia input:disabled{opacity:.45}
   .ag-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
   .ag-chip input{position:absolute;opacity:0}
@@ -405,7 +405,6 @@
   .lig-resumo{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .lig-tel{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:0;background:var(--ceu);color:#fff;cursor:pointer}.lig-tel svg{width:18px;height:18px}
   .lig-modal h3{margin:0 0 4px;display:flex;flex-direction:column;gap:2px}.lig-modal .lig-roteiro{border:1px solid var(--linha);border-radius:10px;padding:8px 12px;margin:8px 0;max-height:34vh;overflow:auto}.lig-modal .bts{display:flex;justify-content:space-between;gap:8px}
-  .ro-item{border-top:1px solid var(--linha);padding:12px 0}.ro-item textarea{width:100%;font:inherit;font-size:13px}.ro-at{display:flex;align-items:center;gap:6px;font-size:13px;align-self:end;padding-bottom:10px}.ro-met{font-size:12px;color:var(--sec);margin:4px 0 8px}
   .lig-resumo{padding:8px 16px;font-size:12.5px;color:var(--sec);border-bottom:1px solid var(--linha);background:var(--branco)}
   html[data-tema="escuro"] .lig-bloco,html[data-tema="escuro"] .lig-resumo,html[data-tema="escuro"] .lig-res button{background:#282A2E}
   html[data-tema="escuro"] .lig-vimos{background:#1C1E20}
@@ -440,9 +439,9 @@
   .st-at{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--papel);color:var(--sec)}.st-at.on{background:#E3F6EA;color:#1f7a45}
   .abas-at button[aria-selected=true] .st-at{background:rgba(255,255,255,.18);color:#fff}
   .nota-at{font-size:13px;color:var(--sec);margin:0 2px;max-width:640px}
-  .bot-op{border:1px solid var(--linha);border-radius:12px;padding:10px;margin-bottom:10px;background:#fff}
-  .bot-op-top{display:flex;gap:8px;align-items:center;margin-bottom:8px}.bot-op-top .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
-  .bot-op-top input{flex:1;min-width:0}.bot-op textarea{width:100%}.op-h{display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:13px;font-weight:500;color:var(--sec);margin-top:6px;cursor:pointer}.bot-op .op-h input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:var(--navy)}
+  .bot-est{margin:0;padding:14px 0;border-bottom:1px solid var(--linha)}.bot-est .dica{margin-top:8px}
+
+
   .nota-bot{font-size:13px;color:var(--sec);margin:-4px 0 14px}.info-i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border-radius:50%;border:1px solid var(--linha2);background:var(--branco);font-size:11px;font-weight:700;line-height:1;color:var(--sec);cursor:pointer;padding:0;vertical-align:middle}.info-i:hover,.info-i[aria-expanded=true]{border-color:var(--ceu);color:var(--ceu-t)}.info-tip{margin:6px 0 10px;padding:10px 12px;border:1px solid var(--linha2);border-radius:9px;background:var(--branco);font-size:12.5px;color:var(--sec);line-height:1.5}.info-tip a{color:var(--ceu-t);text-decoration:underline}.info-tip ol{margin:4px 0 0 18px;padding:0}.dica{font-size:12px;color:var(--sec);margin-top:4px}
   .nota-sis{align-self:center;max-width:90%;margin:6px auto;padding:6px 12px;border-radius:999px;background:var(--papel);border:1px solid var(--linha);color:var(--sec);font-size:12.5px;text-align:center}
   .btn-novo{flex:none;width:40px;border-radius:10px;border:0;background:var(--azul,#2F6FED);color:#fff;display:grid;place-items:center;cursor:pointer}
@@ -1002,7 +1001,6 @@
   @media (max-width:1000px){.ck-cols{grid-template-columns:1fr}.ck-pag{padding:10px 14px 64px}}
   .ia-st-linha{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}.ia-st-linha .ia-st{margin:0}
   .ck-abas{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
-  .ld-pag .ro-item .bts{display:flex;gap:8px}@media (min-width:1100px){.ld-pag .ro-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.ld-pag .ro-lista .ro-txt{height:420px}}
   .ld-pag .ck-aba[hidden]{display:none}.ld-pag .painel{margin:0 0 16px}
   .ck-aba{border:1px solid var(--linha,#e3e6ec);background:transparent;color:inherit;border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
   .ck-aba[aria-selected="true"]{background:var(--azul,#2F5BD3);border-color:var(--azul,#2F5BD3);color:#fff}
@@ -1022,6 +1020,7 @@
   button.ia-lin{cursor:pointer}
   .ia-lin .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ia-lin .t{font-weight:600;font-size:15px}
   .ia-lin .v{font-size:13.5px;line-height:1.4;color:var(--sec);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+  .ia-lin .v b{font-weight:600;color:var(--texto)}
   .ia-lin .seta{flex:none;color:var(--muted);font-size:22px;line-height:1}
   .ia-lin select{flex:none;max-width:52%;padding:8px 10px;border:1px solid var(--linha2);border-radius:9px;background:var(--branco);color:var(--texto);font:inherit}
   dialog:has(.ia-ed){width:min(640px,calc(100vw - 28px))}
@@ -1031,13 +1030,17 @@
   dialog.tecl .ia-ed{padding-bottom:12px}
   .ia-esp{display:flex;gap:10px;margin:14px 0 8px}.ia-esp input{width:96px;text-align:center}.ia-esp select{flex:1;max-width:220px}.ia-esp input,.ia-esp select{min-height:48px;padding:0 14px;border:1px solid var(--linha);border-radius:12px;background:var(--branco);color:var(--texto);font:inherit;font-size:16px}.ia-ed-b .btn:disabled{opacity:.5}
   .botoes-ia.ia-apr{margin:12px 0 0}
+  .perigo,.ia-ed .linkb.perigo{color:#B42318}html[data-tema="escuro"] .perigo,html[data-tema="escuro"] .ia-ed .linkb.perigo{color:#FF9C9C}
+  .lin-ch{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--linha)}.lin-ch .ia-lin{flex:1;min-width:0;border-bottom:0}.lin-ch .chave{flex:none}.lin-ch.off .ia-lin .tx{opacity:.6}
+  .ro-vars{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.ro-vars button{min-height:36px;padding:0 12px;border:1px solid var(--linha2);border-radius:99px;background:none;color:var(--texto);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .ia-ed .linha-ch{margin:4px 0}.ro-novo{margin-top:16px}
   .ia-ed .campo{margin:12px 0 6px}.ia-ed textarea{resize:vertical;line-height:1.5}
   .ia-ed-p{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:32px;margin-bottom:8px}.ia-ed-p small{margin-left:auto;font-size:12.5px;color:var(--sec)}
   .ia-ed .linkb{background:none;border:0;padding:8px 0;color:var(--ceu-t);font:inherit;font-size:14px;font-weight:600;cursor:pointer}.ia-ed .linkb[hidden]{display:none}
   html[data-tema="escuro"] .ck-aviso{background:#2E2410;color:#F5D98F}
   @media (max-width:760px){
     dialog:has(.ia-ed){width:100vw}.ia-ed textarea,.ia-ed input,.ia-lin select{font-size:16px}
-    dialog:has(.ia-ed.alto){height:92dvh;overflow:hidden}.ia-ed.alto{display:flex;flex-direction:column;height:100%}.ia-ed.alto .campo{flex:1;min-height:0}.ia-ed.alto textarea{height:100%;resize:none}
+    dialog:has(.ia-ed.alto){height:92dvh;overflow:hidden}.ia-ed.alto .campo.fixo{flex:none}.ia-ed.alto .ro-vars{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ia-ed.alto .ro-vars button{flex:none}.ia-ed.alto{display:flex;flex-direction:column;height:100%}.ia-ed.alto .campo{flex:1;min-height:0;display:flex;flex-direction:column}.ia-ed.alto textarea{flex:1;min-height:0;resize:none}
   }
   .obs{max-width:860px;padding:14px 0 16px;margin-bottom:12px;border-bottom:1px solid var(--linha)}.obs p{margin:6px 0 10px;font-size:14px;line-height:1.45;color:var(--sec)}.obs p b{color:var(--texto)}
   .obs-t{font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.obs-t span{font-weight:600;font-size:13px;color:var(--sec)}
@@ -1453,11 +1456,11 @@
   html[data-tema="escuro"] .btn.ia:hover{background:#3A2E12}
   html[data-tema="escuro"] .msg{box-shadow:none}
   html[data-tema="escuro"] .msg.eq{background:#2B4A8F;color:#fff}
-  html[data-tema="escuro"] .abas-at button[aria-selected=true],html[data-tema="escuro"] .bot-op-top .num{background:#2B4A8F;color:#fff}
+  html[data-tema="escuro"] .abas-at button[aria-selected=true]{background:#2B4A8F;color:#fff}
   html[data-tema="escuro"] .seg-bot button[aria-pressed="true"]{background:var(--sup3);color:var(--texto);box-shadow:none}
   html[data-tema="escuro"] .msg.ia,html[data-tema="escuro"] .digitando{background:#2A2312;border-color:#5A4614;color:#F3E6C4}
   html[data-tema="escuro"] .digitando{color:#FFCF6B}
-  html[data-tema="escuro"] .wa-bt,html[data-tema="escuro"] .bot-op,html[data-tema="escuro"] .chip-ia,html[data-tema="escuro"] .res-ia .int{background:var(--branco);border-color:var(--linha2);color:var(--texto)}
+  html[data-tema="escuro"] .wa-bt,html[data-tema="escuro"] .chip-ia,html[data-tema="escuro"] .res-ia .int{background:var(--branco);border-color:var(--linha2);color:var(--texto)}
   html[data-tema="escuro"] .wa-bt{color:#7FB2FF;border-color:#5A4614}
   html[data-tema="escuro"] .wa-bt:hover{background:var(--sup2)}
   html[data-tema="escuro"] .coluna{background:#1D1F21}
@@ -1932,7 +1935,7 @@
     #vista .cfg-bloco{border-width:1px 0;border-radius:0}#vista .prod{padding-inline:16px}#vista .pl{margin-inline:-16px;gap:16px}#vista .pl .cfg-cat{padding-inline:16px}
     #vista .cfg-bloco :is(.cfg-item,.cfg-ach,.pl-b){padding-left:16px}#vista .cfg-bloco :is(.cfg-item,.cfg-ach),#vista .pl-it{padding-right:16px}
     #vista .canais:has(>.cl){padding:0;gap:0}
-    #vista .cl .tt{padding-left:16px}#vista .canal-card.cl{border:0;border-bottom:1px solid var(--linha);border-radius:0}
+    #vista .cl .tt{padding-left:16px}#vista .canal-card:is(.cl,.cl-nota){border:0;border-bottom:1px solid var(--linha);border-radius:0}
   }
 </style>
 </head>
@@ -1971,11 +1974,11 @@
 <div class="aviso" id="aviso" aria-live="polite"></div>
 
 <script src="core/armazem.js?v=2"></script>
-<script src="core/i18n.js?v=13"></script>
+<script src="core/i18n.js?v=14"></script>
 <script src="core/dados.js?v=3"></script>
 <script src="core/nuvem.js?v=32"></script>
 <script src="core/fidelidade.js?v=4"></script>
-<script src="core/fidelidade-ui.js?v=6"></script>
+<script src="core/fidelidade-ui.js?v=7"></script>
 <script src="core/busca-leads-ui.js?v=12"></script>
 <script src="core/ads-meta.js?v=1"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
@@ -3507,31 +3510,44 @@
     var st = ligStats(), R = ligRoteiros();
     return '<section class="painel" id="ajRoteiros"><h2>Roteiros de ligação</h2><p class="nota-bot">Até ' + LIG_MAX_RO + ' roteiros. Cada lead novo recebe o roteiro ativo com menos leads, para comparar qual converte mais; o mesmo lead mantém o roteiro nas tentativas seguintes. Use {nome}, {negocio}, {resp}, {empresa} e {google}. Linhas com **negrito** viram destaque; separe os blocos com uma linha em branco.</p>' +
       '<div class="ro-lista">' + R.map(function(r){ var x = st[r.id] || {n:0, at:0, re:0};
-        return '<div class="ro-item" data-ro="' + r.id + '"><div class="duas"><div class="campo"><label>Nome</label><input class="ro-nome" maxlength="40" value="' + esc(r.nome) + '"></div>' +
-          '<label class="ro-at"><input type="checkbox" class="ro-ativo"' + (r.ativo ? ' checked' : '') + '> Ativo</label></div>' +
-          '<div class="campo"><textarea class="ro-txt" rows="9">' + esc(r.txt) + '</textarea></div>' +
-          '<div class="ro-met">' + x.n + (x.n === 1 ? ' ligação' : ' ligações') + ' · ' + x.at + ' atendidas' + (x.n ? ' (' + Math.round(100 * x.at / x.n) + '%)' : '') + ' · ' + x.re + (x.re === 1 ? ' reunião' : ' reuniões') + (x.at ? ' (' + Math.round(100 * x.re / x.at) + '% das atendidas)' : '') + '</div>' +
-          '<div class="bts"><button class="btn peq ro-salva" type="button">Salvar</button>' + (R.length > 1 ? '<button class="btn peq ro-del" type="button">Excluir</button>' : '') + '</div></div>'; }).join('') + '</div>' +
-      (R.length < LIG_MAX_RO ? '<button class="btn" id="roNovo" type="button">Adicionar roteiro</button>' : '') + '</section>';
+        return '<div class="lin-ch' + (r.ativo ? '' : ' off') + '" data-ro="' + r.id + '">' + linhaEd('data-ro-ed', esc(r.nome),
+          x.n ? x.n + (x.n === 1 ? ' ligação' : ' ligações') + ' · ' + x.at + (x.at === 1 ? ' atendida' : ' atendidas') + ' (' + Math.round(100 * x.at / x.n) + '%) · ' + x.re + (x.re === 1 ? ' reunião' : ' reuniões') + (x.at ? ' (' + Math.round(100 * x.re / x.at) + '% das atendidas)' : '') : 'Ainda sem ligações') +
+          '<button type="button" class="chave" role="switch" data-ro-on aria-checked="' + !!r.ativo + '" aria-label="Usar o roteiro ' + esc(r.nome) + '"></button></div>'; }).join('') + '</div>' +
+      (R.length < LIG_MAX_RO ? '<button class="btn ro-novo" id="roNovo" type="button">' + ic('mais') + 'Adicionar roteiro</button>' : '') + '</section>';
   }
+  var RO_VARS = [['nome','Nome do contato'], ['negocio','Negócio'], ['resp','Seu nome'], ['empresa','Sua empresa'], ['google','Nota no Google']];
   function ligaRoteiros(){
     var sec = $('#ajRoteiros'); if (!sec) return;
-    function redesenha(){ sec.outerHTML = secRoteiros(); ligaRoteiros(); }
-    var nv = $('#roNovo'); if (nv) nv.onclick = function(){
-      var R = ligRoteiros(); if (R.length >= LIG_MAX_RO) return;
-      var n = 1; while (ligRoteiro('r' + n)) n++;
-      R.push({id:'r' + n, nome:'Roteiro ' + (R.length + 1), ativo:true, txt:R[0].txt}); salva(); redesenha();
-    };
+    function redesenha(){ var s = $('#ajRoteiros'); if (!s) return; s.outerHTML = secRoteiros(); ligaRoteiros(); }
+    function edita(r){
+      var novo = !r; r = r || {id:'', nome:'', ativo:true, txt:ligRoteiros()[0].txt};
+      abreFicha({t:novo ? 'Novo roteiro' : 'Roteiro de ligação', alto:1,
+        corpo:'<div class="campo fixo"><label for="roN">Nome</label><input id="roN" maxlength="40" autocomplete="off" placeholder="Ex.: Auditoria gratuita" value="' + esc(r.nome) + '"></div>' +
+          '<div class="campo"><label for="roT">O que falar</label><textarea id="roT" rows="14"></textarea></div>' +
+          '<div class="ro-vars" role="group" aria-label="Inserir no texto">' + RO_VARS.map(function(v){ return '<button type="button" data-var="' + v[0] + '">+ ' + v[1] + '</button>'; }).join('') + '</div>',
+        toque:function(e, conta){
+          var b = e.target.closest('[data-var]'); if (!b) return; var c = $('#roT'), t = '{' + b.getAttribute('data-var') + '}', a = c.selectionStart, z = c.selectionEnd, y = c.scrollTop;
+          c.value = c.value.slice(0, a) + t + c.value.slice(z); c.selectionStart = c.selectionEnd = a + t.length; c.scrollTop = y; conta(); if (!ehMovel()) c.focus();
+        },
+        apaga:!novo && ligRoteiros().length > 1 ? {t:'Excluir roteiro', f:function(){
+          if (!confirm('Excluir o roteiro "' + r.nome + '"?')) return false;
+          S.ligRot = ligRoteiros().filter(function(x){ return x.id !== r.id; }); if (!S.ligRot.some(function(x){ return x.ativo; })) S.ligRot[0].ativo = true;
+          salva(); redesenha(); aviso('Roteiro <b>' + esc(r.nome) + '</b> excluído.');
+        }} : null,
+        salva:function(){
+          var nome = $('#roN').value.trim(), txt = $('#roT').value; if (!nome) return 'Dê um nome ao roteiro.'; if (!txt.trim()) return 'Escreva o que falar.';
+          if (novo){ if (ligRoteiros().length >= LIG_MAX_RO) return 'O limite é de ' + LIG_MAX_RO + ' roteiros.'; var n = 1; while (ligRoteiro('r' + n)) n++; ligRoteiros().push({id:'r' + n, nome:nome, ativo:true, txt:txt}); }
+          else { var a = ligRoteiro(r.id); if (!a) return 'Este roteiro foi excluído em outro aparelho.'; a.nome = nome; a.txt = txt; }
+          salva(); redesenha(); aviso('Roteiro <b>' + esc(nome) + '</b> salvo.');
+        }, texto:r.txt});
+    }
+    var nv = $('#roNovo'); if (nv) nv.onclick = function(){ edita(null); };
     sec.onclick = function(e){
-      var it = e.target.closest('.ro-item'); if (!it) return; var r = ligRoteiro(it.getAttribute('data-ro')); if (!r) return;
-      if (e.target.closest('.ro-salva')){
-        r.nome = it.querySelector('.ro-nome').value.trim() || r.nome; r.txt = it.querySelector('.ro-txt').value; r.ativo = it.querySelector('.ro-ativo').checked;
-        if (!ligRoteiros().some(function(x){ return x.ativo; })){ r.ativo = true; aviso('Pelo menos um roteiro precisa ficar ativo.'); }
-        salva(); aviso('Roteiro <b>' + esc(r.nome) + '</b> salvo.'); redesenha();
-      } else if (e.target.closest('.ro-del')){
-        var R = ligRoteiros(); if (R.length < 2) return;
-        S.ligRot = R.filter(function(x){ return x !== r; }); if (!S.ligRot.some(function(x){ return x.ativo; })) S.ligRot[0].ativo = true; salva(); redesenha();
-      }
+      var it = e.target.closest('[data-ro]'); if (!it) return; var r = ligRoteiro(it.getAttribute('data-ro')); if (!r) return;
+      if (e.target.closest('[data-ro-ed]')) return edita(r);
+      if (!e.target.closest('[data-ro-on]')) return;
+      if (r.ativo && ligRoteiros().filter(function(x){ return x.ativo; }).length < 2){ aviso('Pelo menos um roteiro precisa ficar ligado.'); return; }
+      r.ativo = !r.ativo; salva(); redesenha(); aviso('Roteiro <b>' + esc(r.nome) + '</b> ' + (r.ativo ? 'ligado.' : 'desligado.'));
     };
   }
   function ligaImportLeads(){
@@ -3610,7 +3626,7 @@
       var ligado = !!sub && Notification.permission === 'granted', pr = pushPrefs();
       var bloq = Notification.permission === 'denied';
       box.innerHTML = (ligado ? '<p class="nota-bot"><b>Ligadas neste aparelho.</b></p>' : '') +
-        (bloq ? '<p class="nota-bot" style="color:#B42318">O aparelho bloqueou as notificações do AbertoCore. Libere em Ajustes do iPhone → Notificações → AbertoCore e volte aqui.</p>' : '') +
+        (bloq ? '<p class="nota-bot perigo">O aparelho bloqueou as notificações do AbertoCore. Libere em Ajustes do iPhone → Notificações → AbertoCore e volte aqui.</p>' : '') +
         '<div class="linha-ch"><div><div class="t">Mensagens de clientes</div><div class="d">WhatsApp, Instagram, Messenger, e-mail e chat do site</div></div><button class="chave" role="switch" id="pMsg" aria-label="Mensagens de clientes" aria-checked="' + (ligado && pr.mensagem !== false) + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">Avisos do Assistente de IA</div><div class="d">Cliente sem resposta, pedido para falar com a equipe</div></div><button class="chave" role="switch" id="pIa" aria-label="Avisos do Assistente de IA" aria-checked="' + (ligado && pr.ia !== false) + '"></button></div>' +
         (BELEZA ? '<div class="linha-ch"><div><div class="t">Depoimentos novos</div><div class="d">Quando uma cliente envia um depoimento para você aprovar</div></div><button class="chave" role="switch" id="pDep" aria-label="Depoimentos novos" aria-checked="' + (ligado && pr.depoimento !== false) + '"></button></div>' : '') +
@@ -7444,6 +7460,30 @@
     if (ehMovel()) c.blur(); else c.focus(); // no celular abre sem teclado, para ler o texto inteiro antes
     c.scrollTop = 0;
   }
+  /* Editor de um item: abre com os campos em o.corpo, mostra a faixa de Salvar só com mudança e avisa ao sair sem salvar.
+     o.salva() devolve um texto quando algo está errado; o.apaga (opcional) = {t:nome do botão, f:função que devolve false para manter aberto}. */
+  function abreFicha(o){
+    var M = $('#modal'), F; if (!M) return;
+    M.innerHTML = '<form method="dialog" class="ia-ed' + (o.alto ? ' alto' : '') + '" id="fIaEd" novalidate><div class="ia-ed-t"><h3>' + o.t + '</h3><button type="button" class="ia-ed-x" id="iaEdX" aria-label="Fechar">' + ic('x') + '</button></div>' +
+      (o.d ? '<p class="nota-bot">' + o.d + '</p>' : '') + o.corpo + (o.apaga ? '<div class="ia-ed-p"><button type="button" class="linkb perigo" id="iaEdA">' + o.apaga.t + '</button></div>' : '') +
+      '<div class="ia-ed-b" id="iaEdB" hidden><span role="status" id="iaEdM">Mudanças não salvas</span><button class="btn pri" id="iaEdS">Salvar</button></div></form>';
+    F = $('#fIaEd');
+    function foto(){ return JSON.stringify([].map.call(F.querySelectorAll('input,textarea,select,[role=switch]'), function(e){ return e.getAttribute('role') === 'switch' ? e.getAttribute('aria-checked') : e.type === 'checkbox' ? e.checked : e.value; })); }
+    if (o.texto != null) F.querySelector('textarea').value = o.texto;
+    var ini = foto();
+    function conta(){ $('#iaEdB').hidden = foto() === ini; $('#iaEdM').textContent = 'Mudanças não salvas'; $('#iaEdM').classList.remove('perigo'); }
+    function sai(){ if (foto() !== ini && !confirm('Sair sem salvar o que você mudou?')) return; M.close(); }
+    F.oninput = F.onchange = conta;
+    F.onclick = function(e){ var s = e.target.closest('[role=switch]'); if (s){ s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true'); conta(); } if (o.toque) o.toque(e, conta); };
+    $('#iaEdX').onclick = sai;
+    if (o.apaga) $('#iaEdA').onclick = function(){ if (o.apaga.f() !== false) M.close(); };
+    M.oncancel = function(e){ if (!$('#fIaEd')) return; e.preventDefault(); sai(); };
+    F.onsubmit = function(e){ e.preventDefault(); if (foto() === ini){ M.close(); return; } var erro = o.salva(); if (erro){ $('#iaEdM').textContent = erro; $('#iaEdM').classList.add('perigo'); return; } M.close(); };
+    conta(); abreEditorIA(M);
+    var c = F.querySelector('input,textarea'); if (c){ if (ehMovel()) c.blur(); else c.focus(); }
+    F.querySelectorAll('textarea').forEach(function(x){ x.scrollTop = 0; });
+  }
+  function linhaEd(at, t, v){ return '<button type="button" class="ia-lin" ' + at + '><span class="tx"><span class="t">' + t + '</span><span class="v">' + v + '</span></span><span class="seta" aria-hidden="true">›</span></button>'; }
   function abreEditorIA(M){
     // celular: com o teclado aberto, a janela fica na parte visível da tela e a faixa de salvar encosta no teclado
     var vv = window.visualViewport;
@@ -7886,53 +7926,57 @@
     var B = JSON.parse(JSON.stringify(botCfg()));
     var conectado = window.Nuvem && Nuvem.logado() && Nuvem.waConectado();
     var VISTA = $('#vistaBot') || $('#vistaSub');
-    function linhasOpcoes(){
-      return B.opcoes.map(function(o, i){
-        return '<div class="bot-op" data-i="' + i + '"><div class="bot-op-top"><span class="num" aria-hidden="true">' + (i + 1) + '</span>' +
-          '<input class="op-t" aria-label="Título da opção ' + (i + 1) + '" value="' + esc(o.titulo) + '" placeholder="Ex.: Orçamento" maxlength="20">' +
-          '<button class="btn peq op-x" type="button" aria-label="Remover opção ' + (i + 1) + '">' + ic('x') + '</button></div>' +
-          '<textarea class="op-r" rows="2" aria-label="Resposta da opção ' + (i + 1) + '" placeholder="O que o robô responde quando o cliente digita ' + (i + 1) + '">' + esc(o.resposta) + '</textarea>' +
-          '<label class="op-h"><input type="checkbox" class="op-hum"' + (o.humano ? ' checked' : '') + '> Depois de responder, passar a conversa para a equipe</label></div>';
-      }).join('');
+    function linhas(){
+      return linhaEd('data-bot="saud"', 'Mensagem de boas-vindas', esc(B.saudacao) || 'Sem mensagem') +
+        '<div class="campo bot-est"><span class="rot">Como o menu aparece no WhatsApp</span><div class="seg seg-bot" id="botEst">' +
+          '<button type="button" data-e="botoes" aria-pressed="' + (B.estilo !== 'texto') + '">Botões para tocar</button>' +
+          '<button type="button" data-e="texto" aria-pressed="' + (B.estilo === 'texto') + '">Texto numerado</button></div>' +
+          '<div class="dica">' + (B.estilo === 'texto' ? 'O cliente responde digitando o número da opção.' : B.opcoes.length <= 3 ? 'Até 3 opções: aparecem como botões embaixo da mensagem.' : '4 ou mais opções: aparece o botão "Ver opções", que abre a lista.') + '</div></div>' +
+        '<h3 class="ia-gr">Opções do menu</h3>' + B.opcoes.map(function(o, i){ return linhaEd('data-bot-op="' + i + '"', (i + 1) + '. ' + esc(o.titulo), (o.humano ? '<b>Passa para a equipe.</b> ' : '') + esc(o.resposta || 'Sem resposta')); }).join('') +
+        (B.opcoes.length < 9 ? '<button class="btn ro-novo" type="button" id="botAdd">' + ic('mais') + 'Adicionar opção</button>' : '') +
+        '<h3 class="ia-gr">Depois do menu</h3>' + linhaEd('data-bot="rod"', 'Rodapé do menu', esc(B.rodape) || 'Sem rodapé') +
+        '<div class="ia-lin esc"><span class="tx"><label class="t" for="botP">Pausa quando a equipe assume</label><span class="v">O robô fica quieto por este tempo</span></span><select id="botP">' + [2,6,12,24,48].map(function(h){ return '<option value="' + h + '"' + (h === +B.pausaHoras ? ' selected' : '') + '>' + h + ' horas</option>'; }).join('') + '</select></div>';
     }
     VISTA.innerHTML = '<div class="assist">' +
       '<section class="painel"><h2>Configuração do menu</h2>' +
         '<p class="nota-bot">' + (conectado ? 'Funciona no WhatsApp conectado (' + esc(Nuvem.waNumero()) + '). Quando alguém da equipe responde, o robô sai da conversa.' : 'O robô responde no WhatsApp oficial assim que o número estiver conectado. Você já pode montar o menu.') + '</p>' +
-        '<div class="campo"><label for="botS">Mensagem de boas-vindas</label><textarea id="botS" rows="3" maxlength="600">' + esc(B.saudacao) + '</textarea><div class="dica">{empresa} vira o nome da empresa.</div></div>' +
-        '<div class="campo"><span class="rot">Como o menu aparece no WhatsApp</span><div class="seg seg-bot" id="botEst">' +
-          '<button type="button" data-e="botoes" aria-pressed="' + (B.estilo !== 'texto') + '">Botões para tocar</button>' +
-          '<button type="button" data-e="texto" aria-pressed="' + (B.estilo === 'texto') + '">Texto numerado</button></div>' +
-          '<div class="dica" id="botEstDica"></div></div>' +
-        '<div class="campo"><span class="rot">Opções do menu</span><div id="botOps">' + linhasOpcoes() + '</div>' +
-        '<button class="btn peq" type="button" id="botAdd">' + ic('mais') + 'Adicionar opção</button></div>' +
-        '<div class="duas"><div class="campo"><label for="botR">Rodapé do menu</label><input id="botR" value="' + esc(B.rodape) + '" maxlength="120"></div>' +
-        '<div class="campo"><label for="botP">Robô fica quieto depois que a equipe assume</label><select id="botP">' + [2,6,12,24,48].map(function(h){ return '<option value="' + h + '"' + (h === +B.pausaHoras ? ' selected' : '') + '>' + h + ' horas</option>'; }).join('') + '</select></div></div>' +
-        '<button class="btn pri" id="botSalva">Salvar chatbot</button>' +
-      '</section>' +
+        '<div id="botLin">' + linhas() + '</div></section>' +
       '<section class="painel teste"><h2>Teste o menu</h2><div class="fio" id="bFio"></div>' +
         '<div class="compor"><form class="linha" id="bF"><textarea id="bT" rows="1" placeholder="Escreva como cliente, ex.: oi ou 1" aria-label="Mensagem de teste"></textarea><button class="envia" aria-label="Enviar">' + ic('enviar') + '</button></form></div></section></div>';
-    function coleta(){
+    function grava(msg){
       B.ativo = !!botCfg().ativo; // a chave geral fica no topo do bloco
-      B.saudacao = $('#botS').value; B.rodape = $('#botR').value; B.pausaHoras = +$('#botP').value;
-      B.opcoes = [].map.call(document.querySelectorAll('.bot-op'), function(el){ return {titulo:el.querySelector('.op-t').value, resposta:el.querySelector('.op-r').value, humano:el.querySelector('.op-hum').checked}; });
+      S.bot = JSON.parse(JSON.stringify(B)); salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar();
+      if ($('#botLin')) $('#botLin').innerHTML = linhas(); reinicia(); aviso(msg);
     }
-    function dicaEst(){ $('#botEstDica').textContent = B.estilo === 'texto' ? 'O cliente responde digitando o número da opção.' : (B.opcoes.length <= 3 ? 'Até 3 opções: aparecem como botões embaixo da mensagem.' : '4 ou mais opções: aparece o botão "Ver opções", que abre a lista.') + ' Títulos com até 20 letras.'; }
-    function redesenhaOps(){ $('#botOps').innerHTML = linhasOpcoes(); $('#botAdd').disabled = B.opcoes.length >= 9; dicaEst(); }
-    redesenhaOps();
-    $('#botOps').addEventListener('click', function(e){
-      var x = e.target.closest('.op-x'); if (!x) return;
-      coleta(); B.opcoes.splice(+x.closest('.bot-op').getAttribute('data-i'), 1); redesenhaOps();
-    });
-    $('#botAdd').onclick = function(){ coleta(); if (B.opcoes.length < 9){ B.opcoes.push({titulo:'', resposta:'', humano:false}); redesenhaOps(); var ins = document.querySelectorAll('.op-t'); ins[ins.length - 1].focus(); } };
-    $('#botEst').onclick = function(e){ var b = e.target.closest('[data-e]'); if (!b) return; B.estilo = b.getAttribute('data-e'); [].forEach.call(this.querySelectorAll('[data-e]'), function(x){ x.setAttribute('aria-pressed', x === b); }); dicaEst(); };
-    $('#botSalva').onclick = function(){
-      coleta();
-      B.opcoes = B.opcoes.filter(function(o){ return o.titulo.trim(); });
-      if (B.ativo && !B.opcoes.length){ aviso('Adicione pelo menos uma opção antes de ligar o chatbot.'); return; }
-      S.bot = JSON.parse(JSON.stringify(B)); salva(); redesenhaOps();
-      stAt('chatbot', B.ativo); aviso('Chatbot salvo' + (B.ativo ? ' e <b>ligado</b>.' : ' (desligado).'));
-      reinicia();
+    function editaTxt(k, t, d, max, vazio){
+      abreFicha({t:t, d:d, texto:B[k] || '', corpo:'<div class="campo"><textarea id="botT" aria-label="' + t + '" rows="' + (max > 200 ? 6 : 3) + '" maxlength="' + max + '"></textarea></div>',
+        salva:function(){ var v = $('#botT').value.trim(); if (!v && !vazio) return 'Escreva a mensagem.'; B[k] = v; grava('<b>' + t + '</b>: salvo.'); }});
+    }
+    function editaOp(i){
+      var novo = i == null, o = novo ? {titulo:'', resposta:'', humano:false} : B.opcoes[i]; if (!o) return;
+      abreFicha({t:novo ? 'Nova opção' : 'Opção ' + (i + 1), texto:o.resposta,
+        corpo:'<div class="campo"><label for="opT">Nome no menu</label><input id="opT" maxlength="20" autocomplete="off" placeholder="Ex.: Orçamento" value="' + esc(o.titulo) + '"></div>' +
+          '<div class="campo"><label for="opR">Resposta do robô</label><textarea id="opR" rows="5" placeholder="O que o robô responde quando o cliente escolhe esta opção"></textarea></div>' +
+          '<div class="linha-ch"><div class="t">Depois, passar para a equipe</div><button type="button" class="chave" role="switch" id="opH" aria-checked="' + !!o.humano + '" aria-label="Depois, passar para a equipe"></button></div>',
+        apaga:novo ? null : {t:'Remover opção', f:function(){
+          if (botCfg().ativo && B.opcoes.length < 2){ aviso('O chatbot ligado precisa de pelo menos uma opção.'); return false; }
+          if (!confirm('Remover a opção "' + o.titulo + '"?')) return false; B.opcoes.splice(i, 1); grava('Opção removida.');
+        }},
+        salva:function(){
+          var t = $('#opT').value.trim(); if (!t) return 'Dê um nome à opção.';
+          var x = {titulo:t, resposta:$('#opR').value.trim(), humano:$('#opH').getAttribute('aria-checked') === 'true'};
+          if (novo) B.opcoes.push(x); else B.opcoes[i] = x; grava('Opção <b>' + esc(t) + '</b> salva.');
+        }});
+    }
+    $('#botLin').onclick = function(e){
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'botAdd') editaOp(null);
+      else if (b.hasAttribute('data-bot-op')) editaOp(+b.getAttribute('data-bot-op'));
+      else if (b.getAttribute('data-bot') === 'saud') editaTxt('saudacao', 'Mensagem de boas-vindas', '{empresa} vira o nome da empresa.', 600);
+      else if (b.getAttribute('data-bot') === 'rod') editaTxt('rodape', 'Rodapé do menu', 'Texto pequeno que aparece no fim do menu. Pode ficar vazio.', 120, true);
+      else if (b.hasAttribute('data-e') && b.getAttribute('data-e') !== B.estilo){ B.estilo = b.getAttribute('data-e'); grava('Formato do menu: salvo.'); }
     };
+    $('#botLin').onchange = function(e){ if (e.target.id === 'botP'){ B.pausaHoras = +e.target.value; grava('Pausa do robô: salva.'); } };
     // simulador
     var est = {humano:false, menu:false};
     function bolha(de, txt){
@@ -7963,7 +8007,7 @@
     var ta = $('#bT');
     ta.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('#bF').requestSubmit(); } });
     $('#bF').addEventListener('submit', function(e){
-      e.preventDefault(); var t = ta.value.trim(); if (!t) return; ta.value = ''; coleta();
+      e.preventDefault(); var t = ta.value.trim(); if (!t) return; ta.value = '';
       var C = {saudacao:B.saudacao, rodape:B.rodape, opcoes:B.opcoes.filter(function(o){ return o.titulo.trim(); })};
       bolha('cli', escolhaTitulo || t); escolhaTitulo = null;
       setTimeout(function(){
@@ -8036,7 +8080,7 @@
       bloco(['instagram','messenger'], '<span class="ic-duo">' + logoCanal('Instagram', 'ic') + logoCanal('Messenger', 'ic') + '</span>', 'var(--ig)', 'Instagram e Facebook', 'Mensagens do Direct do Instagram e do Messenger da Página, respostas, menções em stories e comentários. Um só login da Meta liga os dois. O perfil precisa ser profissional e estar ligado a uma Página do Facebook.', 'Conectar Instagram e Facebook', meta.config_social ? 'social' : '') +
       bloco('email', logoCanal('E-mail', 'ic'), 'var(--em)', 'E-mail', 'Recebe os e-mails da caixa da empresa e responde daqui. Cada remetente vira um contato no funil.', 'Conectar e-mail', 'email', de('email').length ? '<button class="btn peq" id="emAssAbre">Assinatura</button>' : '') +
       '<div class="canal-card"><div class="tt">' + logoCanal('Chat do site', 'ic') + 'Chat do site</div><div class="st ok">Ativo: ' + esc(CONFIG.site || 'site da empresa') + '</div><div class="ds">Conversas da janela do site e do formulário caem aqui. A IA atende 24h quando ligada.</div></div>' +
-      (!meta.config_social || !meta.config_whatsapp ? '<div class="canal-card"><div class="tt">Conexão com a Meta</div><div class="ds">A abertodigital está concluindo a configuração do app na Meta. Assim que terminar, os botões de conectar aparecem aqui.</div></div>' : '') +
+      (!meta.config_social || !meta.config_whatsapp ? '<div class="canal-card cl-nota"><div class="tt">Conexão com a Meta</div><div class="ds">A abertodigital está concluindo a configuração do app na Meta. Assim que terminar, os botões de conectar aparecem aqui.</div></div>' : '') +
       legendaCanais() + '</div>';
     VA().onclick = function(e){
       if (e.target.closest('#emAssAbre')){ abreAssinatura(); return; }

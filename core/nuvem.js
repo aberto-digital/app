@@ -20,6 +20,7 @@
   var CHAVE_SYNC = 'abertocore-sync-v1';
   var CHAVE_PERFIL = 'abertocore-perfil-v1'; // perfil da empresa (etapas, tipos de horário...) lido pelo app ao abrir
   var COLS = ['contatos', 'eventos', 'produtos'];
+  var LIMITE_APAGAR = 3; // quantos itens podem sumir da cópia local de uma vez e ser apagados no servidor (o servidor também recusa rajadas)
 
   var auth = ler(CHAVE_AUTH);
   var mapa = ler(CHAVE_SYNC) || {};
@@ -259,7 +260,7 @@
     if (enviando || travado) { pendente = true; return emCurso || Promise.resolve(); }
     var S = ler(CHAVE); if (!S) return Promise.resolve();
     enviando = true;
-    var ops = [];
+    var ops = [], cargaIncompleta = false;
     // Envio de tudo (sair, tentar de novo): uma lista só em vez de uma leitura por contato
     var listaSrv = null;
     function srvDoContato(rid) {
@@ -298,10 +299,14 @@
           return enviaItem(corpo, h);
         });
       });
-      Object.keys(mapa[col]).forEach(function (lid) {
-        if (vistos[lid]) return;
+      // Item que sumiu daqui some do servidor só quando uma pessoa o apagou (um ou dois de cada vez). Se muitos sumiram juntos,
+      // é a cópia deste aparelho que está incompleta (armazenamento cortado, versão antiga): nada é apagado no servidor e
+      // o aparelho puxa o que falta. Em 31/12/2026 um iPad apagou 127 contatos do servidor assim.
+      var sumidos = Object.keys(mapa[col]).filter(function (lid) { return !vistos[lid]; });
+      if (sumidos.length > LIMITE_APAGAR) { cargaIncompleta = true; return; }
+      sumidos.forEach(function (lid) {
         var rid = mapa[col][lid].rid;
-        ops.push(function () { return api('DELETE', '/api/collections/' + col + '/records/' + rid).catch(function () {}).then(function () { delete mapa[col][lid]; }); });
+        ops.push(function () { return api('DELETE', '/api/collections/' + col + '/records/' + rid).then(function () { delete mapa[col][lid]; }, function (e) { if (/404|n[ãa]o encontrad|not found/i.test(String(e && e.message))) delete mapa[col][lid]; /* recusado pelo servidor: continua lá e volta para este aparelho */ }); });
       });
     });
     var cfg = configDe(S), hc = hash(cfg);
@@ -322,6 +327,11 @@
           : api('POST', '/api/collections/configuracoes/records', corpo);
         return p.then(function (rec) { mapa.config = { rid: rec.id, h: hc, hk: hashesCfg(cfg) }; });
       });
+    }
+    if (cargaIncompleta) {
+      // este aparelho está com bem menos itens que o servidor: nada foi apagado lá; puxa o que falta e avisa
+      try { window.dispatchEvent(new CustomEvent('nuvem:cargaIncompleta')); } catch (e) {}
+      setTimeout(function () { (emCurso || Promise.resolve()).then(baixaEAplica).then(function () { try { window.dispatchEvent(new CustomEvent('nuvem:atualizado', { detail: {} })); } catch (e) {} }).catch(function () {}); }, 0);
     }
     // nada a enviar: não pisca "salvando" à toa
     if (!ops.length) { enviando = false; marca('ok'); if (pendente) { pendente = false; agenda(); } return Promise.resolve(); }

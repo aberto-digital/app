@@ -43,6 +43,30 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
       await p.click('[data-v=canais]'); assert.strictEqual(await p.locator('#titulo').innerText(), 'Canais')
       assert.ok(await p.locator('.canal-card').count() > 3)
     })
+    await t('Celular: nenhuma caixa dentro de caixa e nada mais largo que a tela', async () => {
+      const ruins = []
+      const mede = () => {
+        const V = document.querySelector('#vista'), W = innerWidth, borda = (e) => {
+          const s = getComputedStyle(e), r = e.getBoundingClientRect()
+          return r.width > W * 0.5 && r.height >= 40 && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.tagName) && ['Left', 'Right'].every((k) => parseFloat(s['border' + k + 'Width']) > 0 && s['border' + k + 'Style'] !== 'none')
+        }
+        const r = [...V.querySelectorAll('*')].filter((e) => e.offsetParent && borda(e)).filter((e) => { for (let x = e.parentElement; x && x !== V; x = x.parentElement) if (borda(x)) return true; return false }).map((e) => e.className)
+        if (V.scrollWidth > W || document.documentElement.scrollWidth > W) r.push('mais largo que a tela')
+        return r
+      }
+      const telas = [['agenda'], ['dashboard'], ['dash-ads'], ['ajustes'], ['canais'], ['produtos'], ['fidelidade'], ['estoque'], ['agendamento'], ['leads'], ['config'], ['assistente', true]]
+      await Promise.all([0, 1, 2, 3].map(async (w) => {
+        for (let i = w; i < telas.length; i += 4) {
+          const p = await abre(...telas[i]), abas = p.locator('#vista [role=tab]:visible, #vista [data-passo]:visible')
+          for (let k = 0; k < Math.max(1, await abas.count()); k++) {
+            if (k) { await abas.nth(k).click(); await p.waitForTimeout(150) }
+            for (const r of await p.evaluate(mede)) ruins.push(telas[i][0] + '/' + k + ': ' + r)
+          }
+          await p.context().close()
+        }
+      }))
+      assert.deepStrictEqual(ruins, [])
+    })
     await t('Botão "i": abre e fecha a explicação sem mexer no interruptor', async () => {
       const p = await abre('assistente')
       const linha = p.locator('.linha-ch', { has: p.locator('#iaHum') }), i = linha.locator('.aj-i'), d = linha.locator('.d')

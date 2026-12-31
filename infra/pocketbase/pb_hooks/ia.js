@@ -1019,6 +1019,7 @@ function situacao(cfg, empresaId) {
     franquia_det: franquiaDetalhe($app, empresaId),
     pausada: !!iaPausada($app, empresaId),
     resumo: resumo && resumo.texto ? resumo : null,
+    observacao: (() => { const O = require(`${__hooks}/observacao.js`); return O.publica(O.situacao($app, empresaId)) })(),
   }
 }
 

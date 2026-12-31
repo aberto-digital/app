@@ -105,6 +105,7 @@ function respondeIA(app, canalRec, rec) {
   const IA = require(`${__hooks}/ia.js`)
   const empresaId = canalRec.getString("empresa")
   if (!require(`${__hooks}/atende.js`).recursoLigado(app, empresaId, "site")) return false
+  if (require(`${__hooks}/observacao.js`).calada(app, empresaId)) return false // em observação: só pessoas respondem
   const cfg = IA.cfgDaEmpresa(app, empresaId)
   if (!cfg || !cfg.getString("api_key")) return false
   const d = W.lerDados(rec)

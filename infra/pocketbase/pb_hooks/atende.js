@@ -192,6 +192,8 @@ function decide(app, empresaId, rec, canalNome) {
   const agora = Date.now()
   // o cliente pediu para parar: arquiva e não responde (nem com argumento de objeção)
   if (!d.optout && !d.ignorado && pedidoDeParada(textoCli(ultimaDoCliente(d)))) { try { if (marcaParada(app, rec)) return null } catch (e) { app.logger().warn("atende: parada não aplicada", "erro", String(e)) } }
+  // período de observação: quem responde são as pessoas, a IA só aprende (vale mesmo com a chave da conversa ligada)
+  if (require(`${__hooks}/observacao.js`).calada(app, empresaId)) return quieta(app, rec, "A IA está em observação: aprende com as respostas da equipe e não responde os clientes.")
   // chave da conversa (caixa de mensagem): "off" a IA não responde; "on" ela responde mesmo com a equipe tendo escrito
   const modo = d.iaModo === "on" || d.iaModo === "off" ? d.iaModo : ""
   if (modo === "off") return quieta(app, rec, "A IA está desligada nesta conversa (chave na caixa de mensagem).")

@@ -1837,6 +1837,55 @@
   .res-ia:not(.aberto) .ria-tx.tx-r .rt-g{display:none}
   .res-ia .ria-ch{margin-left:auto}
   .lig-painel,.lig-painel .lig-modal{overflow:hidden}
+  /* ========== CELULAR: SEM CAIXA DENTRO DE CAIXA ==========
+     Cada seção (.painel) ocupa a largura toda e se separa da outra por uma faixa; o que fica dentro vira linha. */
+  @media (max-width:760px){
+    #vista :is(.ajustes,.agenda,.assist,.fd,.at-corpo){padding:0;gap:0;max-width:none}
+    #vista .ck-pag{padding:0 0 24px}
+    #vista .painel{margin:0;padding:18px 16px;border:0;border-radius:0;background:none}
+    #vista :is(.painel,.at-corpo):not([hidden])~.painel:not([hidden]),#vista .dash>.painel,#vista .at-sep{border-top:8px solid var(--papel)}
+    #vista .ck-uma,#vista .abas-prod,#vista .ag-cfg>.cfg-abas,#vista .at-pag>.cfg-abas{margin:0;padding:12px 16px 4px}
+    #vista .painel .ck-uma{margin:0 -16px;padding:0 16px;width:auto;flex:1 0 100%}
+    #vista .dash{padding:14px 16px;gap:10px}#vista .dash>.painel{margin:6px -16px 0}
+    #vista .dash>.painel:last-child{padding-bottom:0}
+    html[data-tema="escuro"] #vista :is(.painel,.at-sep){border-top-color:var(--branco)}
+    #vista .lb-col.hoje .lb-rot{display:flex;justify-content:flex-end}
+    /* Atendimento da IA */
+    #vista .painel .at-pag{margin:0 -16px;padding-bottom:0}
+    #vista #usoIA:not(:empty){padding:0}
+    #vista .at-sep{margin:0;padding:16px 16px 0;max-width:none}#vista .at-corpo>.painel{padding-top:6px}
+    #vista .ck-aviso{margin:-18px -16px 14px;padding:0 16px;min-height:48px;border-radius:0;gap:6px;flex-wrap:nowrap}
+    #vista .ck-topo{margin-bottom:10px}
+    #vista .ck-saber button{white-space:nowrap;padding-inline:2px;font-size:13px}
+    #vista .ck-b{display:flex;gap:8px;flex-wrap:wrap}#vista #iaSalva{margin:0 8px 8px 0}#vista .botoes-ia{margin-top:14px}#vista .ck-topo .ck-b .btn,#vista .ck-item .ck-b .btn{padding-inline:12px}
+    #vista .ck-item{margin:0;padding:14px 0;border:0;border-top:1px solid var(--linha);border-radius:0}
+    #vista .ck-sec-t+.ck-item{border-top:0;padding-top:4px}
+    #vista .ck-sec{margin-bottom:12px}
+    #vista .ck-sec-prop{margin:0 -16px 18px;padding:14px 16px 4px;border:0;border-radius:0;background:#FFFAEE}
+    #vista .ck-sec-prop .ck-sec-t{color:#8A5A00}
+    html[data-tema="escuro"] #vista .ck-sec-prop{background:#241E12}html[data-tema="escuro"] #vista .ck-sec-prop .ck-sec-t{color:#F5D98F}
+    /* Recompensas, Estoque, Notas e Leads */
+    #vista .fd-regras{gap:0}#vista .painel :is(.fd-regra,.fd-bl,.bl-sp,.sj-item){margin:0;padding:14px 0;border:0;border-top:1px solid var(--linha);border-radius:0}
+    #vista .painel :is(.fd-regra,.bl-sp,.sj-item):first-child{border-top:0;padding-top:2px}#vista .painel .fd-regra:last-child{padding-bottom:0}
+    #vista .bl-lista{gap:0}#vista .bl-sp .bl-bts{gap:6px}#vista .bl-sp .bl-bts .btn{padding-inline:11px}#vista .bl-faixa{padding:12px 16px 20px;border-top:8px solid var(--papel)}
+    #vista .imp-drop{padding:18px}
+    /* Calendário: o dia fica à esquerda e os compromissos ao lado */
+    #vista .semana{gap:0}
+    #vista .dia-col,#vista .dia-col.hoje{position:relative;min-height:56px;padding:9px 0 9px 58px;border:0;border-top:1px solid var(--linha);border-radius:0;background:none}
+    #vista .dia-col:first-child{border-top:0}
+    #vista .dia-col>.d{position:absolute;left:0;top:9px;margin:0;line-height:16px}#vista .dia-col>.n{position:absolute;left:0;top:25px;margin:0;line-height:1.2}
+    #vista .dia-col.hoje>:is(.d,.n){color:var(--ceu)}
+    #vista .dia-col .ev{margin:0 0 6px;padding:7px 10px;background:var(--papel);box-shadow:none}#vista .dia-col .ev:last-child{margin-bottom:0}
+    #vista .ag-fu h2{flex-direction:column;align-items:flex-start;gap:2px}
+    #vista .fu-cols{gap:0}#vista .fu-col{border:0;border-top:1px solid var(--linha);border-radius:0;background:none}#vista .fu-col:first-child{border-top:0}
+    #vista .fu-col-t{padding:12px 0 6px;border:0}#vista .fu-rol{padding:0 0 10px;min-height:0}#vista .fu-rol .vazio{padding:4px 0 8px;text-align:left}
+    /* Menu, Produtos e Canais: listas de ponta a ponta */
+    #vista .cfg-lista{padding:14px 0;gap:16px}#vista .cfg-lista>.cfg-busca,#vista .cfg-lista .cfg-cat{padding-inline:16px}
+    #vista .cfg-bloco{border-width:1px 0;border-radius:0}#vista .prod{padding-inline:16px}#vista .pl{margin-inline:-16px;gap:16px}#vista .pl .cfg-cat{padding-inline:16px}
+    #vista .cfg-bloco :is(.cfg-item,.cfg-ach,.pl-b){padding-left:16px}#vista .cfg-bloco :is(.cfg-item,.cfg-ach),#vista .pl-it{padding-right:16px}
+    #vista .canais:has(>.cl){padding:0;gap:0}
+    #vista .cl .tt{padding-left:16px}#vista .canal-card.cl{border:0;border-bottom:1px solid var(--linha);border-radius:0}
+  }
 </style>
 </head>
 <body>
@@ -7200,7 +7249,7 @@
         else if (i.status === 'ativo') b.push(['pausado','Pausar','']);
         else if (i.status === 'pausado') b.push(['ativo','Reativar','pri']);
       }
-      return b.map(function(x){ return '<button class="btn" data-st="' + x[0] + '" data-id="' + i.id + '">' + x[1] + '</button>'; }).join('') +
+      return b.map(function(x){ return '<button class="btn ' + x[2] + '" data-st="' + x[0] + '" data-id="' + i.id + '">' + x[1] + '</button>'; }).join('') +
         '<button class="btn" data-ed="' + i.id + '">Editar</button><button class="btn" data-ap="' + i.id + '">Apagar</button>';
     }
     function linha(i){
@@ -7245,14 +7294,14 @@
         return '<section class="ck-sec' + (sc[0] === 'proposto' && v.length ? ' ck-sec-prop' : '') + '"><div class="ck-sec-t"><span>' + sc[1] + '</span><span class="ck-n">' + v.length + '</span></div>' +
           (v.length ? v.map(linha).join('') : '<div class="ck-vazio">' + (sc[0] === 'proposto' ? 'Nenhuma sugestão esperando você.' : 'Nada em ' + sc[1].toLowerCase() + '.') + '</div>') + '</section>';
       }).join('');
-      el.innerHTML = (totProp ? '<div class="ck-aviso"><b>' + totProp + '</b> ' + (totProp === 1 ? 'sugestão espera' : 'sugestões esperam') + ' a sua decisão.' + (nProp(tipoSel) ? '' : ' <button class="btn" data-tipo="' + (nProp('argumento') ? 'argumento' : 'afirmacao') + '" type="button">Ver propostos</button>') + '</div>' : '') +
+      el.innerHTML = (totProp && !(nProp(tipoSel) && !desktopLargo()) ? '<div class="ck-aviso"><b>' + totProp + '</b> ' + (totProp === 1 ? 'sugestão espera' : 'sugestões esperam') + ' a sua decisão.' + (nProp(tipoSel) ? '' : ' <button class="' + (desktopLargo() ? 'btn' : 'lk') + '" data-tipo="' + (nProp('argumento') ? 'argumento' : 'afirmacao') + '" type="button">Ver propostos</button>') + '</div>' : '') +
         '<div class="ck-topo"><div class="ck-abas ck-uma" role="tablist">' +
           [['geral','geral','Geral'], ['config','','Como atende'], ['saber','','O que sabe'], ['geral','auto','Instagram'], ['geral','bot','Chatbot']].map(function(x){
             var sabe = x[0] === 'saber', on = sabe ? !emGeral && !emCfg : tipoSel === x[0] && (!x[1] || atAba === x[1]);
             return '<button class="ck-aba" role="tab" data-tipo="' + (sabe ? (nProp('argumento') && !nProp('afirmacao') ? 'argumento' : 'afirmacao') : x[0]) + '"' + (x[1] ? ' data-sub="' + x[1] + '"' : '') + ' aria-selected="' + on + '">' + x[2] + (sabe && totProp ? ' <span class="ck-bolha">' + totProp + '</span>' : '') + '</button>';
           }).join('') + '</div>' +
           (emGeral || emCfg ? '' : '<div class="seg ck-saber" role="tablist">' + COLS.map(function(x){ return '<button type="button" role="tab" data-tipo="' + x[0] + '" aria-pressed="' + (tipoSel === x[0]) + '">' + x[1] + ' <small>' + doTipo(x[0]).length + '</small></button>'; }).join('') + '</div>') +
-        ((emCfg || emGeral) ? '' : '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">Importar da planilha</button><button class="btn" id="ckReav" title="A IA relê todos os itens desta aba e sugere juntar os parecidos ou reescrever os específicos demais como princípios mais amplos. Nada muda sem a sua aprovação.">Reavaliar com a IA</button></div>') + '</div>' +
+        ((emCfg || emGeral) ? '' : '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">' + (desktopLargo() ? 'Importar da planilha' : 'Importar') + '</button><button class="btn" id="ckReav" title="A IA relê todos os itens desta aba e sugere juntar os parecidos ou reescrever os específicos demais como princípios mais amplos. Nada muda sem a sua aprovação.">' + (desktopLargo() ? 'Reavaliar com a IA' : 'Reavaliar') + '</button></div>') + '</div>' +
         (emGeral ? '' : emCfg ? '<div class="ck-col-d" style="margin:0 2px 12px">Como a IA se apresenta e atende. Vale junto com as afirmações, argumentos e aprendizados abaixo.</div>' : '<div class="ck-col-d" style="margin:0 2px 12px">' + c[2] + '</div>') +
         '<div id="ckImpBox" hidden><div class="campo"><label for="ckUrl">Links das abas publicadas em CSV (um por linha)</label><textarea id="ckUrl" rows="3" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv"></textarea><div class="dica">Aceita as abas Afirmações, Argumentos e Aprendizados. Não duplica: o código (A01, G01...) identifica cada linha. Depois de importar, a planilha deixa de ser lida e vale o que está aqui.</div></div><button class="btn pri" id="ckImpOk">Importar</button></div>' +
         (edit ? form(edit === 'novo' ? {tipo: tipoSel === 'aprendizado' ? 'argumento' : tipoSel, pode_usar:true} : itens.filter(function(x){ return x.id === edit; })[0]) : '') +

@@ -9,13 +9,14 @@ function contato(id, d) {
   return { id, getString: (k) => v[k] || '', set: (k, x) => { v[k] = JSON.stringify(x) }, dados: () => JSON.parse(v.dados) }
 }
 const lead = (id, score, extra) => contato(id, Object.assign({ lead: { score }, status: 'prospeccao', msgs: [] }, extra))
+const loja = () => { const m = {}; return { get: (k) => m[k], set: (k, v) => { m[k] = v }, remove: (k) => { delete m[k] } } }
 function roda(recs, ajustes) {
   const m = { exports: {} }
   new Function('module', 'exports', 'require', src + ';internaLigada=()=>true;iaPausada=()=>false;assistir=(a,c,rec)=>"oi "+rec.id;module.exports.roda=rodaRascunhosProspeccao')(m, m.exports, (p) => (p.includes('atende.js') ? { cfgAtendimento: () => ajustes || {} } : require(p)))
   const app = {
     findRecordsByFilter: (c, q, ordem, limite) => (c === 'ia_config' ? [{ getString: (k) => (k === 'empresa' ? 'E' : 'x') }] : /followup/.test(q) ? [] : limite > 0 ? recs.slice(0, limite) : recs), // recs vem do mais recente para o mais antigo, como no banco
     findRecordById: (c, id) => (c === 'empresas' ? { getString: () => 'abertodigital' } : recs.find((r) => r.id === id)),
-    save: () => {}, logger: () => ({ info: () => {}, warn: () => {} }),
+    store: loja, save: () => {}, logger: () => ({ info: () => {}, warn: () => {} }),
   }
   const stats = {}
   return { n: m.exports.roda(app, 'E', stats), stats }
@@ -46,3 +47,32 @@ assert.strictEqual(r.n, 1); assert.strictEqual(a[0].dados().rascunho.txt, 'oi CE
 r = roda(a)
 assert.strictEqual(r.n, 0)
 console.log('ok - mensagem escrita cedo demais é refeita na véspera, uma vez só')
+
+// Botão "Gerar mensagens prontas agora": o pedido entra na fila, o cron gera em lotes de 270 s e avisa uma vez no fim
+{
+  const real = Date.now; let relogio = real(), segundos = 100, falha = false; Date.now = () => relogio
+  try {
+    const m = { exports: {} }, avisos = [], st = loja()
+    const recs = Array.from({ length: 7 }, (_, i) => enviado('P' + i, dia(0)))
+    const escreve = (a, c, rec) => { relogio += segundos * 1000; if (falha) throw new Error('limite de uso'); return 'oi ' + rec.id }
+    new Function('module', 'exports', 'require', 'escreve', 'avisos', src + ';internaLigada=()=>true;iaPausada=()=>false;assistir=escreve;postaChat=(a,e,d,t,txt)=>avisos.push(txt)')(m, m.exports, (p) => (p.includes('atende.js') ? { cfgAtendimento: () => ({}) } : require(p)), escreve, avisos)
+    const app = {
+      findRecordsByFilter: (c, q) => (c === 'ia_config' ? [{ getString: (k) => (k === 'empresa' ? 'E' : 'x') }] : /followup/.test(q) ? [] : recs),
+      findRecordById: (c, id) => (c === 'empresas' ? { getString: () => 'abertodigital' } : recs.find((r) => r.id === id)),
+      store: () => st, save: () => {}, logger: () => ({ info: () => {}, warn: () => {} }),
+    }
+    const I = m.exports, prontas = () => recs.filter((x) => x.dados().rascunho).length
+    assert.strictEqual(I.rodaRascunhosPedidos(app), 0) // sem pedido, o cron não gera nada
+    assert.strictEqual(I.pedeRascunhos(app, 'E'), true); assert.strictEqual(I.pedeRascunhos(app, 'E'), false)
+    st.set('rasc_rodando:E', relogio); I.rodaRascunhosPedidos(app)
+    assert.strictEqual(prontas(), 0); assert.strictEqual(avisos.length, 0); st.remove('rasc_rodando:E') // a rodada da noite está em andamento: espera
+    I.rodaRascunhosPedidos(app); assert.strictEqual(prontas(), 3); assert.strictEqual(avisos.length, 0)
+    I.rodaRascunhosPedidos(app); I.rodaRascunhosPedidos(app)
+    assert.strictEqual(prontas(), 7); assert.deepStrictEqual(avisos, ['7 mensagens prontas geradas.'])
+    assert.strictEqual(I.rodaRascunhosPedidos(app), 0); assert.strictEqual(avisos.length, 1)
+    recs.forEach((x) => { const d = x.dados(); d.rascunho = null; x.set('dados', d) }); falha = true
+    I.pedeRascunhos(app, 'E'); I.rodaRascunhosPedidos(app); I.rodaRascunhosPedidos(app)
+    assert.strictEqual(avisos.length, 2); assert.ok(/^Nenhuma mensagem pronta nova\. .*3 com erro da IA.*4 ficaram/.test(avisos[1]), avisos[1])
+    console.log('ok - pedido do botão roda no servidor em lotes, continua sozinho, espera a rodada da noite e avisa uma vez')
+  } finally { Date.now = real }
+}

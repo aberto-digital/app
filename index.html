@@ -1876,7 +1876,7 @@
 <script src="core/armazem.js?v=2"></script>
 <script src="core/i18n.js?v=12"></script>
 <script src="core/dados.js?v=3"></script>
-<script src="core/nuvem.js?v=30"></script>
+<script src="core/nuvem.js?v=31"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=6"></script>
 <script src="core/busca-leads-ui.js?v=11"></script>
@@ -4226,24 +4226,8 @@
         $('#popFiltro').hidden = true; $('#btnFiltro').setAttribute('aria-expanded', 'false');
         if (!iaLogado() || !(iaSt && iaSt.conectada)){ aviso('Conecte a IA em Atendimento da IA para gerar as mensagens.'); return; }
         if (lgG.disabled) return; lgG.disabled = true; lgG.style.opacity = '.5';
-        aviso('Gerando as mensagens prontas… pode levar alguns minutos, a tela continua funcionando.');
         Promise.resolve(Nuvem.enviar ? Nuvem.enviar() : null).then(function(){ return Nuvem.ia('POST', '/rascunhos-agora'); }).then(function(j){
-          var p = j.puladas || {}, mot = [];
-          if (p.pausada) mot.push('a IA está pausada');
-          if (p.retorno_futuro) mot.push(p.retorno_futuro + ' com retorno só mais para frente');
-          if (p.sem_retorno_vencido) mot.push(p.sem_retorno_vencido + ' esperando o retorno vencer');
-          if (p.abordado_fora) mot.push(p.abordado_fora + ' abordados fora do app sem envio registrado');
-          if (p.quatro_envios) mot.push(p.quatro_envios + ' no limite de envios');
-          if (p.canal) mot.push(p.canal + ' de outro canal');
-          if (p.fase_desligada) mot.push(p.fase_desligada + ' em fase desligada');
-          if (p.score_baixo) mot.push(p.score_baixo + ' abaixo do score mínimo');
-          if (p.ja_tinha) mot.push(p.ja_tinha + ' já tinham mensagem pronta');
-          if (p.restantes) mot.push('faltam ' + p.restantes + ' neste lote, aperte de novo para continuar');
-          if (p.aberturas_fora_da_meta) mot.push(p.aberturas_fora_da_meta + ' leads novos além da meta');
-          if (p.ia_vazia) mot.push(p.ia_vazia + ' em que a IA não escreveu');
-          if (p.erro) mot.push(p.erro + ' com erro');
-          aviso('<b>' + (j.geradas || 0) + '</b> ' + (j.geradas === 1 ? 'mensagem pronta gerada' : 'mensagens prontas geradas') + '.' + (mot.length ? ' Puladas: ' + mot.join('; ') + '.' : ''));
-          return Promise.resolve(Nuvem.atualizar ? Nuvem.atualizar() : null);
+          aviso(j && j.jaRodando ? 'As mensagens prontas já estão sendo geradas. Você recebe um aviso quando terminar.' : 'Pedido recebido. As mensagens prontas são geradas no servidor, pode fechar o app. Você recebe um aviso quando terminar.');
         }).catch(function(err){ aviso(esc(err.message)); }).then(function(){ var g2 = document.querySelector('#popFiltro #lgGera'); if (g2){ g2.disabled = false; g2.style.opacity = ''; } });
       };
       var lgL = document.querySelector('#popFiltro #lgLista');

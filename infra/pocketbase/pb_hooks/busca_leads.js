@@ -90,6 +90,11 @@ function usadoNoMes(app, empresaId, agora) {
   return total
 }
 
+// Linha da tela da agência (Novos Leads por empresa). Fica aqui porque a rota do PocketBase roda isolada e não enxerga funções do .pb.js.
+function linhaAdmin(app, emp) {
+  const pl = planoLeads(app, emp.id)
+  return { id: emp.id, plano: emp.getString("plano"), servidor: pl.servidor, franquia: pl.franquia, extra: pl.extra, teto: pl.teto, usado: pl.servidor ? usadoNoMes(app, emp.id) : 0 }
+}
 // Avisos de 80% e 100% dos Novos Leads do mês (uma vez por mês cada): notificação para a empresa e e-mail para a agência. Só clientes com franquia.
 function avisaLeads(app) {
   const PU = require(`${__hooks}/push.js`)
@@ -504,4 +509,4 @@ function conversa(app, cfg, historico, texto, chama) {
   return { resposta: resposta, perfil: perfil }
 }
 
-module.exports = { normalizaPerfil, devido, planoLeads, avisaLeads, LEADS_FRANQUIA, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, ajustaTarefa, novosHoje, somaStats, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }
+module.exports = { normalizaPerfil, devido, planoLeads, avisaLeads, linhaAdmin, perfilEmp, LEADS_FRANQUIA, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, ajustaTarefa, novosHoje, somaStats, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }

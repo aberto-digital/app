@@ -2,7 +2,7 @@
 // (vira o erro genérico "Something went wrong"). As funções de apoio ficam em busca_rotas.js.
 const fs = require('fs'), path = require('path'), assert = require('assert')
 const dir = path.join(__dirname, '../../infra/pocketbase/pb_hooks')
-for (const f of ['busca_leads.pb.js', 'busca_ext.pb.js']) {
+for (const f of ['busca_leads.pb.js', 'busca_ext.pb.js', 'equipe.pb.js']) {
   const s = fs.readFileSync(path.join(dir, f), 'utf8')
   const topo = s.split('\n').filter((l) => /^(async\s+)?(function|const|let|var|class)\b/.test(l))
   assert.deepStrictEqual(topo, [], f + ': declaração no topo não existe dentro das rotas: ' + topo.join(' | '))

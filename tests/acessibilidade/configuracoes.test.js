@@ -43,6 +43,20 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
       await p.click('[data-v=canais]'); assert.strictEqual(await p.locator('#titulo').innerText(), 'Canais')
       assert.ok(await p.locator('.canal-card').count() > 3)
     })
+    await t('Como atende: cada texto é uma linha, abre inteiro no editor e Salvar grava na hora', async () => {
+      const p = await abre('assistente', true), ia = () => p.evaluate(() => JSON.parse(localStorage.getItem('abertocore-demo-v1')).ia)
+      await p.locator('#vista .ck-aba', { hasText: 'Como atende' }).click()
+      assert.strictEqual(await p.locator('#vista .ck-cfg textarea, #vista .ck-cfg input').count(), 0); assert.strictEqual(await p.locator('#vista [data-iatx]').count(), 8)
+      await p.click('#iaObj'); const c = p.locator('#iaEdT'); assert.ok(await c.evaluate((e) => e.scrollHeight <= e.clientHeight + 1), 'texto cortado no editor')
+      await c.fill('Marcar uma visita\ncom hora'); await p.click('#iaEdS')
+      assert.ok(!(await p.locator('#modal').evaluate((e) => e.open))); assert.strictEqual((await ia()).objetivo, 'Marcar uma visita\ncom hora'); assert.match(await p.locator('#iaObj .v').innerText(), /Marcar uma visita com hora/)
+      // sair com mudança pergunta antes; recusar mantém o texto, aceitar descarta
+      await p.click('#iaNunca'); const antes = (await ia()).nunca; await c.fill('teste'); let resp = false; p.on('dialog', (d) => (resp ? d.accept() : d.dismiss()))
+      await p.click('#iaEdX'); assert.strictEqual(await c.inputValue(), 'teste'); resp = true; await p.click('#iaEdX'); assert.ok(!(await p.locator('#modal').evaluate((e) => e.open))); assert.strictEqual((await ia()).nunca, antes)
+      // voltar ao padrão só aparece quando o texto é outro
+      await p.click('#iaObj'); await p.click('#iaEdP'); assert.ok(await p.locator('#iaEdP').isHidden()); await p.click('#iaEdS'); assert.match((await ia()).objetivo, /^tirar dúvidas/)
+      await p.selectOption('#iaE', '20'); assert.strictEqual((await ia()).espera, 20); await p.selectOption('#iaT', 'Formal'); assert.strictEqual((await ia()).tom, 'Formal')
+    })
     await t('Celular: nenhuma caixa dentro de caixa e nada mais largo que a tela', async () => {
       const ruins = []
       const mede = () => {

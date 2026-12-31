@@ -31,7 +31,7 @@ routerAdd("GET", "/api/abertocore/busca", (e) => {
     return { perfil_id: t.getString("perfil_id"), estado: t.getString("estado"), iniciada: t.getString("iniciada"), progresso: R.lerJson(t, "progresso", null), depois: p.depois || "", passou: p.passou || "" }
   })
   const agencia = require(`${__hooks}/acesso.js`).ehAgencia($app, e.auth)
-  return e.json(200, { plus: true, agencia: agencia, apify: plano.apify, servidor: plano.servidor ? require(`${__hooks}/busca_servidor.js`).estado($app) : null, teto: plano.teto, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, rodando: rodando, dia: B.diaBR() })
+  return e.json(200, { plus: true, agencia: agencia, apify: plano.apify, servidor: plano.servidor ? require(`${__hooks}/busca_servidor.js`).estado($app) : null, teto: plano.teto, franquia: plano.franquia, extra: plano.extra, usado: B.usadoNoMes($app, emp), perfis: perfis, lotes: lotes, rodando: rodando, dia: B.diaBR() })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/conversa", (e) => {
@@ -141,6 +141,8 @@ cronAdd("busca-leads-preparo", "*/5 * * * *", () => {
   const r = require(`${__hooks}/busca_preparo.js`).prepara($app)
   if (r.oportunidades || r.mensagens) $app.logger().info("busca-preparo", "oportunidades", r.oportunidades, "mensagens", r.mensagens)
 })
+
+cronAdd("busca-leads-aviso", "20 * * * *", () => { require(`${__hooks}/busca_leads.js`).avisaLeads($app) })
 
 cronAdd("busca-leads", "5 * * * *", () => {
   const B = require(`${__hooks}/busca_leads.js`)

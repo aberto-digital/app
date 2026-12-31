@@ -1017,6 +1017,11 @@
   .ck-vazio{padding:18px 4px;opacity:.7;font-size:14px}
   .ck-lista{max-width:860px}
   .ck-cfg{max-width:860px}
+  .obs{max-width:860px;padding:14px 0 16px;margin-bottom:12px;border-bottom:1px solid var(--linha)}.obs p{margin:6px 0 10px;font-size:14px;line-height:1.45;color:var(--sec)}.obs p b{color:var(--texto)}
+  .obs-t{font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.obs-t span{font-weight:600;font-size:13px;color:var(--sec)}
+  .obs-t+.campo{margin-top:12px}
+  .obs-bar{height:6px;border-radius:3px;background:var(--linha);margin:10px 0 4px;overflow:hidden}.obs-bar i{display:block;height:100%;background:var(--ceu);border-radius:3px}
+  .obs-al{padding:10px 12px;border-radius:10px;background:#FFF4D6;color:#6b4a00;font-size:14px;line-height:1.4;margin:10px 0}.obs-b{display:flex;gap:8px;flex-wrap:wrap}.obs-f{font-size:14px;margin:0 0 10px}.obs-f ul{margin:6px 0 0;padding-left:18px}.obs-f li{margin:4px 0}
   .ck-sec{margin-bottom:22px}
   .ck-sec-t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:0 2px 8px}
   .ck-sec-bt{width:100%;background:none;border:0;border-top:1px solid rgba(128,128,128,.25);color:inherit;font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-align:left;padding:10px 2px}
@@ -2702,7 +2707,7 @@
       else if (v.id === 'fidelidade'){ var f = (S.fid && S.fid.cfg && S.fid.cfg.recompensa) || {}; r = {t: f.ativo === false ? 'Desligadas' : 'Ligadas'}; }
       else if (v.id === 'agendamento'){ r = {t: agCfg().ativo ? 'Ligado' : 'Desligado'}; }
       else if (v.id === 'leads'){ r = {t:'Busca, planilha, roteiros e mensagens'}; }
-      else if (v.id === 'assistente'){ r = {t: S.ia && S.ia.ativo ? 'IA ligada' : 'IA desligada'}; }
+      else if (v.id === 'assistente'){ r = {t: iaSt && iaSt.observacao && iaSt.observacao.estado !== 'encerrada' ? 'Observando, IA sem responder' : S.ia && S.ia.ativo ? 'IA ligada' : 'IA desligada'}; }
     } catch (e){ r = null; }
     return r;
   }
@@ -2725,6 +2730,7 @@
     ['Novo produto ou serviço','cadastrar criar preco pacote modulo','produtos','#novoP'], ['Entrada e saldo de estoque','mercadoria contagem quantidade','estoque','.fd .painel'], ['Aviso de estoque baixo','minimo acabar alerta','estoque','#eAv'],
     ['Brinde para cliente que volta','recompensa fidelidade sessoes','fidelidade','[data-regra=volta]'], ['Prêmio para quem indica','recompensa indicacao amigo desconto','fidelidade','[data-regra=indica]'], ['Desconto de quem é indicado','codigo cupom amigo validade','fidelidade','[data-regra=amigo]'], ['Nova indicação','amigo codigo','fidelidade','#novaInd'],
     ['Link da página de agendamento','endereco dominio compartilhar copiar','agendamento','#agCopia',0], ['Confirmação do agendamento','automatica aprovar pedido manual','agendamento','#agConf',1], ['Horários de atendimento','dias semana abrir fechar funcionamento agenda','agendamento','.ag-dias',1], ['Intervalo entre clientes','pausa tempo agenda','agendamento','#agInt',1], ['Antecedência mínima','agenda em cima da hora','agendamento','#agAnt',1], ['Serviços na página de agendamento','produtos online orcamento','agendamento','.ag-servs',2], ['Lembretes para o cliente','aviso antes horario falta','agendamento','[data-lc]',3], ['Lembretes para você','aviso antes horario','agendamento','[data-ld]',3], ['Recado na confirmação','mensagem endereco observacao','agendamento','#agAviso',3],
+    ['Observar meu atendimento','aprender conversas observacao ensinar sugestoes','assistente','.obs','config',1],
     ['IA de atendimento','robo responder sozinha ligar desligar','assistente','[data-mestre=ativo]','geral'], ['Passar para humano','pessoa equipe atendente','assistente','#iaHum','geral'], ['IA oferece horários','agendar marcar','assistente','#iaAg','geral'], ['Responder leads de prospecção','ia','assistente','[data-rec=prospeccao]','geral'], ['IA espera quando a equipe responde','pausa 30 minutos','assistente','[data-rec=esperaEquipe]','geral'], ['IA no chat do site','visitante','assistente','[data-rec=site]','geral'], ['Transcrever áudios','audio voz texto','assistente','[data-rec=transcrever]','geral'],
     ['Preencher o CRM sozinha','resumo ficha funil automatico','assistente','#iaCrm','geral'], ['Resumo do dia às 18h','relatorio email','assistente','#iaRes','geral'], ['Ajuda na caixa de mensagem','sugerir resposta reformular','assistente','[data-rec=ajuda]','geral'], ['Avisar cliente sem resposta','alerta 3 horas esperando','assistente','[data-rec=alertas]','geral'], ['Chave e uso da IA','gemini google api modelo custo consumo','assistente','#usoIA','geral'],
     ['Automações do Instagram','manychat comentario story palavra dm','assistente','[data-mestre=automacoes]','auto'], ['Chatbot de menu','opcoes whatsapp sem ia','assistente','[data-mestre=bot]','bot'],
@@ -7230,6 +7236,60 @@
   var IA_PADRAO = {"objetivo": "tirar dúvidas, entender o que a pessoa precisa e levar ao próximo passo do negócio (por exemplo, marcar uma conversa ou uma avaliação)", "comportamento": "1. Responda primeiro exatamente o que foi perguntado, com os dados das informações do negócio (preço, prazo, como funciona). Depois faça no máximo UMA pergunta que avance a venda (ex.: qual o negócio, o que já tem hoje, quando quer começar).\n2. Não repita saudação nem apresentação se a conversa já começou. Não use frases vazias como \"Como podemos ajudar?\" depois que o cliente já disse o que quer.\n3. Só diga que é o assistente virtual se for a primeira resposta da conversa ou se perguntarem; a equipe acompanha a conversa.\n4. Se não souber algo, diga que a equipe confirma em seguida.\n5. Conversa pessoal: se a pessoa fala de assunto pessoal ou claramente alheio ao negócio (amigo ou familiar conversando, brincadeira, futebol, saudade, notícia, assunto de outra pessoa) e não demonstrou interesse nos serviços, não ofereça nada, não avance etapa e não faça perguntas de venda: deixe a resposta vazia e marque pessoal = true, para a equipe responder pessoalmente. Só trate como negócio se a pessoa falar do negócio dela, perguntar sobre nossos serviços ou responder a uma oferta nossa de forma clara.", "chamar": "o cliente quiser fechar, negociar, pedir algo fora das informações, reclamar ou falar com uma pessoa", "nunca": "inventar preços, prazos, descontos ou promessas; prometer resultados; dizer que não consegue ouvir áudio"};
   function iaCampo(k){ var v = S.ia && S.ia[k]; return (v == null || String(v).trim() === '') ? IA_PADRAO[k] : v; }
   function recOn(k){ return !S.ia || S.ia[k] !== false; }
+  /* ---------- Observação do atendimento: por alguns dias a IA não responde ninguém, lê as respostas das pessoas e sugere o que aprendeu ---------- */
+  var obsSt = null, obsForm = false, obsRasc = {};
+  function obsViva(){ return !!obsSt && obsSt.estado !== 'encerrada'; }
+  function obsApi(m, b){ return Nuvem.api(m, '/api/abertocore/observacao', b).then(function(j){ obsSt = (j && j.obs) || null; if (iaSt) iaSt.observacao = obsSt; return obsSt; }); }
+  function pl(n, um, mais){ return '<b>' + n + '</b> ' + (n === 1 ? um : mais); }
+  function htmlObs(aba){
+    var o = obsSt;
+    if (!obsViva()){
+      if (aba !== 'config') return '';
+      if (!obsForm) return '<section class="obs"><div class="obs-t">Observar meu atendimento</div><p>A IA aprende com o jeito que você responde os clientes e sugere o que ela deve saber. Você aprova cada sugestão.</p><button type="button" class="btn pri" id="obsAbre">Começar</button></section>';
+      var cp = function(id, k, t, ph){ return '<div class="campo"><label for="' + id + '">' + t + '</label><textarea id="' + id + '" rows="2" maxlength="300" placeholder="' + ph + '">' + esc(obsRasc[k] || '') + '</textarea></div>'; };
+      return '<section class="obs"><div class="obs-t">Observar meu atendimento</div>' +
+        cp('obsFoco', 'foco', 'O que mais importa no seu negócio?', 'Ex.: capricho e pontualidade') +
+        cp('obsNunca', 'nunca', 'O que nunca prometer?', 'Ex.: resultado garantido, desconto') +
+        cp('obsTrato', 'trato', 'Como você gosta de tratar as pessoas?', 'Ex.: com carinho, pelo nome, sem pressa') +
+        '<div class="campo"><label for="obsDias">Por quanto tempo?</label><select id="obsDias">' + [[7, '7 dias'], [15, '15 dias (recomendado)'], [30, '30 dias']].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === (obsRasc.dias || 15) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
+        '<div class="obs-al">Durante a observação, a IA de atendimento <b>não responde nenhum cliente</b>. Você ou a equipe respondem.</div>' +
+        '<div class="obs-b"><button type="button" class="btn pri" id="obsComeca">Começar a observar</button><button type="button" class="btn" id="obsCancela">Cancelar</button></div></section>';
+    }
+    var s = o.sug || {}, totS = (s.afirmacao || 0) + (s.argumento || 0);
+    var nums = pl(o.conversas, 'conversa lida', 'conversas lidas') + ' · ' + pl(totS, 'sugestão', 'sugestões');
+    if (o.estado === 'terminou'){
+      var r = o.resumo || {};
+      return '<section class="obs obs-on"><div class="obs-t">Observação terminada</div><p>' + nums + '</p>' + (r.aprendeu ? '<p>' + esc(r.aprendeu) + '</p>' : '') +
+        (o.poucas ? '<p>Foram poucas conversas. Com ' + o.minimo + ' ou mais, a IA aprende melhor.</p>' : '') +
+        (r.falta && r.falta.length ? '<div class="obs-f"><b>O que ainda falta saber</b><ul>' + r.falta.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '') +
+        '<div class="obs-al">A IA continua <b>sem responder os clientes</b> até você escolher.</div>' +
+        '<div class="obs-b"><button type="button" class="btn' + (o.poucas ? '' : ' pri') + '" id="obsLiga">Ligar a IA</button><button type="button" class="btn' + (o.poucas ? ' pri' : '') + '" id="obsMais">Observar mais 7 dias</button><button type="button" class="btn" id="obsFim">Só encerrar</button></div></section>';
+    }
+    return '<section class="obs obs-on"><div class="obs-t">Observando seu atendimento <span>dia ' + o.dia + ' de ' + o.dias + '</span></div><div class="obs-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + o.dias + '" aria-valuenow="' + o.dia + '" aria-label="Dias de observação"><i style="width:' + Math.round(o.dia / o.dias * 100) + '%"></i></div>' +
+      '<p>' + nums + '. A IA lê toda noite e <b>não responde os clientes</b>.</p>' +
+      (aba === 'config' ? '<div class="obs-b"><button type="button" class="btn" id="obsLer"' + (o.lendo ? ' disabled' : '') + '>' + (o.lendo ? 'Lendo as conversas…' : 'Ler agora') + '</button><button type="button" class="btn" id="obsFim">Encerrar</button></div>' : '') + '</section>';
+  }
+  function ligaObs(redesenha){
+    var b = function(id, fn){ var x = $('#' + id); if (x) x.onclick = function(){ if (!x.disabled) fn(x); }; };
+    var manda = function(x, corpo, msg){ x.disabled = true; return obsApi('POST', corpo).then(function(){ if (msg) aviso(msg); redesenha(); return true; }).catch(function(err){ x.disabled = false; aviso(esc(err.message)); return false; }); };
+    var guarda = function(){ obsRasc = {foco:$('#obsFoco').value.trim(), nunca:$('#obsNunca').value.trim(), trato:$('#obsTrato').value.trim(), dias:+$('#obsDias').value}; };
+    b('obsAbre', function(){ obsForm = true; redesenha(); var f = $('#obsFoco'); if (f) f.focus(); });
+    b('obsCancela', function(){ guarda(); obsForm = false; redesenha(); });
+    b('obsComeca', function(x){ guarda(); if (!obsRasc.foco){ aviso('Conte o que mais importa no seu negócio.'); $('#obsFoco').focus(); return; }
+      manda(x, Object.assign({acao:'comecar'}, obsRasc), 'Observação começou. Responda os clientes normalmente, a IA só observa.').then(function(ok){ if (ok){ obsForm = false; redesenha(); } }); });
+    b('obsLer', function(x){ manda(x, {acao:'ler'}, 'Pedido recebido. Pode fechar o app, você recebe um aviso quando terminar.'); });
+    b('obsMais', function(x){ manda(x, {acao:'continuar'}, 'A IA observa por mais 7 dias.'); });
+    b('obsFim', function(x){ if (!confirm(S.ia && S.ia.ativo ? 'Encerrar a observação? A IA de atendimento está ligada e volta a responder os clientes.' : 'Encerrar a observação? A IA de atendimento continua desligada.')) return; manda(x, {acao:'encerrar'}, 'Observação encerrada. As sugestões continuam em O que sabe.'); });
+    b('obsLiga', function(x){
+      var nunca = String(obsSt.nunca || '').trim();
+      manda(x, {acao:'encerrar'}).then(function(ok){
+        if (!ok) return;
+        S.ia.ativo = true;
+        var n0 = iaCampo('nunca'); if (nunca && n0.toLowerCase().indexOf(nunca.toLowerCase()) < 0 && (n0 + '; ' + nunca).length <= 1000) S.ia.nunca = (n0 ? n0.replace(/[.;\s]+$/, '') + '; ' : '') + nunca; // o que o dono disse para nunca prometer vira regra da IA
+        salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('IA de atendimento <b>ligada</b>. Ela usa só o que você aprovou.'); redesenha();
+      });
+    });
+  }
   /* Como a IA atende (campos de texto) e aprendizado: ficam na página Atendimento da IA */
   function htmlConfigIA(A, logado){
     return '<div class="ck-cfg">' +
@@ -7273,36 +7333,39 @@
     function api(m, c, b){ return Nuvem.api(m, '/api/abertocore/conhecimento' + c, b); }
     function doTipo(t){ return itens.filter(function(i){ return i.tipo === t; }); }
     function doStatus(t, x){ return doTipo(t).filter(function(i){ return i.status === x; }); }
+    // a equipe disse valores diferentes nas conversas: o dono escreve o certo, e salvar já aprova
+    function confirmar(i){ return i.status === 'proposto' && (i.origem || '').indexOf('Confirmar:') === 0; }
     function botoes(i){
       var b = [];
       if (i.tipo !== 'aprendizado'){
-        if (i.status === 'proposto') b.push(['ativo','Aprovar','pri'], ['recusado','Recusar','']);
+        if (confirmar(i)) b.push(['recusado','Recusar','']);
+        else if (i.status === 'proposto') b.push(['ativo','Aprovar','pri'], ['recusado','Recusar','']);
         else if (i.status === 'ativo') b.push(['pausado','Pausar','']);
         else if (i.status === 'pausado') b.push(['ativo','Reativar','pri']);
       }
       return b.map(function(x){ return '<button class="btn ' + x[2] + '" data-st="' + x[0] + '" data-id="' + i.id + '">' + x[1] + '</button>'; }).join('') +
-        '<button class="btn" data-ed="' + i.id + '">Editar</button><button class="btn" data-ap="' + i.id + '">Apagar</button>';
+        '<button class="btn' + (confirmar(i) ? ' pri' : '') + '" data-ed="' + i.id + '">' + (confirmar(i) ? 'Escolher o certo' : 'Editar') + '</button><button class="btn" data-ap="' + i.id + '">Apagar</button>';
     }
     function linha(i){
       var proib = i.tipo === 'afirmacao' && !i.pode_usar;
       return '<div class="ck-item"><div class="ck-q">' + (proib ? '<span class="ck-tag no">Proibida</span>' : '') + (i.codigo ? esc(i.codigo) : '') + (i.quando ? (i.codigo ? ' · ' : '') + esc(i.quando) : '') + '</div>' +
         '<div class="ck-t">' + esc(i.texto) + '</div>' +
         (i.exemplo ? '<div class="ck-e">' + (i.tipo === 'aprendizado' ? 'Ajuste: ' : 'Exemplo: ') + esc(i.exemplo) + '</div>' : '') +
-        (i.condicao ? '<div class="ck-e">Condição: ' + esc(i.condicao) + '</div>' : '') +
+        (i.condicao ? '<div class="ck-e">' + (confirmar(i) ? '' : 'Condição: ') + esc(i.condicao) + '</div>' : '') +
         (i.origem && i.origem.indexOf('Recicla:') === 0 ? '<div class="ck-e">Substitui: ' + i.origem.slice(8).split(',').map(function(id){ var o = itens.filter(function(x){ return x.id === id; })[0]; return o ? '“' + esc((o.quando || o.texto).slice(0, 70)) + '”' : ''; }).filter(Boolean).join(' + ') + (i.status === 'proposto' ? '. Ao aprovar, estes ficam pausados.' : '.') + '</div>' : '') +
-        (((i.origem && i.origem.indexOf('Recicla:') !== 0) || (i.decidido_por && i.tipo !== 'aprendizado')) ? '<div class="ck-m">' + (i.origem && i.origem.indexOf('Recicla:') !== 0 ? 'Origem: ' + esc(i.origem) : '') + (i.decidido_por && i.tipo !== 'aprendizado' ? (i.origem && i.origem.indexOf('Recicla:') !== 0 ? ' · ' : '') + 'Decidido por ' + esc(i.decidido_por) : '') + '</div>' : '') +
+        (((i.origem && i.origem.indexOf('Recicla:') !== 0) || (i.decidido_por && i.tipo !== 'aprendizado')) ? '<div class="ck-m">' + (i.origem && i.origem.indexOf('Recicla:') !== 0 ? 'Origem: ' + esc(i.origem.replace('Confirmar:', 'Observação')) : '') + (i.decidido_por && i.tipo !== 'aprendizado' ? (i.origem && i.origem.indexOf('Recicla:') !== 0 ? ' · ' : '') + 'Decidido por ' + esc(i.decidido_por) : '') + '</div>' : '') +
         '<div class="ck-b">' + botoes(i) + '</div></div>';
     }
     function form(i){
       i = i || {tipo:'argumento', pode_usar:true};
-      return '<div class="ck-item ck-form" id="ckForm"><div class="campo"><label for="ckTipo">Tipo</label><select id="ckTipo"' + (i.id ? ' disabled' : '') + '>' +
+      return '<div class="ck-item ck-form" id="ckForm">' + (confirmar(i) ? '<div class="obs-al">' + esc(i.condicao) + '. Escreva abaixo o que vale.</div>' : '') + '<div class="campo"><label for="ckTipo">Tipo</label><select id="ckTipo"' + (i.id ? ' disabled' : '') + '>' +
         ['argumento','afirmacao'].map(function(t){ return '<option value="' + t + '"' + (i.tipo === t ? ' selected' : '') + '>' + TIPO[t] + '</option>'; }).join('') + '</select></div>' +
         '<div class="campo" id="ckQw"><label for="ckQ">Quando usar (situação ou objeção)</label><input id="ckQ" maxlength="400" value="' + esc(i.quando || '') + '"></div>' +
         '<div class="campo"><label for="ckT">Texto</label><textarea id="ckT" rows="4" maxlength="3000">' + esc(i.texto || '') + '</textarea></div>' +
         '<div class="campo" id="ckEw"><label for="ckE">Exemplo de resposta</label><textarea id="ckE" rows="3" maxlength="2000">' + esc(i.exemplo || '') + '</textarea></div>' +
-        '<div class="campo" id="ckCw"><label for="ckC">Condição ou prova</label><input id="ckC" maxlength="600" value="' + esc(i.condicao || '') + '"><div class="dica">Ex.: só citar preço se o cliente perguntar.</div></div>' +
+        '<div class="campo" id="ckCw"><label for="ckC">Condição ou prova</label><input id="ckC" maxlength="600" value="' + esc(confirmar(i) ? '' : i.condicao || '') + '"><div class="dica">Ex.: só citar preço se o cliente perguntar.</div></div>' +
         '<div class="linha-ch" id="ckPw"><div><div class="t">Pode usar</div><div class="d">Desligado = a IA nunca pode dizer isto</div></div><button class="chave" role="switch" id="ckP" aria-checked="' + (i.pode_usar !== false) + '" aria-label="Pode usar"></button></div>' +
-        '<div class="ck-b"><button class="btn pri" id="ckSalva">Salvar</button><button class="btn" id="ckCancela">Cancelar</button></div></div>';
+        '<div class="ck-b"><button class="btn pri" id="ckSalva">' + (confirmar(i) ? 'Salvar e aprovar' : 'Salvar') + '</button><button class="btn" id="ckCancela">Cancelar</button></div></div>';
     }
     var pausAberto = {};
     function desenha(){
@@ -7336,13 +7399,13 @@
         (emGeral ? '' : emCfg ? '<div class="ck-col-d" style="margin:0 2px 12px">Como a IA se apresenta e atende. Vale junto com as afirmações, argumentos e aprendizados abaixo.</div>' : '<div class="ck-col-d" style="margin:0 2px 12px">' + c[2] + '</div>') +
         '<div id="ckImpBox" hidden><div class="campo"><label for="ckUrl">Links das abas publicadas em CSV (um por linha)</label><textarea id="ckUrl" rows="3" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv"></textarea><div class="dica">Aceita as abas Afirmações, Argumentos e Aprendizados. Não duplica: o código (A01, G01...) identifica cada linha. Depois de importar, a planilha deixa de ser lida e vale o que está aqui.</div></div><button class="btn pri" id="ckImpOk">Importar</button></div>' +
         (edit ? form(edit === 'novo' ? {tipo: tipoSel === 'aprendizado' ? 'argumento' : tipoSel, pode_usar:true} : itens.filter(function(x){ return x.id === edit; })[0]) : '') +
-        (emGeral ? '<div id="iaGeral"></div>' : emCfg ? htmlConfigIA(S.ia, iaLogado()) : '<div class="ck-lista">' + secoes + '</div>');
+        (!emCfg && obsViva() ? htmlObs('') : '') + (emGeral ? '<div id="iaGeral"></div>' : emCfg ? htmlObs('config') + htmlConfigIA(S.ia, iaLogado()) : '<div class="ck-lista">' + secoes + '</div>');
       el.setAttribute('data-ok', '1');
-      liga();
+      liga(); ligaObs(desenha);
       if (emCfg) ligaConfigIA(S.ia);
       if (emGeral) vAtendimento();
     }
-    function recarrega(){ return api('GET', '').then(function(j){ itens = j.itens || []; desenha(); }); }
+    function recarrega(){ return Promise.all([api('GET', ''), obsApi('GET').catch(function(){})]).then(function(r){ itens = r[0].itens || []; desenha(); }); }
     function erro(err){ ocupado = false; aviso(esc(err.message)); }
     function liga(){
       el.querySelectorAll('[data-tipo]').forEach(function(b){ b.onclick = function(){ tipoSel = iaAbaSel = b.getAttribute('data-tipo'); if (b.getAttribute('data-sub')) atAba = b.getAttribute('data-sub'); edit = null; desenha(); var s = el.querySelector('.ck-uma [aria-selected="true"]'); if (s) s.parentNode.scrollLeft = s.offsetLeft - 60; }; });
@@ -7384,7 +7447,8 @@
           var corpo = {id: edit === 'novo' ? '' : edit, tipo: tp.value, codigo: base.codigo || '', status: base.status || 'ativo', quando: $('#ckQ').value, texto: $('#ckT').value, exemplo: $('#ckE').value, condicao: $('#ckC').value, pode_usar: $('#ckP').getAttribute('aria-checked') === 'true'};
           if (tp.value === 'argumento') corpo.pode_usar = true;
           ocupado = true;
-          api('POST', '', corpo).then(function(){ ocupado = false; edit = null; aviso('Salvo.'); return recarrega(); }).catch(erro);
+          var aprova = confirmar(base);
+          api('POST', '', corpo).then(function(){ return aprova ? api('POST', '/status', {id:base.id, status:'ativo'}) : null; }).then(function(){ ocupado = false; edit = null; aviso(aprova ? 'Ativo. A IA já usa nas próximas respostas.' : 'Salvo.'); return recarrega(); }).catch(erro);
         };
       }
     }

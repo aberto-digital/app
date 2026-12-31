@@ -222,6 +222,7 @@ function rodaAprendizado(app) {
   app.findRecordsByFilter("ia_config", "api_key != ''", "", 200, 0).forEach((cfg) => {
     const emp = cfg.getString("empresa")
     if (!ligado(app, emp) || IA.iaPausada(app, emp)) return
+    if (require(`${__hooks}/observacao.js`).calada(app, emp)) return // em observação, quem lê as conversas é a observação
     try { aprende(app, cfg, 26 * 3600000); try { recicla(app, cfg) } catch (e2) { app.logger().warn("ia: reciclagem falhou", "empresa", emp, "erro", String(e2.message || e2)) } n++ } catch (e) { app.logger().warn("ia: aprendizado falhou", "empresa", emp, "erro", String(e.message || e)) }
   })
   return n

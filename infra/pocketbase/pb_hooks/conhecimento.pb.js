@@ -30,6 +30,7 @@ routerAdd("POST", "/api/abertocore/conhecimento", (e) => {
     rec.set("empresa", emp); rec.set("tipo", String(b.tipo)); rec.set("fonte", "painel")
     rec.set("status", K.STATUS.indexOf(String(b.status)) >= 0 ? String(b.status) : "ativo")
   }
+  if (rec.getString("origem").indexOf("Confirmar:") === 0) rec.set("origem", rec.getString("origem").replace("Confirmar:", "Observação")) // o dono revisou o valor
   rec.set("codigo", String(b.codigo).trim().slice(0, 20))
   rec.set("quando", String(b.quando).trim().slice(0, 400))
   rec.set("texto", String(b.texto).trim().slice(0, 3000))
@@ -50,6 +51,7 @@ routerAdd("POST", "/api/abertocore/conhecimento/status", (e) => {
   if (K.STATUS.indexOf(String(b.status)) < 0) throw new BadRequestError("Situação inválida.")
   const rec = $app.findRecordById("conhecimento", String(b.id))
   if (rec.getString("empresa") !== e.auth.getString("empresa")) throw new NotFoundError()
+  if (String(b.status) === "ativo" && rec.getString("origem").indexOf("Confirmar:") === 0) throw new BadRequestError("A equipe disse valores diferentes. Edite e escreva o certo antes de aprovar.")
   rec.set("status", String(b.status))
   rec.set("decidido_por", e.auth.getString("email")); rec.set("decidido_em", new Date().toISOString())
   $app.save(rec)

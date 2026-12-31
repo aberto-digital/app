@@ -61,13 +61,24 @@ function devido(rec, agora) {
 
 // ---------- plus e uso ----------
 function perfilEmp(emp) { try { return JSON.parse(emp.getString("perfil") || "{}") || {} } catch (e) { return {} } }
+// Novos Leads (busca automática pelo servidor), decisão do Julio em 31/12/2026: Completo (interno "Presença") tem como módulo opcional, 300 leads por mês;
+// Personalizado (interno "Completo") já inclui, 700 por mês; Start não tem. A agência liga o módulo por empresa em perfil.leadsNovos = true,
+// muda a franquia em perfil.leadsFranquia e lança pacotes extras do mês em perfil.leadsExtra = { "AAAA-MM": leads } (BR: R$ 15 por 100; EUA: US$ 5 por 100).
+// Igual em core/dados.js (LEADS_NOVOS).
+const LEADS_FRANQUIA = { "Presença": 300, Completo: 700 }
 function planoLeads(app, empresaId) {
   try {
     const emp = app.findRecordById("empresas", empresaId)
     const p = perfilEmp(emp)
     const agencia = /^abertodigital$/i.test(emp.getString("nome").trim())
-    return { plus: agencia || p.leadsPlus === true, apify: agencia || p.leadsApify === true, servidor: agencia, teto: Math.max(1, parseInt(p.leadsTeto, 10) || TETO_PADRAO) }
-  } catch (e) { return { plus: false, apify: false, servidor: false, teto: TETO_PADRAO } }
+    const pacote = emp.getString("plano")
+    const servidor = agencia || pacote === "Completo" || (pacote === "Presença" && p.leadsNovos === true)
+    const franquia = Math.max(0, parseInt(p.leadsFranquia, 10) || LEADS_FRANQUIA[pacote] || 0)
+    const extra = Math.max(0, parseInt((p.leadsExtra || {})[mesBR(new Date())], 10) || 0)
+    const cliente = servidor && !agencia && franquia > 0 // o teto do cliente é a franquia do plano mais os extras do mês
+    return { plus: agencia || servidor || p.leadsPlus === true, apify: agencia || p.leadsApify === true, servidor: servidor, franquia: cliente ? franquia : 0, extra: extra,
+      teto: cliente ? franquia + extra : Math.max(1, parseInt(p.leadsTeto, 10) || TETO_PADRAO) }
+  } catch (e) { return { plus: false, apify: false, servidor: false, franquia: 0, extra: 0, teto: TETO_PADRAO } }
 }
 function usadoNoMes(app, empresaId, agora) {
   const mes = mesBR(agora || new Date())
@@ -79,6 +90,27 @@ function usadoNoMes(app, empresaId, agora) {
   return total
 }
 
+// Avisos de 80% e 100% dos Novos Leads do mês (uma vez por mês cada): notificação para a empresa e e-mail para a agência. Só clientes com franquia.
+function avisaLeads(app) {
+  const PU = require(`${__hooks}/push.js`)
+  const AL = require(`${__hooks}/alerta.js`)
+  const mes = mesBR(new Date())
+  app.findRecordsByFilter("empresas", "id != ''", "", 500, 0).forEach((emp) => {
+    try {
+      const pl = planoLeads(app, emp.id); if (!pl.servidor || !pl.franquia) return
+      const u = usadoNoMes(app, emp.id), pc = u / pl.teto
+      const nivel = pc >= 1 ? 100 : pc >= 0.8 ? 80 : 0
+      if (!nivel) return
+      const perfil = perfilEmp(emp), av = perfil.leadsAvisos || {}
+      if ((av[mes] || 0) >= nivel) return
+      av[mes] = nivel; perfil.leadsAvisos = av; emp.set("perfil", perfil); app.save(emp)
+      const txt = nivel === 100 ? "Os Novos Leads do mês acabaram (" + u + " de " + pl.teto + "). A busca automática volta no dia 1º. Fale com a abertodigital para liberar mais leads agora."
+        : "Você já usou " + Math.round(pc * 100) + "% dos Novos Leads do mês (" + u + " de " + pl.teto + ")."
+      try { PU.notifica(app, emp.id, "leads", { titulo: "Novos Leads", corpo: txt, url: "/#leads", tag: "leads-franquia" }) } catch (e) {}
+      try { AL.envia(app, "Novos Leads " + nivel + "%: " + emp.getString("nome"), "<p><b>" + emp.getString("nome").replace(/[<>&]/g, "") + "</b>: " + txt + "</p><p>Extra: R$ 15 por 100 leads (EUA: US$ 5). Lançar em perfil.leadsExtra.</p>") } catch (e) {}
+    } catch (e) { app.logger().warn("busca: aviso de Novos Leads falhou", "empresa", emp.id, "erro", String(e)) }
+  })
+}
 // ---------- contatos: índice, classificação, gravação ----------
 function criaIndice(app, empresaId) {
   const todos = app.findRecordsByFilter("contatos", "empresa = {:e}", "", 0, 0, { e: empresaId })
@@ -472,4 +504,4 @@ function conversa(app, cfg, historico, texto, chama) {
   return { resposta: resposta, perfil: perfil }
 }
 
-module.exports = { normalizaPerfil, devido, planoLeads, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, ajustaTarefa, novosHoje, somaStats, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }
+module.exports = { normalizaPerfil, devido, planoLeads, avisaLeads, LEADS_FRANQUIA, usadoNoMes, criaIndice, classifica, aprovaItens, aprovaLote, rodaPerfil, fechaLote, recebeCandidatos, criaTarefa, ajustaTarefa, novosHoje, somaStats, filtra, amostra, paginaPlaces, enriquece, buscaApify, conversa, diaBR, mesBR, httpPadrao, TETO_PADRAO, META_MAX }

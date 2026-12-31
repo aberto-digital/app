@@ -118,6 +118,16 @@ t('só a abertodigital; a extensão não pega tarefa do servidor; a chave nunca 
   const e = c.app.findRecordById('empresas', c.emp.id); e.set('nome', 'Salão X'); e.set('perfil', { leadsPlus: true }); c.app.save(e)
   assert.strictEqual(B.planoLeads(c.app, c.emp.id).servidor, false); V.trabalha(c.app, { agora: t0, http: h }); assert.strictEqual(h.runs.length, 0); assert.strictEqual(c.tarefa().getString('estado'), 'falhou')
 })
+t('Novos Leads: Personalizado inclui 700, Completo só com o módulo (300), Start não tem; extras somam no mês', () => {
+  const c = cenario(5), mes = B.mesBR(new Date())
+  const muda = (nome, plano, perfil) => { const e = c.app.findRecordById('empresas', c.emp.id); e.set('nome', nome); e.set('plano', plano); e.set('perfil', perfil); c.app.save(e); return B.planoLeads(c.app, c.emp.id) }
+  let p = muda('Salão X', 'Completo', {}); assert.strictEqual(p.servidor, true); assert.strictEqual(p.plus, true); assert.strictEqual(p.teto, 700); assert.strictEqual(p.franquia, 700)
+  p = muda('Salão X', 'Presença', {}); assert.strictEqual(p.servidor, false); assert.strictEqual(p.plus, false)
+  p = muda('Salão X', 'Presença', { leadsNovos: true }); assert.strictEqual(p.servidor, true); assert.strictEqual(p.teto, 300)
+  p = muda('Salão X', 'Presença', { leadsNovos: true, leadsExtra: { [mes]: 100 } }); assert.strictEqual(p.teto, 400); assert.strictEqual(p.extra, 100)
+  p = muda('Salão X', 'Presença', { leadsNovos: true, leadsFranquia: 500 }); assert.strictEqual(p.teto, 500)
+  p = muda('Salão X', 'Start', { leadsNovos: true }); assert.strictEqual(p.servidor, false)
+})
 const chrome = (c, uso) => { const x = new Record({ name: 'busca_extensoes' }); x.set('empresa', c.emp.id); x.set('ativo', true); x.set('ultimo_uso', uso.toISOString()); c.app.save(x); return x }
 t('limite do Apify antes da meta: o Chrome continua, e cada um tem o seu placar', () => {
   const c = cenario(8), h = apify({ usado: 4.15 }), x = chrome(c, t0); c.roda(h) // uma leitura do Maps cabe; a do fim não

@@ -50,6 +50,15 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
         assert.strictEqual(await p.locator('#aviso > div').evaluate((e) => e.style.transform), '')
       }
     })
+    await t('Aviso: cabe na barra, deixa Voltar e sino livres, e o texto cortado abre inteiro no toque', async () => {
+      const p = await abre('agendamento')
+      await p.evaluate(() => { AC.aviso('Curto.'); AC.aviso('Este arquivo não pôde ser lido porque o formato não é aceito. Abra a planilha, salve de novo como CSV e tente enviar outra vez por esta mesma tela.') }); await p.waitForTimeout(350)
+      const m = () => p.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), l = [...document.querySelectorAll('#aviso > div')].map((e) => e.getBoundingClientRect()); return { topo: q('.topo').bottom, volta: q('#voltarCfg').right, sino: q('#sinoBtn').left, l: l.map((r) => ({ t: r.top, b: r.bottom, e: r.left, d: r.right })) } })
+      const r = await m(); assert.strictEqual(r.l.length, 2)
+      for (const a of r.l) assert.ok(a.t >= 0 && a.b <= r.topo && a.e >= r.volta && a.d <= r.sino, JSON.stringify(r))
+      await p.locator('#aviso > div').last().tap(); const s = await p.locator('#aviso > div > span').last().evaluate((e) => e.scrollHeight - e.clientHeight)
+      assert.ok(s <= 1 && (await m()).l[1].b > r.l[1].b)
+    })
     await t('Barra superior: o conteúdo começa abaixo dela e passa por trás ao rolar', async () => {
       for (const [v, rola] of [['produtos', '#vista'], ['mensagens', '.inbox>.lista']]) {
         const p = await abre(v)

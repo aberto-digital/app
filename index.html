@@ -1241,9 +1241,12 @@
     html[data-tema="escuro"] .topo{background:rgba(32,34,37,.68);border-bottom-color:rgba(255,255,255,.1)}
     .marca-topo svg{display:block;width:34px;height:34px}
     .nome-sis{font-size:1.25rem}
-    .aviso{top:calc(68px + env(safe-area-inset-top));left:10px;right:10px;align-items:stretch;z-index:90}
-    .aviso div{max-width:100%;min-height:44px;padding:12px 15px;text-align:center;border-radius:14px;box-shadow:0 6px 20px rgba(16,26,44,.25);position:relative;padding-bottom:18px;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;animation-name:desce}
-    .aviso div::after{content:"";position:absolute;left:50%;bottom:6px;width:34px;height:4px;margin-left:-17px;border-radius:4px;background:currentColor;opacity:.35}
+    /* o aviso cabe na barra superior, entre o Voltar (ou a marca) e o sino, que continuam livres; o mais novo fica por cima */
+    .aviso{display:grid;top:calc(6px + env(safe-area-inset-top));left:54px;right:60px;gap:0;align-items:start;z-index:90}
+    .aviso>div{grid-area:1/1;min-width:0;max-width:100%;height:48px;display:flex;align-items:center;justify-content:center;padding:3px 12px 9px;text-align:center;font-size:13px;line-height:1.25;border-radius:14px;box-shadow:0 4px 14px rgba(16,26,44,.2);position:relative;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;animation-name:desce}
+    .aviso>div>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+    .aviso>div.inteiro{height:auto;min-height:48px;padding:9px 12px 14px}.aviso>div.inteiro>span{display:block}
+    .aviso>div::after{content:"";position:absolute;left:50%;bottom:4px;width:28px;height:3px;margin-left:-14px;border-radius:3px;background:currentColor;opacity:.35}
     @keyframes desce{from{opacity:0;transform:translateY(-24px)}}
     .sep,.tit{display:none}
     .topo .dir{gap:8px}
@@ -2554,9 +2557,10 @@
     d.addEventListener('click', function(e){ if (arrastou){ arrastou = false; e.stopImmediatePropagation(); } }, true);
   }
   function aviso(html, alvo){
-    var d = document.createElement('div'); d.innerHTML = html; $('#aviso').appendChild(d);
+    var d = document.createElement('div'); d.innerHTML = '<span>' + html + '</span>'; $('#aviso').appendChild(d);
     if (alvo){ d.className = 'clica'; d.onclick = function(){ d.remove(); abreAlvo(alvo); }; }
     arrastaAviso(d, alvo ? 8000 : 4200);
+    if (!alvo) d.addEventListener('click', function(){ var s = d.firstChild; if (ehMovel() && s.scrollHeight > s.clientHeight + 1) d.classList.add('inteiro'); }); // texto cortado: o toque mostra inteiro
     guardaNotif(html, alvo);
   }
   /* ---------- central de notificações (sino): guarda os avisos deste aparelho ---------- */

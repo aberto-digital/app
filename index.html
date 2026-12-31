@@ -146,9 +146,34 @@
   .cfg-abas button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--linha);background:var(--branco);color:var(--sec);font-weight:600;font-size:14px}
   .cfg-abas button[aria-selected=true]{background:var(--ceu);border-color:var(--ceu);color:#fff}
   .ag-cfg section[hidden]{display:none}
-  .barra-salvar{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom) / 2);z-index:5;padding:10px 0;background:linear-gradient(to top,var(--fundo,#F4F6FA) 70%,transparent)}
-  .barra-salvar .btn{width:100%;min-height:48px}
-  @media (min-width:761px){ .barra-salvar{bottom:0} .barra-salvar .btn{width:auto} }
+  .barra-salvar{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;border:1px solid var(--linha);border-radius:14px;background:var(--branco);box-shadow:0 8px 24px rgba(16,26,44,.16);font-size:14px;font-weight:600;color:var(--sec)}
+  .barra-salvar .btn{min-height:44px;min-width:110px;justify-content:center}
+  #conhecBloco .at-pag>.cfg-abas{display:none}
+  .at-pag>.cfg-abas{margin:18px 22px 0;padding-bottom:0}
+  [data-at=auto]>.at-sep:first-child,[data-at=bot]>.at-sep:first-child{border-top:0;padding-top:6px}
+  .aj-i{position:relative;flex:none;width:20px;height:20px;font-family:var(--texto,inherit);letter-spacing:0}
+  .aj-i::after{content:"";position:absolute;inset:-12px}
+  .aj-tx[hidden]{display:none!important}
+  .aj-tx:not([hidden]){margin-top:6px;padding:8px 10px;border-radius:9px;background:var(--papel);line-height:1.45}
+  .h2-t{display:inline-flex;align-items:center}
+  .linha-ch .t.aj-tit{display:flex;align-items:center}
+  .cfg-det{border-bottom:1px solid var(--linha)}
+  .cfg-det summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;cursor:pointer;list-style:none}
+  .cfg-det summary::-webkit-details-marker{display:none}
+  .cfg-det summary::after{content:"";width:8px;height:8px;margin-right:6px;border:solid var(--sec);border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .cfg-det[open] summary::after{transform:rotate(-135deg)}
+  .linha-ch input[type=number],.linha-ch select[data-rasc],.fd-regra select{min-height:40px;border:1px solid var(--linha);border-radius:9px;padding:6px 10px;background:var(--branco);color:inherit;font:inherit}
+  .ck-saber{width:100%}.ck-saber small{color:var(--sec);font-weight:600}
+  @media (max-width:760px){
+    .at-pag>.cfg-abas{margin:14px 14px 0}
+    #vista .cfg-abas button{padding:0 11px;font-size:13.5px}
+    .ck-abas.ck-uma{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;margin-bottom:0}.ck-uma::-webkit-scrollbar{display:none}.ck-uma .ck-aba{flex:none;min-height:40px}
+    .prod-ds{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    #vista>.fd{padding:14px}
+    .fd .painel h2>.nota-bot{display:none}.fd .painel h2 .btn{white-space:nowrap}
+    .at-sep span.ia-tag{display:none!important}
+    .fd-regra label.lin:has(>input[type=checkbox]:first-child){flex-wrap:nowrap}.fd-regra input[type=checkbox]{flex:none;width:20px;height:20px}
+  }
   .cfg-lista{padding:14px;display:flex;flex-direction:column;gap:12px}
   .cfg-busca input{width:100%;height:44px;border:1px solid var(--linha);border-radius:12px;padding:0 14px;font-size:16px;background:var(--branco);color:var(--ink)}
   .cfg-grupo-m{display:flex;flex-direction:column;gap:6px}
@@ -1770,7 +1795,7 @@
     <div class="tr-rodape">
       <button class="tr-noite tr-idioma" id="trIdioma" type="button" aria-label="Idioma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></svg><span class="rot" data-sem-traducao>Idioma</span><span class="tr-lg" id="trLg" data-sem-traducao aria-hidden="true">PT</span><span class="dica">Idioma</span></button>
       <button class="tr-noite" id="trNoite" type="button" aria-label="Modo noturno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span class="rot">Modo noturno</span><span class="tr-sw" aria-hidden="true"></span></button>
-      <button class="tr-user" id="trUser" type="button" aria-label="Conta e aparência"><span class="tr-av" id="trAv"><i id="trAvT">A</i></span><span class="tx"><b id="trNome">AbertoCore</b><small id="trSub"></small></span><span class="dica">Conta e aparência</span></button>
+      <button class="tr-user" id="trUser" type="button" aria-label="Conta"><span class="tr-av" id="trAv"><i id="trAvT">A</i></span><span class="tx"><b id="trNome">AbertoCore</b><small id="trSub"></small></span><span class="dica">Conta</span></button>
     </div>
   </nav>
   <main class="principal">
@@ -1796,7 +1821,7 @@
 <div class="aviso" id="aviso" aria-live="polite"></div>
 
 <script src="core/armazem.js?v=2"></script>
-<script src="core/i18n.js?v=9"></script>
+<script src="core/i18n.js?v=10"></script>
 <script src="core/dados.js?v=3"></script>
 <script src="core/nuvem.js?v=30"></script>
 <script src="core/fidelidade.js?v=4"></script>
@@ -2337,7 +2362,7 @@
   }
   function desenha(){
     var v = VISTAS.filter(function(x){ return x.id === atual; })[0];
-    $('#titulo').textContent = v.nome; $('#subtitulo').textContent = v.sub;
+    $('#titulo').textContent = v.grupo === 'config' && !desktopLargo() ? (v.curto || v.nome) : v.nome; $('#subtitulo').textContent = v.sub;
     var tn = $('#topoNovo'); if (tn) tn.hidden = true; // o botão de novo contato agora fica ao lado da busca, na lista de Conversas
     document.title = v.nome + ' | ' + CONFIG.sistema;
     desenhaNav();
@@ -2523,12 +2548,14 @@
     try {
       if (v.id === 'ajustes'){ var u = N && N.usuario && N.usuario(); r = {t: u ? u.email : 'Demonstração, sem login', a: !u}; }
       else if (v.id === 'canais'){
-        if (N && N.logado && N.logado()){ var n = ((N.canais() || {}).canais || []).length; r = n ? {t: n + (n === 1 ? ' conectado' : ' conectados')} : {t:'Nenhum conectado', a:true}; }
+        if (N && N.logado && N.logado()){ var cs = N.canais() || {}, n = (cs.canais || []).length; r = !n && !cs.meta ? {t:'Verificando…'} : n ? {t: n + (n === 1 ? ' conectado' : ' conectados')} : {t:'Nenhum conectado', a:true}; }
         else r = {t:'Demonstração'};
       }
       else if (v.id === 'produtos'){ var q = S.produtos.filter(function(p){ return p.ativo !== false; }).length; r = {t: q + (q === 1 ? ' ativo' : ' ativos')}; }
       else if (v.id === 'fidelidade'){ var f = (S.fid && S.fid.cfg && S.fid.cfg.recompensa) || {}; r = {t: f.ativo === false ? 'Desligadas' : 'Ligadas'}; }
       else if (v.id === 'agendamento'){ r = {t: agCfg().ativo ? 'Ligado' : 'Desligado'}; }
+      else if (v.id === 'estoque'){ var es = S.produtos.filter(function(p){ return p.estoque != null; }), z = es.filter(function(p){ return p.estoque === 0; }).length; r = z ? {t: z + (z === 1 ? ' item acabou' : ' itens acabaram'), a:true} : {t: es.length ? es.length + ' em controle' : 'Nenhum item em controle'}; }
+      else if (v.id === 'leads'){ r = {t:'Busca, planilha e roteiros'}; }
       else if (v.id === 'assistente'){ r = {t: S.ia && S.ia.ativo ? 'IA ligada' : 'IA desligada'}; }
     } catch (e){ r = null; }
     return r;
@@ -2539,6 +2566,37 @@
     return v.link ? '<a class="cfg-item" href="' + v.link + '" data-q="' + esc((v.nome + ' ' + v.sub).toLowerCase()) + '" style="text-decoration:none;color:inherit">' + corpo + '</a>'
       : '<button class="cfg-item" data-v="' + v.id + '" data-q="' + esc((v.nome + ' ' + v.sub + ' ' + (v.curto || '')).toLowerCase()) + '">' + corpo + '</button>';
   }
+  /* Explicações longas das Configurações ficam atrás de um botão "i" ao lado do título e abrem no toque.
+     Só textos de ajuda: avisos e estados (o que falta conectar, erros) continuam sempre à vista. */
+  var AJUDA_MAX = 60, ajudaN = 0;
+  function recolheAjuda(){
+    if (!$('#app').classList.contains('na-sub')) return;
+    function dobra(d, t){
+      if (!d || !t || d.hasAttribute('data-aj')) return;
+      d.setAttribute('data-aj', '1');
+      if (d.textContent.trim().length <= AJUDA_MAX || d.querySelector('a,button,input,select,.pt-st')) return;
+      var rot = t.textContent.trim(), id = 'ajuda' + (++ajudaN), b = document.createElement('button');
+      d.id = d.id || id; d.hidden = true; d.classList.add('aj-tx');
+      b.type = 'button'; b.className = 'info-i aj-i'; b.textContent = 'i';
+      b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', d.id); b.setAttribute('aria-label', 'Explicação: ' + rot);
+      b.onclick = function(e){ e.preventDefault(); e.stopPropagation(); d.hidden = !d.hidden; b.setAttribute('aria-expanded', !d.hidden); };
+      t.classList.add('aj-tit'); t.appendChild(b);
+    }
+    $$('#vista .linha-ch .d').forEach(function(d){ dobra(d, d.parentNode.querySelector('.t')); });
+    $$('#vista .linha-ch h2 + .nota-bot').forEach(function(d){ dobra(d, d.previousElementSibling); });
+    $$('#vista .at-sep small').forEach(function(d){ dobra(d, d.parentNode.querySelector('.ia-tit > span')); });
+    $$('#vista .canal-card .st ~ .ds, #vista .canal-card .canal-checks ~ .ds').forEach(function(d){ dobra(d, d.parentNode.querySelector('.tt')); });
+    $$('#vista .nota-bot.aj-campo').forEach(function(d){ dobra(d, d.previousElementSibling && d.previousElementSibling.querySelector('label')); });
+    $$('#vista .painel > h2 + .nota-bot').forEach(function(d){
+      if (d.hasAttribute('data-aj')) return;
+      var h = d.previousElementSibling, s = h.querySelector('.h2-t');
+      if (!s){ s = document.createElement('span'); s.className = 'h2-t'; if (h.firstChild) s.appendChild(h.firstChild); h.insertBefore(s, h.firstChild); }
+      dobra(d, s);
+    });
+  }
+  (function(){ var v = $('#vista'), pend = false; if (!v || !window.MutationObserver) return;
+    new MutationObserver(function(){ if (pend) return; pend = true; Promise.resolve().then(function(){ pend = false; recolheAjuda(); }); }).observe(v, {childList:true, subtree:true});
+  })();
   function vConfig(){
     if (desktopLargo()){ vai('ajustes'); return; }
     $('#vista').innerHTML = '<div class="cfg-lista">' +
@@ -5560,7 +5618,7 @@
         '<button class="chave" role="switch" id="agAtivo" aria-checked="' + !!a.ativo + '" aria-label="Agendamento online ligado"></button></div>' +
         (tec ? '<div class="campo" style="margin-top:14px"><label for="agSlug">Endereço da sua página</label><div class="ag-link"><span>app.abertodigital.com/agendar/?e=</span><input id="agSlug" value="' + esc(a.slug) + '" autocomplete="off"></div></div>' +
         '<div class="campo"><label for="agDom">Endereço próprio <span class="nota-bot">(recomendado)</span></label><input id="agDom" value="' + esc(a.dominio || '') + '" placeholder="agendar.seusite.com.br" autocomplete="off" inputmode="url"></div>' +
-        '<p class="nota-bot">A página abre no endereço da sua marca. No painel do seu domínio, crie um registro <b>CNAME</b> com nome <b>agendar</b> apontando para <b>api.abertodigital.com</b>. O HTTPS é ativado sozinho no primeiro acesso.</p>'
+        '<p class="nota-bot aj-campo">A página abre no endereço da sua marca. No painel do seu domínio, crie um registro <b>CNAME</b> com nome <b>agendar</b> apontando para <b>api.abertodigital.com</b>. O HTTPS é ativado sozinho no primeiro acesso.</p>'
         : '<div class="campo" style="margin-top:14px"><label>Endereço da sua página</label><div class="link-conv" data-sem-traducao>' + esc(linkAgenda(a).replace(/^https:\/\//, '').replace(/\/$/, '')) + '</div></div>') +
         '<div class="bts-l"><button class="btn" id="agCopia" type="button">Copiar link</button><a class="btn" id="agAbre" target="_blank" rel="noopener" href="' + esc(linkAgenda(a)) + '">Abrir página</a></div>' +
         (logado ? '' : '<p class="aviso-dup" style="margin-top:12px">Na demonstração a página não recebe agendamentos. Entre na sua conta para ativar.</p>') +
@@ -5584,22 +5642,31 @@
         '<div class="grupo-t">Para o cliente</div>' + chips('lc', a.lembretesCliente) +
         '<p class="nota-bot">' + (emailOk ? 'Saem pelo e-mail conectado da empresa. Pelo WhatsApp, quando o número estiver conectado e o cliente tiver falado com você nas últimas 24 horas.' : '<b>Conecte o e-mail da empresa em Canais</b> para os lembretes ao cliente saírem por e-mail. O WhatsApp entra quando o número estiver conectado.') + '</p>' +
         '<div class="grupo-t">Para você</div>' + chips('ld', a.lembretesDono) +
-        '<p class="nota-bot">Notificação neste aparelho. Ative em Conta e aparência → Notificações.</p>' +
+        '<p class="nota-bot">Notificação neste aparelho. Ative em Conta → Notificações.</p>' +
         '<div class="campo"><label for="agAviso">Recado na confirmação e nos lembretes</label><textarea id="agAviso" rows="2" placeholder="Ex.: Chegue 5 minutos antes. Endereço: Rua..., 123.">' + esc(a.aviso) + '</textarea></div></section>' +
-      '<div class="barra-salvar"><button class="btn pri" id="agSalva">Salvar agendamento online</button></div></div>';
+      '<div class="barra-salvar" id="agBarra" hidden><span>Mudanças não salvas</span><button class="btn pri" id="agSalva">Salvar</button></div></div>';
     (function(){ /* passos: uma parte por vez; todos os campos continuam na página e o botão salva tudo */
       var secs = $$('#vista .ag-cfg > section'), G = [['Página', [0]], ['Horários', [1, 2]], ['Serviços', [3]], ['Lembretes', [4]]];
       var barra = document.createElement('div'); barra.className = 'cfg-abas'; barra.setAttribute('role', 'tablist');
-      barra.innerHTML = G.map(function(g, i){ return '<button type="button" role="tab" data-passo="' + i + '">' + (i + 1) + '. ' + g[0] + '</button>'; }).join('');
+      barra.innerHTML = G.map(function(g, i){ return '<button type="button" role="tab" data-passo="' + i + '">' + g[0] + '</button>'; }).join('');
       var raiz = $('#vista .ag-cfg'); raiz.insertBefore(barra, raiz.firstChild);
       function vai1(k){ agPasso = k; G.forEach(function(g, i){ g[1].forEach(function(s){ if (secs[s]) secs[s].hidden = i !== k; }); });
         $$('[data-passo]', barra).forEach(function(b){ b.setAttribute('aria-selected', +b.getAttribute('data-passo') === k); }); }
       barra.onclick = function(e){ var b = e.target.closest('[data-passo]'); if (b) vai1(+b.getAttribute('data-passo')); };
       vai1(agPasso);
+      function mudou(e){ if (!e.target.closest('.cfg-abas,#agAtivo,#agCopia,#agAbre,.info-i')) $('#agBarra').hidden = false; }
+      raiz.addEventListener('input', mudou); raiz.addEventListener('change', mudou);
+      $('#agConf').addEventListener('click', mudou);
     })();
     $('#agConf').onclick = function(e){ var b = e.target.closest('[data-c]'); if (!b) return; $$('#agConf button').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); };
     $$('[data-ago]').forEach(function(x){ x.onchange = function(){ $('[data-agd="' + x.getAttribute('data-ago') + '"]').hidden = x.value !== 'agenda'; }; });
-    $('#agAtivo').onclick = function(){ this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true'); $('#agSalva').click(); }; // liga e desliga salvam na hora
+    $('#agAtivo').onclick = function(){ // salva só o ligar/desligar, na hora; o resto do formulário espera o botão Salvar
+      var on = this.getAttribute('aria-checked') !== 'true';
+      if (on && !Object.keys(a.dias || {}).length){ aviso('Marque pelo menos um dia de atendimento em Horários e salve.'); return; }
+      a.ativo = on; S.agenda = Object.assign({}, a); if (!tec) S.agenda.marca = propria; salva();
+      this.setAttribute('aria-checked', on);
+      aviso(on ? 'Agendamento online <b>ligado</b>. Compartilhe o link com seus clientes.' : 'Agendamento online <b>desligado</b>.');
+    };
     $$('[data-dia]').forEach(function(cb){ cb.onchange = function(){ var d = cb.getAttribute('data-dia'); $('[data-ini="' + d + '"]').disabled = $('[data-fim="' + d + '"]').disabled = !cb.checked; }; });
     var propria = Object.assign({}, (S.agenda && S.agenda.marca) || {});
     function linkAtual(){ return tec ? linkAgenda({slug:slugify($('#agSlug').value), dominio:$('#agDom').value}) : linkAgenda(a); }
@@ -6701,7 +6768,7 @@
     $('#vista').innerHTML = '<div class="prod"><div class="tb-cab"><h2>' + S.produtos.length + ' produtos e serviços</h2><button class="btn pri" id="novoP">' + ic('mais') + 'Novo produto</button></div>' +
       '<table class="tb-prod' + (BELEZA ? ' so-preco' : '') + '"><thead><tr><th>Nome</th><th>Tipo</th><th>' + (BELEZA ? 'Preço' : 'Implantação') + '</th><th>Mensalidade</th><th>Ativo</th><th><span class="sr">Excluir</span></th></tr></thead><tbody>' +
       S.produtos.map(function(p){
-        return '<tr' + (p.destaque ? ' class="destaque"' : '') + '><td><div class="prod-n">' + (p.foto ? '<img class="prod-mini" src="' + esc(p.foto) + '" alt="">' : '') + '<div><button data-ed="' + p.id + '" style="font-weight:700;text-align:left">' + esc(p.tipo === 'Pacote' ? Core.nomePacote(p.nome) : p.nome) + '</button><div class="ds">' + esc(p.ds) + '</div>' + (doze(p) ? '<div class="ds"><b>' + doze(p) + '</b></div>' : '') +
+        return '<tr' + (p.destaque ? ' class="destaque"' : '') + '><td><div class="prod-n">' + (p.foto ? '<img class="prod-mini" src="' + esc(p.foto) + '" alt="">' : '') + '<div><button data-ed="' + p.id + '" style="font-weight:700;text-align:left">' + esc(p.tipo === 'Pacote' ? Core.nomePacote(p.nome) : p.nome) + '</button><div class="ds prod-ds">' + esc(p.ds) + '</div>' + (doze(p) ? '<div class="ds"><b>' + doze(p) + '</b></div>' : '') +
           ((p.orcavel || p.agendavel || p.estoque != null) ? '<div class="prod-sel">' + (p.orcavel ? '<span>Online: orçamento</span>' : '') + (p.agendavel ? '<span>Online: agenda</span>' : '') + (p.estoque != null ? '<span' + (p.estoque === 0 ? ' class="zero"' : '') + '>Estoque ' + p.estoque + '</span>' : '') + '</div>' : '') + '</div></div></td><td>' + p.tipo + '</td>' +
           '<td class="num" data-l="' + (BELEZA ? 'Preço' : 'Implantação') + '">' + (p.setup == null ? (BELEZA ? 'Sob avaliação' : 'Sob consulta') : p.setup === 0 ? 'Grátis' : brl(p.setup)) + '</td><td class="num" data-l="Mensalidade">' + (p.mensal === 0 ? '-' : brl(p.mensal)) + '</td>' +
           '<td><button class="chave" role="switch" aria-checked="' + p.ativo + '" data-at="' + p.id + '" aria-label="Ativar ' + esc(p.nome) + '"></button></td>' +
@@ -6878,6 +6945,7 @@
       var nProp = function(t){ return doStatus(t, 'proposto').length; };
       var totProp = nProp('afirmacao') + nProp('argumento');
       // a página abre em "Como a IA atende" (configuração); depois vêm os botões de conhecimento
+      if (abaAt === 'chatbot'){ tipoSel = iaAbaSel = 'geral'; atAba = 'bot'; }
       if (!tipoSel) tipoSel = iaAbaSel;
       var emGeral = tipoSel === 'geral', emCfg = tipoSel === 'config';
       var c = COLS.filter(function(x){ return x[0] === tipoSel; })[0] || ['', '', ''];
@@ -6894,7 +6962,12 @@
           (v.length ? v.map(linha).join('') : '<div class="ck-vazio">' + (sc[0] === 'proposto' ? 'Nenhuma sugestão esperando você.' : 'Nada em ' + sc[1].toLowerCase() + '.') + '</div>') + '</section>';
       }).join('');
       el.innerHTML = (totProp ? '<div class="ck-aviso"><b>' + totProp + '</b> ' + (totProp === 1 ? 'sugestão espera' : 'sugestões esperam') + ' a sua decisão.' + (nProp(tipoSel) ? '' : ' <button class="btn" data-tipo="' + (nProp('argumento') ? 'argumento' : 'afirmacao') + '" type="button">Ver propostos</button>') + '</div>' : '') +
-        '<div class="ck-topo"><div class="ck-abas" role="tablist"><button class="ck-aba" role="tab" data-tipo="geral" aria-selected="' + emGeral + '">Configurações gerais</button><button class="ck-aba" role="tab" data-tipo="config" aria-selected="' + emCfg + '">Como a IA atende</button>' + COLS.map(function(x){ var n = doTipo(x[0]).length, pr = nProp(x[0]); return '<button class="ck-aba" role="tab" data-tipo="' + x[0] + '" aria-selected="' + (tipoSel === x[0]) + '">' + x[1] + ' (' + n + ')' + (pr ? ' <span class="ck-bolha">' + pr + ' nova' + (pr > 1 ? 's' : '') + '</span>' : '') + '</button>'; }).join('') + '</div>' +
+        '<div class="ck-topo"><div class="ck-abas ck-uma" role="tablist">' +
+          [['geral','geral','Geral'], ['config','','Como atende'], ['saber','','O que sabe'], ['geral','auto','Instagram'], ['geral','bot','Chatbot']].map(function(x){
+            var sabe = x[0] === 'saber', on = sabe ? !emGeral && !emCfg : tipoSel === x[0] && (!x[1] || atAba === x[1]);
+            return '<button class="ck-aba" role="tab" data-tipo="' + (sabe ? (nProp('argumento') && !nProp('afirmacao') ? 'argumento' : 'afirmacao') : x[0]) + '"' + (x[1] ? ' data-sub="' + x[1] + '"' : '') + ' aria-selected="' + on + '">' + x[2] + (sabe && totProp ? ' <span class="ck-bolha">' + totProp + '</span>' : '') + '</button>';
+          }).join('') + '</div>' +
+          (emGeral || emCfg ? '' : '<div class="seg ck-saber" role="tablist">' + COLS.map(function(x){ return '<button type="button" role="tab" data-tipo="' + x[0] + '" aria-pressed="' + (tipoSel === x[0]) + '">' + x[1] + ' <small>' + doTipo(x[0]).length + '</small></button>'; }).join('') + '</div>') +
         ((emCfg || emGeral) ? '' : '<div class="ck-b" style="margin:0"><button class="btn pri" id="ckNovo">Adicionar</button><button class="btn" id="ckImp">Importar da planilha</button><button class="btn" id="ckReav" title="A IA relê todos os itens desta aba e sugere juntar os parecidos ou reescrever os específicos demais como princípios mais amplos. Nada muda sem a sua aprovação.">Reavaliar com a IA</button></div>') + '</div>' +
         (emGeral ? '' : emCfg ? '<div class="ck-col-d" style="margin:0 2px 12px">Como a IA se apresenta e atende. Vale junto com as afirmações, argumentos e aprendizados abaixo.</div>' : '<div class="ck-col-d" style="margin:0 2px 12px">' + c[2] + '</div>') +
         '<div id="ckImpBox" hidden><div class="campo"><label for="ckUrl">Links das abas publicadas em CSV (um por linha)</label><textarea id="ckUrl" rows="3" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv"></textarea><div class="dica">Aceita as abas Afirmações, Argumentos e Aprendizados. Não duplica: o código (A01, G01...) identifica cada linha. Depois de importar, a planilha deixa de ser lida e vale o que está aqui.</div></div><button class="btn pri" id="ckImpOk">Importar</button></div>' +
@@ -6908,7 +6981,7 @@
     function recarrega(){ return api('GET', '').then(function(j){ itens = j.itens || []; desenha(); }); }
     function erro(err){ ocupado = false; aviso(esc(err.message)); }
     function liga(){
-      el.querySelectorAll('[data-tipo]').forEach(function(b){ b.onclick = function(){ tipoSel = iaAbaSel = b.getAttribute('data-tipo'); edit = null; desenha(); }; });
+      el.querySelectorAll('[data-tipo]').forEach(function(b){ b.onclick = function(){ tipoSel = iaAbaSel = b.getAttribute('data-tipo'); if (b.getAttribute('data-sub')) atAba = b.getAttribute('data-sub'); edit = null; desenha(); var s = el.querySelector('.ck-uma [aria-selected="true"]'); if (s) s.parentNode.scrollLeft = s.offsetLeft - 60; }; });
       el.querySelectorAll('[data-pausa]').forEach(function(b){ b.onclick = function(){ pausAberto[tipoSel] = !pausAberto[tipoSel]; desenha(); }; });
       el.querySelectorAll('[data-st]').forEach(function(b){ b.onclick = function(){
         if (ocupado) return; ocupado = true; var x = b.getAttribute('data-st');
@@ -6967,7 +7040,7 @@
         '<div class="linha-ch"><div><div class="t">' + RC['esperaEquipe'][0] + '</div><div class="d">' + RC['esperaEquipe'][1] + '</div></div><button class="chave" role="switch" data-rec="esperaEquipe" aria-checked="' + recOn('esperaEquipe') + '" aria-label="' + RC['esperaEquipe'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['site'][0] + '</div><div class="d">' + RC['site'][1] + '</div></div><button class="chave" role="switch" data-rec="site" aria-checked="' + recOn('site') + '" aria-label="' + RC['site'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['transcrever'][0] + '</div><div class="d">' + RC['transcrever'][1] + '</div></div><button class="chave" role="switch" data-rec="transcrever" aria-checked="' + recOn('transcrever') + '" aria-label="' + RC['transcrever'][0] + '"></button></div>' +
-        '<div class="botoes-ia" style="margin-top:14px"><span class="nota-bot" style="margin:0 10px 0 0">Nome, tom, regras de atendimento, informações do negócio e o aprendizado da IA ficam na aba Como a IA atende, ao lado.</span><button class="btn pri" id="abreConhecimento" type="button">Ir para Como a IA atende</button></div>' +
+        '<div class="botoes-ia" style="margin-top:14px"><span class="nota-bot" style="margin:0 10px 0 0">Nome, tom, regras de atendimento, informações do negócio e o aprendizado da IA ficam em Como atende e O que sabe.</span><button class="btn pri" id="abreConhecimento" type="button">Ir para Como atende</button></div>' +
       '</section></div>' +
       cabBloco(ic('ia'), 'IA interna', ' <span class="ia-tag int">só para a equipe</span>', mestreBtn('interna', 'IA interna'), 'Não fala com o cliente. Lê as conversas, organiza o CRM, avisa o que precisa de atenção e responde às perguntas da equipe na conversa <b>Assistente AbertoCore</b>.') +
       '<div class="at-corpo" data-corpo="interna"' + (mestreOn('interna') ? '' : ' hidden') + '><section class="painel">' +
@@ -6977,7 +7050,7 @@
         '<div class="linha-ch"><div><div class="t">' + RC['ferramentas'][0] + '</div><div class="d">' + RC['ferramentas'][1] + '</div></div><button class="chave" role="switch" data-rec="ferramentas" aria-checked="' + recOn('ferramentas') + '" aria-label="' + RC['ferramentas'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['ajuda'][0] + '</div><div class="d">' + RC['ajuda'][1] + '</div></div><button class="chave" role="switch" data-rec="ajuda" aria-checked="' + recOn('ajuda') + '" aria-label="' + RC['ajuda'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['alertas'][0] + '</div><div class="d">' + RC['alertas'][1] + '</div></div><button class="chave" role="switch" data-rec="alertas" aria-checked="' + recOn('alertas') + '" aria-label="' + RC['alertas'][0] + '"></button></div>' +
-        '<div class="tt" style="margin:14px 0 4px;font-weight:700">Mensagens prontas da Prospecção</div>' +
+        '<details class="cfg-det"><summary>Mensagens prontas da Prospecção</summary>' +
         '<div class="dica" style="margin:0 0 6px">Ajustes do botão Gerar mensagens prontas e da geração noturna (22h).</div>' +
         rascSw('rascAuto', 'Gerar toda noite', 'Desligado: só gera quando você aperta o botão') +
         rascSw('rascAbertura', 'Fase: abertura', 'Primeira mensagem para quem ainda não recebeu nada') +
@@ -6989,7 +7062,7 @@
         rascNum('rascDias', 'Antecedência do retorno', 'Dias à frente: 1 inclui quem volta amanhã (0 a 7)', 1, 0, 7) +
         rascNum('rascScore', 'Score mínimo', 'Só leads com esta nota ou mais (0 a 10)', 0, 0, 10) +
         '<div class="linha-ch"><div><div class="t">Canal</div><div class="d">Só leads deste canal</div></div><select data-rasc="rascCanal" aria-label="Canal">' + [['todos','Todos'],['instagram','Instagram'],['whatsapp','WhatsApp']].map(function(o){ return '<option value="' + o[0] + '"' + ((A.rascCanal || 'todos') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
-        '<div id="iaResumo"></div>' +
+        '</details><div id="iaResumo"></div>' +
         '<div class="botoes-ia"><button class="btn" id="iaAbreChat">' + ic('msg') + 'Abrir a conversa com o assistente</button></div>' +
       '</section></div></div>';
 
@@ -7570,6 +7643,7 @@
   window.addEventListener('nuvem:canais', function(){
     var r = ''; try { r = JSON.stringify(Nuvem.canais()); } catch (e){}
     if (r === canaisRaw) return; canaisRaw = r;
+    if (atual === 'config'){ var li = $('#vista [data-v=canais] .d'), ec = estadoCfg({id:'canais'}); if (li && ec) li.innerHTML = (ec.a ? '<i class="cfg-pt" aria-hidden="true"></i>' : '') + esc(ec.t); return; }
     if (atual !== 'canais') return;
     var al = $('#vista'); if (!al) return;
     var md = $('#modal'); if (md && md.open) return;

@@ -70,11 +70,11 @@ const ativo = (page) => page.evaluate(() => { const a = document.activeElement; 
       assert.strictEqual(await p.evaluate(() => document.activeElement.innerText.trim()), 'Entrar')
     })
 
-    await t('aviso de mensagem no celular fica abaixo do cabeçalho e não cobre Voltar, Entrar nem Notificações', async () => {
+    await t('aviso de mensagem no celular cabe na barra superior e não cobre Voltar nem Notificações', async () => {
       await p.evaluate(() => { const d = document.createElement('div'); d.className = 'clica'; d.textContent = 'Nova mensagem de Teste'; document.querySelector('#aviso').appendChild(d) })
       await p.waitForTimeout(450) // espera a animação de entrada terminar
-      const r = await p.evaluate(() => { const a = document.querySelector('#aviso .clica').getBoundingClientRect(); const topo = document.querySelector('.topo').getBoundingClientRect(); return { avisoTop: a.top, topoBottom: topo.bottom } })
-      assert.ok(r.avisoTop >= r.topoBottom - 0.5, 'aviso em ' + r.avisoTop + ', cabeçalho termina em ' + r.topoBottom)
+      const r = await p.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(); const a = q('#aviso .clica'); return { baixo: a.bottom, topo: q('.topo').bottom, esq: a.left, dir: a.right, marca: q('#iaTopo svg').right, sino: q('#sinoBtn').left } })
+      assert.ok(r.baixo <= r.topo && r.esq >= r.marca && r.dir <= r.sino, JSON.stringify(r))
     })
     await cel.ctx.close()
 

@@ -174,18 +174,20 @@ routerAdd("POST", "/api/abertocore/ia/reavaliar", (e) => {
   catch (err) { throw new BadRequestError(String(err.message || err)) }
 }, $apis.requireAuth("users"))
 
-// botão "Gerar mensagens agora" na Prospecção: roda a mesma regra da noite só para esta empresa e diz o que foi pulado
+// botão "Gerar mensagens agora" na Prospecção: põe o pedido na fila e responde na hora; o cron abaixo gera e avisa quando termina
 routerAdd("POST", "/api/abertocore/ia/rascunhos-agora", (e) => {
   const I = require(`${__hooks}/ia.js`)
   const empresaId = e.auth.getString("empresa")
   I.precisaCfg(empresaId)
   if (!I.internaLigada($app, empresaId)) throw new BadRequestError("A IA interna está desligada em Atendimento automático.")
-  const stats = {}
-  let n = 0
-  try { n = I.rodaRascunhosProspeccao($app, empresaId, stats) }
-  catch (err) { throw new BadRequestError(String(err.message || err)) }
-  return e.json(200, { geradas: n, puladas: stats })
+  if (I.iaPausada($app, empresaId)) throw new BadRequestError("A franquia de IA do mês acabou. Aumente o pacote ou aguarde o dia 1º.")
+  return e.json(200, { iniciado: true, jaRodando: !I.pedeRascunhos($app, empresaId) })
 }, $apis.requireAuth("users"))
+
+cronAdd("ia-rascunhos-pedidos", "* * * * *", () => {
+  const n = require(`${__hooks}/ia.js`).rodaRascunhosPedidos($app)
+  if (n) $app.logger().info("ia: rascunhos pedidos no botão", "n", n)
+})
 
 // 22h de Brasília (1h UTC): deixa pronta a mensagem dos leads da Prospecção que serão trabalhados amanhã
 // roda a cada 20 minutos da 1h às 9h40 UTC (22h às 6h40 de Brasília): cada rodada faz um lote e a seguinte continua de onde parou

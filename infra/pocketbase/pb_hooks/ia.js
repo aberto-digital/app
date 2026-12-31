@@ -518,7 +518,9 @@ function prospeccaoLigada(app, emp) { return require(`${__hooks}/busca_leads.js`
 
 // À noite: a IA deixa pronta a mensagem (abertura ou follow-up) dos leads da Prospecção que serão trabalhados no dia seguinte.
 // soEmpresa: roda só para essa empresa (botão "Gerar mensagens agora"); stats: conta por que cada lead foi pulado
+// uma rodada por empresa de cada vez: a da noite e a do botão não escrevem a mesma mensagem em dobro
 function rodaRascunhosProspeccao(app, soEmpresa, stats) {
+  const st = app.store()
   stats = stats || {}
   const pula = (k) => { stats[k] = (stats[k] || 0) + 1 }
   const cfgs = app.findRecordsByFilter("ia_config", "api_key != ''", "", 100, 0).filter((c) => (!soEmpresa || c.getString("empresa") === soEmpresa) && internaLigada(app, c.getString("empresa")))
@@ -535,6 +537,10 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
     const faseOk = (d, nEq) => { const e = d.etapa; const k = e === "Proposta enviada" ? "rascProposta" : e === "Negociação" ? "rascNegoc" : nEq === 0 ? "rascAbertura" : "rascFollow"; return at[k] !== false }
     if (!prospeccaoLigada(app, emp)) return
     if (iaPausada(app, emp)) { stats.pausada = true; return }
+    const trava = "rasc_rodando:" + emp
+    if (Date.now() - (+st.get(trava) || 0) < 5 * 60000) { stats.ocupada = true; return }
+    st.set(trava, Date.now())
+    try {
     let recs = [] // sem limite (0): com teto, os leads parados há mais tempo, justo os de retorno vencido, ficavam de fora
     try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"lead\"'", "-updated", 0, 0, { e: emp }) } catch (e) { return }
     // mensagem de follow-up só vale se foi escrita na véspera do retorno (ou depois): a que nasceu cedo demais é refeita
@@ -588,11 +594,12 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
     const escolhidos = ab.slice(0, quotaAb).concat(fu)
     stats.aberturas_fora_da_meta = (stats.aberturas_fora_da_meta || 0) + Math.max(0, ab.length - quotaAb)
     // cada lead é uma chamada à IA, em sequência: respeita um tempo máximo por rodada; a geração noturna roda várias vezes e continua de onde parou
-    const prazo = Date.now() + (soEmpresa ? 50000 : 270000)
+    const prazo = Date.now() + 270000
     for (let i = 0; i < escolhidos.length; i++) {
       const it = escolhidos[i]
       if (i > 0 && iaPausada(app, emp)) { stats.pausada = true; stats.restantes = (stats.restantes || 0) + (escolhidos.length - i); break } // a franquia acabou no meio da rodada
       if (Date.now() > prazo) { stats.restantes = (stats.restantes || 0) + (escolhidos.length - i); break }
+      st.set(trava, Date.now())
       try {
         const txt = assistir(app, cfg, it.rec, it.retorno ? "retomar" : "sugerir", "")
         if (!txt) { pula("ia_vazia"); continue }
@@ -602,6 +609,55 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       } catch (e) { pula("erro"); app.logger().warn("ia: rascunho de prospecção falhou", "contato", it.rec.id, "erro", String(e.message || e)) }
     }
     app.logger().info("ia: rodada de rascunhos", "geradas", total, "fila", fila.length, "puladas", JSON.stringify(stats))
+    } finally { st.remove(trava) }
+  })
+  return total
+}
+
+// ---------- Botão "Gerar mensagens prontas agora" ----------
+// O pedido só entra na fila e responde na hora; quem gera é o cron de cada minuto. Assim não depende de o celular ficar aberto esperando.
+const lePedidos = (app) => { try { return JSON.parse(app.store().get("rasc_pedidos") || "{}") } catch (e) { return {} } }
+const gravaPedidos = (app, p) => app.store().set("rasc_pedidos", JSON.stringify(p))
+function pedeRascunhos(app, emp) {
+  const p = lePedidos(app)
+  if (p[emp]) return false // já tem um pedido em andamento
+  p[emp] = { ts: Date.now(), geradas: 0, rodadas: 0 }
+  gravaPedidos(app, p)
+  return true
+}
+function textoRascunhos(n, p) {
+  const mot = []
+  if (p.pausada) mot.push("a IA está pausada")
+  if (p.erro) mot.push(p.erro + " com erro da IA (sobrecarga ou limite de uso)")
+  if (p.ia_vazia) mot.push(p.ia_vazia + " em que a IA não escreveu")
+  if (p.restantes) mot.push(p.restantes + " ficaram para a geração da noite")
+  if (p.abordado_fora) mot.push(p.abordado_fora + " abordados fora do app sem envio registrado")
+  if (p.quatro_envios) mot.push(p.quatro_envios + " no limite de envios")
+  if (p.canal) mot.push(p.canal + " de outro canal")
+  if (p.fase_desligada) mot.push(p.fase_desligada + " em fase desligada")
+  if (p.score_baixo) mot.push(p.score_baixo + " abaixo do score mínimo")
+  if (p.aberturas_fora_da_meta) mot.push(p.aberturas_fora_da_meta + " leads novos além da meta")
+  const espera = (p.retorno_futuro || 0) + (p.sem_retorno_vencido || 0)
+  if (espera) mot.push(espera + " com retorno só mais para frente")
+  return (n ? n + (n === 1 ? " mensagem pronta gerada" : " mensagens prontas geradas") : "Nenhuma mensagem pronta nova") + "." + (mot.length ? " Sem mensagem nova: " + mot.join("; ") + "." : "")
+}
+function rodaRascunhosPedidos(app) {
+  let total = 0
+  Object.keys(lePedidos(app)).forEach((emp) => {
+    const stats = {}
+    let n = 0, falhou = false
+    try { n = rodaRascunhosProspeccao(app, emp, stats) }
+    catch (e) { falhou = true; app.logger().warn("ia: geração pedida falhou", "empresa", emp, "erro", String(e.message || e)) }
+    if (stats.ocupada) return // outra rodada está em andamento: tenta no próximo minuto
+    total += n
+    const p = lePedidos(app), it = p[emp]
+    if (!it) return
+    it.geradas += n; it.rodadas++
+    // continua sozinho enquanto sobra lead e a IA está conseguindo escrever
+    if (!falhou && stats.restantes && !stats.pausada && n > 0 && it.rodadas < 12) { gravaPedidos(app, p); return }
+    delete p[emp]; gravaPedidos(app, p)
+    const txt = falhou && !it.geradas ? "Não consegui gerar as mensagens prontas agora. A geração da noite tenta de novo." : textoRascunhos(it.geradas, stats)
+    try { postaChat(app, emp, "ia", "aviso", txt, "", null, "leads:prontas") } catch (e) {} // o push sai junto (push.pb.js)
   })
   return total
 }
@@ -970,7 +1026,7 @@ function precisaCfg(empresaId) {
 
 
 module.exports = {
-  podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa, resumoRascunhosNoite,
+  podeConfigurar, situacao, precisaCfg, postaChat, chatDaEmpresa, resumoRascunhosNoite, pedeRascunhos, rodaRascunhosPedidos,
   REGRA_VENDA, REGRA_ETAPA, fatosLead, ETAPAS, MODELO_PADRAO, diaBR, lerDados, cfgDaEmpresa, chamaGemini, chama, analisaContato, internaLigada, aplicaAnalise, herdaPessoa, ultimaDoCliente, rodaCrm,
   perguntar, resumoDia, enviaResumoEmail, rodaResumoDia, rodaRetomadas, usoDoMes, contextoEmpresa, conversa, registraUso,
   contatosDaEmpresa, agendaDaEmpresa, linhaContato, notasEquipe, ultimaMsg, dataCurta, validaUrlFonte, csvLinhas, custos, franquia, franquiaDetalhe, iaPausada, avisaFranquias, PACOTES_IA, mesBR, assistir, rodaRascunhosProspeccao, jaFeitoTxt,

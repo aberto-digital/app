@@ -187,6 +187,7 @@ console.log('\n' + ok + ' testes passaram')
   }
   let prompts = []
   const app = {
+    store: () => ({ get() {}, set() {}, remove() {} }),
     logger: () => ({ warn() {}, info() {}, error() {} }),
     findCollectionByNameOrId: () => ({}),
     findRecordsByFilter: (col, f) => porCol(col, f),

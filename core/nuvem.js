@@ -48,7 +48,7 @@
     if (typeof FormData !== 'undefined' && corpo instanceof FormData) op.body = corpo;
     else if (corpo !== undefined) { op.headers['Content-Type'] = 'application/json'; op.body = JSON.stringify(corpo); }
     ocupa(1);
-    return fetch(BASE + caminho, op).then(function (r) { ocupa(-1); return r; }, function (e) { ocupa(-1); throw e; }).then(function (r) {
+    return fetch(BASE + caminho, op).then(function (r) { ocupa(-1); return r; }, function () { ocupa(-1); throw new Error('Sem conexão com o servidor. Confira a internet e tente de novo.'); }).then(function (r) {
       if (r.status === 401 || r.status === 403) { limpaDados(); setTimeout(function () { location.reload(); }, 1500); throw new Error('Sessão expirada. Entre de novo.'); }
       if (r.status === 204) return null;
       return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || ('Erro ' + r.status)); return j; });

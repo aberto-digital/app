@@ -198,10 +198,11 @@
       placar(p) + situacaoBusca(p) +
       '<div class="bl-bts"><button class="btn" data-rodar="' + p.id + '"' + (ocupado ? ' disabled' : '') + '>Rodar agora</button><button class="btn" data-edita="' + p.id + '">Editar</button><button class="btn" data-pausa="' + p.id + '">' + (p.ativo ? 'Pausar' : 'Reativar') + '</button><button class="btn bl-del" data-apaga="' + p.id + '">Apagar</button></div></div>';
   }
-  function blocoSalvas() {
-    if (!st.perfis.length) return '';
-    var ativas = st.perfis.filter(function (p) { return p.ativo; }).length;
-    return '<section class="painel"><h2 class="bl-h">Buscas salvas<small>' + ativas + (ativas === 1 ? ' ativa' : ' ativas') + '</small></h2><div class="bl-lista">' + st.perfis.map(cartaoPerfil).join('') + '</div></section>';
+  function blocoSalvas() { // ativas primeiro; as pausadas ficam em um bloco próprio, só quando houver
+    return [['Buscas ativas', true], ['Buscas pausadas', false]].map(function (g) {
+      var l = st.perfis.filter(function (p) { return !!p.ativo === g[1]; });
+      return l.length ? '<section class="painel"><h2 class="bl-h">' + g[0] + (l.length > 1 ? '<small>' + l.length + '</small>' : '') + '</h2><div class="bl-lista">' + l.map(cartaoPerfil).join('') + '</div></section>' : '';
+    }).join('');
   }
   function blocoLote(l) {
     var p = st.perfis.filter(function (x) { return x.id === l.perfil_id; })[0];

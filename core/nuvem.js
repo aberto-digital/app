@@ -20,7 +20,6 @@
   var CHAVE_SYNC = 'abertocore-sync-v1';
   var CHAVE_PERFIL = 'abertocore-perfil-v1'; // perfil da empresa (etapas, tipos de horário...) lido pelo app ao abrir
   var COLS = ['contatos', 'eventos', 'produtos'];
-  var LIMITE_APAGAR = 3; // quantos itens podem sumir da cópia local de uma vez e ser apagados no servidor (o servidor também recusa rajadas)
 
   var auth = ler(CHAVE_AUTH);
   var mapa = ler(CHAVE_SYNC) || {};
@@ -149,7 +148,8 @@
     }
     gravar(CHAVE, S);
     if (r.contratada) gravar(CHAVE_CONTRATADA, r.contratada);
-    mapa = r.mapa; gravar(CHAVE_SYNC, mapa);
+    var apag = mapa && mapa.apagados; mapa = r.mapa; if (apag) mapa.apagados = apag; // o que a pessoa apagou e ainda não subiu continua marcado
+    gravar(CHAVE_SYNC, mapa);
     aplicandoRemoto = false;
   }
 
@@ -186,6 +186,10 @@
           if (!igual(temp.contatos[0], lista[i])) { lista[i] = temp.contatos[0]; pend = true; }
         } else if (nm && nm.h === m.h) { lista[i] = it; pend = true; } // o servidor não mexeu: vale a alteração daqui
       });
+      var ap = (velho.apagados || {})[col] || {};
+      var antes = lista.length;
+      lista = lista.filter(function (x) { return !ap[x.id]; }); // apagado aqui de propósito e ainda não enviado: não volta do servidor
+      if (lista.length !== antes) pend = true; // e o apagamento ainda precisa subir
       lista.sort(function (a, b) { return a.id - b.id; });
       r.S[col] = lista;
     });
@@ -259,6 +263,8 @@
     if (!auth) return Promise.resolve();
     if (enviando || travado) { pendente = true; return emCurso || Promise.resolve(); }
     var S = ler(CHAVE); if (!S) return Promise.resolve();
+    // a última gravação local falhou (memória do aparelho cheia): esta cópia está defasada e não vai ao servidor
+    if (window.__salvaFalhou) { marca('erro', 'A memória deste aparelho está cheia. Atualize a página ou limpe o armazenamento do navegador.'); return Promise.resolve(); }
     enviando = true;
     var ops = [], cargaIncompleta = false;
     // Envio de tudo (sair, tentar de novo): uma lista só em vez de uma leitura por contato
@@ -299,14 +305,15 @@
           return enviaItem(corpo, h);
         });
       });
-      // Item que sumiu daqui some do servidor só quando uma pessoa o apagou (um ou dois de cada vez). Se muitos sumiram juntos,
-      // é a cópia deste aparelho que está incompleta (armazenamento cortado, versão antiga): nada é apagado no servidor e
-      // o aparelho puxa o que falta. Em 31/12/2026 um iPad apagou 127 contatos do servidor assim.
-      var sumidos = Object.keys(mapa[col]).filter(function (lid) { return !vistos[lid]; });
-      if (sumidos.length > LIMITE_APAGAR) { cargaIncompleta = true; return; }
-      sumidos.forEach(function (lid) {
+      // Um item só some do servidor quando uma pessoa o apagou de propósito (Nuvem.apagou, chamado onde o app exclui).
+      // Sumir da cópia deste aparelho NÃO apaga no servidor: cópia defasada, armazenamento cortado ou versão antiga não podem
+      // decidir isso. O que sumiu sem ninguém apagar volta do servidor. Em 31/12/2026 um iPad apagou 127 contatos assim.
+      var marcas = (mapa.apagados && mapa.apagados[col]) || {};
+      Object.keys(mapa[col]).forEach(function (lid) {
+        if (vistos[lid]) { delete marcas[lid]; return; }
+        if (!marcas[lid]) { cargaIncompleta = true; return; }
         var rid = mapa[col][lid].rid;
-        ops.push(function () { return api('DELETE', '/api/collections/' + col + '/records/' + rid).then(function () { delete mapa[col][lid]; }, function (e) { if (/404|n[ãa]o encontrad|not found/i.test(String(e && e.message))) delete mapa[col][lid]; /* recusado pelo servidor: continua lá e volta para este aparelho */ }); });
+        ops.push(function () { return api('DELETE', '/api/collections/' + col + '/records/' + rid).then(function () { delete mapa[col][lid]; delete marcas[lid]; }, function (e) { if (/404|n[ãa]o encontrad|not found/i.test(String(e && e.message))) { delete mapa[col][lid]; delete marcas[lid]; } /* recusado pelo servidor: continua lá e volta para este aparelho */ else { delete marcas[lid]; cargaIncompleta = true; } }); });
       });
     });
     var cfg = configDe(S), hc = hash(cfg);
@@ -353,13 +360,19 @@
     }).then(function () { emCurso = null; });
     return emCurso;
   }
+  // A pessoa apagou este item de propósito (excluir conversa, produto): só assim o envio apaga no servidor.
+  function apagou(col, id) {
+    if (!auth) return;
+    mapa.apagados = mapa.apagados || {}; mapa.apagados[col] = mapa.apagados[col] || {}; mapa.apagados[col][id] = 1;
+    try { gravar(CHAVE_SYNC, mapa); } catch (e) {}
+  }
   // Juntar dois contatos: espera o envio em andamento, manda só o que mudou e segura os envios
   // automáticos enquanto o servidor junta (senão uma gravação antiga desfaz a mescla).
   function juntarContatos(manter, juntar) {
     return (emCurso || Promise.resolve())
       .then(function () { return enviarAgora(false); })
       .then(function () { travado = true; return api('POST', '/api/abertocore/contatos/juntar', { manter: manter, juntar: juntar }); })
-      .then(function (r) { travado = false; agenda(); return r; }, function (e) { travado = false; agenda(); throw e; });
+      .then(function (r) { travado = false; try { if (mapa.contatos) { delete mapa.contatos[juntar]; gravar(CHAVE_SYNC, mapa); } } catch (e) {} agenda(); return r; }, function (e) { travado = false; agenda(); throw e; });
   }
   // Desfaz uma mescla: o servidor recria o contato juntado a partir da foto guardada na hora de juntar
   function separarContato(contato, juntado) {
@@ -681,7 +694,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciaUI); else iniciaUI();
 
-  window.Nuvem = { _abre: function () { pronto = true; return baixaEAplica().then(function (x) { if (x.pend) agenda(); return x; }); }, atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, separar: separarContato, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
+  window.Nuvem = { apagou: apagou, _abre: function () { pronto = true; return baixaEAplica().then(function (x) { if (x.pend) agenda(); return x; }); }, atualizar: atualizar, entrar: entrar, sair: sair, enviar: function () { return enviarAgora(true); }, juntar: juntarContatos, separar: separarContato, logado: function () { return !!auth; }, usuario: function () { return auth; }, empresaNome: function () { try { return localStorage.getItem('abertocore-empresa-nome') || ''; } catch (e) { return ''; } },
     waConectado: function () { return !!wa.conectado; }, estado: function () { return estado; }, erroMsg: function () { return ultimoErro; }, telaLogin: telaLogin,
     req: req, entrarComResposta: entrarComResposta,
     site: function (metodo, caminho) { return api(metodo, '/api/abertocore/site-metricas' + (caminho || '')); },

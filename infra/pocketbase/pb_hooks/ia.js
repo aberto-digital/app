@@ -545,6 +545,10 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
     try { recs = app.findRecordsByFilter("contatos", "empresa = {:e} && dados ~ '\"lead\"'", "-updated", 0, 0, { e: emp }) } catch (e) { return }
     // mensagem de follow-up só vale se foi escrita na véspera do retorno (ou depois): a que nasceu cedo demais é refeita
     const escritaCedo = (d) => !!d.followup && diaBR(d.rascunho.ts || 1) < diaBR(Date.parse(d.followup + "T12:00:00Z") - antec * 86400000)
+    // ordem de quem recebe mensagem primeiro: 0 retorno combinado com a pessoa, 1 follow-up que já venceu, 2 lead novo, 3 follow-up que vence amanhã (a mesma ideia da lista de Leads)
+    const hoje = diaBR()
+    const combinado = (d) => !!d.followup && d.fuComb === d.followup
+    const grupo = (d, novo) => (combinado(d) ? 0 : novo ? 2 : d.followup <= hoje ? 1 : 3)
     let jaAb = 0 // aberturas que já estão prontas e ainda não foram enviadas: contam na meta de leads novos
     const fila = []
     recs.forEach((rec) => {
@@ -559,10 +563,10 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       if (d.followup && d.followup > amanha) { pula("retorno_futuro"); return } // retorno combinado ainda no futuro (ex.: ligação "retornar depois"): não sugere contato agora
       if (nEq > 0 && !(d.followup && d.followup <= amanha)) { pula("sem_retorno_vencido"); return } // follow-up só quando vence até amanhã
       const ultEq = Math.max.apply(null, [0].concat((d.msgs || []).filter((m) => m.de === "eq").map((m) => m.ts || 0)))
-      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq && !(nEq > 0 && escritaCedo(d))) { pula("ja_tinha"); if (nEq === 0) jaAb++; return } // já tem uma mensagem pronta para esta fase
+      if (d.rascunho && (d.rascunho.ts || 0) > ultEq && d.rascunho.n === nEq && !(nEq > 0 && escritaCedo(d))) { pula("ja_tinha"); if (nEq === 0 && !combinado(d)) jaAb++; return } // já tem uma mensagem pronta para esta fase
       const sc = parseFloat(String(d.lead.score == null ? "" : d.lead.score).replace(",", ".")) || 0
       if (sc < minScore) { pula("score_baixo"); return }
-      fila.push({ rec: rec, nEq: nEq, sc: sc, venc: nEq > 0 ? 1 : 0 })
+      fila.push({ rec: rec, nEq: nEq, sc: sc, fu: d.followup || "", g: grupo(d, nEq === 0) })
     })
     // leads que já responderam e voltaram à Prospecção (calaram ou combinaram uma data): retorno vencido até amanhã
     let comRetorno = []
@@ -583,15 +587,15 @@ function rodaRascunhosProspeccao(app, soEmpresa, stats) {
       if (d.rascunho && (d.rascunho.ts || 0) > ult && !escritaCedo(d)) return // já tem uma mensagem pronta para esta fase
       if (d.ia && d.ia.retomada && (d.ia.retomada.ts || 0) > ult) return // a retomada do adiado já foi preparada
       const sc = parseFloat(String((d.lead && d.lead.score) == null ? "" : d.lead.score).replace(",", ".")) || 0
-      fila.push({ rec: rec, nEq: (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length, sc: sc, venc: 1, retorno: true })
+      fila.push({ rec: rec, nEq: (d.msgs || []).filter((m) => m.de === "eq" && !m.erro).length, sc: sc, fu: d.followup, g: grupo(d, false), retorno: true })
     })
-    // Aberturas de leads novos e follow-ups disputam o mesmo lote: sem reserva, o atraso de follow-ups (100+) ocupava tudo e nenhum lead novo recebia mensagem.
-    const ordena = (a, b) => (b.sc - a.sc)
-    const ab = fila.filter((it) => !it.retorno && it.nEq === 0).sort(ordena)
-    const fu = fila.filter((it) => it.retorno || it.nEq > 0).sort(ordena)
-    // A meta (rascAbert) vale só para leads novos: conta as aberturas já prontas. Follow-ups ficam fora da conta e todos recebem mensagem.
+    // Dentro de cada grupo, o maior score primeiro; empate: o retorno mais antigo.
+    // A meta (rascAbert) vale só para leads novos: conta as aberturas já prontas. Retornos e follow-ups ficam fora da conta e todos recebem mensagem.
+    fila.sort((a, b) => a.g - b.g || b.sc - a.sc || (a.fu < b.fu ? -1 : a.fu > b.fu ? 1 : 0))
     const quotaAb = Math.max(0, num(at.rascAbert, 30, 0, 200) - jaAb)
-    const escolhidos = ab.slice(0, quotaAb).concat(fu)
+    const ab = fila.filter((it) => it.g === 2)
+    const entram = ab.slice(0, quotaAb)
+    const escolhidos = fila.filter((it) => it.g !== 2 || entram.indexOf(it) >= 0)
     stats.aberturas_fora_da_meta = (stats.aberturas_fora_da_meta || 0) + Math.max(0, ab.length - quotaAb)
     // cada lead é uma chamada à IA, em sequência: respeita um tempo máximo por rodada; a geração noturna roda várias vezes e continua de onde parou
     const prazo = Date.now() + 270000

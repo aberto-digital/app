@@ -3865,10 +3865,15 @@
         var gx = ligGrupo(x), gy = ligGrupo(y);
         if (gx !== gy) return gx - gy;
         if (dirU && ultima(x).ts !== ultima(y).ts) return dirU * (ultima(x).ts - ultima(y).ts);
-        if (temRasc(x) !== temRasc(y)) return temRasc(x) ? -1 : 1; // mensagem pronta primeiro, também em "Retornar agora" (aí o horário combinado ordena dentro de cada metade)
+        if (temRasc(x) !== temRasc(y)) return temRasc(x) ? -1 : 1; // mensagem pronta primeiro, também em "Retornar agora"
+        if (gx === 0){ // a mesma ordem em que a IA escreve as mensagens: retorno combinado com a pessoa, depois follow-up vencido; em cada um, o maior score primeiro
+          var cx = x.fuComb === x.followup, cy = y.fuComb === y.followup, sx = scoreNum(x.lead) || 0, sy = scoreNum(y.lead) || 0;
+          if (cx !== cy) return cx ? -1 : 1;
+          if (sx !== sy) return sy - sx;
+        }
         if ((gx === 0 || gx === 2) && x.followup !== y.followup) return x.followup < y.followup ? -1 : 1;
         if ((gx === 0 || gx === 2) && ligHora(x) !== ligHora(y)) return ligHora(x) < ligHora(y) ? -1 : 1;
-        return ((+(y.lead && y.lead.score) || 0) - (+(x.lead && x.lead.score) || 0)) || (ligTent(x).length - ligTent(y).length) || String(x.negocio).localeCompare(String(y.negocio));
+        return ((scoreNum(y.lead) || 0) - (scoreNum(x.lead) || 0)) || (ligTent(x).length - ligTent(y).length) || String(x.negocio).localeCompare(String(y.negocio));
       }
       if (dirU && (a || aba) !== 'finalizado' && ultima(x).ts !== ultima(y).ts) return dirU * (ultima(x).ts - ultima(y).ts);
       if ((a || aba) === 'entrada' && temRasc(x) !== temRasc(y)) return temRasc(x) ? -1 : 1;

@@ -1017,6 +1017,28 @@
   .ck-vazio{padding:18px 4px;opacity:.7;font-size:14px}
   .ck-lista{max-width:860px}
   .ck-cfg{max-width:860px}
+  .ia-gr{font-size:13px;font-weight:700;color:var(--sec);margin:26px 0 4px}
+  .ia-lin{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:12px 0;text-align:left;background:none;border:0;border-bottom:1px solid var(--linha);color:var(--texto);font:inherit}
+  button.ia-lin{cursor:pointer}
+  .ia-lin .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ia-lin .t{font-weight:600;font-size:15px}
+  .ia-lin .v{font-size:13.5px;line-height:1.4;color:var(--sec);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+  .ia-lin .seta{flex:none;color:var(--muted);font-size:22px;line-height:1}
+  .ia-lin select{flex:none;max-width:52%;padding:8px 10px;border:1px solid var(--linha2);border-radius:9px;background:var(--branco);color:var(--texto);font:inherit}
+  dialog:has(.ia-ed){width:min(640px,calc(100vw - 28px))}
+  .ia-ed-t{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}.ia-ed-t h3{margin:0}
+  .ia-ed-x{display:grid;place-items:center;width:44px;height:44px;margin:-8px -12px -8px 0;border:0;border-radius:12px;background:none;color:var(--sec);cursor:pointer}.ia-ed-x svg{width:20px;height:20px}
+  .ia-ed-b{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--linha);background:var(--branco);font-size:14px;color:var(--sec)}.ia-ed-b[hidden]{display:none}.ia-ed-b .btn{min-height:44px;padding-inline:22px}
+  dialog.tecl .ia-ed{padding-bottom:12px}
+  .ia-esp{display:flex;gap:10px;margin:14px 0 8px}.ia-esp input{width:96px;text-align:center}.ia-esp select{flex:1;max-width:220px}.ia-esp input,.ia-esp select{min-height:48px;padding:0 14px;border:1px solid var(--linha);border-radius:12px;background:var(--branco);color:var(--texto);font:inherit;font-size:16px}.ia-ed-b .btn:disabled{opacity:.5}
+  .botoes-ia.ia-apr{margin:12px 0 0}
+  .ia-ed .campo{margin:12px 0 6px}.ia-ed textarea{resize:vertical;line-height:1.5}
+  .ia-ed-p{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:32px;margin-bottom:8px}.ia-ed-p small{margin-left:auto;font-size:12.5px;color:var(--sec)}
+  .ia-ed .linkb{background:none;border:0;padding:8px 0;color:var(--ceu-t);font:inherit;font-size:14px;font-weight:600;cursor:pointer}.ia-ed .linkb[hidden]{display:none}
+  html[data-tema="escuro"] .ck-aviso{background:#2E2410;color:#F5D98F}
+  @media (max-width:760px){
+    dialog:has(.ia-ed){width:100vw}.ia-ed textarea,.ia-ed input,.ia-lin select{font-size:16px}
+    dialog:has(.ia-ed.alto){height:92dvh;overflow:hidden}.ia-ed.alto{display:flex;flex-direction:column;height:100%}.ia-ed.alto .campo{flex:1;min-height:0}.ia-ed.alto textarea{height:100%;resize:none}
+  }
   .obs{max-width:860px;padding:14px 0 16px;margin-bottom:12px;border-bottom:1px solid var(--linha)}.obs p{margin:6px 0 10px;font-size:14px;line-height:1.45;color:var(--sec)}.obs p b{color:var(--texto)}
   .obs-t{font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.obs-t span{font-weight:600;font-size:13px;color:var(--sec)}
   .obs-t+.campo{margin-top:12px}
@@ -1063,6 +1085,13 @@
   .sj-n>span{display:flex;flex-direction:column;min-width:0;flex:1}.sj-n b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sj-n small{font-size:11.5px;color:var(--sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sj-iguais{margin-top:8px;font-size:12.5px}.sj-t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#1f7a45;margin-bottom:2px}
   @media (max-width:760px){ .sj-nomes{grid-template-columns:minmax(0,1fr)} }
+  .jd-par{padding:12px 0;border-top:1px solid var(--linha)}.jd-dois{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}
+  .jd-c{padding:10px 0;min-width:0}.jd-dois+.jd-c{border-top:1px solid var(--linha)}.jd-p{font-size:12px;font-weight:700;color:var(--sec);margin-bottom:6px}
+  .jd-n{display:flex;gap:10px;align-items:center;min-width:0}.jd-n .av{flex:none}.jd-n>span:last-child{display:flex;flex-direction:column;min-width:0}.jd-n b{overflow-wrap:anywhere}.jd-n small{font-size:12.5px;color:var(--sec)}
+  .jd-d{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-top:6px}.jd-d span{color:var(--sec)}.jd-d b{font-weight:600;text-align:right;overflow-wrap:anywhere;min-width:0}
+  .jd-u{font-size:13px;color:var(--sec);margin-top:6px;overflow-wrap:anywhere}.jd-b{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:8px}.jd-erro{color:#C43D3D;font-size:13px}
+  html[data-tema="escuro"] .jd-erro{color:#FF9C9C}
+  @media (max-width:760px){.jd-dois{grid-template-columns:minmax(0,1fr)}.jd-dois .jd-c+.jd-c{border-top:1px solid var(--linha)}.jd-b .btn{flex:1;min-height:44px;justify-content:center;text-align:center}}
   .sj-lista{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;margin:6px 0}
   .sj-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--linha);border-radius:12px;padding:10px 12px}
   .sj-sel{display:grid;place-items:center;width:28px;height:28px;margin-top:6px;cursor:pointer}.sj-sel input{width:18px;height:18px;cursor:pointer}
@@ -1178,6 +1207,7 @@
   .det-pgs-ed .dado select{border:1px dashed var(--linha);padding:3px 6px}
   .det-ed-topo{padding-bottom:12px}.det-ed-t{font-weight:700;font-size:16px}
   .det-ed .duas{grid-template-columns:1fr;gap:0}
+  @media (max-width:760px){.duas:has(#iaProv){grid-template-columns:minmax(0,1fr);gap:0}}
   .det-ed{flex:1;min-height:0;overflow-y:auto;padding:16px 20px}
   .detalhe.det2 .det-ed .ed-perigo{margin-top:18px}
   .detalhe.det2 .cab-via{justify-content:flex-start}
@@ -1875,7 +1905,7 @@
     #vista .ck-aviso{margin:-18px -16px 14px;padding:0 16px;min-height:48px;border-radius:0;gap:6px;flex-wrap:nowrap}
     #vista .ck-topo{margin-bottom:10px}
     #vista .ck-saber button{white-space:nowrap;padding-inline:2px;font-size:13px}
-    #vista .ck-b{display:flex;gap:8px;flex-wrap:wrap}#vista #iaSalva{margin:0 8px 8px 0}#vista .botoes-ia{margin-top:14px}#vista .ck-topo .ck-b .btn,#vista .ck-item .ck-b .btn{padding-inline:12px}
+    #vista .ck-b{display:flex;gap:8px;flex-wrap:wrap}#vista .botoes-ia{margin-top:14px}#vista .ck-topo .ck-b .btn,#vista .ck-item .ck-b .btn{padding-inline:12px}
     #vista .ck-item{margin:0;padding:14px 0;border:0;border-top:1px solid var(--linha);border-radius:0}
     #vista .ck-sec-t+.ck-item{border-top:0;padding-top:4px}
     #vista .ck-sec{margin-bottom:12px}
@@ -1941,9 +1971,9 @@
 <div class="aviso" id="aviso" aria-live="polite"></div>
 
 <script src="core/armazem.js?v=2"></script>
-<script src="core/i18n.js?v=12"></script>
+<script src="core/i18n.js?v=13"></script>
 <script src="core/dados.js?v=3"></script>
-<script src="core/nuvem.js?v=31"></script>
+<script src="core/nuvem.js?v=32"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=6"></script>
 <script src="core/busca-leads-ui.js?v=12"></script>
@@ -2231,7 +2261,7 @@
   function msgIA(m){
     if (m.de === 'eu') return '<div class="msg eq' + (m.pend ? ' pend' : '') + '"><span class="quem">' + esc(m.autor || 'Equipe') + '</span>' + esc(m.txt) + '<span class="h">' + (m.pend ? 'enviando…' : hm(m.ts)) + '</span></div>';
     var rot = {resposta:'Assistente', resumo:'Resumo do dia', aviso:'Aviso', erro:'Assistente'}[m.tipo] || 'Assistente';
-    return '<div class="msg cli resp-ia t-' + esc(m.tipo || 'resposta') + '"><span class="quem">' + ic(m.tipo === 'aviso' ? 'info' : 'ia') + rot + '</span><div class="txt-ia">' + esc(m.tipo === 'resumo' ? m.txt.replace(/^Resumo do dia [^\n]*\n+/, '') : m.txt) + '</div>' +
+    return '<div class="msg cli resp-ia t-' + esc(m.tipo || 'resposta') + '" data-m="' + esc(m.id || '') + '"><span class="quem">' + ic(m.tipo === 'aviso' ? 'info' : 'ia') + rot + '</span><div class="txt-ia">' + esc(m.tipo === 'resumo' ? m.txt.replace(/^Resumo do dia [^\n]*\n+/, '') : m.txt) + '</div>' +
       (m.contato && contato(m.contato) ? '<button class="btn peq abre-ct" data-c="' + m.contato + '">Abrir conversa com ' + esc(contato(m.contato).nome) + '</button>' : '') + botaoAviso(m) +
       '<span class="h">' + hm(m.ts) + '</span></div>';
   }
@@ -2401,7 +2431,7 @@
     if (!window.Nuvem || !Nuvem.usuario || !Nuvem.usuario() || !Nuvem.api) return;
     Nuvem.api('GET', '/api/abertocore/conhecimento').then(function(j){
       var n = ((j && j.itens) || []).filter(function(i){ return i.status === 'proposto'; }).length;
-      if (n > iaPropostos && iaPropostos !== -1 && window._iaPropOk) aviso('A IA tem <b>' + (n - iaPropostos) + '</b> nova(s) sugestão(ões) de conhecimento para revisar.', {v:'assistente'});
+      if (n > iaPropostos && iaPropostos !== -1 && window._iaPropOk) aviso('A IA tem <b>' + (n - iaPropostos) + '</b> nova(s) sugestão(ões) de conhecimento para revisar.', {v:'assistente', p:1}, true);
       window._iaPropOk = true;
       if (n !== iaPropostos){ iaPropostos = n; desenhaNav(); }
     }).catch(function(){});
@@ -2507,6 +2537,8 @@
     r = r || rodadaSel; if (!r) return false;
     if (r === 'prontas') return !c.ignorado && stDe(c) !== 'finalizado' && temRasc(c); // a mensagem usada sai da lista
     if (r.indexOf('t:') === 0){ var t = +r.slice(2), k = c.criadoTs || 0; return c.origem === 'Busca de leads' && k > t - 90000 && k < t + 30000; } // avisos antigos, sem a marca da busca: pelo horário em que o lead entrou
+    if (r.indexOf('r:') === 0){ var tr = +r.slice(2), k1 = (c.ia && c.ia.retomada && c.ia.retomada.ts) || 0; return k1 > tr - 1800000 && k1 < tr + 60000; } // mensagem de retomada preparada naquela rodada
+    if (r.indexOf('n:') === 0){ var tn = +r.slice(2), k2 = c.criadoTs || 0; return !!c.lead && !c.historico && c.origem !== 'Busca de leads' && k2 > tn - 300000 && k2 < tn + 30000; } // leads que vieram da planilha naquele envio
     return !!c.lead && String(c.lead.rodada || '').indexOf(r) === 0;
   }
   function deRodada(c){ return daRodada(c); }
@@ -2514,15 +2546,21 @@
   function alvoAviso(m){
     var a = m.alvo || '', t = m.txt || '';
     if (m.de !== 'ia' || m.tipo !== 'aviso') return null;
+    if (m.contato && contato(m.contato)) return {c: m.contato};
+    if (a === 'tela:assistente') return /sugest(ão|ões) para você aprovar/.test(t) ? {v: "assistente", p: 1} : {obs: 1};
     if (a.indexOf('leads:') === 0) return {l: a.slice(6)};
     if (a.indexOf('tela:') === 0) return {v: a.slice(5)};
     if (/^Mensagens prontas da noite/.test(t)) return {l: 'prontas'};
     if (/^\d+ leads? da busca entr/.test(t)) return {l: 't:' + m.ts};
-    return /esperam? .*em Buscar leads\.$/.test(t) ? {v: 'buscaleads'} : null;
+    if (/hora de retomar/.test(t)) return {l: 'r:' + m.ts};
+    if (/^\d+ leads? novos? entr(ou|aram) na Prospecção/.test(t)) return {l: 'n:' + m.ts};
+    if (/^(Aprendi com as conversas|Juntei itens parecidos)/.test(t)) return {v: 'assistente', p: 1};
+    return /esperam? .*em Buscar leads\.$/.test(t) || /receita da busca de leads quebrou/.test(t) ? {v: 'buscaleads'} : null;
   }
   function botaoAviso(m){
     var a = alvoAviso(m); if (!a) return '';
     if (a.v) return a.v === 'buscaleads' ? '<button class="btn peq" data-alvo-v="buscaleads">Abrir Buscar leads</button>' : '';
+    if (!a.l) return '';
     var n = S.contatos.filter(function(c){ return daRodada(c, a.l); }).length;
     if (!n) return '';
     return '<button class="btn peq" data-alvo-l="' + esc(a.l) + '">' + (a.l === 'prontas' ? 'Ver leads com mensagem pronta (' + n + ')' : n === 1 ? 'Ver o lead' : 'Ver os ' + n + ' leads') + '</button>';
@@ -2561,20 +2599,23 @@
     d.addEventListener('pointerup', solta); d.addEventListener('pointercancel', solta);
     d.addEventListener('click', function(e){ if (arrastou){ arrastou = false; e.stopImmediatePropagation(); } }, true);
   }
-  function aviso(html, alvo){
+  // sino = true: além de aparecer na barra, fica guardado no sino. Só para o que aconteceu sem a pessoa pedir; confirmação de botão não entra.
+  function aviso(html, alvo, sino){
     var d = document.createElement('div'); d.innerHTML = '<span>' + html + '</span>'; $('#aviso').appendChild(d);
     if (alvo){ d.className = 'clica'; d.onclick = function(){ d.remove(); abreAlvo(alvo); }; }
     arrastaAviso(d, alvo ? 8000 : 4200);
     if (!alvo) d.addEventListener('click', function(){ var s = d.firstChild; if (ehMovel() && s.scrollHeight > s.clientHeight + 1) d.classList.add('inteiro'); }); // texto cortado: o toque mostra inteiro
-    guardaNotif(html, alvo);
+    if (sino) guardaNotif(html, alvo);
   }
   /* ---------- central de notificações (sino): guarda os avisos deste aparelho ---------- */
   var NOTIFS = []; try { NOTIFS = JSON.parse(localStorage.getItem('abertocore-notifs') || '[]') || []; } catch (e){}
+  // até 31/12/2026 o sino guardava também as confirmações de botão (sem a marca s): ficam só os avisos de verdade
+  NOTIFS = NOTIFS.filter(function(n){ return n.s || (n.a && !/importados para a aba Leads/.test(n.h)) || /^(<b>Assistente:|Juntei sozinho|Auditoria de )/.test(n.h || ''); });
   function salvaNotifs(){ try { localStorage.setItem('abertocore-notifs', JSON.stringify(NOTIFS.slice(0, 60))); } catch (e){} }
   function guardaNotif(html, alvo){
     var txt = String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!txt || /copiad|salv[ao]s?\b|Gerando|Lendo|Refazendo|neste aparelho/i.test(txt)) return;
-    NOTIFS.unshift({id: Date.now() + '' + Math.floor(Math.random() * 1000), h: String(html), ts: Date.now(), a: alvo || null, nova: true});
+    if (!txt) return;
+    NOTIFS.unshift({id: Date.now() + '' + Math.floor(Math.random() * 1000), h: String(html), ts: Date.now(), a: alvo || null, nova: true, s: 1});
     NOTIFS = NOTIFS.slice(0, 60); salvaNotifs(); desenhaSino();
   }
   function quando(ts){ var m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'agora'; if (m < 60) return 'há ' + m + ' min'; var h = Math.round(m / 60); if (h < 24) return 'há ' + h + ' h'; return 'há ' + Math.round(h / 24) + ' d'; }
@@ -2589,14 +2630,36 @@
   }
   // notificação guardada antes de existir o destino: sai do texto, como no chat do assistente
   function alvoGuardado(n){
-    var e = document.createElement('div'); e.innerHTML = n.h;
-    return alvoAviso({de:'ia', tipo:'aviso', txt:e.textContent.replace(/^Assistente:\s*/, ''), ts:n.ts});
+    var e = document.createElement('div'); e.innerHTML = n.h; var t = e.textContent, b = e.querySelector('b'), c;
+    if (/^Juntei sozinho/.test(t)) return {j: S.contatos.reduce(function(o, x){ return o.concat((x.juntados || []).filter(function(f){ return f.ts > n.ts - 600000 && f.ts < n.ts + 60000; }).map(function(f){ return {a:x.id, b:f.b.local_id}; })); }, [])};
+    if (/^Auditoria de /.test(t) && b && (c = S.contatos.filter(function(x){ return (x.negocio || x.nome) === b.textContent; })[0])) return {c: c.id};
+    return alvoAviso({de:'ia', tipo:'aviso', txt:t.replace(/^Assistente:\s*/, ''), ts:n.ts}) || (/^Assistente:/.test(t) ? {ia:''} : null);
   }
+  // rola até o que foi notificado e destaca; espera a tela terminar de carregar
+  function mostraAlvo(acha){
+    var t0 = Date.now();
+    (function tenta(){
+      var el = acha(); if (!el){ if (Date.now() - t0 < 5000) setTimeout(tenta, 120); return; }
+      el.scrollIntoView({block:el.offsetHeight > innerHeight * .6 ? 'start' : 'center'}); el.classList.add('achou'); setTimeout(function(){ el.classList.remove('achou'); }, 2200);
+    })();
+  }
+  var iaIrProp = false; // a notificação pede as sugestões que esperam decisão
   function abreAlvo(a){
     if (!a) return;
-    if (a.l) abreRodada(a.l, a.l.indexOf('t:') === 0);
-    else if (a.c != null && contato(a.c)) { vai('mensagens'); abre(a.c); }
-    else if (a.v && (a.v === 'buscaleads' || VISTAS.some(function(v){ return v.id === a.v; }))) vai(a.v);
+    if (a.j) return modalJuntados(a.j);
+    if (a.obs) return irAjuste(['', '', 'assistente', '.obs', 'config']);
+    if (a.ia != null){
+      sel = 'ia'; vai('mensagens'); abreIA();
+      if (a.ia) mostraAlvo(function(){ if (!iaChatOk) return null; var f = $('#fio'), el = f && $$('[data-m]', f).filter(function(x){ return x.getAttribute('data-m') === String(a.ia); })[0]; if (el) f.dataset.leu = '1'; return el; });
+      return;
+    }
+    if (a.l) abreRodada(a.l, /^[tnr]:/.test(a.l));
+    else if (a.c != null){ if (contato(a.c)){ vai('mensagens'); abre(a.c); } else aviso('Esse contato não existe mais. Ele pode ter sido excluído ou juntado a outro.'); }
+    else if (a.v && (a.v === 'buscaleads' || VISTAS.some(function(v){ return v.id === a.v; }))){
+      if (a.p && atual === a.v) $('#vista').innerHTML = ''; // já está na tela: carrega de novo para trazer as sugestões
+      iaIrProp = !!a.p; vai(a.v);
+      if (a.p) mostraAlvo(function(){ return $('#vista .ck-sec-prop'); });
+    }
   }
   (function(){
     var pn = document.createElement('div'); pn.className = 'sino-pn'; pn.id = 'sinoPn'; pn.hidden = true; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Notificações');
@@ -3789,7 +3852,7 @@
       if (e.target === itens){
         clearTimeout(tCar);
         tCar = setTimeout(function(){
-          if (Date.now() < travaAba) return; // troca por toque na aba: quem manda é o toque, não a posição no meio do caminho
+          if (Date.now() < travaAba || !itens.isConnected) return; // troca por toque na aba: quem manda é o toque, não a posição no meio do caminho
           var i = Math.round(itens.scrollLeft / Math.max(itens.clientWidth, 1)), a = (ABAS[i] || ABAS[0])[0];
           if (a !== aba){ aba = a; desenhaAbas(); restauraPos(); }
         }, 60);
@@ -3934,8 +3997,8 @@
   function nArquivados(){ return S.contatos.filter(function(c){ return abaDe(c) === 'finalizado'; }).length; }
   function faixaRodada(){
     if (!rodadaSel || busca.trim()) return '';
-    var n = S.contatos.filter(deRodada).length, pr = rodadaSel === 'prontas', ts = +rodadaSel.split(/[-:]/).pop(), dia = rodadaSel.indexOf('t:') === 0 ? new Date(ts).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : rodadaSel.slice(0, 10).split('-').reverse().slice(0, 2).join('/');
-    var de = pr ? 'com mensagem pronta' : 'da busca de ' + dia + (!pr && ts > 1e12 ? ' às ' + new Date(ts).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '');
+    var n = S.contatos.filter(deRodada).length, pr = rodadaSel === 'prontas', ts = +rodadaSel.split(/[-:]/).pop(), dia = /^[tnr]:/.test(rodadaSel) ? new Date(ts).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : rodadaSel.slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+    var de = pr ? 'com mensagem pronta' : ({'r:':'para retomar, avisados em ', 'n:':'que entraram em '}[rodadaSel.slice(0, 2)] || 'da busca de ') + dia + (!pr && ts > 1e12 ? ' às ' + new Date(ts).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '');
     return '<div class="faixa-rodada" role="status"><span>' + (n ? 'Mostrando <b>' + n + (n === 1 ? ' lead' : ' leads') + '</b> ' + de : 'Nenhum lead ' + de + (pr ? ' agora' : ' por aqui. Eles podem ter sido excluídos ou ainda estar chegando')) + '.</span><button type="button" class="btn peq" data-todos-leads>Mostrar todos os leads</button></div>';
   }
   function linhaTopoPane(k){
@@ -6312,12 +6375,13 @@
     (function prox(i){
       if (i >= certos.length){
         juntaAutoRodando = false;
-        if (feitos.length){ desenha(); aviso('Juntei sozinho ' + feitos.length + (feitos.length === 1 ? ' contato que era a mesma pessoa' : ' contatos que eram a mesma pessoa') + ': ' + feitos.map(function(n){ return '<b>' + esc(n) + '</b>'; }).join(', ') + '. Se errei, abra o contato e use "Separar conversas juntadas".'); }
+        if (feitos.length){ desenha(); var nm = feitos.map(function(x){ return '<b>' + esc(x.na) + '</b> com <b>' + esc(x.nb) + '</b>'; }).join(', ');
+          aviso((feitos.length === 1 ? 'Juntei ' + nm + ': parecem a mesma pessoa.' : 'Juntei ' + feitos.length + ' contatos repetidos: ' + nm + '.') + ' Toque para ver ou desfazer.', {j:feitos}, true); }
         return;
       }
-      var p = certos[i], nome = p.manter.nome;
+      var p = certos[i], par = {a:p.manter.id, b:p.outro.id, na:p.manter.nome, nb:p.outro.nome, por:p.por || ''};
       juntando = true;
-      juntaUm(p.manter.id, p.outro.id).then(function(){ juntando = false; feitos.push(nome); prox(i + 1); }).catch(function(){ juntando = false; juntaAutoRodando = false; });
+      juntaUm(p.manter.id, p.outro.id).then(function(){ juntando = false; feitos.push(par); prox(i + 1); }).catch(function(){ juntando = false; prox(certos.length); });
     })(0);
   }
   /* E-mail que na verdade é telefone (vem de planilha ou importação): sai do e-mail e, se o contato não tem telefone, vira o telefone. */
@@ -6416,7 +6480,7 @@
           try { var salvo = JSON.parse(localStorage.getItem('abertocore-demo-v1') || '{}'), cc = (salvo.contatos || []).filter(function(x){ return x.id === c.id; })[0]; if (cc && cc.auditoria){ c.auditoria = cc.auditoria; c.auditorias = cc.auditorias; } } catch (e) {}
           c.auditoriaPronta = {v:2, ts:Date.now(), arq:arq, anexa:via === 'wa' || via === 'em', texto:via === 'em' ? textoDoc('auditoria', c) : link};
           c.auditoriaFalhou = null; salva(); try { desenhaLista(); } catch (e) {}
-          aviso('Auditoria de <b>' + esc(c.negocio || c.nome) + '</b> pronta: abra a conversa e envie.');
+          aviso('Auditoria de <b>' + esc(c.negocio || c.nome) + '</b> pronta: abra a conversa e envie.', {c:c.id}, true);
         });
       }).catch(function(){ c.auditoriaFalhou = Date.now(); }).then(function(){ prox(i + 1); });
     })(0);
@@ -6439,7 +6503,7 @@
       if (buscaVivoAntes && !t && !(j.rodando || []).some(function(x){ return x.passou && !x.depois; })){ // passou do servidor para o Chrome: o aviso já veio pelo chat
         var novos = (j.perfis || []).reduce(function(n, p){ var h = p.stats && p.stats.hoje; return n + (h && h.dia === j.dia ? h.novos || 0 : 0); }, 0);
         var volta = (j.rodando || []).filter(function(x){ return x.depois; })[0];
-        aviso(volta ? 'A busca de leads fez uma pausa e continua sozinha mais tarde: <b>' + novos + '</b> novos hoje.' : 'A busca de leads terminou: <b>' + novos + (novos === 1 ? ' lead novo' : ' leads novos') + '</b> hoje.', {v:'buscaleads'});
+        aviso(volta ? 'A busca de leads fez uma pausa e continua sozinha mais tarde: <b>' + novos + '</b> novos hoje.' : 'A busca de leads terminou: <b>' + novos + (novos === 1 ? ' lead novo' : ' leads novos') + '</b> hoje.', novos && j.dia ? {l:j.dia + '-'} : {v:'buscaleads'}, true);
       }
       buscaVivoAntes = !!t;
     }).catch(function(){});
@@ -6715,6 +6779,63 @@
     });
     return out;
   }
+  /* Separa de volta e marca os dois como "não é a mesma pessoa": sem a marca, o app juntaria os dois de novo sozinho. */
+  function separaUm(cid, idB){
+    if (juntando) return Promise.reject(new Error('Espere terminar a junção em andamento.'));
+    juntando = true;
+    return Nuvem.separar(cid, idB).then(function(r){
+      juntando = false;
+      // busca de novo pelo id: uma atualização em segundo plano pode ter trocado os objetos ou já trazido o contato recriado
+      var c = contato(cid), novo = contato(idB);
+      if (!c){ c = {id:cid}; S.contatos.push(c); } if (!novo){ novo = {id:idB}; S.contatos.push(novo); }
+      [[c, r.a, cid, idB], [novo, r.b, idB, cid]].forEach(function(x){
+        Object.keys(x[0]).forEach(function(k){ delete x[0][k]; });
+        Object.assign(x[0], x[1], {id:x[2]}); x[0].naoJuntar = (x[0].naoJuntar || []).filter(function(i){ return i !== x[3]; }).concat([x[3]]);
+      });
+      salva(); return {a:c, b:novo};
+    }, function(err){ juntando = false; throw err; });
+  }
+  /* Aberta pela notificação "Juntei…": mostra como eram os dois contatos, como ficou e desfaz ali mesmo. */
+  function modalJuntados(L){
+    var M = $('#modal'), estado = {}; if (!M) return;
+    function chave(m){ return m.k || m.wa || (m.de + '|' + m.ts + '|' + m.txt); }
+    function cartao(x, papel){
+      var n = (x.msgs || []).filter(function(m){ return m.de !== 'sis'; }).length, u = ultimaReal(x);
+      return '<div class="jd-c"><div class="jd-p">' + papel + '</div><div class="jd-n">' + avatar(x) + '<span><b>' + esc(x.nome) + '</b><small>' + esc([x.negocio !== x.nome && x.negocio, x.canal, n + (n === 1 ? ' mensagem' : ' mensagens')].filter(Boolean).join(' · ')) + '</small></span></div>' +
+        dadosSj(x).filter(function(d){ return d[1]; }).map(function(d){ return '<div class="jd-d"><span>' + d[0] + '</span><b>' + esc(d[1]) + '</b></div>'; }).join('') +
+        (u ? '<div class="jd-u">Última mensagem: “' + esc(String(u.txt).replace(/\s+/g, ' ').slice(0, 110)) + '”</div>' : '') + '</div>';
+    }
+    function bloco(p, i){
+      var c = contato(p.a), f = c && (c.juntados || []).filter(function(x){ return x.b && x.b.local_id === p.b; })[0], e = estado[i] || {};
+      if (!f){
+        var b = contato(p.b);
+        return '<div class="jd-par"><p class="nota-bot">' + (c && b ? (e.ok ? 'Desfeito. ' : 'Essa junção já foi desfeita. ') + '<b>' + esc(c.nome) + '</b> e <b>' + esc(b.nome) + '</b> são dois contatos de novo, e o app não junta mais os dois sozinho.' : 'Não encontrei mais essa junção' + (p.na ? ' (' + esc(p.na) + ' com ' + esc(p.nb) + ')' : '') + '. O contato pode ter sido excluído ou juntado a outro.') + '</p>' +
+          '<div class="jd-b">' + [c, b].filter(Boolean).map(function(x){ return '<button type="button" class="btn peq" data-jd-abre="' + x.id + '">Abrir ' + esc(x.nome) + '</button>'; }).join('') + '</div></div>';
+      }
+      var ks = {}; (f.a.chaves || []).forEach(function(k){ ks[k] = 1; });
+      var A = Object.assign({}, f.a.dados, {id:p.a, msgs:(c.msgs || []).filter(function(m){ return ks[chave(m)]; })}), B = Object.assign({}, f.b.dados, {id:p.b});
+      A.nome = A.nome || (f.a.reg || {}).nome || 'Contato'; B.nome = B.nome || (f.b.reg || {}).nome || 'Contato';
+      return '<div class="jd-par">' + (p.por ? '<p class="nota-bot">Motivo: <b>' + esc(p.por) + '</b></p>' : '') +
+        '<div class="jd-dois">' + cartao(A, 'Contato 1, antes') + cartao(B, 'Contato 2, antes') + '</div>' + cartao(c, 'Como ficou, juntos') +
+        (e.erro ? '<p class="jd-erro" role="alert">' + esc(e.erro) + '</p>' : '') +
+        '<div class="jd-b"><button type="button" class="btn peq" data-jd-abre="' + p.a + '">Abrir conversa</button><button type="button" class="btn pri peq" data-jd-sep="' + i + '"' + (e.indo ? ' disabled' : '') + '>' + (e.indo ? 'Desfazendo…' : 'Desfazer junção') + '</button></div></div>';
+    }
+    function pinta(){
+      M.innerHTML = '<form method="dialog" id="fJd"><h3>' + (L.length === 1 ? 'Contatos juntados' : L.length + ' junções de contatos') + '</h3>' +
+        (!L.some(function(p){ var c = contato(p.a); return c && (c.juntados || []).some(function(x){ return x.b && x.b.local_id === p.b; }); }) ? '' : '<p class="nota-bot">Desfazer devolve as mensagens de cada um e os dados de antes. O que você mudou depois da junção pode se perder, e os compromissos ficam no contato 1.</p>') +
+        (L.length ? L.map(bloco).join('') : '<p class="nota-bot">Não encontrei mais essa junção. Ela pode ter sido desfeita.</p>') +
+        '<div class="bts"><button class="btn" value="fechar" formnovalidate>Fechar</button></div></form>';
+      M.querySelectorAll('[data-jd-abre]').forEach(function(b){ b.onclick = function(){ M.close(); vai('mensagens'); abre(+b.getAttribute('data-jd-abre')); }; });
+      M.querySelectorAll('[data-jd-sep]').forEach(function(b){ b.onclick = function(){
+        var i = +b.getAttribute('data-jd-sep'), p = L[i];
+        if (!(window.Nuvem && Nuvem.logado && Nuvem.logado() && Nuvem.separar)) return;
+        var fim = function(e){ estado[i] = e; if (M.open && $('#fJd')) pinta(); };
+        fim({indo:1});
+        separaUm(p.a, p.b).then(function(){ fim({ok:1}); desenha(); }, function(err){ fim({erro:(err && err.message) || 'Não consegui desfazer agora. Tente de novo.'}); });
+      }; });
+    }
+    pinta(); M.returnValue = ''; if (!M.open) M.showModal();
+  }
   /* Desfaz uma mescla feita pelo Juntar: mostra o que foi juntado e separa de volta em dois contatos. */
   function modalSeparar(cid){
     var c = contato(cid), M = $('#modal'); if (!c) return;
@@ -6729,16 +6850,11 @@
       '<div class="bts"><button class="btn" value="fechar" formnovalidate>Fechar</button></div></form>';
     M.querySelectorAll('[data-sep]').forEach(function(b){ b.onclick = function(){
       var f = L[+b.getAttribute('data-sep')]; if (!f || juntando) return;
-      juntando = true; b.disabled = true; b.textContent = 'Separando…';
-      Nuvem.separar(cid, f.b.local_id).then(function(r){
-        juntando = false;
-        Object.keys(c).forEach(function(k){ delete c[k]; });
-        Object.assign(c, r.a, {id:cid});
-        var novo = Object.assign({}, r.b, {id:f.b.local_id});
-        S.contatos.push(novo);
-        salva(); if (M.open) M.close(); desenha();
-        aviso('Conversas separadas: <b>' + esc(c.nome) + '</b> e <b>' + esc(novo.nome) + '</b>.');
-      }).catch(function(err){ juntando = false; b.disabled = false; b.textContent = 'Separar'; aviso(esc((err && err.message) || 'Não consegui separar agora.')); });
+      b.disabled = true; b.textContent = 'Separando…';
+      separaUm(cid, f.b.local_id).then(function(r){
+        if (M.open) M.close(); desenha();
+        aviso('Conversas separadas: <b>' + esc(r.a.nome) + '</b> e <b>' + esc(r.b.nome) + '</b>.');
+      }).catch(function(err){ b.disabled = false; b.textContent = 'Separar'; aviso(esc((err && err.message) || 'Não consegui separar agora.')); });
     }; });
     M.returnValue = ''; M.showModal();
   }
@@ -7291,25 +7407,93 @@
     });
   }
   /* Como a IA atende (campos de texto) e aprendizado: ficam na página Atendimento da IA */
+  /* Cada texto é uma linha com o começo do que está valendo; tocar abre o editor, com espaço para ler tudo, e Salvar já grava. */
+  var IA_TXT = {
+    nome:{id:'iaN', t:'Nome do assistente', curto:1, max:60, d:'Como a IA se apresenta para o cliente na primeira resposta.', ex:'Ex.: Assistente da Loja Exemplo'},
+    papel:{id:'iaPapel', t:'Papel', max:160, d:'Quem a IA é dentro da empresa, em uma frase. Se ficar vazio, ela usa “atendente de” mais o nome da empresa.', ex:'Ex.: atendente virtual da Loja Exemplo', vazio:'Atendente da empresa (padrão)'},
+    objetivo:{id:'iaObj', t:'Objetivo', max:300, pad:1, d:'O que a IA tenta conseguir em cada conversa.', ex:'Ex.: tirar dúvidas, montar orçamentos e chamar a equipe quando precisar'},
+    comportamento:{id:'iaComp', t:'Comportamento', max:3000, pad:1, alto:1, d:'O roteiro principal: o que responder primeiro, quando perguntar e o que fazer quando não souber.', ex:'1. Cumprimente o cliente pelo nome quando souber.\n2. Consulte as informações do negócio antes de falar de prazos e trocas.\n3. Para orçamentos, pergunte o produto e a quantidade.'},
+    chamar:{id:'iaCham', t:'Quando chamar a equipe', max:1000, pad:1, d:'Situações em que a IA para e avisa a equipe, além de quando o cliente pede uma pessoa.', ex:'Ex.: cliente quer desconto acima de 10%; pedido com prazo menor que 3 dias; reclamação'},
+    nunca:{id:'iaNunca', t:'O que nunca fazer', max:1000, pad:1, d:'Limites que a IA não ultrapassa. Se a conversa pedir, ela chama a equipe.', ex:'Ex.: prometer prazo; dar desconto; falar de concorrente'},
+    horario:{id:'iaH', t:'Horário da equipe', d:'A IA usa para dizer quando uma pessoa responde. Ela continua atendendo 24 horas.', ex:'Ex.: segunda a sexta, das 9h às 18h'},
+    base:{id:'iaB', t:'Informações do negócio', alto:1, d:'Preços, serviços, endereço, regras e perguntas frequentes. O que não estiver aqui ou em O que sabe, a IA diz que a equipe confirma.', ex:'Ex.: Corte R$ 50. Rua Exemplo, 10. Orçamento só presencial.'}
+  };
+  function iaTxt(k){ return String((IA_TXT[k].pad ? iaCampo(k) : S.ia && S.ia[k]) || ''); }
+  function iaPrevia(k){ var v = iaTxt(k).replace(/\s+/g, ' ').trim(); return v ? esc(v.slice(0, 320)) : '<i>' + (IA_TXT[k].vazio || 'Toque para preencher') + '</i>'; }
+  function editaIA(k){
+    var o = IA_TXT[k], M = $('#modal'), ini = iaTxt(k), c, pd; if (!M) return;
+    M.innerHTML = '<form method="dialog" class="ia-ed' + (o.alto ? ' alto' : '') + '" id="fIaEd"><div class="ia-ed-t"><h3><label for="iaEdT">' + o.t + '</label></h3><button type="button" class="ia-ed-x" id="iaEdX" aria-label="Fechar">' + ic('x') + '</button></div><p class="nota-bot" id="iaEdD">' + o.d + '</p>' +
+      '<div class="campo">' + (o.curto ? '<input id="iaEdT" aria-describedby="iaEdD" autocomplete="off" placeholder="' + esc(o.ex) + '">' : '<textarea id="iaEdT" aria-describedby="iaEdD" rows="' + (o.alto ? 12 : 6) + '" placeholder="' + esc(o.ex) + '"></textarea>') + '</div>' +
+      '<div class="ia-ed-p">' + (o.pad ? '<button type="button" class="linkb" id="iaEdP">Usar o texto padrão</button>' : '') + '<small id="iaEdN"></small></div>' +
+      '<div class="ia-ed-b" id="iaEdB" hidden><span role="status">Mudanças não salvas</span><button class="btn pri" id="iaEdS">Salvar</button></div></form>';
+    c = $('#iaEdT'); pd = $('#iaEdP');
+    if (o.max) c.maxLength = Math.max(o.max, ini.length);
+    c.value = ini; ini = c.value; // o campo normaliza as quebras de linha: compara com o que ele devolve
+    function conta(){ $('#iaEdN').textContent = o.max && !o.curto ? c.value.length + ' de ' + o.max : ''; if (pd) pd.hidden = c.value === IA_PADRAO[k]; $('#iaEdB').hidden = c.value === ini; }
+    function sai(){ if (c.value !== ini && !confirm('Sair sem salvar o que você mudou?')) return; M.close(); }
+    conta(); c.oninput = conta;
+    if (pd) pd.onclick = function(){ c.value = IA_PADRAO[k]; conta(); c.scrollTop = 0; };
+    $('#iaEdX').onclick = sai;
+    M.oncancel = function(e){ if (!$('#fIaEd')) return; e.preventDefault(); sai(); };
+    $('#fIaEd').onsubmit = function(e){
+      e.preventDefault();
+      if (c.value !== ini){ S.ia[k] = c.value.trim(); salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('<b>' + o.t + '</b>: salvo.'); }
+      M.close(); var v = $('#' + o.id + ' .v'); if (v) v.innerHTML = iaPrevia(k);
+    };
+    abreEditorIA(M);
+    if (ehMovel()) c.blur(); else c.focus(); // no celular abre sem teclado, para ler o texto inteiro antes
+    c.scrollTop = 0;
+  }
+  function abreEditorIA(M){
+    // celular: com o teclado aberto, a janela fica na parte visível da tela e a faixa de salvar encosta no teclado
+    var vv = window.visualViewport;
+    function cabe(){ var t = ehMovel() ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0; M.style.marginBottom = t > 80 ? t + 'px' : ''; M.style.maxHeight = t > 80 ? vv.height - 12 + 'px' : ''; M.classList.toggle('tecl', t > 80); }
+    if (vv){ vv.addEventListener('resize', cabe); vv.addEventListener('scroll', cabe); }
+    M.addEventListener('close', function(){ if (vv){ vv.removeEventListener('resize', cabe); vv.removeEventListener('scroll', cabe); } M.style.marginBottom = M.style.maxHeight = ''; M.classList.remove('tecl'); M.oncancel = null; }, {once:true});
+    M.returnValue = ''; if (!M.open) M.showModal();
+  }
+  // Espera personalizada: de 1 segundo a 60 minutos. A escolha fica guardada na lista (S.ia.esperaMinha), mesmo se a pessoa usar outra depois.
+  var ESPERAS = [0, 5, 10, 15, 20];
+  function esperaTxt(s){ if (!s) return 'Na hora'; var m = Math.floor(s / 60), r = s % 60; return [m ? m + (m === 1 ? ' minuto' : ' minutos') : '', r ? r + (r === 1 ? ' segundo' : ' segundos') : ''].filter(Boolean).join(' e '); }
+  function esperaAtual(){ var A = S.ia || {}; return A.espera == null || A.espera === '' ? 10 : +A.espera; }
+  function opsEspera(){
+    var e = esperaAtual(), l = ESPERAS.slice(); [+(S.ia || {}).esperaMinha || 0, e].forEach(function(x){ if (x && l.indexOf(x) < 0) l.push(x); });
+    return l.sort(function(a, b){ return a - b; }).map(function(x){ return [x, esperaTxt(x), x === e]; }).concat([['outro', 'Personalizar…', false]]);
+  }
+  function redesenhaEspera(){ var s = $('#iaE'); if (s) s.innerHTML = opsEspera().map(function(x){ return '<option value="' + x[0] + '"' + (x[2] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); }
+  function gravaEspera(n){ S.ia.espera = n; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('<b>Espera</b>: ' + esperaTxt(n).toLowerCase() + '.'); redesenhaEspera(); }
+  function editaEspera(){
+    var M = $('#modal'), e = +(S.ia || {}).esperaMinha || esperaAtual(), emMin = e >= 60 && e % 60 === 0; if (!M) return;
+    M.innerHTML = '<form method="dialog" class="ia-ed" id="fIaEd" novalidate><div class="ia-ed-t"><h3>Tempo de espera</h3><button type="button" class="ia-ed-x" id="iaEdX" aria-label="Fechar">' + ic('x') + '</button></div><p class="nota-bot" id="iaEdD">Quanto a IA espera depois da última mensagem do cliente. Se ele escrever de novo, a contagem recomeça. Até 60 minutos.</p>' +
+      '<div class="ia-esp"><input id="iaEsN" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Tempo" aria-describedby="iaEdD iaEsR"><select id="iaEsU" aria-label="Unidade"><option value="1">segundos</option><option value="60">minutos</option></select></div><p class="nota-bot" id="iaEsR" role="status"></p>' +
+      '<div class="ia-ed-b" id="iaEdB" hidden><span>Mudanças não salvas</span><button class="btn pri" id="iaEdS">Salvar</button></div></form>';
+    var n = $('#iaEsN'), u = $('#iaEsU'); n.value = emMin ? e / 60 : e || ''; u.value = emMin ? '60' : '1';
+    var ini = n.value + '|' + u.value;
+    function val(){ var v = /^\d+$/.test(n.value.trim()) ? +n.value * +u.value : 0; return v >= 1 && v <= 3600 ? v : 0; }
+    function mudou(){ return n.value + '|' + u.value !== ini; }
+    function conta(){ var v = val(); $('#iaEsR').textContent = n.value.trim() && !v ? 'Escolha de 1 segundo a 60 minutos.' : ''; $('#iaEdS').disabled = !v; $('#iaEdB').hidden = !mudou() && val() === esperaAtual(); }
+    function sai(){ if (mudou() && !confirm('Sair sem salvar o que você mudou?')) return; M.close(); }
+    conta(); n.oninput = u.onchange = conta;
+    $('#iaEdX').onclick = sai;
+    M.oncancel = function(ev){ if (!$('#fIaEd')) return; ev.preventDefault(); sai(); };
+    $('#fIaEd').onsubmit = function(ev){ ev.preventDefault(); var v = val(); if (!v) return; if (ESPERAS.indexOf(v) < 0) S.ia.esperaMinha = v; gravaEspera(v); M.close(); };
+    abreEditorIA(M); n.focus(); n.select();
+  }
   function htmlConfigIA(A, logado){
+    function lin(k){ var o = IA_TXT[k]; return '<button type="button" class="ia-lin" id="' + o.id + '" data-iatx="' + k + '"><span class="tx"><span class="t">' + o.t + '</span><span class="v">' + iaPrevia(k) + '</span></span><span class="seta" aria-hidden="true">›</span></button>'; }
+    function esco(id, t, d, ops){ return '<div class="ia-lin esc"><span class="tx"><label class="t" for="' + id + '">' + t + '</label>' + (d ? '<span class="v">' + d + '</span>' : '') + '</span><select id="' + id + '">' + ops.map(function(x){ return '<option value="' + x[0] + '"' + (x[2] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>'; }
     return '<div class="ck-cfg">' +
-      '<div class="duas" style="margin-top:16px"><div class="campo"><label for="iaN">Nome do assistente<button type="button" class="tip" data-tip="Como a IA se chama quando conversa com o cliente. Ela usa esse nome ao se apresentar na primeira resposta." aria-label="O que é este campo?">?</button></label><input id="iaN" value="' + esc(A.nome) + '"></div>' +
-        '<div class="campo"><label for="iaT">Tom de voz<button type="button" class="tip" data-tip="O jeito de falar da IA: Próximo e direto, Formal ou Animado. Muda só o tom das respostas, não o que ela pode dizer." aria-label="O que é este campo?">?</button></label><select id="iaT">' + ['Próximo e direto','Formal','Animado'].map(function(t){ return '<option' + (t === A.tom ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div></div>' +
-        '<div class="campo"><label for="iaE">Esperar antes de responder<button type="button" class="tip" data-tip="Quanto a IA espera antes de responder. Se o cliente manda várias mensagens seguidas, ela lê todas e responde uma vez só, em vez de uma resposta para cada mensagem." aria-label="O que é este campo?">?</button></label><select id="iaE">' + [[0,'Responder na hora'],[5,'5 segundos'],[10,'10 segundos (recomendado)'],[15,'15 segundos'],[20,'20 segundos']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === (A.espera == null ? 10 : +A.espera) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><div class="dica">Se o cliente manda várias mensagens seguidas, a IA espera esse tempo e responde uma vez só, lendo tudo. Evita respostas repetidas e parece mais natural.</div></div>' +
-        '<div class="campo"><label for="iaPapel">Papel<button type="button" class="tip" data-tip="Quem a IA é dentro da empresa, em uma frase. Ex.: atendente virtual da Loja Exemplo. Vazio usa &quot;atendente de&quot; mais o nome da empresa." aria-label="O que é este campo?">?</button></label><input id="iaPapel" maxlength="160" placeholder="Ex.: atendente virtual da Loja Exemplo" value="' + esc(A.papel || '') + '"></div>' +
-        '<div class="campo"><label for="iaObj">Objetivo<button type="button" class="tip" data-tip="O que a IA tenta conseguir em cada conversa. Ex.: tirar dúvidas, montar orçamentos e chamar a equipe. Ela conduz a conversa para esse resultado." aria-label="O que é este campo?">?</button></label><input id="iaObj" maxlength="300" placeholder="Ex.: tirar dúvidas, montar orçamentos e chamar a equipe quando precisar" value="' + esc(iaCampo('objetivo')) + '"></div>' +
-        '<div class="campo"><label for="iaComp">Comportamento<button type="button" class="tip" data-tip="As regras de como atender, em ordem: o que responder primeiro, quando perguntar, quando se apresentar, o que fazer quando não souber. É o roteiro principal da IA. Edite à vontade; o botão Restaurar textos padrão volta ao original." aria-label="O que é este campo?">?</button></label><textarea id="iaComp" rows="6" maxlength="3000" placeholder="1. Cumprimente o cliente pelo nome quando souber.\n2. Consulte as informações do negócio antes de falar de prazos e trocas.\n3. Para orçamentos, pergunte o produto e a quantidade.">' + esc(iaCampo('comportamento')) + '</textarea><div class="dica">Como atender, em que ordem e com que regras. Este é o jeito padrão do sistema: edite à vontade.</div></div>' +
-        '<div class="duas"><div class="campo"><label for="iaCham">Quando chamar a equipe<button type="button" class="tip" data-tip="Situações em que a IA para e avisa a equipe, além de quando o cliente pede uma pessoa. Ex.: desconto acima de 10%, prazo curto, reclamação. Ela ainda responde o que puder antes de chamar." aria-label="O que é este campo?">?</button></label><textarea id="iaCham" rows="4" maxlength="1000" placeholder="Ex.: cliente quer desconto acima de 10%; pedido com prazo menor que 3 dias; reclamação">' + esc(iaCampo('chamar')) + '</textarea><div class="dica">Além do que já está em "Passar para humano". A IA para e avisa a equipe.</div></div>' +
-        '<div class="campo"><label for="iaNunca">O que nunca fazer<button type="button" class="tip" data-tip="Limites que a IA não ultrapassa de jeito nenhum. Ex.: prometer prazo, dar desconto, falar de concorrente. Se o cliente pedir algo dessa lista, ela não faz e chama a equipe." aria-label="O que é este campo?">?</button></label><textarea id="iaNunca" rows="4" maxlength="1000" placeholder="Ex.: prometer prazo; dar desconto; falar de concorrente; falar de assunto pessoal">' + esc(iaCampo('nunca')) + '</textarea><div class="dica">Limites que a IA não ultrapassa. Se a conversa pedir, ela chama a equipe.</div></div></div>' +
-        '<div class="campo"><label for="iaH">Horário de atendimento<button type="button" class="tip" data-tip="Horário em que a equipe atende. A IA usa para dizer ao cliente quando uma pessoa responde. Ela continua atendendo 24 horas." aria-label="O que é este campo?">?</button></label><input id="iaH" value="' + esc(A.horario) + '"></div>' +
-        '<div class="campo"><label for="iaB">Informações do negócio<button type="button" class="tip" data-tip="Os fatos do negócio: preços, serviços, endereço, regras e perguntas frequentes. A IA só afirma o que está aqui ou em Atendimento da IA; o que não estiver, ela diz que a equipe confirma." aria-label="O que é este campo?">?</button></label><textarea id="iaB" rows="7">' + esc(A.base) + '</textarea><div class="dica">Preços, serviços, horário, endereço, regras ("orçamento só presencial") e perguntas frequentes.</div></div>' +
-        '<button class="btn pri" id="iaSalva">Salvar atendimento</button> <button class="btn" id="iaPadrao" type="button">Restaurar textos padrão</button>'  +
-      '<div class="linha-ch" style="margin-top:18px"><div><div class="t">Aprender com as conversas</div><div class="d">Toda noite a IA lê as conversas do dia (o que o cliente disse e o que a equipe e a IA responderam) e sugere argumentos novos. Nada entra nas respostas sem a sua aprovação.</div></div><button class="chave" role="switch" id="iaApr" aria-checked="' + !!(A && A.aprendizado) + '" aria-label="Aprender com as conversas"' + (logado ? '' : ' disabled') + '></button></div>' +
-      '<div class="botoes-ia"><button class="btn" id="iaAprender" type="button"' + (logado ? '' : ' disabled') + '>Aprender agora com as conversas dos últimos 3 dias</button></div></div>';
+      '<div class="linha-ch"><div><div class="t">Aprender com as conversas</div><div class="d">Toda noite a IA lê as conversas do dia (o que o cliente disse e o que a equipe e a IA responderam) e sugere argumentos novos. Nada entra nas respostas sem a sua aprovação.</div></div><button class="chave" role="switch" id="iaApr" aria-checked="' + !!(A && A.aprendizado) + '" aria-label="Aprender com as conversas"' + (logado ? '' : ' disabled') + '></button></div>' +
+      '<div class="botoes-ia ia-apr"><button class="btn" id="iaAprender" type="button"' + (logado ? '' : ' disabled') + '>Aprender com os últimos 3 dias</button></div>' +
+      '<h3 class="ia-gr">Quem ela é</h3>' + lin('nome') + lin('papel') + esco('iaT', 'Tom de voz', '', ['Próximo e direto','Formal','Animado'].map(function(t){ return [t, t, t === A.tom]; })) +
+      '<h3 class="ia-gr">Como conversa</h3>' + lin('objetivo') + lin('comportamento') + esco('iaE', 'Esperar antes de responder', 'Junta mensagens seguidas e responde uma vez só', opsEspera()) +
+      '<h3 class="ia-gr">Limites</h3>' + lin('chamar') + lin('nunca') +
+      '<h3 class="ia-gr">Seu negócio</h3>' + lin('base') + lin('horario') + '</div>';
   }
   function ligaConfigIA(A, avisoFn){
-    $('#iaPadrao').onclick = function(){ if (!confirm('Voltar Objetivo, Comportamento, Quando chamar a equipe e O que nunca fazer para os textos padrão?')) return; $('#iaObj').value = IA_PADRAO.objetivo; $('#iaComp').value = IA_PADRAO.comportamento; $('#iaCham').value = IA_PADRAO.chamar; $('#iaNunca').value = IA_PADRAO.nunca; aviso('Textos padrão restaurados. Clique em Salvar atendimento.'); };
-    $('#iaSalva').onclick = function(){ A.nome = $('#iaN').value; A.tom = $('#iaT').value; A.espera = +$('#iaE').value; A.horario = $('#iaH').value; A.papel = $('#iaPapel').value; A.objetivo = $('#iaObj').value; A.comportamento = $('#iaComp').value; A.chamar = $('#iaCham').value; A.nunca = $('#iaNunca').value; A.base = $('#iaB').value; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('Configuração do assistente salva.'); };
+    $$('#vista [data-iatx]').forEach(function(b){ b.onclick = function(){ editaIA(b.getAttribute('data-iatx')); }; });
+    $('#iaT').onchange = function(){ S.ia.tom = this.value; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('<b>Tom de voz</b>: salvo.'); };
+    $('#iaE').onchange = function(){ if (this.value === 'outro'){ redesenhaEspera(); editaEspera(); return; } gravaEspera(+this.value); };
     $('#iaApr').onclick = function(e){ var b = e.currentTarget, v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); A.aprendizado = v; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('Aprender com as conversas ' + (v ? '<b>ligado</b>' : '<b>desligado</b>') + '.'); };
     $('#iaAprender').onclick = function(e){
       var b = e.currentTarget; if (b.disabled) return; b.disabled = true; var t0 = b.textContent; b.textContent = 'Lendo as conversas…';
@@ -7373,6 +7557,7 @@
       var totProp = nProp('afirmacao') + nProp('argumento');
       // a página abre em "Como a IA atende" (configuração); depois vêm os botões de conhecimento
       if (abaAt === 'chatbot'){ tipoSel = iaAbaSel = 'geral'; atAba = 'bot'; }
+      if (iaIrProp && totProp){ tipoSel = iaAbaSel = nProp('afirmacao') ? 'afirmacao' : 'argumento'; } iaIrProp = false;
       if (!tipoSel) tipoSel = iaAbaSel;
       var emGeral = tipoSel === 'geral', emCfg = tipoSel === 'config';
       var c = COLS.filter(function(x){ return x[0] === tipoSel; })[0] || ['', '', ''];
@@ -7969,7 +8154,7 @@
     c.msgs.push({de:'cli', txt:f.txt, ts:agoraMs()}); c.status = 'entrada'; S.msgsCanal[c.canal] = (S.msgsCanal[c.canal] || 0) + 1;
     if (c.id !== sel || atual !== 'mensagens') c.naoLidas = (c.naoLidas || 0) + 1;
     salva();
-    aviso('Nova mensagem de <b>' + esc(c.nome) + '</b> no ' + c.canal + (f.novo ? ' (novo lead)' : '') + '.', {c:c.id});
+    aviso('Nova mensagem de <b>' + esc(c.nome) + '</b> no ' + c.canal + (f.novo ? ' (novo lead)' : '') + '.', {c:c.id}, true);
     atualizaAoVivo(c);
     if (S.ia.ativo && c.canal !== 'E-mail'){
       setTimeout(function(){
@@ -8045,7 +8230,7 @@
     var d = e.detail || {};
     if (d.novas && d.nome) recarregaJa(); else recarrega();
     try { corrigeRetornoVencido(); } catch (er) {}
-    if (d.novas && d.nome){ var cn = S.contatos.filter(function(x){ return x.nome === d.nome; })[0]; aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.', cn ? {c:cn.id} : {v:'mensagens'}); }
+    if (d.novas && d.nome){ var cn = S.contatos.filter(function(x){ return d.id != null ? x.id === d.id : x.nome === d.nome; })[0]; aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.', cn ? {c:cn.id} : {v:'mensagens'}, true); }
   });
   /* canais: só redesenha o bloco de canais, e só se algo mudou (sem refazer a página toda) */
   var canaisRaw = '';
@@ -8073,7 +8258,7 @@
       desenhaLista();
     } else {
       desenhaNav(); if (atual === 'mensagens') desenhaLista();
-      if (m.de === 'ia' && (m.tipo === 'aviso' || m.tipo === 'resumo')) aviso('<b>Assistente:</b> ' + esc(m.tipo === 'resumo' ? 'o resumo do dia chegou.' : m.txt.slice(0, 120)), alvoAviso(m));
+      if (m.de === 'ia' && (m.tipo === 'aviso' || m.tipo === 'resumo')) aviso('<b>Assistente:</b> ' + esc(m.tipo === 'resumo' ? 'o resumo do dia chegou.' : m.txt.slice(0, 120)), alvoAviso(m) || {ia:m.id || ''}, true);
     }
   });
   document.addEventListener('focusout', function(){

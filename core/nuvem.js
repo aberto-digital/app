@@ -356,6 +356,14 @@
     return (emCurso || Promise.resolve())
       .then(function () { return enviarAgora(false); })
       .then(function () { travado = true; return api('POST', '/api/abertocore/contatos/separar', { contato: contato, juntado: juntado }); })
+      // o contato recriado já existe no servidor: guarda qual é o registro, para o próximo envio atualizar em vez de criar outro
+      .then(function (r) {
+        return api('GET', '/api/collections/contatos/records?perPage=1&filter=' + encodeURIComponent('local_id = ' + (+juntado))).then(function (j) {
+          var rec = (j.items || [])[0]; if (!rec || rec.local_id !== +juntado) return;
+          var d = rec.dados || {}; d.id = rec.local_id;
+          mapa.contatos = mapa.contatos || {}; mapa.contatos[juntado] = { rid: rec.id, h: hash(d) }; gravar(CHAVE_SYNC, mapa);
+        }).catch(function () {}).then(function () { return r; });
+      })
       .then(function (r) { travado = false; agenda(); return r; }, function (e) { travado = false; agenda(); throw e; });
   }
   function agenda() { if (!auth) return; if (!pronto) { esperando = true; return; } clearTimeout(timer); timer = setTimeout(function () { enviarAgora(false); }, 1200); }
@@ -449,7 +457,7 @@
     mapa.contatos[rec.local_id] = { rid: rec.id, h: hash(srv) };
     var novas = (final.msgs || []).filter(function (m) { return m.de === 'cli'; }).length - cliAntes;
     // enviar: o navegador tinha alterações que o servidor ainda não tem
-    return { enviar: !igual(final, srv), detail: { novas: novas > 0 && !final.ignorado ? novas : 0, nome: final.nome, canal: canalDaUltima(final) } };
+    return { enviar: !igual(final, srv), detail: { novas: novas > 0 && !final.ignorado ? novas : 0, nome: final.nome, id: final.id, canal: canalDaUltima(final) } };
   }
   function aplicaContato(rec) {
     var S = ler(CHAVE); if (!S || !S.contatos) return;

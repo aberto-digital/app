@@ -59,10 +59,11 @@ function cfgAtendimento(app, empresaId) {
 }
 
 // Espera curta antes de responder, para agrupar mensagens seguidas do cliente numa resposta só.
-// Tempo em segundos em configuracoes.dados.ia.espera (0 = responde na hora; padrão 10; máximo 20,
-// porque a Meta reenvia o webhook se a resposta HTTP demora). Devolve o contato atualizado, ou null
+// Tempo em segundos em configuracoes.dados.ia.espera (0 = responde na hora; padrão 10; máximo 1 hora).
+// Até 20 s espera aqui mesmo. Acima disso a Meta reenviaria o webhook: anota a hora em ia_esperas e
+// o cron ia-espera (meta.pb.js) responde. Devolve o contato atualizado, ou null
 // se chegou mensagem nova durante a espera (a chamada dela responde) ou se a IA já respondeu.
-const ESPERA_PADRAO = 10, ESPERA_MAX = 20
+const ESPERA_PADRAO = 10, ESPERA_NA_HORA = 20, ESPERA_MAX = 3600
 function segundosDeEspera(at) {
   if (at.espera == null || at.espera === "") return ESPERA_PADRAO
   const n = parseInt(at.espera, 10)
@@ -73,11 +74,47 @@ function aguardaRajada(app, empresaId, rec) {
   if (!seg) return rec
   const c0 = ultimaDoCliente(lerDados(rec))
   if (!c0) return rec
-  try { sleep(seg * 1000) } catch (e) {}
+  if (seg > ESPERA_NA_HORA) {
+    try { anotaEspera(app, empresaId, rec.id, Date.now() + seg * 1000); return null }
+    catch (e) { app.logger().warn("atende: espera não anotada, responde em 20 s", "erro", String(e)) }
+  }
+  try { sleep(Math.min(seg, ESPERA_NA_HORA) * 1000) } catch (e) {}
   const novo = app.findRecordById("contatos", rec.id), d = lerDados(novo), c = ultimaDoCliente(d)
   if (c && (c.ts || 0) > (c0.ts || 0)) return null
   if ((d.msgs || []).some((m) => m.de === "ia" && (m.ts || 0) >= (c0.ts || 0))) return null
   return novo
+}
+// Mensagem nova do cliente recomeça a contagem (um registro por contato).
+function anotaEspera(app, empresaId, contatoId, ate) {
+  let r = null
+  try { r = app.findFirstRecordByFilter("ia_esperas", "contato = {:c}", { c: contatoId }) } catch (e) {}
+  if (!r) { r = new Record(app.findCollectionByNameOrId("ia_esperas")); r.set("empresa", empresaId); r.set("contato", contatoId) }
+  r.set("ate", ate)
+  app.save(r)
+}
+// Responde as conversas cuja espera acabou. Cada uma é retirada da fila antes de responder, para nunca responder duas vezes.
+function respondeEsperas(app, responde) {
+  let fila = [], n = 0
+  try { fila = app.findRecordsByFilter("ia_esperas", "ate <= {:t}", "ate", 20, 0, { t: Date.now() }) } catch (e) { return 0 }
+  fila.forEach((x) => {
+    const id = x.id, contato = x.getString("contato")
+    let minha = false
+    try {
+      app.runInTransaction((tx) => {
+        const y = tx.findRecordById("ia_esperas", id)
+        if (y.getFloat("ate") > Date.now()) return // chegou mensagem nova: a contagem recomeçou
+        tx.delete(y); minha = true
+      })
+    } catch (e) { return } // outra rodada já pegou
+    if (!minha) return
+    try {
+      const rec = app.findRecordById("contatos", contato), d = lerDados(rec)
+      const ult = (d.msgs || []).filter((m) => m.de !== "sis").pop()
+      if (!ult || ult.de !== "cli" || d.ignorado) return // a equipe ou a IA já respondeu
+      responde(rec); n++
+    } catch (e) { app.logger().warn("atende: espera não respondida", "erro", String(e)) }
+  })
+  return n
 }
 function ultimaDoCliente(d) {
   const ms = (d.msgs || []).filter((m) => m.de === "cli")
@@ -313,4 +350,4 @@ function registra(app, rec, r, extra) {
   app.save(rec)
 }
 
-module.exports = { diaUtilBR, hojeBR, agendaRetornoSemResposta, pedidoDeParada, marcaParada, rodaParadas, fatosDoContato, PADRAO, liga, recursoLigado, decide, registra, cfgAtendimento, aguardaRajada, segundosDeEspera }
+module.exports = { diaUtilBR, hojeBR, agendaRetornoSemResposta, pedidoDeParada, marcaParada, rodaParadas, fatosDoContato, PADRAO, liga, recursoLigado, decide, registra, cfgAtendimento, aguardaRajada, segundosDeEspera, respondeEsperas }

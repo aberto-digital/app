@@ -202,6 +202,25 @@ cronAdd("meta-assina", "23 */6 * * *", () => {
   } catch (e) {}
 })
 
+// Espera personalizada acima de 20 s (ia_esperas): confere a cada 5 s e responde quem já esperou o tempo escolhido.
+cronAdd("ia-espera", "* * * * *", () => {
+  const M = require(`${__hooks}/meta.js`), W = require(`${__hooks}/wa.js`), A = require(`${__hooks}/atende.js`)
+  const fim = Date.now() + 55000
+  while (Date.now() < fim) {
+    A.respondeEsperas($app, (rec) => {
+      const pre = rec.getString("social_id").slice(0, 3), emp = rec.getString("empresa")
+      if (pre === "ig:" || pre === "fb:") {
+        const tipo = pre === "ig:" ? "instagram" : "messenger", canal = M.canalDaEmpresaTipo($app, emp, tipo)
+        if (canal) M.iaSocial($app, canal, tipo, rec, true)
+      } else if (rec.getString("wa_id")) {
+        const canal = W.canalDaEmpresa($app, emp)
+        if (canal) W.iaWhatsApp($app, canal, rec, true)
+      }
+    })
+    sleep(5000)
+  }
+})
+
 // Equipe ligou a chave da IA numa conversa (dados.iaRetoma): responde já a última mensagem do cliente, se ainda não foi respondida.
 cronAdd("ia-retoma", "* * * * *", () => {
   const M = require(`${__hooks}/meta.js`), W = require(`${__hooks}/wa.js`)

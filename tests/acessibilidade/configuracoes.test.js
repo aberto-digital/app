@@ -97,10 +97,15 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
       await p.click('[data-rasc=rascFollow]'); await p.fill('[data-rasc=rascEnvios]', '99'); await p.locator('[data-rasc=rascEnvios]').blur()
       const s = await demo(p); assert.strictEqual(s.ia.rascFollow, false); assert.strictEqual(s.ia.rascEnvios, 10)
     })
-    await t('Canais: cada canal abre e fecha no toque, com o estado sempre à vista', async () => {
-      const p = await abre('canais'); const c = p.locator('.canal-card').first()
-      assert.ok(await c.locator('.st').isVisible()); assert.ok(await c.locator('button.btn').isHidden())
-      await c.locator('.tt').click(); assert.ok(await c.locator('button.btn').isVisible()); await c.locator('.tt').press('Enter'); assert.ok(await c.locator('button.btn').isHidden())
+    await t('Canais: canal com uma ação só é o próprio botão; a explicação não dispara a ação', async () => {
+      const p = await abre('canais'); const c = p.locator('.canal-card').first(); const aviso = () => p.getByText('Na demonstração os canais são simulados').first()
+      await c.locator('.aj-i').click(); assert.ok(await c.locator('.ds').isVisible()); assert.strictEqual(await aviso().count(), 0)
+      await c.locator('.st').click(); assert.ok(await aviso().isVisible())
+    })
+    await t('Canais com login: conectado abre as opções, desconectado conecta no primeiro toque', async () => {
+      const p = await abre('canais', true); const ig = p.locator('.canal-card', { hasText: 'Instagram e Facebook' }), em = p.locator('.canal-card', { has: p.locator('[data-con=email]') })
+      assert.ok(await ig.locator('[data-des]').isHidden()); await ig.locator('.tt').click(); assert.ok(await ig.locator('[data-des]').isVisible())
+      const pedido = p.waitForRequest(/email\/autorizar/, { timeout: 3000 }); await em.locator('.st').click(); await pedido
     })
     await t('Nenhum erro de script', async () => assert.deepStrictEqual(erros, []))
   } finally { await browser.close(); servidor.close() }

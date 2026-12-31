@@ -192,6 +192,10 @@
     .cl .tt::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
     .cl .tt[aria-expanded=true]::after{transform:translateY(-30%) rotate(-135deg)}
     .cl>.st,.cl>.canal-checks{margin:-14px 14px 12px 60px}.cl>.canal-checks .st{margin:0}.cl:has(.ic-duo)>.canal-checks{margin-left:88px}
+    .direto,.so-info{position:relative}.direto{cursor:pointer}.direto:active{background:var(--papel)}
+    .direto .tt{padding-right:104px}.cl>.st,.cl>.canal-checks{position:relative;z-index:1}.direto .tt::after,.so-info .tt::after{display:none}
+    .direto .cl-c{padding:0}.direto .cl-ir{position:absolute;right:6px;top:9px;min-height:44px;min-width:44px;justify-content:center;border:0;background:none;box-shadow:none;color:var(--ceu);font-weight:700;font-size:14.5px}.direto .cl-ir[data-cn]{font-size:22px;color:var(--muted)}
+    .cl>.cl-ds:not([hidden]){margin:0 14px 14px;order:3}
     .cl-c{display:flex;flex-direction:column;gap:10px;padding:0 14px 14px}.cl-c[hidden]{display:none}
   }
   .cfg-lista{padding:14px;display:flex;flex-direction:column;gap:12px}
@@ -2599,6 +2603,16 @@
       [].slice.call(c.children).forEach(function(x){ if (x !== tt && !x.classList.contains('st') && !x.classList.contains('canal-checks')) corpo.appendChild(x); });
       if (!corpo.children.length) return;
       c.appendChild(corpo);
+      var bts = $$('button', corpo), un = bts.length === 1 && !corpo.querySelector('input') ? bts[0] : null, ds = corpo.querySelector('.ds');
+      if (!bts.length && !corpo.querySelector('.lg-lin')){ // só explicação: nada para abrir, vira o botão "i"
+        c.classList.add('so-info'); c.insertBefore(ds, corpo); corpo.remove(); if (ds) ds.classList.add('cl-ds'); return;
+      }
+      if (un && (un.hasAttribute('data-con') || un.hasAttribute('data-cn'))){ // uma ação só: o próprio cartão é o botão (nunca para Desligar ou Restaurar)
+        c.classList.add('direto'); if (ds){ c.insertBefore(ds, corpo); ds.classList.add('cl-ds'); }
+        un.classList.add('cl-ir'); un.classList.remove('pri'); un.setAttribute('aria-label', un.textContent.trim() + ': ' + k); un.textContent = /^Conectar/.test(un.textContent.trim()) && !/Em breve/.test(c.textContent) ? 'Conectar' : '›';
+        c.addEventListener('click', function(e){ if (!e.target.closest('button,a,.ds') && !un.disabled) un.click(); });
+        return;
+      }
       tt.setAttribute('role', 'button'); tt.tabIndex = 0; tt.setAttribute('aria-controls', corpo.id);
       function pinta(){ corpo.hidden = !canAberto[k]; tt.setAttribute('aria-expanded', !!canAberto[k]); }
       function troca(e){ if (e.type === 'keydown'){ if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); } canAberto[k] = !canAberto[k]; pinta(); }
@@ -2624,7 +2638,8 @@
     $$('#vista .linha-ch h2 + .nota-bot').forEach(function(d){ dobra(d, d.previousElementSibling); });
     $$('#vista .at-sep small').forEach(function(d){ dobra(d, d.parentNode.querySelector('.ia-tit > span')); });
     if (atual === 'canais' && !desktopLargo()) recolheCanais();
-    else $$('#vista .canal-card .st ~ .ds, #vista .canal-card .canal-checks ~ .ds').forEach(function(d){ dobra(d, d.parentNode.querySelector('.tt')); });
+    $$('#vista .cl-ds').forEach(function(d){ if (!d.hasAttribute('data-aj')){ var L = AJUDA_MAX; AJUDA_MAX = 0; dobra(d, d.parentNode.querySelector('.tt')); AJUDA_MAX = L; } });
+    if (atual !== 'canais' || desktopLargo()) $$('#vista .canal-card .st ~ .ds, #vista .canal-card .canal-checks ~ .ds').forEach(function(d){ dobra(d, d.parentNode.querySelector('.tt')); });
     $$('#vista .nota-bot.aj-campo').forEach(function(d){ dobra(d, d.previousElementSibling && d.previousElementSibling.querySelector('label')); });
     $$('#vista .painel > h2 + .nota-bot').forEach(function(d){
       if (d.hasAttribute('data-aj')) return;

@@ -141,6 +141,14 @@
   .na-sub .voltar-cfg{display:grid;place-items:center;width:36px;height:36px;margin-left:-6px;border-radius:10px;color:var(--ink);background:none;border:0;cursor:pointer}
   .na-sub .voltar-cfg svg{width:22px;height:22px}
   .cfg-lista{max-width:760px}
+  .cfg-abas{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+  .cfg-abas::-webkit-scrollbar{display:none}
+  .cfg-abas button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--linha);background:var(--branco);color:var(--sec);font-weight:600;font-size:14px}
+  .cfg-abas button[aria-selected=true]{background:var(--ceu);border-color:var(--ceu);color:#fff}
+  .ag-cfg section[hidden]{display:none}
+  .barra-salvar{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom) / 2);z-index:5;padding:10px 0;background:linear-gradient(to top,var(--fundo,#F4F6FA) 70%,transparent)}
+  .barra-salvar .btn{width:100%;min-height:48px}
+  @media (min-width:761px){ .barra-salvar{bottom:0} .barra-salvar .btn{width:auto} }
   .cfg-lista{padding:14px;display:flex;flex-direction:column;gap:12px}
   .cfg-busca input{width:100%;height:44px;border:1px solid var(--linha);border-radius:12px;padding:0 14px;font-size:16px;background:var(--branco);color:var(--ink)}
   .cfg-grupo-m{display:flex;flex-direction:column;gap:6px}
@@ -5541,6 +5549,7 @@
     return a;
   }
   function linkAgenda(a){ var d = limpaDominio(a.dominio); return d ? 'https://' + d + '/' : 'https://app.abertodigital.com/agendar/?e=' + encodeURIComponent(a.slug); }
+  var agPasso = 0;
   function vAgendamento(){
     var a = agCfg(), N = window.Nuvem, logado = N && N.logado && N.logado(), tec = !logado || ehAgencia(); // endereço e aparência: só a equipe da abertodigital
     var emailOk = N && N.canalLigado ? N.canalLigado('email') : false;
@@ -5577,10 +5586,20 @@
         '<div class="grupo-t">Para você</div>' + chips('ld', a.lembretesDono) +
         '<p class="nota-bot">Notificação neste aparelho. Ative em Conta e aparência → Notificações.</p>' +
         '<div class="campo"><label for="agAviso">Recado na confirmação e nos lembretes</label><textarea id="agAviso" rows="2" placeholder="Ex.: Chegue 5 minutos antes. Endereço: Rua..., 123.">' + esc(a.aviso) + '</textarea></div></section>' +
-      '<div><button class="btn pri" id="agSalva">Salvar agendamento online</button></div></div>';
+      '<div class="barra-salvar"><button class="btn pri" id="agSalva">Salvar agendamento online</button></div></div>';
+    (function(){ /* passos: uma parte por vez; todos os campos continuam na página e o botão salva tudo */
+      var secs = $$('#vista .ag-cfg > section'), G = [['Página', [0]], ['Horários', [1, 2]], ['Serviços', [3]], ['Lembretes', [4]]];
+      var barra = document.createElement('div'); barra.className = 'cfg-abas'; barra.setAttribute('role', 'tablist');
+      barra.innerHTML = G.map(function(g, i){ return '<button type="button" role="tab" data-passo="' + i + '">' + (i + 1) + '. ' + g[0] + '</button>'; }).join('');
+      var raiz = $('#vista .ag-cfg'); raiz.insertBefore(barra, raiz.firstChild);
+      function vai1(k){ agPasso = k; G.forEach(function(g, i){ g[1].forEach(function(s){ if (secs[s]) secs[s].hidden = i !== k; }); });
+        $$('[data-passo]', barra).forEach(function(b){ b.setAttribute('aria-selected', +b.getAttribute('data-passo') === k); }); }
+      barra.onclick = function(e){ var b = e.target.closest('[data-passo]'); if (b) vai1(+b.getAttribute('data-passo')); };
+      vai1(agPasso);
+    })();
     $('#agConf').onclick = function(e){ var b = e.target.closest('[data-c]'); if (!b) return; $$('#agConf button').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); };
     $$('[data-ago]').forEach(function(x){ x.onchange = function(){ $('[data-agd="' + x.getAttribute('data-ago') + '"]').hidden = x.value !== 'agenda'; }; });
-    $('#agAtivo').onclick = function(){ this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true'); };
+    $('#agAtivo').onclick = function(){ this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true'); $('#agSalva').click(); }; // liga e desliga salvam na hora
     $$('[data-dia]').forEach(function(cb){ cb.onchange = function(){ var d = cb.getAttribute('data-dia'); $('[data-ini="' + d + '"]').disabled = $('[data-fim="' + d + '"]').disabled = !cb.checked; }; });
     var propria = Object.assign({}, (S.agenda && S.agenda.marca) || {});
     function linkAtual(){ return tec ? linkAgenda({slug:slugify($('#agSlug').value), dominio:$('#agDom').value}) : linkAgenda(a); }
@@ -7062,17 +7081,23 @@
     aviso(esc(b.getAttribute('aria-label')) + ' ' + (v ? '<b>ligado</b>' : '<b>desligado</b>') + '.');
   }
   function stAt(t, on){ var e = document.querySelector('.abas-at [data-t="' + t + '"] .st-at'); if (e){ e.textContent = on ? 'ligado' : 'desligado'; e.classList.toggle('on', !!on); } }
+  var atAba = 'geral';
   function vAtendimento(){
     var GV = $('#iaGeral'); if (!GV) return;
-    GV.innerHTML = '<div class="at-pag"><div id="usoIA">' + blocoUsoIA() + '</div><div id="vistaSub"></div>' +
+    GV.innerHTML = '<div class="at-pag"><div class="cfg-abas" role="tablist">' + [['geral','Geral'],['auto','Instagram'],['bot','Chatbot']].map(function(t){ return '<button type="button" role="tab" data-atab="' + t[0] + '" aria-selected="' + (atAba === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div data-at="geral"><div id="usoIA">' + blocoUsoIA() + '</div><div id="vistaSub"></div></div><div data-at="auto"' + (atAba === 'auto' ? '' : ' hidden') + '>' +
       cabBloco(ic('raio'), 'Automações do Instagram', '', mestreBtn('automacoes', 'Automações do Instagram'), 'Estilo ManyChat: quem comenta uma palavra num post, responde um story ou manda uma palavra na DM recebe sua mensagem na hora, e o contato entra no CRM com etiqueta.') +
-      '<div id="vistaAuto" data-corpo="automacoes"' + (mestreOn('automacoes') ? '' : ' hidden') + '></div>' +
+      '<div id="vistaAuto" data-corpo="automacoes"' + (mestreOn('automacoes') ? '' : ' hidden') + '></div></div><div data-at="bot"' + (atAba === 'bot' ? '' : ' hidden') + '>' +
       cabBloco(ic('msg'), 'Chatbot de menu', '', mestreBtn('bot', 'Chatbot de menu'), 'Sem IA: manda um menu de opções na primeira mensagem do WhatsApp. Se a IA de atendimento estiver ligada, ela é quem responde.') +
-      '<div id="vistaBot" data-corpo="bot"' + (mestreOn('bot') ? '' : ' hidden') + '></div></div>';
+      '<div id="vistaBot" data-corpo="bot"' + (mestreOn('bot') ? '' : ' hidden') + '></div></div></div>';
+    $$('#vista [data-at]').forEach(function(d){ if (d.getAttribute('data-at') === 'geral') d.hidden = atAba !== 'geral'; });
+    $('#vista .cfg-abas').onclick = function(e){ var b = e.target.closest('[data-atab]'); if (!b) return; atAba = b.getAttribute('data-atab');
+      $$('#vista [data-atab]').forEach(function(x){ x.setAttribute('aria-selected', x === b); });
+      $$('#vista [data-at]').forEach(function(d){ d.hidden = d.getAttribute('data-at') !== atAba; }); };
     document.querySelectorAll('#vista [data-mestre]').forEach(function(b){ b.onclick = function(){ mestreLiga(b); }; });
     vAssistente(); vAutomacoes(); vChatbot();
     if (iaLogado()) Nuvem.ia('GET').then(function(j){ iaSt = j; var b = $('#usoIA'); if (b){ b.innerHTML = blocoUsoIA(); if (redesenhaCon) redesenhaCon(); } }).catch(function(){});
-    if (abaAt === 'chatbot') setTimeout(function(){ var b = $('.at-sep'); if (b) b.scrollIntoView({block:'start'}); }, 60);
+    if (abaAt === 'chatbot'){ atAba = 'bot'; $$('#vista [data-atab]').forEach(function(x){ x.setAttribute('aria-selected', x.getAttribute('data-atab') === 'bot'); }); $$('#vista [data-at]').forEach(function(d){ d.hidden = d.getAttribute('data-at') !== 'bot'; }); }
     abaAt = 'ia';
   }
 

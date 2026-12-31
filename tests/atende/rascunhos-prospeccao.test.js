@@ -76,3 +76,14 @@ console.log('ok - mensagem escrita cedo demais é refeita na véspera, uma vez s
     console.log('ok - pedido do botão roda no servidor em lotes, continua sozinho, espera a rodada da noite e avisa uma vez')
   } finally { Date.now = real }
 }
+
+// Ordem: combinado com a pessoa, vencido, lead novo (até a meta), vence amanhã; maior score primeiro em cada grupo
+{
+  const m = { exports: {} }, ordem = [], pt = (id, score, fu, x) => enviado(id, fu, Object.assign({ lead: { score } }, x))
+  const recs = [pt('AMANHA9', 9, dia(1)), lead('NOVO5', 5), lead('NOVO8', 8), lead('NOVO2', 2), pt('VENC6', 6, dia(-14)), pt('VENC7', 7, dia(0)), pt('VENC6B', 6, dia(-20)), pt('COMB4', 4, dia(1), { fuComb: dia(1) }), pt('COMB5', '5,5', dia(0), { fuComb: dia(0) }), lead('LIGOU3', 3, { followup: dia(0), fuComb: dia(0) })]
+  new Function('module', 'exports', 'require', 'ordem', src + ';internaLigada=()=>true;iaPausada=()=>false;assistir=(a,c,rec)=>{ordem.push(rec.id);return "oi"};module.exports.roda=rodaRascunhosProspeccao')(m, m.exports, (p) => (p.includes('atende.js') ? { cfgAtendimento: () => ({ rascAbert: 2 }) } : require(p)), ordem)
+  const st = loja(), stats = {}
+  m.exports.roda({ findRecordsByFilter: (c, q) => (c === 'ia_config' ? [{ getString: (k) => (k === 'empresa' ? 'E' : 'x') }] : /followup/.test(q) ? [] : recs), findRecordById: (c, id) => (c === 'empresas' ? { getString: () => 'abertodigital' } : recs.find((r) => r.id === id)), store: () => st, save: () => {}, logger: () => ({ info: () => {}, warn: () => {} }) }, 'E', stats)
+  assert.deepStrictEqual(ordem, ['COMB5', 'COMB4', 'LIGOU3', 'VENC7', 'VENC6B', 'VENC6', 'NOVO8', 'NOVO5', 'AMANHA9']); assert.strictEqual(stats.aberturas_fora_da_meta, 1)
+  console.log('ok - ordem: combinados, vencidos, leads novos dentro da meta, vencem amanhã')
+}

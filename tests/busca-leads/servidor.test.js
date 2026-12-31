@@ -127,6 +127,8 @@ t('Novos Leads: Personalizado inclui 700, Completo só com o módulo (300), Star
   p = muda('Salão X', 'Presença', { leadsNovos: true, leadsExtra: { [mes]: 100 } }); assert.strictEqual(p.teto, 400); assert.strictEqual(p.extra, 100)
   p = muda('Salão X', 'Presença', { leadsNovos: true, leadsFranquia: 500 }); assert.strictEqual(p.teto, 500)
   p = muda('Salão X', 'Start', { leadsNovos: true }); assert.strictEqual(p.servidor, false)
+  muda('Salão X', 'Presença', { leadsNovos: true, leadsExtra: { [mes]: 100 } }); const l = B.linhaAdmin(c.app, c.app.findRecordById('empresas', c.emp.id))
+  assert.deepStrictEqual([l.plano, l.servidor, l.franquia, l.extra, l.teto, l.usado], ['Presença', true, 300, 100, 400, 0])
 })
 const chrome = (c, uso) => { const x = new Record({ name: 'busca_extensoes' }); x.set('empresa', c.emp.id); x.set('ativo', true); x.set('ultimo_uso', uso.toISOString()); c.app.save(x); return x }
 t('limite do Apify antes da meta: o Chrome continua, e cada um tem o seu placar', () => {

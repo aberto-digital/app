@@ -719,6 +719,9 @@
   .uso-trilho span{display:block;height:100%;background:var(--ceu);border-radius:5px}
   .uso-ia.quase .uso-trilho span{background:var(--ambar)}
   .uso-ia.cheio .uso-trilho span{background:var(--vermelho)}
+  .adm-leads{display:grid;grid-template-columns:1fr auto auto auto;gap:8px 10px;align-items:center;font-size:13.5px;margin-top:10px}
+  .adm-sw{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+  @media (max-width:560px){.adm-leads{grid-template-columns:1fr auto}}
   .adm-uso{display:grid;grid-template-columns:1fr auto 100px auto;gap:8px 10px;align-items:center;font-size:13.5px;margin-top:10px}
   .adm-bts{display:flex;gap:6px;flex-wrap:wrap}
   .adm-uso input{width:100%;border:1px solid var(--linha2);border-radius:8px;padding:6px 8px}
@@ -3693,6 +3696,7 @@
         '<div id="stBox"><p class="nota-bot">Carregando…</p></div>';
       var alvo = $('.ajustes'); if (!alvo || $('#admCli')) return; alvo.appendChild(box);
       usoClientes(N, L);
+      leadsClientes(N, L);
       function cargaSite(){
         var id = $('#stE').value, bx = $('#stBox'); if (!id){ bx.innerHTML = ''; return; }
         bx.innerHTML = '<p class="nota-bot">Carregando…</p>';
@@ -5396,6 +5400,39 @@
       return Nuvem.sobeArquivo(new File([r.blob], nome, {type:r.blob.type}), nome, 'enviado', cid);
     }).then(function(arq){ return enviaArquivo(cid, arq, ''); })
       .catch(function(err){ aviso(esc(err.message || err)); });
+  }
+  function leadsClientes(N, L){
+    var sec = document.createElement('section'); sec.className = 'painel'; sec.id = 'admLeads';
+    sec.innerHTML = '<h2>Novos Leads no mês</h2><p class="nota-bot">Busca automática de leads pela IA. Personalizado: incluso, 700 por mês. Completo: módulo de R$ 100/mês (EUA: US$ 29) com 300 por mês. Start: não tem. Leads extras valem só no mês: <b>+100 (R$ 15 · EUA US$ 5)</b>.</p><div id="admLeadsL"><p class="nota-bot">Carregando…</p></div>';
+    var alvo = $('.ajustes'); if (!alvo || $('#admLeads')) return; alvo.appendChild(sec);
+    N.req('GET', '/api/abertocore/admin/leads-uso').then(function(j){
+      var U = j.empresas || {}, nomes = {}; L.forEach(function(e){ nomes[e.id] = e.nome; });
+      function linha(e){
+        var u = U[e.id] || {}, pac = u.plano;
+        if (pac === 'Completo') return '<b>' + esc(e.nome) + '</b><span class="num">' + (u.usado || 0).toLocaleString('pt-BR') + ' / ' + (u.teto || 0).toLocaleString('pt-BR') + (u.extra ? ' <small>(+' + u.extra + ' extra)</small>' : '') + '</span><span class="chip">incluso</span>' + extras(e.id);
+        if (pac === 'Presença') return '<b>' + esc(e.nome) + '</b><span class="num">' + (u.servidor ? (u.usado || 0).toLocaleString('pt-BR') + ' / ' + (u.teto || 0).toLocaleString('pt-BR') + (u.extra ? ' <small>(+' + u.extra + ' extra)</small>' : '') : 'módulo desligado') + '</span>' +
+          '<label class="adm-sw"><input type="checkbox" data-lm="' + e.id + '"' + (u.servidor ? ' checked' : '') + '> módulo</label>' + (u.servidor ? extras(e.id) : '<span></span>');
+        return '<b>' + esc(e.nome) + '</b><span class="num">sem Novos Leads</span><span></span><span></span>';
+      }
+      function extras(id){ return '<span class="adm-bts"><button type="button" class="btn peq" data-le="' + id + '" data-n="100" title="Cobrar R$ 15 (EUA US$ 5) na próxima fatura">+100</button><button type="button" class="btn peq" data-le="' + id + '" data-n="300" title="Cobrar R$ 45 (EUA US$ 15) na próxima fatura">+300</button></span>'; }
+      function desenha(){ $('#admLeadsL').innerHTML = '<div class="adm-leads">' + L.map(linha).join('') + '</div>'; }
+      desenha();
+      $('#admLeadsL').onclick = function(ev){
+        var x = ev.target.closest('[data-le]');
+        if (x){
+          var id = x.getAttribute('data-le'), nn = +x.getAttribute('data-n');
+          if (!confirm('Somar ' + nn + ' leads de Novos Leads neste mês para ' + nomes[id] + '?\n\nCobrar R$ ' + (nn / 100 * 15) + ' (EUA US$ ' + (nn / 100 * 5) + ') na próxima fatura.')) return;
+          x.disabled = true;
+          N.req('POST', '/api/abertocore/admin/leads-extra', {empresa:id, leads:nn}).then(function(r){ U[id] = r; aviso('Leads somados: o mês agora tem ' + r.teto + '.'); desenha(); }).catch(function(err){ aviso(esc(err.message)); x.disabled = false; });
+          return;
+        }
+      };
+      $('#admLeadsL').onchange = function(ev){
+        var c = ev.target.closest('[data-lm]'); if (!c) return;
+        var id = c.getAttribute('data-lm'); c.disabled = true;
+        N.req('POST', '/api/abertocore/admin/leads-config', {empresa:id, modulo:c.checked}).then(function(r){ U[id] = r; aviso(c.checked ? 'Novos Leads ligado para ' + esc(nomes[id]) + ' (' + r.teto + ' por mês).' : 'Novos Leads desligado.'); desenha(); }).catch(function(err){ aviso(esc(err.message)); c.checked = !c.checked; c.disabled = false; });
+      };
+    }).catch(function(err){ $('#admLeadsL').innerHTML = '<p class="nota-bot">' + esc(err.message) + '</p>'; });
   }
   function usoClientes(N, L){
     var sec = document.createElement('section'); sec.className = 'painel'; sec.id = 'admUso';

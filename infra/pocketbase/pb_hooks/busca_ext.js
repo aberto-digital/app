@@ -83,6 +83,29 @@ function recebeResultado(app, ext, tarefaId, corpo, agora) {
   t.set("estado", depois ? "pendente" : "concluida"); t.set("motivo", avisos.join(" ").slice(0, 300)); t.set("passos", novo); t.set("progresso", null); app.save(t)
   return { ok: true, stats: r.stats, total: total, sobras: r.sobras, rodada: r.rodada, continua: depois || "", auto: perfil.getString("modo") === "auto" }
 }
+// Quantos leads novos cada tipo de busca trouxe: total até hoje e por dia (os últimos 7, ou desde o primeiro dia de busca).
+// servidor = busca automática; navegador = buscas manuais. Tarefa antiga, sem o placar por tipo, vale pelo resultado dela ou pelo lote do dia.
+const DIAS_RESUMO = 7
+function totaisPorTipo(app, emp, agora) {
+  agora = agora || new Date()
+  const soma = { servidor: {}, navegador: {} }, total = { servidor: 0, navegador: 0 }
+  let primeiro = ""
+  app.findRecordsByFilter("busca_tarefas", "empresa = {:e}", "", 0, 0, { e: emp }).forEach((t) => {
+    const q = lerJson(t, "passos", {}) || {}, dia = t.getString("dia"), onde = q.onde === "servidor" ? "servidor" : "navegador"
+    let por = q.por
+    if (!por || !Object.keys(por).length) {
+      const novos = q.resultado ? q.resultado.novos || 0
+        : app.findRecordsByFilter("busca_lotes", "empresa = {:e} && perfil_id = {:p} && dia = {:d}", "", 0, 0, { e: emp, p: t.getString("perfil_id"), d: dia }).reduce((n, l) => n + ((lerJson(l, "stats", {}) || {}).novos || 0), 0)
+      por = { [onde]: { novos: novos } }
+    }
+    if (dia && (!primeiro || dia < primeiro)) primeiro = dia
+    ;["servidor", "navegador"].forEach((k) => { const n = (por[k] && por[k].novos) || 0; total[k] += n; soma[k][dia] = (soma[k][dia] || 0) + n })
+  })
+  const dias = []
+  for (let i = DIAS_RESUMO - 1; i >= 0; i--) { const d = B.diaBR(new Date(agora.getTime() - i * 86400000)); if (primeiro && d >= primeiro) dias.push(d) }
+  const de = (k) => ({ total: total[k], dias: dias.map((d) => ({ dia: d, novos: soma[k][d] || 0 })) })
+  return { servidor: de("servidor"), navegador: de("navegador") }
+}
 // O limite do Apify acabou antes da meta: a tarefa de hoje passa para a extensão, se houver uma conectada. Devolve null quando não dá.
 const CHROME_ABERTO_MIN = 5
 function passaAoChrome(app, tarefaId, motivo, agora) {
@@ -215,4 +238,4 @@ function recusaReceita(app, id) {
   if (c.getString("estado") === "candidata") { c.set("estado", "recusada"); app.save(c) }
 }
 
-module.exports = { passaAoChrome, registraProgresso, resumoFinal, criaCodigo, parear, autentica, proximaTarefa, recebeResultado, receitasAtivas, validaReceita, recebeRelatorio, limpaRelatorios, consertaReceita, aprovaReceita, recusaReceita }
+module.exports = { totaisPorTipo, passaAoChrome, registraProgresso, resumoFinal, criaCodigo, parear, autentica, proximaTarefa, recebeResultado, receitasAtivas, validaReceita, recebeRelatorio, limpaRelatorios, consertaReceita, aprovaReceita, recusaReceita }

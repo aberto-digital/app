@@ -273,15 +273,15 @@ function enriquece(c, http) {
 // Extra: executa um actor do Apify escolhido pela agência (ABERTOCORE_APIFY_ACTOR) e traduz o resultado.
 function buscaApify(ramo, cidade, limite, http) {
   const ator = $os.getenv("ABERTOCORE_APIFY_ACTOR"), token = $os.getenv("ABERTOCORE_APIFY_TOKEN")
-  if (!ator || !token) throw new Error("O extra Instagram não está configurado no servidor (actor e token do Apify).")
+  if (!ator || !token) throw new Error("O extra Instagram não está configurado no servidor.")
   const r = http.send({ url: "https://api.apify.com/v2/acts/" + encodeURIComponent(ator) + "/run-sync-get-dataset-items?token=" + encodeURIComponent(token), method: "POST", timeout: 120,
     headers: { "Content-Type": "application/json" }, body: JSON.stringify({ searchStringsArray: [ramo], locationQuery: cidade, maxCrawledPlacesPerSearch: limite, search: ramo + " " + cidade, maxItems: limite }) })
-  if (r.status < 200 || r.status >= 300) throw new Error("Apify respondeu " + r.status)
+  if (r.status < 200 || r.status >= 300) throw new Error("O extra Instagram respondeu " + r.status)
   const itens = Array.isArray(r.json) ? r.json : []
   return itens.map((i) => ({
     empresa: i.title || i.name || i.fullName || "", tel: i.phone || i.phoneUnformatted || "", site: i.website || i.externalUrl || "", endereco: i.address || "",
     cidade: i.city || cidade, nota: i.totalScore != null ? String(i.totalScore).replace(".", ",") : "", avaliacoes: i.reviewsCount != null ? String(i.reviewsCount) : "",
-    ramo: ramo, fonte: "Apify", ig: i.instagram || i.instagramUsername || i.username || "", email: i.email || (Array.isArray(i.emails) ? i.emails[0] : "") || "",
+    ramo: ramo, fonte: "Instagram", ig: i.instagram || i.instagramUsername || i.username || "", email: i.email || (Array.isArray(i.emails) ? i.emails[0] : "") || "",
   })).filter((c) => c.empresa)
 }
 

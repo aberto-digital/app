@@ -121,7 +121,7 @@
   .nome-sis b{color:var(--ceu-t);font-weight:800}
   .sep{display:none} /* o nome AbertoCore saiu do topo: a barra que separava dele não é mais necessária */
   .trilho .rot{display:none}
-  .voltar-cfg,.cfg-btn{display:none}
+  .voltar-cfg,.cfg-btn,.tit-marca{display:none}
   /* computador: engrenagem de Configurações no canto do topo; botão de novo contato ao lado do título */
   @media (min-width:761px){
     .trilho .cfg-rail{display:none}
@@ -1940,6 +1940,16 @@
     #vista .canais:has(>.cl){padding:0;gap:0}
     #vista .cl .tt{padding-left:16px}#vista .canal-card:is(.cl,.cl-nota){border:0;border-bottom:1px solid var(--linha);border-radius:0}
   }
+  /* celular: AbertoCore pequeno no meio da barra, com o nome da página embaixo; Voltar (ou a logo) à esquerda e o sino à direita */
+  @media (max-width:760px){
+    .topo .dir{margin-left:auto}
+    .topo .tit{position:absolute;left:50%;bottom:0;height:60px;transform:translateX(-50%);max-width:calc(100vw - 168px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none}
+    .topo .tit-marca{display:block;font-family:var(--display);font-weight:800;font-stretch:85%;font-size:1.05rem;line-height:1.15;letter-spacing:-.01em;color:var(--texto)}
+    .tit-marca b{font-weight:800;color:var(--ceu-t)}html[data-tema="escuro"] .tit-marca b{color:inherit}
+    .topo #titulo{max-width:100%;margin:0;font-family:inherit;font-size:12.5px;font-weight:600;font-stretch:100%;line-height:1.25;letter-spacing:0;color:var(--sec)}
+    .na-sub .topo .voltar-cfg{width:44px;height:44px;margin-left:-10px}
+    .topo .busca-vivo{width:34px;padding:0;justify-content:center}.topo .busca-vivo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  }
 </style>
 </head>
 <body>
@@ -1959,7 +1969,7 @@
       <button class="voltar-cfg" id="voltarCfg" aria-label="Voltar para Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="marca-topo"><button class="marca-ia-topo" id="iaTopo" type="button" aria-label="Assistente AbertoCore" aria-pressed="false"><svg viewBox="0 0 96 96" aria-hidden="true"><linearGradient id="mk2g" gradientUnits="userSpaceOnUse" x1="400" y1="340" x2="860" y2="871"><stop stop-color="#FFC81E"/><stop offset=".55" stop-color="#FF9E08"/><stop offset="1" stop-color="#FFC62A"/></linearGradient><linearGradient id="mk2b" gradientUnits="userSpaceOnUse" x1="660" y1="0" x2="774" y2="0"><stop stop-color="#20B4FF"/><stop offset=".4" stop-color="#0A6CFF"/><stop offset="1" stop-color="#0046D2"/></linearGradient><g transform="translate(-56.750 -52.167) scale(0.16667)"><path d="M481 848V574a146.5 146.5 0 0 1 293 0v274z" fill="#0B1B33"/><path d="M660 805V430.8A146.5 146.5 0 0 1 774 574v274z" fill="url(#mk2b)"/><path d="M481 848l179-43 114 43z" fill="#148CFF"/><path d="M382 871V578a246.5 246.5 0 0 1 493 0v293l-101-23V574a146.5 146.5 0 0 0-293 0v274z" fill="url(#mk2g)"/></g></svg><span class="brilho" aria-hidden="true"></span><span class="bolha" id="iaTopoBolha" hidden></span></button><span class="demo" title="Demonstração com dados de exemplo">Demo</span></div>
       <span class="sep" aria-hidden="true"></span>
-      <div class="tit"><h1 id="titulo">Mensagens</h1><div class="sub" id="subtitulo"></div></div>
+      <div class="tit"><span class="tit-marca" aria-hidden="true">Aberto<b>Core</b></span><h1 id="titulo">Mensagens</h1><div class="sub" id="subtitulo"></div></div>
       <div class="dir">
         <button class="topo-novo" id="topoNovo" type="button" aria-label="Novo contato" title="Novo contato" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <button class="busca-vivo" id="buscaVivo" type="button" hidden aria-live="polite" title="Buscar leads: busca em andamento"><i></i><span id="buscaVivoTxt">Buscando leads</span></button>
@@ -1982,7 +1992,7 @@
 <script src="core/nuvem.js?v=32"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=7"></script>
-<script src="core/busca-leads-ui.js?v=12"></script>
+<script src="core/busca-leads-ui.js?v=13"></script>
 <script src="core/ads-meta.js?v=1"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
@@ -2922,7 +2932,7 @@
     };
   }
   /* Leads: tudo o que traz leads e prepara a ligação, numa página só. */
-  var LD_ABAS = [['busca','Buscar com a IA'], ['importar','Importar planilha'], ['roteiros','Roteiros de ligação'], ['prontas','Mensagens prontas'], ['extensao','Extensão do Chrome']];
+  var LD_ABAS = [['busca','Buscar com a IA'], ['importar','Importar planilha'], ['roteiros','Roteiros de ligação'], ['prontas','Mensagens prontas'], ['extensao','Configurações do buscador de leads']];
   function ldAtual(){ // quem não tem o plus (ou está na demonstração) começa pela planilha
     var sem = ldPlus === false || !(window.Nuvem && Nuvem.logado && Nuvem.logado());
     return ldAba && !(ldAba === 'extensao' && sem) ? ldAba : sem ? 'importar' : 'busca';
@@ -2932,7 +2942,7 @@
     if (ldAtual() !== $('#ldCorpo').getAttribute('data-ld')){ vLeads(); return; }
     var x = $('#vista [data-ld-aba=extensao]'), b = $('#vista [data-ld-aba=busca]');
     x.hidden = !e.plus;
-    x.innerHTML = 'Extensão do Chrome' + (e.receitas ? ' <span class="ck-bolha">' + e.receitas + '</span>' : '');
+    x.innerHTML = 'Configurações do buscador de leads' + (e.receitas ? ' <span class="ck-bolha">' + e.receitas + '</span>' : '');
     b.innerHTML = 'Buscar com a IA' + (e.plus ? '' : ' <span class="bl-plus">PLUS</span>') + (e.aprovar ? ' <span class="ck-bolha">' + e.aprovar + ' para aprovar</span>' : '');
   }
   /* Leads > Mensagens prontas: o que a geração (botão e 22h) escreve e para quem. */

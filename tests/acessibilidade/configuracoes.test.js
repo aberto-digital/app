@@ -74,6 +74,34 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
     await t('Menu com login: Canais conta os conectados quando a resposta chega', async () => {
       const p = await abre('config', true); assert.strictEqual(await p.locator('[data-v=canais] .d').innerText(), '1 conectado')
     })
+    const demo = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('abertocore-demo-v1') || '{}'))
+    await t('Produtos: lista compacta com busca, liga/desliga, edição e Estoque como aba', async () => {
+      const p = await abre('produtos'); const total = await p.locator('.pl-it').count(); assert.ok(total > 7)
+      await p.fill('#prodQ', 'triagem'); assert.strictEqual(await p.locator('.pl-it').count(), 1)
+      await p.locator('.pl-it .chave').click(); const s = await demo(p); assert.strictEqual(s.produtos.filter((x) => /^Chatbot/.test(x.nome))[0].ativo, false)
+      await p.locator('.pl-b').click(); assert.match(await p.locator('#pN').inputValue(), /^Chatbot/); await p.locator('#modal [value=cancelar]').click()
+      await p.locator('.abas-prod button', { hasText: 'Estoque' }).click(); assert.strictEqual(await p.locator('#titulo').innerText(), 'Estoque')
+      await p.locator('.abas-prod button', { hasText: 'Produtos' }).click(); assert.strictEqual(await p.locator('#titulo').innerText(), 'Produtos')
+      const m = await abre('config'); assert.strictEqual(await m.locator('[data-v=estoque]').count(), 0)
+    })
+    await t('Recompensas: frase pronta, liga na hora sem levar a edição, e Salvar atualiza a frase', async () => {
+      const p = await abre('fidelidade'); const v = p.locator('[data-regra=volta]')
+      assert.match(await v.locator('.fd-frase').innerText(), /^A cada 3 sessões/); assert.ok(await p.locator('#rN').isHidden()); assert.ok(await p.locator('#rBarra').isHidden())
+      await v.locator('[data-edita]').click(); await p.fill('#rN', '5'); assert.ok(await p.locator('#rBarra').isVisible())
+      await v.locator('.chave').click(); let s = await demo(p); assert.strictEqual(s.fid.cfg.recompensa.ativo, false); assert.notStrictEqual(s.fid.cfg.recompensa.sessoes, 5)
+      await p.click('#rSalva'); s = await demo(p); assert.strictEqual(s.fid.cfg.recompensa.sessoes, 5); assert.strictEqual(s.fid.cfg.recompensa.ativo, false); assert.strictEqual(s.fid.cfg.recompensa.brinde, 'Personalização'); assert.strictEqual(s.fid.cfg.indicacao.ativo, true)
+      assert.match(await v.locator('.fd-frase').innerText(), /^A cada 5 sessões/)
+    })
+    await t('Mensagens prontas: o atalho da IA leva a Leads e as regras salvam', async () => {
+      const p = await abre('assistente'); await p.click('#irProntas'); assert.strictEqual(await p.locator('#titulo').innerText(), 'Leads')
+      await p.click('[data-rasc=rascFollow]'); await p.fill('[data-rasc=rascEnvios]', '99'); await p.locator('[data-rasc=rascEnvios]').blur()
+      const s = await demo(p); assert.strictEqual(s.ia.rascFollow, false); assert.strictEqual(s.ia.rascEnvios, 10)
+    })
+    await t('Canais: cada canal abre e fecha no toque, com o estado sempre à vista', async () => {
+      const p = await abre('canais'); const c = p.locator('.canal-card').first()
+      assert.ok(await c.locator('.st').isVisible()); assert.ok(await c.locator('button.btn').isHidden())
+      await c.locator('.tt').click(); assert.ok(await c.locator('button.btn').isVisible()); await c.locator('.tt').press('Enter'); assert.ok(await c.locator('button.btn').isHidden())
+    })
     await t('Nenhum erro de script', async () => assert.deepStrictEqual(erros, []))
   } finally { await browser.close(); servidor.close() }
   console.log(n + ' ok, ' + falhas.length + ' falha(s)'); process.exit(falhas.length ? 1 : 0)

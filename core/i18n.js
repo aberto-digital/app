@@ -35,7 +35,7 @@
     "Use a cara da sua marca: o cliente agenda sem sentir que saiu do seu site.": "Use your brand's look: customers book without feeling they left your site.",
     "Na demonstração a página não recebe agendamentos. Entre na sua conta para ativar.": "In the demo the page does not take bookings. Sign in to turn it on.",
     "Notificação neste aparelho. Ative em Conta → Notificações.": "Notification on this device. Turn it on in Account → Notifications.",
-    "Mudanças não salvas": "Unsaved changes", "Buscar nas configurações": "Search settings", "Nada encontrado.": "Nothing found.", "Como atende": "How it replies", "O que sabe": "What it knows",
+    "Mudanças não salvas": "Unsaved changes", "Agora em Leads": "Now in Leads", "Mensagens prontas": "Ready messages", "Mensagens prontas da Prospecção": "Ready messages for prospecting", "Quando gerar": "When to generate", "Para quais fases": "For which stages", "Limites": "Limits", "Buscar produto ou serviço": "Search product or service", "Buscar nas configurações": "Search settings", "Nada encontrado.": "Nothing found.", "Como atende": "How it replies", "O que sabe": "What it knows",
     "A página abre no endereço da sua marca. No painel do seu domínio, crie um registro": "The page opens at your brand's address. In your domain panel, create a record",
     ". O HTTPS é ativado sozinho no primeiro acesso.": ". HTTPS turns on by itself on first access.",
     "Ex.: Chegue 5 minutos antes. Endereço: Rua..., 123.": "E.g.: Arrive 5 minutes early. Address: Street..., 123.",

@@ -147,6 +147,7 @@
   .cfg-abas button[aria-selected=true]{background:var(--ceu);border-color:var(--ceu);color:#fff}
   .ag-cfg section[hidden]{display:none}
   .barra-salvar{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;border:1px solid var(--linha);border-radius:14px;background:var(--branco);box-shadow:0 8px 24px rgba(16,26,44,.16);font-size:14px;font-weight:600;color:var(--sec)}
+  .barra-salvar[hidden]{display:none}
   .barra-salvar .btn{min-height:44px;min-width:110px;justify-content:center}
   #conhecBloco .at-pag>.cfg-abas{display:none}
   .at-pag>.cfg-abas{margin:18px 22px 0;padding-bottom:0}
@@ -166,6 +167,7 @@
   .ck-saber{width:100%}.ck-saber small{color:var(--sec);font-weight:600}
   @media (max-width:760px){
     .at-pag>.cfg-abas{margin:14px 14px 0}
+    .ld-pag>.ck-uma{margin-bottom:12px}
     #vista .cfg-abas button{padding:0 11px;font-size:13.5px}
     .ck-abas.ck-uma{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;margin-bottom:0}.ck-uma::-webkit-scrollbar{display:none}.ck-uma .ck-aba{flex:none;min-height:40px}
     .prod-ds{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -173,6 +175,24 @@
     .fd .painel h2>.nota-bot{display:none}.fd .painel h2 .btn{white-space:nowrap}
     .at-sep span.ia-tag{display:none!important}
     .fd-regra label.lin:has(>input[type=checkbox]:first-child){flex-wrap:nowrap}.fd-regra input[type=checkbox]{flex:none;width:20px;height:20px}
+  }
+  .cfg-ir{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;text-align:left;font-weight:600;border-bottom:1px solid var(--linha)}
+  .cfg-ir small{display:block;font-weight:400;font-size:12.5px;color:var(--sec)}.cfg-ir .seta{font-size:22px;color:var(--muted)}
+  .abas-prod{padding:14px 14px 0}
+  .pl{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+  .pl-it{display:flex;align-items:center;gap:10px;border-top:1px solid var(--linha);padding-right:14px}.pl-it:first-child{border-top:0}
+  .pl-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:62px;padding:9px 0 9px 14px;text-align:left}
+  .pl-b .t{font-weight:700;font-size:15px}.pl-b .d{font-size:13px;color:var(--sec)}.pl-b .zero{color:#B42318}
+  .pl-it.off .pl-b{opacity:.55}
+  .tb-cab h2 small{font-weight:600;font-size:13px;color:var(--sec)}
+  @media (max-width:760px){
+    .canais:has(>.cl){gap:10px}
+    .canal-card.cl{gap:0;padding:0}
+    .cl .tt{position:relative;padding:12px 40px 12px 14px;min-height:60px;cursor:pointer}
+    .cl .tt::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
+    .cl .tt[aria-expanded=true]::after{transform:translateY(-30%) rotate(-135deg)}
+    .cl>.st,.cl>.canal-checks{margin:-14px 14px 12px 60px}.cl>.canal-checks .st{margin:0}.cl:has(.ic-duo)>.canal-checks{margin-left:88px}
+    .cl-c{display:flex;flex-direction:column;gap:10px;padding:0 14px 14px}.cl-c[hidden]{display:none}
   }
   .cfg-lista{padding:14px;display:flex;flex-direction:column;gap:12px}
   .cfg-busca input{width:100%;height:44px;border:1px solid var(--linha);border-radius:12px;padding:0 14px;font-size:16px;background:var(--branco);color:var(--ink)}
@@ -1821,11 +1841,11 @@
 <div class="aviso" id="aviso" aria-live="polite"></div>
 
 <script src="core/armazem.js?v=2"></script>
-<script src="core/i18n.js?v=10"></script>
+<script src="core/i18n.js?v=11"></script>
 <script src="core/dados.js?v=3"></script>
 <script src="core/nuvem.js?v=30"></script>
 <script src="core/fidelidade.js?v=4"></script>
-<script src="core/fidelidade-ui.js?v=4"></script>
+<script src="core/fidelidade-ui.js?v=5"></script>
 <script src="core/busca-leads-ui.js?v=11"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
@@ -2215,7 +2235,7 @@
     {id:'dash-ads', oculta:true, curto:'Anúncios', nome:'Painel de anúncios', ic:'dash', sub:'Resultado dos anúncios do Google e da Meta'},
     {id:'ajustes', grupo:'config', cat:'Conta', curto:'Conta', nome:'Conta', ic:'config', sub:'Sua conta, tema e notificações'},
     {id:'canais', grupo:'config', cat:'Conta', curto:'Canais', nome:'Canais', ic:'msg', sub:'WhatsApp, Instagram, Messenger, e-mail e chat do site'},
-    {id:'produtos', grupo:'config', cat:'Negócio', curto:'Produtos', nome:'Produtos e serviços', ic:'prod', sub:'O que você vende e por quanto'},
+    {id:'produtos', grupo:'config', cat:'Negócio', curto:'Produtos', nome:'Produtos e serviços', ic:'prod', sub:'O que você vende, por quanto e o estoque'},
     {id:'fidelidade', grupo:'config', cat:'Negócio', curto:'Recompensas', nome:'Recompensas', ic:'gift', sub:'Brindes para quem volta, código de desconto e indicações'},
     {id:'estoque', grupo:'config', cat:'Negócio', curto:'Estoque', nome:'Estoque', ic:'estoque', sub:'Saldo dos produtos, entradas e aviso de estoque baixo'},
     {id:'notas', grupo:'config', cat:'Negócio', curto:'Notas', nome:'Notas fiscais', ic:'arquivo', sub:'Rascunho, espelho e emissão das notas'},
@@ -2371,6 +2391,7 @@
     app.classList.toggle('em-cfg', emCfg); app.classList.toggle('na-sub', v.grupo === 'config');
     $('#cfgBtn').setAttribute('aria-pressed', emCfg);
     ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, 'dash-site':vDashSite, 'dash-ads':vDashAds, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual] ? ({config:vConfig, mensagens:vMensagens, funil:vFunil, agenda:vAgenda, dashboard:vDash, 'dash-site':vDashSite, 'dash-ads':vDashAds, produtos:vProdutos, assistente:vConhecimento, canais:vCanais, ajustes:vAjustes, leads:vLeads, agendamento:vAgendamento, clientes:vClientesPag, depoimentos:vDepoimentos})[atual]() : window.FidUI.vistas[atual]();
+    if (atual === 'estoque') abasProd();
     desenhaMenuCfg();
   }
 
@@ -2519,7 +2540,7 @@
   var GRUPO_DESK = {produtos:['Editar',0], estoque:['Editar',1], notas:['Editar',2], assistente:['Atendimento',0], agendamento:['Atendimento',1], leads:['Atendimento',2], fidelidade:['Atendimento',3], depoimentos:['Atendimento',4]};
   var GRUPOS_CFG = [['atendimento', 'Atendimento', 'ia'], ['editar', 'Editar', 'edita']];
   function itensCfg(desk){
-    var L = VISTAS.filter(function(v){ return v.grupo === 'config' && (!v.agencia || ehAgencia()) && (!v.suporte || ehSuporte()) && (v.id !== 'notas' || notasUsadas() || atual === 'notas'); });
+    var L = VISTAS.filter(function(v){ return v.grupo === 'config' && (!v.agencia || ehAgencia()) && (!v.suporte || ehSuporte()) && (v.id !== 'notas' || notasUsadas() || atual === 'notas') && (desk || v.id !== 'estoque'); });
     if (desk) L = L.map(function(v){ var g = GRUPO_DESK[v.id]; return g ? Object.assign({}, v, {cat:g[0], _o:g[1]}) : v; }).map(function(v, i){ var ci = ['Conta', 'Editar', 'Atendimento'].indexOf(v.cat); return {v:v, k:(ci < 0 ? 9 : ci) * 1000 + (v._o != null ? v._o : 500) * 10 + i / 1000}; }).sort(function(a, b){ return a.k - b.k; }).map(function(x){ return x.v; });
     if (!BELEZA && ehAgencia()) L.splice(L.map(function(v){ return v.id; }).indexOf('clientes') + 1, 0, {id:'auditoria', link:'auditoria/', cat:'Agência', curto:'Auditoria', nome:'Auditoria de presença digital', ic:'auditoria', sub:'Score, gráficos e relatório em PDF por empresa'});
     var cats = []; L.forEach(function(v){ if (cats.indexOf(v.cat) < 0) cats.push(v.cat); });
@@ -2551,11 +2572,10 @@
         if (N && N.logado && N.logado()){ var cs = N.canais() || {}, n = (cs.canais || []).length; r = !n && !cs.meta ? {t:'Verificando…'} : n ? {t: n + (n === 1 ? ' conectado' : ' conectados')} : {t:'Nenhum conectado', a:true}; }
         else r = {t:'Demonstração'};
       }
-      else if (v.id === 'produtos'){ var q = S.produtos.filter(function(p){ return p.ativo !== false; }).length; r = {t: q + (q === 1 ? ' ativo' : ' ativos')}; }
+      else if (v.id === 'produtos'){ var q = S.produtos.filter(function(p){ return p.ativo !== false; }).length; var z = S.produtos.filter(function(p){ return p.ativo !== false && p.estoque === 0; }).length; r = {t: q + (q === 1 ? ' ativo' : ' ativos') + (z ? ' · ' + z + ' sem estoque' : ''), a: z > 0}; }
       else if (v.id === 'fidelidade'){ var f = (S.fid && S.fid.cfg && S.fid.cfg.recompensa) || {}; r = {t: f.ativo === false ? 'Desligadas' : 'Ligadas'}; }
       else if (v.id === 'agendamento'){ r = {t: agCfg().ativo ? 'Ligado' : 'Desligado'}; }
-      else if (v.id === 'estoque'){ var es = S.produtos.filter(function(p){ return p.estoque != null; }), z = es.filter(function(p){ return p.estoque === 0; }).length; r = z ? {t: z + (z === 1 ? ' item acabou' : ' itens acabaram'), a:true} : {t: es.length ? es.length + ' em controle' : 'Nenhum item em controle'}; }
-      else if (v.id === 'leads'){ r = {t:'Busca, planilha e roteiros'}; }
+      else if (v.id === 'leads'){ r = {t:'Busca, planilha, roteiros e mensagens'}; }
       else if (v.id === 'assistente'){ r = {t: S.ia && S.ia.ativo ? 'IA ligada' : 'IA desligada'}; }
     } catch (e){ r = null; }
     return r;
@@ -2569,6 +2589,24 @@
   /* Explicações longas das Configurações ficam atrás de um botão "i" ao lado do título e abrem no toque.
      Só textos de ajuda: avisos e estados (o que falta conectar, erros) continuam sempre à vista. */
   var AJUDA_MAX = 60, ajudaN = 0;
+  /* celular: cada canal é uma linha (nome e estado); tocar abre explicação e botões. Avisos sem ação nem estado ficam abertos. */
+  var canAberto = {};
+  function recolheCanais(){
+    $$('#vista .canal-card').forEach(function(c, i){
+      var tt = c.querySelector('.tt'); if (!tt || c.hasAttribute('data-rc') || !c.querySelector('.st,button,input,.lg-lin')) return;
+      c.setAttribute('data-rc', '1'); c.classList.add('cl');
+      var k = tt.textContent.trim(), corpo = document.createElement('div'); corpo.className = 'cl-c'; corpo.id = 'canal' + i;
+      [].slice.call(c.children).forEach(function(x){ if (x !== tt && !x.classList.contains('st') && !x.classList.contains('canal-checks')) corpo.appendChild(x); });
+      if (!corpo.children.length) return;
+      c.appendChild(corpo);
+      tt.setAttribute('role', 'button'); tt.tabIndex = 0; tt.setAttribute('aria-controls', corpo.id);
+      function pinta(){ corpo.hidden = !canAberto[k]; tt.setAttribute('aria-expanded', !!canAberto[k]); }
+      function troca(e){ if (e.type === 'keydown'){ if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); } canAberto[k] = !canAberto[k]; pinta(); }
+      tt.onclick = tt.onkeydown = troca;
+      $$('.st', c).forEach(function(s){ s.onclick = troca; });
+      pinta();
+    });
+  }
   function recolheAjuda(){
     if (!$('#app').classList.contains('na-sub')) return;
     function dobra(d, t){
@@ -2585,7 +2623,8 @@
     $$('#vista .linha-ch .d').forEach(function(d){ dobra(d, d.parentNode.querySelector('.t')); });
     $$('#vista .linha-ch h2 + .nota-bot').forEach(function(d){ dobra(d, d.previousElementSibling); });
     $$('#vista .at-sep small').forEach(function(d){ dobra(d, d.parentNode.querySelector('.ia-tit > span')); });
-    $$('#vista .canal-card .st ~ .ds, #vista .canal-card .canal-checks ~ .ds').forEach(function(d){ dobra(d, d.parentNode.querySelector('.tt')); });
+    if (atual === 'canais' && !desktopLargo()) recolheCanais();
+    else $$('#vista .canal-card .st ~ .ds, #vista .canal-card .canal-checks ~ .ds').forEach(function(d){ dobra(d, d.parentNode.querySelector('.tt')); });
     $$('#vista .nota-bot.aj-campo').forEach(function(d){ dobra(d, d.previousElementSibling && d.previousElementSibling.querySelector('label')); });
     $$('#vista .painel > h2 + .nota-bot').forEach(function(d){
       if (d.hasAttribute('data-aj')) return;
@@ -2614,7 +2653,7 @@
     $('#vista').onclick = function(e){ var b = e.target.closest('[data-v]'); if (b) vai(b.getAttribute('data-v')); };
   }
   /* Leads: tudo o que traz leads e prepara a ligação, numa página só. */
-  var LD_ABAS = [['busca','Buscar com a IA'], ['importar','Importar planilha'], ['roteiros','Roteiros de ligação'], ['extensao','Extensão do Chrome']];
+  var LD_ABAS = [['busca','Buscar com a IA'], ['importar','Importar planilha'], ['roteiros','Roteiros de ligação'], ['prontas','Mensagens prontas'], ['extensao','Extensão do Chrome']];
   function ldAtual(){ // quem não tem o plus (ou está na demonstração) começa pela planilha
     var sem = ldPlus === false || !(window.Nuvem && Nuvem.logado && Nuvem.logado());
     return ldAba && !(ldAba === 'extensao' && sem) ? ldAba : sem ? 'importar' : 'busca';
@@ -2627,16 +2666,48 @@
     x.innerHTML = 'Extensão do Chrome' + (e.receitas ? ' <span class="ck-bolha">' + e.receitas + '</span>' : '');
     b.innerHTML = 'Buscar com a IA' + (e.plus ? '' : ' <span class="bl-plus">PLUS</span>') + (e.aprovar ? ' <span class="ck-bolha">' + e.aprovar + ' para aprovar</span>' : '');
   }
+  /* Leads > Mensagens prontas: o que a geração (botão e 22h) escreve e para quem. */
+  function secProntas(){
+    var A = S.ia || {};
+    return '<section class="painel"><h2>Quando gerar</h2>' +
+        rascSw('rascAuto', 'Gerar toda noite', 'Desligado: só gera quando você aperta o botão') +
+      '</section><section class="painel"><h2>Para quais fases</h2>' +
+        rascSw('rascAbertura', 'Abertura', 'Primeira mensagem para quem ainda não recebeu nada') +
+        rascSw('rascFollow', 'Follow-up', 'Retomada de quem não respondeu') +
+        rascSw('rascProposta', 'Proposta enviada', 'Follow-up de quem recebeu a proposta') +
+        rascSw('rascNegoc', 'Negociação', 'Follow-up de quem está avaliando condições') +
+      '</section><section class="painel"><h2>Limites</h2>' +
+        rascNum('rascAbert', 'Meta de leads novos', 'Quantas aberturas de leads novos ficam prontas de uma vez. Follow-ups ficam fora da conta e sempre recebem mensagem (0 a 200)', 30, 0, 200) +
+        rascNum('rascEnvios', 'Envios por ciclo', 'Depois deste número de mensagens sem resposta o lead não recebe mais sugestão (1 a 10)', 4, 1, 10) +
+        rascNum('rascDias', 'Antecedência do retorno', 'Dias à frente: 1 inclui quem volta amanhã (0 a 7)', 1, 0, 7) +
+        rascNum('rascScore', 'Score mínimo', 'Só leads com esta nota ou mais (0 a 10)', 0, 0, 10) +
+        '<div class="linha-ch"><div><div class="t">Canal</div><div class="d">Só leads deste canal</div></div><select data-rasc="rascCanal" aria-label="Canal">' + [['todos','Todos'],['instagram','Instagram'],['whatsapp','WhatsApp']].map(function(o){ return '<option value="' + o[0] + '"' + ((A.rascCanal || 'todos') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      '</section>';
+  }
+  function ligaProntas(V){
+    if (!S.ia) S.ia = {}; var A = S.ia;
+    V.querySelectorAll('[data-rasc]').forEach(function(el){
+      var k = el.getAttribute('data-rasc');
+      var grava = function(v){ A[k] = v; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('Mensagens prontas: ajuste salvo.'); };
+      if (el.tagName === 'BUTTON') el.onclick = function(){ var v = el.getAttribute('aria-checked') !== 'true'; el.setAttribute('aria-checked', v); grava(v); };
+      else el.onchange = function(){
+        if (el.type === 'number'){ var n = parseInt(el.value, 10), mn = +el.getAttribute('data-mn'), mx = +el.getAttribute('data-mx'); if (isNaN(n)) n = +el.getAttribute('data-pad'); n = Math.max(mn, Math.min(mx, n)); el.value = n; grava(n); }
+        else grava(el.value);
+      };
+    });
+  }
   function vLeads(){
     var k = ldAtual(), c = $('#ldCorpo'), srv = k === 'busca' || k === 'extensao';
+    if (k === 'prontas' && c && c.getAttribute('data-ld') === k && c.contains(document.activeElement)) return; // a sincronização não apaga o que está sendo digitado
     if (!c || c.getAttribute('data-ld') !== k || !srv){
-      $('#vista').innerHTML = '<div class="ck-pag ld-pag"><div class="ck-abas" role="tablist">' + LD_ABAS.map(function(t){
+      $('#vista').innerHTML = '<div class="ck-pag ld-pag"><div class="ck-abas ck-uma" role="tablist">' + LD_ABAS.map(function(t){
         return '<button class="ck-aba" type="button" role="tab" data-ld-aba="' + t[0] + '" aria-selected="' + (t[0] === k) + '"' + (t[0] === 'extensao' && !ldPlus ? ' hidden' : '') + '>' + t[1] + '</button>'; }).join('') + '</div><div id="ldCorpo" data-ld="' + k + '"></div></div>';
       $$('#vista [data-ld-aba]').forEach(function(b){ b.onclick = function(){ ldAba = b.getAttribute('data-ld-aba'); vLeads(); }; });
-      c = $('#ldCorpo');
+      c = $('#ldCorpo'); var ts = $('#vista .ck-uma [aria-selected="true"]'); if (ts) ts.parentNode.scrollLeft = ts.offsetLeft - 60;
     }
     if (k === 'importar'){ c.innerHTML = secImportLeads(); ligaImportLeads(); }
     if (k === 'roteiros'){ c.innerHTML = secRoteiros(); ligaRoteiros(); }
+    if (k === 'prontas'){ c.innerHTML = secProntas(); ligaProntas(c); }
     window.BuscaLeadsUI.vista(c, k, ldEstado);
   }
   var clAba = clAbaIni || 'clientes';
@@ -6764,7 +6835,45 @@
   }
 
   /* ========== PRODUTOS ========== */
+  /* celular: Estoque é uma aba de Produtos (no computador os dois já ficam lado a lado na barra lateral) */
+  function abasProd(){
+    var v = $('#vista'); if (desktopLargo() || !v || v.querySelector('.abas-prod')) return;
+    var b = document.createElement('div'); b.className = 'cfg-abas abas-prod'; b.setAttribute('role', 'tablist');
+    b.innerHTML = [['produtos', BELEZA ? 'Serviços' : 'Produtos'], ['estoque', 'Estoque']].map(function(x){ return '<button type="button" role="tab" data-ap="' + x[0] + '" aria-selected="' + (atual === x[0]) + '">' + x[1] + '</button>'; }).join('');
+    $$('button', b).forEach(function(x){ x.onclick = function(){ vai(x.getAttribute('data-ap')); }; });
+    v.insertBefore(b, v.firstChild);
+  }
+  var prodQ = '';
+  function precoCurto(p){
+    if (p.setup == null && !p.mensal) return BELEZA ? 'Sob avaliação' : 'Sob consulta';
+    if (BELEZA) return p.setup === 0 ? 'Grátis' : brl(p.setup);
+    if (!p.setup && !p.mensal) return 'Grátis';
+    var L = []; if (p.setup) L.push(brl(p.setup)); if (p.mensal) L.push(brl(p.mensal) + '/mês'); return (p.setup == null ? 'Implantação sob consulta + ' : '') + L.join(' + ');
+  }
+  function listaProdutos(){
+    var T = [['Pacote','Pacotes'],['Módulo','Módulos'],['Serviço','Serviços'],['Produto','Produtos'],['Insumo','Itens de consumo']], q = prodQ.trim().toLowerCase();
+    var L = S.produtos.filter(function(p){ return !q || (p.nome + ' ' + (p.ds || '')).toLowerCase().indexOf(q) >= 0; });
+    var resto = L.filter(function(p){ return !T.some(function(t){ return t[0] === p.tipo; }); });
+    return T.concat([['', 'Outros']]).map(function(t){
+      var g = t[0] ? L.filter(function(p){ return p.tipo === t[0]; }) : resto; if (!g.length) return '';
+      return '<div class="cfg-grupo-m"><div class="cfg-cat">' + t[1] + '</div><div class="cfg-bloco">' + g.map(function(p){
+        var nome = p.tipo === 'Pacote' ? Core.nomePacote(p.nome) : p.nome;
+        var ex = [p.agendavel ? 'Online: agenda' : p.orcavel ? 'Online: orçamento' : '', p.estoque == null ? '' : p.estoque === 0 ? 'Estoque zerado' : 'Estoque ' + p.estoque].filter(Boolean).join(' · ');
+        return '<div class="pl-it' + (p.ativo === false ? ' off' : '') + '"><button type="button" class="pl-b" data-ed="' + p.id + '" aria-label="Editar ' + esc(nome) + '">' + (p.foto ? '<img class="prod-mini" src="' + esc(p.foto) + '" alt="">' : '') +
+          '<span class="cfg-tx"><span class="t">' + esc(nome) + '</span><span class="d">' + precoCurto(p) + '</span>' + (ex ? '<span class="d' + (p.estoque === 0 ? ' zero' : '') + '">' + ex + '</span>' : '') + '</span></button>' +
+          '<button class="chave" role="switch" aria-checked="' + (p.ativo !== false) + '" data-at="' + p.id + '" aria-label="Ativar ' + esc(nome) + '"></button></div>';
+      }).join('') + '</div></div>';
+    }).join('') || '<p class="nota-bot" style="margin:8px 4px">Nada encontrado.</p>';
+  }
   function vProdutos(){
+    if (!desktopLargo()){
+      var at = S.produtos.filter(function(p){ return p.ativo !== false; }).length;
+      $('#vista').innerHTML = '<div class="prod"><div class="tb-cab"><h2>' + at + (at === 1 ? ' ativo' : ' ativos') + ' <small>de ' + S.produtos.length + '</small></h2><button class="btn pri" id="novoP">' + ic('mais') + 'Novo</button></div>' +
+        (S.produtos.length > 7 ? '<div class="cfg-busca"><input type="search" id="prodQ" placeholder="Buscar produto ou serviço" aria-label="Buscar produto ou serviço" autocomplete="off" value="' + esc(prodQ) + '"></div>' : '') +
+        '<div class="pl" id="prodL">' + listaProdutos() + '</div></div>';
+      if ($('#prodQ')) $('#prodQ').oninput = function(){ prodQ = this.value; $('#prodL').innerHTML = listaProdutos(); };
+      abasProd();
+    } else
     $('#vista').innerHTML = '<div class="prod"><div class="tb-cab"><h2>' + S.produtos.length + ' produtos e serviços</h2><button class="btn pri" id="novoP">' + ic('mais') + 'Novo produto</button></div>' +
       '<table class="tb-prod' + (BELEZA ? ' so-preco' : '') + '"><thead><tr><th>Nome</th><th>Tipo</th><th>' + (BELEZA ? 'Preço' : 'Implantação') + '</th><th>Mensalidade</th><th>Ativo</th><th><span class="sr">Excluir</span></th></tr></thead><tbody>' +
       S.produtos.map(function(p){
@@ -6778,7 +6887,7 @@
     $('#vista').onclick = function(e){
       var a = e.target.closest('[data-at]'), ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
       if (del){ excluiProduto(+del.getAttribute('data-del')); return; }
-      if (a){ var p = S.produtos.filter(function(x){ return x.id === +a.getAttribute('data-at'); })[0]; p.ativo = !p.ativo; salva(); a.setAttribute('aria-checked', p.ativo); }
+      if (a){ var p = S.produtos.filter(function(x){ return x.id === +a.getAttribute('data-at'); })[0]; p.ativo = !p.ativo; salva(); a.setAttribute('aria-checked', p.ativo); var it = a.closest('.pl-it'); if (it) it.classList.toggle('off', !p.ativo); }
       if (ed) modalProduto(+ed.getAttribute('data-ed'));
     };
   }
@@ -7050,34 +7159,15 @@
         '<div class="linha-ch"><div><div class="t">' + RC['ferramentas'][0] + '</div><div class="d">' + RC['ferramentas'][1] + '</div></div><button class="chave" role="switch" data-rec="ferramentas" aria-checked="' + recOn('ferramentas') + '" aria-label="' + RC['ferramentas'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['ajuda'][0] + '</div><div class="d">' + RC['ajuda'][1] + '</div></div><button class="chave" role="switch" data-rec="ajuda" aria-checked="' + recOn('ajuda') + '" aria-label="' + RC['ajuda'][0] + '"></button></div>' +
         '<div class="linha-ch"><div><div class="t">' + RC['alertas'][0] + '</div><div class="d">' + RC['alertas'][1] + '</div></div><button class="chave" role="switch" data-rec="alertas" aria-checked="' + recOn('alertas') + '" aria-label="' + RC['alertas'][0] + '"></button></div>' +
-        '<details class="cfg-det"><summary>Mensagens prontas da Prospecção</summary>' +
-        '<div class="dica" style="margin:0 0 6px">Ajustes do botão Gerar mensagens prontas e da geração noturna (22h).</div>' +
-        rascSw('rascAuto', 'Gerar toda noite', 'Desligado: só gera quando você aperta o botão') +
-        rascSw('rascAbertura', 'Fase: abertura', 'Primeira mensagem para quem ainda não recebeu nada') +
-        rascSw('rascFollow', 'Fase: follow-up', 'Retomada de quem não respondeu') +
-        rascSw('rascProposta', 'Fase: proposta enviada', 'Follow-up de quem recebeu a proposta') +
-        rascSw('rascNegoc', 'Fase: negociação', 'Follow-up de quem está avaliando condições') +
-        rascNum('rascAbert', 'Meta de leads novos', 'Quantas aberturas de leads novos ficam prontas de uma vez. Follow-ups ficam fora da conta e sempre recebem mensagem (0 a 200)', 30, 0, 200) +
-        rascNum('rascEnvios', 'Envios por ciclo', 'Depois deste número de mensagens sem resposta o lead não recebe mais sugestão (1 a 10)', 4, 1, 10) +
-        rascNum('rascDias', 'Antecedência do retorno', 'Dias à frente: 1 inclui quem volta amanhã (0 a 7)', 1, 0, 7) +
-        rascNum('rascScore', 'Score mínimo', 'Só leads com esta nota ou mais (0 a 10)', 0, 0, 10) +
-        '<div class="linha-ch"><div><div class="t">Canal</div><div class="d">Só leads deste canal</div></div><select data-rasc="rascCanal" aria-label="Canal">' + [['todos','Todos'],['instagram','Instagram'],['whatsapp','WhatsApp']].map(function(o){ return '<option value="' + o[0] + '"' + ((A.rascCanal || 'todos') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
-        '</details><div id="iaResumo"></div>' +
+        '<button type="button" class="cfg-ir" id="irProntas"><span>Mensagens prontas da Prospecção<small>Agora em Leads</small></span><span class="seta" aria-hidden="true">›</span></button>' +
+        '<div id="iaResumo"></div>' +
         '<div class="botoes-ia"><button class="btn" id="iaAbreChat">' + ic('msg') + 'Abrir a conversa com o assistente</button></div>' +
       '</section></div></div>';
 
     $('#abreConhecimento').onclick = function(){ var t = document.querySelector('.ck-aba[data-tipo="config"]'); if (t) t.click(); };
     ['iaHum','iaAg'].forEach(function(k){ $('#' + k).onclick = function(e){ var b = e.currentTarget, v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); A[{iaHum:'humano', iaAg:'agendar'}[k]] = v; salva(); }; });
     V.querySelectorAll('[data-mestre]').forEach(function(b){ b.onclick = function(){ mestreLiga(b); }; });
-    V.querySelectorAll('[data-rasc]').forEach(function(el){
-      var k = el.getAttribute('data-rasc');
-      var grava = function(v){ A[k] = v; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('Mensagens prontas: ajuste salvo.'); };
-      if (el.tagName === 'BUTTON') el.onclick = function(){ var v = el.getAttribute('aria-checked') !== 'true'; el.setAttribute('aria-checked', v); grava(v); };
-      else el.onchange = function(){
-        if (el.type === 'number'){ var n = parseInt(el.value, 10), mn = +el.getAttribute('data-mn'), mx = +el.getAttribute('data-mx'); if (isNaN(n)) n = +el.getAttribute('data-pad'); n = Math.max(mn, Math.min(mx, n)); el.value = n; grava(n); }
-        else grava(el.value);
-      };
-    });
+    $('#irProntas').onclick = function(){ ldAba = 'prontas'; vai('leads'); };
     V.querySelectorAll('[data-rec]').forEach(function(b){ b.onclick = function(){ var v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); A[b.getAttribute('data-rec')] = v; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso(esc(RC[b.getAttribute('data-rec')][0]) + ' ' + (v ? '<b>ligado</b>' : '<b>desligado</b>') + '.'); }; });
 
     var editaChave = false;

@@ -6430,7 +6430,9 @@
   /* Junta sozinho os pares certeiros: mesmo telefone, e-mail ou Instagram, ou a mensagem enviada cita o lead, ou nome parecido quando cada um só tem esse par.
      Trava: cada contato precisa estar em um único par (se houver dúvida, fica para você decidir na janela de pares). Dá para desfazer em "Separar conversas juntadas". */
   var juntaAutoRodando = false;
+  var JUNTA_AUTO_PAUSADA = true; // pausada em 31/12 enquanto conferimos as contagens depois da recuperação; mudar para false para voltar
   function juntaAutomatica(){
+    if (JUNTA_AUTO_PAUSADA) return;
     if (juntaAutoRodando || juntando || !(window.Nuvem && Nuvem.logado && Nuvem.logado() && Nuvem.juntar)) return;
     var L = sugestoesJuntar(), cont = {};
     L.forEach(function(p){ cont[p.manter.id] = (cont[p.manter.id] || 0) + 1; cont[p.outro.id] = (cont[p.outro.id] || 0) + 1; });

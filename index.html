@@ -910,6 +910,23 @@
   .sm-lcp{margin-left:auto;text-align:right;font-size:11px;color:var(--muted)}.sm-lcp b{display:block;font-size:15px;color:var(--texto);font-variant-numeric:tabular-nums}
   .sm-err{font-size:12.5px;color:#D64545;margin-top:12px}
   @media(max-width:760px){.sm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sm-cols,.sm-pgs{grid-template-columns:1fr}.sm-an{gap:10px}}
+  .ad-aviso{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;background:color-mix(in srgb,var(--ambar) 14%,var(--branco));border:1px solid color-mix(in srgb,var(--ambar) 40%,var(--linha));border-radius:var(--raio);padding:14px 16px;font-size:13.5px;color:var(--texto)}
+  .ad-aviso strong{display:block;margin-bottom:2px}
+  .ad-aviso>div{flex:1;min-width:240px}
+  .ad-passos{margin:8px 0 0;padding-left:18px;color:var(--sec);font-size:12.5px;line-height:1.6}
+  .ad-passos li.ok{color:#17803F}
+  .ad-tab{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,.7fr));gap:10px;align-items:center;font-size:13.5px;padding:10px 0;border-top:1px solid var(--linha);font-variant-numeric:tabular-nums}
+  .ad-tab.cab{border-top:0;font-size:11.5px;color:var(--muted);padding-bottom:4px}
+  .ad-tab>span:not(:first-child){text-align:right}
+  .ad-tab .nm{display:flex;align-items:center;gap:10px;min-width:0}
+  .ad-tab .nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ad-tab .nm small{display:block;color:var(--muted);font-size:11.5px}
+  .ad-tile{flex:none;width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;background:linear-gradient(135deg,var(--c1),var(--c2))}
+  .ad-st{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--linha);color:var(--sec);margin-left:6px;vertical-align:1px}
+  .ad-st.ativo{background:color-mix(in srgb,#1FAF5A 16%,transparent);color:#17803F}
+  .ad-top{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--ceu) 16%,transparent);color:var(--ceu);margin-left:6px}
+  .ad-dif{font-size:12.5px;color:var(--sec);margin-top:10px}
+  @media(max-width:760px){.ad-tab{grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,.6fr))}.ad-tab>span:nth-child(n+4){display:none}}
   .lc-l{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13.5px}
   .lc-n{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
   .lc-n .lc-ic{position:static;flex:none;width:20px;height:20px;border-radius:6px;border:0;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800}
@@ -1863,6 +1880,7 @@
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=6"></script>
 <script src="core/busca-leads-ui.js?v=11"></script>
+<script src="core/ads-meta.js?v=1"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
 <script src="experiencia/link.js?v=2"></script>
@@ -6834,8 +6852,58 @@
     if (SITE_MET) mostra(SITE_MET);
     Nuvem.site('GET').then(mostra).catch(function(){ if (!SITE_MET) msg('Não consegui carregar agora. Tente de novo em instantes.'); });
   }
+  /* Anúncios da Meta: hoje com dados de exemplo (core/ads-meta.js); quando o servidor liga a conta, os mesmos cartões mostram os números reais. */
+  var ADS_DADOS = null;
+  var ADS_CORES = [['#2563EB','#38BDF8'],['#7C3AED','#C084FC'],['#E11D48','#FB923C'],['#059669','#34D399'],['#D97706','#FBBF24'],['#475569','#94A3B8']];
+  function reais2(v){ return v == null ? '—' : 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+  function reais0(v){ return 'R$ ' + Math.round(v || 0).toLocaleString('pt-BR'); }
+  function difAds(v, menorMelhor, P){
+    if (v == null || !isFinite(v)) return '';
+    var bom = menorMelhor ? v <= 0 : v >= 0;
+    return '<span style="' + (menorMelhor === null ? 'font-weight:600' : bom ? 'color:#17803F;font-weight:600' : 'color:#D64545;font-weight:600') + '">' + (v >= 0 ? '▲ ' : '▼ ') + pct1(Math.abs(v)) + '%</span> vs. ' + P + ' dias antes';
+  }
   function vDashAds(){
-    $('#vista').innerHTML = '<div class="dash"><section class="painel g12"><h2>Anúncios</h2><div class="vazio">Os anúncios do Google e da Meta ainda não estão ligados ao AbertoCore. Quando estiverem, o resultado de cada um aparece aqui, separado.</div></section></div>';
+    var V = $('#vista'), P = periodoDash;
+    V.innerHTML = '<div class="dash">' + cabPeriodo() + '<section class="painel g12" id="adsMet"><h2>Anúncios da Meta</h2><div class="vazio">Carregando os anúncios…</div></section></div>';
+    V.querySelector('.seg-p').onclick = function(e){
+      var b = e.target.closest('[data-p]'); if (!b) return;
+      periodoDash = +b.getAttribute('data-p'); try { localStorage.setItem('abertocore-dash-p', String(periodoDash)); } catch (er){}
+      vDashAds();
+    };
+    function mostra(D){ if (atual !== 'dash-ads') return; ADS_DADOS = D; desenhaAds(P); }
+    if (ADS_DADOS) mostra(ADS_DADOS);
+    else if (!window.AdsMeta){ $('#adsMet').innerHTML = '<h2>Anúncios da Meta</h2><div class="vazio">Não consegui carregar agora. Tente de novo em instantes.</div>'; }
+    else AdsMeta.carrega({dias: 90, hoje: diaIso(Date.now())}).then(mostra).catch(function(){ var el = $('#adsMet'); if (el) el.innerHTML = '<h2>Anúncios da Meta</h2><div class="vazio">Não consegui carregar agora. Tente de novo em instantes.</div>'; });
+  }
+  function desenhaAds(P){
+    var el = $('#adsMet'), D = ADS_DADOS; if (!el || !D) return;
+    var R = AdsMeta.resumo(D, P, diaIso(Date.now())), T = R.total, d = R.delta, exemplo = D.provedor === 'exemplo', h = '';
+    if (exemplo){
+      h += '<div class="ad-aviso"><div><strong>Exemplo: estes números são de mentira</strong>Assim o painel vai ficar quando a conta de anúncios da Meta estiver ligada. Nada aqui vem de uma conta real.' +
+        '<ol class="ad-passos"><li class="ok">Conta do Facebook/Instagram e portfólio de negócios ligados ao AbertoCore (já aprovado pela Meta)</li><li>Pedir a permissão <b>ads_read</b> (ler resultados dos anúncios) no App Review da Meta</li><li>O cliente escolher a conta de anúncios dele e dar acesso</li><li>O servidor buscar os resultados e mostrar aqui, no lugar do exemplo</li></ol></div>' +
+        '<button class="btn" type="button" id="adsLigar" disabled title="Disponível quando a Meta aprovar a permissão">Ligar conta de anúncios</button></div>';
+    }
+    var cab = '<h2>Anúncios da Meta<span class="ad-st' + (exemplo ? '' : ' ativo') + '">' + (exemplo ? 'exemplo' : 'ao vivo') + '</span></h2>';
+    var maxG = Math.max.apply(null, R.serie.map(function(x){ return x.gasto; }).concat([1]));
+    h = cab + h + '<div class="sm-kpis" style="margin-top:14px">' +
+      kpi('Gasto', reais0(T.gasto), difAds(d.gasto, null, P) || 'No período', 'adK1') +
+      kpi('Pessoas alcançadas', numBR(T.alcance), numBR(T.cliques) + ' cliques' + (T.ctr != null ? ' · ' + pct1(T.ctr) + '% de taxa de clique' : ''), 'adK2') +
+      kpi('Conversas e cadastros', numBR(T.resultados), difAds(d.resultados, false, P) || (T.conversas + ' conversas · ' + T.leads + ' cadastros'), 'adK3') +
+      kpi('Custo por resultado', reais2(T.custoResultado), difAds(d.custoResultado, true, P) || 'Quanto custou cada conversa ou cadastro', 'adK4') + '</div>' +
+      '<div class="sm-leg"><span><i style="background:var(--ceu)"></i>Gasto por dia</span></div>' +
+      '<div class="sm-bars" role="img" aria-label="Gasto por dia">' + R.serie.map(function(x){ return '<div class="sm-b" title="' + esc(dataCurta(x.d) + ': ' + reais2(x.gasto) + ', ' + x.resultados + ' resultados') + '"><i style="height:' + (x.gasto ? Math.max(x.gasto / maxG * 100, 3) : 0) + '%;background:var(--ceu)"></i></div>'; }).join('') + '</div>' +
+      '<div class="sm-eixo"><span>' + dataCurta(R.serie[0].d) + '</span><span>até ' + dataCurta(R.ate) + ' · máx. ' + reais0(maxG) + ' por dia</span></div>';
+    function linha(x, ad){
+      var cr = ad ? ADS_CORES[(x.cor || 0) % ADS_CORES.length] : null, top = ad && R.melhor && R.melhor.id === x.id;
+      return '<div class="ad-tab"><span class="nm">' + (ad ? '<i class="ad-tile" style="--c1:' + cr[0] + ';--c2:' + cr[1] + '">' + esc((x.formato || 'Ad').slice(0, 3)) + '</i>' : '') +
+        '<span style="min-width:0"><b title="' + esc(x.nome) + '">' + esc(x.nome) + '</b><small>' + esc(ad ? x.formato : x.objetivo) + '<span class="ad-st ' + (x.status === 'ativo' ? 'ativo' : '') + '">' + esc(x.status) + '</span>' + (top ? '<span class="ad-top">melhor custo</span>' : '') + '</small></span></span>' +
+        '<span>' + reais0(x.gasto) + '</span><span>' + numBR(x.cliques) + '</span><span>' + numBR(x.resultados) + '</span><span>' + (x.custoResultado == null ? '—' : reais2(x.custoResultado)) + '</span><span>' + (x.ctr == null ? '—' : pct1(x.ctr) + '%') + '</span></div>';
+    }
+    var cabT = '<div class="ad-tab cab"><span></span><span>Gasto</span><span>Cliques</span><span>Resultados</span><span>Custo/result.</span><span>Taxa de clique</span></div>';
+    h += '<div class="sm-psi"><h3>Campanhas</h3>' + (R.campanhas.length ? cabT + R.campanhas.map(function(x){ return linha(x, false); }).join('') : '<div class="vazio peq">Nenhuma campanha gastou neste período.</div>') + '</div>' +
+      '<div class="sm-psi"><h3>Anúncios, do que mais gastou ao que menos gastou</h3>' + (R.anuncios.length ? cabT + R.anuncios.map(function(x){ return linha(x, true); }).join('') : '<div class="vazio peq">Nenhum anúncio gastou neste período.</div>') +
+      (R.melhor ? '<div class="ad-dif">“' + esc(R.melhor.nome) + '” é o que traz resultado mais barato (' + reais2(R.melhor.custoResultado) + ')' + (R.pior && R.pior.id !== R.melhor.id ? ', e “' + esc(R.pior.nome) + '” o mais caro (' + reais2(R.pior.custoResultado) + ')' : '') + '. Resultado = conversa iniciada no WhatsApp ou cadastro.</div>' : '') + '</div>';
+    el.innerHTML = h;
   }
   /* Desempenho do site (Search Console e PageSpeed): só aparece quando o servidor tem o site configurado. */
   var SITE_MET = null;

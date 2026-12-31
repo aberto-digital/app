@@ -24,7 +24,7 @@
 
   /* estilo próprio, com as cores do app */
   var css = document.createElement('style');
-  css.textContent = '.fd-frase{margin:0;font-size:14px;line-height:1.5}.fd-regra{align-content:start}.fd-regra.off .fd-frase{opacity:.5}.fd-campos{display:grid;gap:8px;border-top:1px solid var(--linha);padding-top:10px}.fd-campos[hidden]{display:none}.fd{display:grid;gap:14px}.fd .painel p.nota-bot{margin:0 0 10px}' +
+  css.textContent = '.fd-frase{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;text-align:left;font-size:14px;line-height:1.5}.fd-frase::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}.fd-frase[aria-expanded=true]::after{transform:rotate(-135deg)}.fd-regra{align-content:start}.fd-regra.off .fd-frase{opacity:.5}.fd-campos{display:grid;gap:8px;border-top:1px solid var(--linha);padding-top:10px}.fd-campos[hidden]{display:none}.fd{display:grid;gap:14px}.fd .painel p.nota-bot{margin:0 0 10px}' +
     '.fd-regras{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}' +
     '.fd-regra{border:1px solid var(--linha);border-radius:12px;padding:12px 14px;display:grid;gap:8px}.fd-regra h3{font-size:14px;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center}' +
     '.fd-regra input[type=number],.fd-regra input[type=text]{border:1px solid var(--linha);border-radius:8px;padding:6px 8px;background:var(--branco);color:inherit;font:inherit}.fd-regra label.lin{display:flex;gap:8px;align-items:center;font-size:13.5px;flex-wrap:wrap}.fd-regra input[type=number]{width:72px}.fd-regra input[type=text]{flex:1;min-width:120px}' +
@@ -49,11 +49,11 @@
   function fraseAmigo(R) { return 'O amigo recebe um código com <b>' + R.codigo.desconto + '% na 1ª sessão</b>, válido por ' + pl(R.codigo.validadeDias, 'dia', 'dias') + '.'; }
   function regra(k, nome, liga, on, frase, campos) {
     return '<div class="fd-regra' + (on ? '' : ' off') + '" data-regra="' + k + '"><h3>' + nome + (liga ? '<button type="button" class="chave" role="switch" data-liga="' + liga + '" aria-checked="' + !!on + '" aria-label="' + nome + '"></button>' : '') + '</h3>' +
-      '<p class="fd-frase">' + frase + '</p><div><button type="button" class="btn peq" data-edita="' + k + '" aria-expanded="' + !!aberta[k] + '">' + (aberta[k] ? 'Fechar' : 'Editar') + '</button></div>' +
+      '<button type="button" class="fd-frase" data-edita="' + k + '" aria-expanded="' + !!aberta[k] + '"><span>' + frase + '</span></button>' +
       '<div class="fd-campos"' + (aberta[k] ? '' : ' hidden') + '>' + campos + '</div></div>';
   }
   V.fidelidade = function () {
-    var fa = document.activeElement; if (fa && /^(INPUT|SELECT)$/.test(fa.tagName) && fa.closest('.fd-campos')) return; // a sincronização não apaga o que está sendo digitado
+    var rb = $('#rBarra'); if (rb && !rb.hidden) return; // mudança em andamento: a sincronização não redesenha por cima
     var s = S(), R = Fid.regras(s), f = Fid.garante(s); Fid.expira(s, hoje());
     var inds = f.indicacoes.slice().reverse();
     var pend = s.contatos.filter(function (c) { return c.fid && (Fid.brindesPendentes(c).length || (c.fid.descontoProxima && !c.fid.descontoProxima.usadoEm)); });
@@ -90,7 +90,7 @@
       var c = { recompensa: { ativo: Fid.regras(s).recompensa.ativo, sessoes: num($('#rN').value) || 3, brinde: $('#rB').value.trim() || 'Personalização', repete: $('#rR').checked, vale: $('#rV').value },
         indicacao: { ativo: Fid.regras(s).indicacao.ativo, amigos: num($('#iA').value) || 3, dias: num($('#iD').value) || 30, vale: $('#iV').value, tipo: $('#iT').value, brinde: $('#iB').value.trim() || 'Brinde da casa', descontoProxima: num($('#iP').value) == null ? 50 : num($('#iP').value) },
         codigo: { desconto: num($('#cP').value) == null ? 10 : num($('#cP').value), validadeDias: num($('#cD').value) || 30 } };
-      c.estoque = f.cfg.estoque; f.cfg = c; aberta = {}; salvaEDesenha('Regras salvas.');
+      c.estoque = f.cfg.estoque; f.cfg = c; aberta = {}; $('#rBarra').hidden = true; salvaEDesenha('Regras salvas.');
     };
     function tipoInd() { var b = $('#iT').value === 'brinde'; $('#iPL').style.display = b ? 'none' : ''; $('#iBL').style.display = b ? '' : 'none'; }
     $('#iT').onchange = tipoInd; tipoInd();
@@ -100,7 +100,7 @@
     $('#vista').onclick = function (e) {
       var a = e.target.closest('[data-abre]'); if (a) { ctx().abreContato(+a.getAttribute('data-abre')); return; }
       var ed = e.target.closest('[data-edita]'), li = e.target.closest('[data-liga]');
-      if (ed) { var k = ed.getAttribute('data-edita'), cp = $('.fd-campos', ed.closest('.fd-regra')); aberta[k] = cp.hidden; cp.hidden = !aberta[k]; ed.textContent = aberta[k] ? 'Fechar' : 'Editar'; ed.setAttribute('aria-expanded', !!aberta[k]); }
+      if (ed) { var k = ed.getAttribute('data-edita'), cp = $('.fd-campos', ed.closest('.fd-regra')); aberta[k] = cp.hidden; cp.hidden = !aberta[k]; ed.setAttribute('aria-expanded', !!aberta[k]); }
       if (li) { // liga e desliga salvam na hora, sem levar junto o que está em edição
         var g = li.getAttribute('data-liga'), on = li.getAttribute('aria-checked') !== 'true';
         f.cfg[g] = Object.assign({}, f.cfg[g], { ativo: on }); ctx().salva(); li.setAttribute('aria-checked', on); li.closest('.fd-regra').classList.toggle('off', !on);
@@ -243,7 +243,7 @@
       if (b.hasAttribute('data-co')) { modalConsumo(+b.getAttribute('data-co')); return; }
       var id = +(b.getAttribute('data-en') || b.getAttribute('data-ac') || b.getAttribute('data-hi') || b.getAttribute('data-ct')), p = s.produtos.filter(function (x) { return x.id === id; })[0]; if (!p) return;
       if (b.hasAttribute('data-ct')) modalNumero('Controlar ' + p.nome, 'Saldo atual (unidades)', 0, function (v, mot, min) { p.estoque = Math.max(0, v); p.estmov = []; if (min != null) p.estmin = Math.max(0, min); return 'Estoque de ' + esc(p.nome) + ' em controle.'; }, true);
-      else if (b.hasAttribute('data-en')) modalNumero('Entrada de ' + p.nome, 'Quantidade que chegou', 1, function (v, mot) { Fid.entrada(p, v, mot || 'Entrada', hoje()); return 'Entrada registrada. Saldo: ' + p.estoque + '.'; }, false, 'Compra do fornecedor');
+      else if (b.hasAttribute('data-en')) entradaDe(p);
       else if (b.hasAttribute('data-ac')) modalNumero('Contagem de ' + p.nome, 'Quantidade contada agora', p.estoque, function (v, mot, min) { Fid.acerta(p, v, hoje()); if (min != null) p.estmin = Math.max(0, min); return 'Saldo ajustado para ' + p.estoque + '.'; }, true);
       else if (b.hasAttribute('data-hi')) modalHistorico(p);
     };
@@ -263,6 +263,7 @@
     };
     M.returnValue = ''; M.showModal();
   }
+  function entradaDe(p) { modalNumero('Entrada de ' + p.nome, 'Quantidade que chegou', 1, function (v, mot) { Fid.entrada(p, v, mot || 'Entrada', hoje()); return 'Entrada registrada. Saldo: ' + p.estoque + '.'; }, false, 'Compra do fornecedor'); }
   function modalItem() {
     var M = modal();
     M.innerHTML = '<form method="dialog"><h3>Novo item de consumo</h3><p class="nota-bot">Para o que você usa e não vende, como luvas, tinta ou agulhas. Aparece em Produtos como "Insumo" e nunca nas páginas online.</p>' +
@@ -371,5 +372,5 @@
     w.document.close();
   }
 
-  window.FidUI = { vistas: V, bloco: blocoContato, liga: ligaContato, sessao: modalSessao };
+  window.FidUI = { vistas: V, bloco: blocoContato, liga: ligaContato, sessao: modalSessao, entrada: function (id) { var p = S().produtos.filter(function (x) { return x.id === id; })[0]; if (p) entradaDe(p); } };
 })();

@@ -53,7 +53,7 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
     })
     await t('Aviso do que falta fazer continua à vista', async () => {
       const p = await abre('agendamento'); await p.click('[data-passo="3"]')
-      assert.ok(await p.getByText('Conecte o e-mail da empresa em Canais').isVisible())
+      assert.ok(await p.getByText('Conecte o e-mail da empresa').isVisible())
     })
     await t('Agendamento: Salvar só aparece com mudança; ligar salva na hora e só isso', async () => {
       const p = await abre('agendamento')
@@ -106,6 +106,41 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
       const p = await abre('canais', true); const ig = p.locator('.canal-card', { hasText: 'Instagram e Facebook' }), em = p.locator('.canal-card', { has: p.locator('[data-con=email]') })
       assert.ok(await ig.locator('[data-des]').isHidden()); await ig.locator('.tt').click(); assert.ok(await ig.locator('[data-des]').isVisible())
       const pedido = p.waitForRequest(/email\/autorizar/, { timeout: 3000 }); await em.locator('.st').click(); await pedido
+    })
+    await t('Busca: acha o ajuste por outra palavra, sem acento, abre na parte certa e destaca', async () => {
+      for (const [q, nome, alvo, titulo] of [['audio', 'Transcrever áudios', '[data-rec=transcrever]', 'Atendimento IA'], ['noite', 'Tema claro ou escuro', '#segTema', 'Conta'], ['lembrete', 'Lembretes para o cliente', '[data-lc]', 'Agendamento'], ['score', 'Mensagens prontas: meta', '[data-rasc=rascAbert]', 'Leads'], ['cupom', 'Desconto de quem', '[data-regra=amigo]', 'Recompensas']]) {
+        const p = await abre('config'); await p.fill('#cfgQ', q); await p.locator('.cfg-ach', { hasText: nome }).click()
+        await p.waitForSelector('.achou', { timeout: 3000 }); assert.strictEqual(await p.locator('#titulo').innerText(), titulo)
+        assert.ok(await p.locator(alvo).first().isVisible(), q); await p.context().close()
+      }
+    })
+    await t('Busca: todo ajuste da lista leva a um lugar que existe', async () => {
+      const lista = await (async () => { const src = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8'); const i = src.indexOf('var AJUSTES = ['), j = src.indexOf('\n  ];', i); return new Function(src.slice(i, j + 5) + 'return AJUSTES')() })()
+      const ruins = []
+      const p = await abre('config', true)
+      for (const [i, a] of lista.entries()) {
+        await p.evaluate(() => { location.hash = '#config' }); await p.waitForSelector('#cfgQ', { timeout: 4000 }); await p.fill('#cfgQ', a[0])
+        const b = p.locator(`[data-aj-i="${i}"]`); if (!await b.count()) { ruins.push('sem resultado: ' + a[0]); continue }
+        await b.click(); await p.waitForSelector('.achou', { timeout: 2500 }).catch(() => ruins.push('sem alvo: ' + a[0]))
+      }
+      assert.deepStrictEqual(ruins, [])
+    })
+    await t('Menu: liga e desliga a IA e o Agendamento sem abrir a tela', async () => {
+      const p = await abre('config'); const antes = (await demo(p)).ia; await p.click('[data-lig=agendamento]'); await p.click('[data-lig=assistente]')
+      const s = await demo(p); assert.strictEqual(s.agenda.ativo, true); assert.strictEqual(s.ia.ativo, !(antes ? antes.ativo : true)); assert.strictEqual(await p.locator('#titulo').innerText(), 'Configurações')
+      assert.strictEqual(await p.locator('[data-v=agendamento] .d').innerText(), 'Ligado')
+    })
+    await t('Agendamento: repete o horário do dia mexido só nos dias ligados, e sair sem salvar pergunta', async () => {
+      const p = await abre('agendamento'); await p.click('[data-passo="1"]'); await p.fill('[data-ini="2"]', '10:00')
+      assert.match(await p.locator('#agRep').innerText(), /terça \(10:00 às 18:00\)/); await p.click('#agRep')
+      assert.strictEqual(await p.inputValue('[data-ini="5"]'), '10:00'); assert.strictEqual(await p.inputValue('[data-ini="0"]'), '09:00')
+      let perg = ''; p.once('dialog', (d) => { perg = d.message(); d.dismiss() }); await p.click('.voltar-cfg'); assert.match(perg, /não salvas/); assert.strictEqual(await p.locator('#titulo').innerText(), 'Agendamento')
+      await p.click('#agSalva'); assert.strictEqual((await agenda(p)).dias['5'][0].ini, '10:00')
+      await p.click('[data-passo="3"]'); await p.click('[data-ir=email]'); await p.waitForSelector('.achou'); assert.strictEqual(await p.locator('#titulo').innerText(), 'Canais')
+    })
+    await t('Produtos: tocar no estoque registra a entrada', async () => {
+      const p = await abre('produtos'); await p.locator('.pl-b').first().click(); await p.fill('#pEst', '3'); await p.locator('#modal [value=ok]').click()
+      await p.locator('.pl-e').first().click(); await p.fill('#nV', '4'); await p.locator('#modal [value=ok]').click(); await p.locator('.pl-e', { hasText: 'Estoque 7' }).waitFor({ timeout: 3000 }); assert.strictEqual(await p.locator('#titulo').innerText(), 'Produtos')
     })
     await t('Nenhum erro de script', async () => assert.deepStrictEqual(erros, []))
   } finally { await browser.close(); servidor.close() }

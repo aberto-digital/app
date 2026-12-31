@@ -176,6 +176,15 @@
     .at-sep span.ia-tag{display:none!important}
     .fd-regra label.lin:has(>input[type=checkbox]:first-child){flex-wrap:nowrap}.fd-regra input[type=checkbox]{flex:none;width:20px;height:20px}
   }
+  .cfg-li{display:flex;align-items:center;border-top:1px solid var(--linha)}.cfg-li:first-child{border-top:0}.cfg-li:has(>.cfg-item[hidden]){display:none}
+  .cfg-li>.cfg-item{border:0!important;flex:1;min-width:0}.cfg-li>.chave{margin-right:14px;flex:none}.cfg-li:has(>.chave) .seta{display:none}
+  .cfg-ach{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;text-align:left}.cfg-ach .t{font-weight:700;font-size:15px}.cfg-ach .d{font-size:13px;color:var(--sec)}.cfg-ach .seta{margin-left:auto;color:var(--muted);font-size:22px}
+  .achou{animation:achou 2.2s ease-out;border-radius:10px}
+  @keyframes achou{0%,55%{background:#FFF1C9;box-shadow:0 0 0 6px #FFF1C9}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
+  html[data-tema="escuro"] .achou{animation-name:achou-e}@keyframes achou-e{0%,55%{background:#4A3B12;box-shadow:0 0 0 6px #4A3B12}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
+  @media (prefers-reduced-motion:reduce){.achou{outline:3px solid var(--ambar);outline-offset:4px}}
+  .lk{display:inline;padding:0;color:var(--ceu);font-weight:700;text-decoration:underline;text-underline-offset:2px;position:relative}.lk::after{content:"";position:absolute;inset:-12px -6px}
+  .pl-e{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--linha);border-radius:99px;font-size:12.5px;font-weight:600;color:var(--sec)}.pl-e b{color:var(--ceu);font-size:15px}.pl-e.zero{border-color:#F3B8B2;color:#B42318}
   .cfg-ir{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;text-align:left;font-weight:600;border-bottom:1px solid var(--linha)}
   .cfg-ir small{display:block;font-weight:400;font-size:12.5px;color:var(--sec)}.cfg-ir .seta{font-size:22px;color:var(--muted)}
   .abas-prod{padding:14px 14px 0}
@@ -192,6 +201,9 @@
     .cl .tt::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
     .cl .tt[aria-expanded=true]::after{transform:translateY(-30%) rotate(-135deg)}
     .cl>.st,.cl>.canal-checks{margin:-14px 14px 12px 60px}.cl>.canal-checks .st{margin:0}.cl:has(.ic-duo)>.canal-checks{margin-left:88px}
+    .ag-dia{grid-template-columns:108px minmax(0,1fr) auto minmax(0,1fr)!important;min-height:44px}.ag-dia label{grid-column:auto!important;font-size:14px}.ag-dia label input{width:20px;height:20px;flex:none}
+    .ag-dia input[type=time]{min-width:0;width:100%;padding:7px 4px;text-align:center}.ag-dia input[type=time]::-webkit-calendar-picker-indicator{display:none}
+    #agRep{width:100%;justify-content:center;white-space:normal;color:var(--ceu)}
     .direto,.so-info{position:relative}.direto{cursor:pointer}.direto:active{background:var(--papel)}
     .direto .tt{padding-right:104px}.cl>.st,.cl>.canal-checks{position:relative;z-index:1}.direto .tt::after,.so-info .tt::after{display:none}
     .direto .cl-c{padding:0}.direto .cl-ir{position:absolute;right:6px;top:9px;min-height:44px;min-width:44px;justify-content:center;border:0;background:none;box-shadow:none;color:var(--ceu);font-weight:700;font-size:14.5px}.direto .cl-ir[data-cn]{font-size:22px;color:var(--muted)}
@@ -1845,11 +1857,11 @@
 <div class="aviso" id="aviso" aria-live="polite"></div>
 
 <script src="core/armazem.js?v=2"></script>
-<script src="core/i18n.js?v=11"></script>
+<script src="core/i18n.js?v=12"></script>
 <script src="core/dados.js?v=3"></script>
 <script src="core/nuvem.js?v=30"></script>
 <script src="core/fidelidade.js?v=4"></script>
-<script src="core/fidelidade-ui.js?v=5"></script>
+<script src="core/fidelidade-ui.js?v=6"></script>
 <script src="core/busca-leads-ui.js?v=11"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
@@ -2382,6 +2394,7 @@
   });
   function vai(id){
     if (id === 'buscaleads'){ ldAba = 'busca'; id = 'leads'; }
+    var bs = $('#vista .barra-salvar'); if (id !== atual && bs && !bs.hidden && !confirm('Há mudanças não salvas nesta tela. Sair sem salvar?')) return;
     if (id !== atual) convMovel = false; atual = id; if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id); desenha();
   }
   function desenha(){
@@ -2587,9 +2600,54 @@
   function itemCfgHtml(v){
     var e = estadoCfg(v);
     var corpo = '<span class="ic">' + ic(v.ic) + '</span><span class="cfg-tx"><span class="t">' + esc(v.nome) + '</span><span class="d">' + (e ? (e.a ? '<i class="cfg-pt" aria-hidden="true"></i>' : '') + esc(e.t) : esc(v.sub)) + '</span></span><span class="seta" aria-hidden="true">›</span>';
-    return v.link ? '<a class="cfg-item" href="' + v.link + '" data-q="' + esc((v.nome + ' ' + v.sub).toLowerCase()) + '" style="text-decoration:none;color:inherit">' + corpo + '</a>'
-      : '<button class="cfg-item" data-v="' + v.id + '" data-q="' + esc((v.nome + ' ' + v.sub + ' ' + (v.curto || '')).toLowerCase()) + '">' + corpo + '</button>';
+    if (v.link) return '<div class="cfg-li"><a class="cfg-item" href="' + v.link + '" data-q="' + esc(semAcento(v.nome + ' ' + v.sub)) + '" style="text-decoration:none;color:inherit">' + corpo + '</a></div>';
+    var lig = v.id === 'assistente' ? !!(S.ia && S.ia.ativo) : v.id === 'agendamento' ? !!agCfg().ativo : null;
+    return '<div class="cfg-li"><button class="cfg-item" data-v="' + v.id + '" data-q="' + esc(semAcento(v.nome + ' ' + v.sub + ' ' + (v.curto || ''))) + '">' + corpo + '</button>' +
+      (lig === null ? '' : '<button type="button" class="chave" role="switch" data-lig="' + v.id + '" aria-checked="' + lig + '" aria-label="' + (v.id === 'assistente' ? 'IA de atendimento' : 'Agendamento online') + '"></button>') + '</div>';
   }
+  function semAcento(t){ return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  /* Busca das Configurações: cada ajuste, onde fica e outras palavras que a pessoa pode digitar.
+     [nome, palavras, tela, seletor, parte da tela (passo do Agendamento, aba da IA ou aba de Leads), só com login] */
+  var AJUSTES = [
+    ['Tema claro ou escuro','aparencia cor modo noite','ajustes','#segTema'], ['Idioma','lingua ingles portugues language english','ajustes','#segIdioma'],
+    ['Notificações neste aparelho','aviso push alerta som celular','ajustes','#ajPush','',1], ['Sair da conta','logout trocar usuario email','ajustes','#ajSair','',1],
+    ['Conectar WhatsApp','canal numero meta','canais','.canal-card'], ['Conectar Instagram e Facebook','canal direct messenger meta pagina','canais','.canal-card:has(.ic-duo),.canal-card:nth-child(2)'],
+    ['Conectar e-mail','canal gmail assinatura caixa','canais','@E-mail'],
+    ['Novo produto ou serviço','cadastrar criar preco pacote modulo','produtos','#novoP'], ['Entrada e saldo de estoque','mercadoria contagem quantidade','estoque','.fd .painel'], ['Aviso de estoque baixo','minimo acabar alerta','estoque','#eAv'],
+    ['Brinde para cliente que volta','recompensa fidelidade sessoes','fidelidade','[data-regra=volta]'], ['Prêmio para quem indica','recompensa indicacao amigo desconto','fidelidade','[data-regra=indica]'], ['Desconto de quem é indicado','codigo cupom amigo validade','fidelidade','[data-regra=amigo]'], ['Nova indicação','amigo codigo','fidelidade','#novaInd'],
+    ['Link da página de agendamento','endereco dominio compartilhar copiar','agendamento','#agCopia',0], ['Confirmação do agendamento','automatica aprovar pedido manual','agendamento','#agConf',1], ['Horários de atendimento','dias semana abrir fechar funcionamento agenda','agendamento','.ag-dias',1], ['Intervalo entre clientes','pausa tempo agenda','agendamento','#agInt',1], ['Antecedência mínima','agenda em cima da hora','agendamento','#agAnt',1], ['Serviços na página de agendamento','produtos online orcamento','agendamento','.ag-servs',2], ['Lembretes para o cliente','aviso antes horario falta','agendamento','[data-lc]',3], ['Lembretes para você','aviso antes horario','agendamento','[data-ld]',3], ['Recado na confirmação','mensagem endereco observacao','agendamento','#agAviso',3],
+    ['IA de atendimento','robo responder sozinha ligar desligar','assistente','[data-mestre=ativo]','geral'], ['Passar para humano','pessoa equipe atendente','assistente','#iaHum','geral'], ['IA oferece horários','agendar marcar','assistente','#iaAg','geral'], ['Responder leads de prospecção','ia','assistente','[data-rec=prospeccao]','geral'], ['IA espera quando a equipe responde','pausa 30 minutos','assistente','[data-rec=esperaEquipe]','geral'], ['IA no chat do site','visitante','assistente','[data-rec=site]','geral'], ['Transcrever áudios','audio voz texto','assistente','[data-rec=transcrever]','geral'],
+    ['Preencher o CRM sozinha','resumo ficha funil automatico','assistente','#iaCrm','geral'], ['Resumo do dia às 18h','relatorio email','assistente','#iaRes','geral'], ['Ajuda na caixa de mensagem','sugerir resposta reformular','assistente','[data-rec=ajuda]','geral'], ['Avisar cliente sem resposta','alerta 3 horas esperando','assistente','[data-rec=alertas]','geral'], ['Chave e uso da IA','gemini google api modelo custo consumo','assistente','#usoIA','geral'],
+    ['Automações do Instagram','manychat comentario story palavra dm','assistente','[data-mestre=automacoes]','auto'], ['Chatbot de menu','opcoes whatsapp sem ia','assistente','[data-mestre=bot]','bot'],
+    ['Nome do assistente','ia como atende','assistente','#iaN','config',1], ['Tom de voz da IA','formal animado jeito','assistente','#iaT','config',1], ['Esperar antes de responder','segundos demora ia','assistente','#iaE','config',1], ['O que a IA nunca faz','proibido regra','assistente','#iaNunca','config',1], ['Informações do negócio','endereco horario pagamento ia sabe','assistente','#iaB','config',1], ['O que a IA sabe','afirmacoes argumentos aprendizados objecoes conhecimento','assistente','.ck-saber','afirmacao',1],
+    ['Buscar leads com a IA','prospeccao captar','leads','#ldCorpo','busca'], ['Importar planilha de leads','excel csv lista contatos','leads','#ldCorpo','importar'], ['Roteiros de ligação','telefone script','leads','#ldCorpo','roteiros'],
+    ['Mensagens prontas: gerar toda noite','22h prospeccao automatico','leads','[data-rasc=rascAuto]','prontas'], ['Mensagens prontas: meta e limites','envios score ciclo leads novos prospeccao','leads','[data-rasc=rascAbert]','prontas']
+  ];
+  function achaAjustes(q){
+    var T = semAcento(q).split(/\s+/).filter(Boolean), log = iaLogado(), ids = itensCfg().reduce(function(a, g){ return a.concat(g.itens.map(function(i){ return i.id; })); }, ['estoque']);
+    if (!T.length) return [];
+    return AJUSTES.map(function(a, i){ return {a:a, i:i, n:semAcento(a[0] + ' ' + (window.I18n ? I18n.t(a[0]) : '')), s:semAcento(a[1])}; }).filter(function(x){
+      return ids.indexOf(x.a[2]) >= 0 && (!x.a[5] || log) && T.every(function(t){ return x.n.indexOf(t) >= 0 || (' ' + x.s).indexOf(' ' + t) >= 0; });
+    }).sort(function(x, y){ var f = function(z){ return T.every(function(t){ return z.n.indexOf(t) >= 0; }) ? 0 : 1; }; return f(x) - f(y) || x.i - y.i; }).slice(0, 8);
+  }
+  /* abre a tela certa, na parte certa, e destaca o ajuste */
+  function irAjuste(a){
+    var alvo = a[3], pt = a[4], t0 = Date.now();
+    if (a[2] === 'agendamento' && pt != null) agPasso = pt;
+    if (a[2] === 'leads' && pt) ldAba = pt;
+    if (a[2] === 'assistente'){ var sub = pt === 'config' || pt === 'afirmacao'; iaAbaSel = sub ? pt : 'geral'; if (!sub) atAba = pt; }
+    vai(a[2]); if (atual !== a[2]) return;
+    (function tenta(){
+      if (atual !== a[2]) return;
+      var el = alvo.charAt(0) === '@' ? $$('#vista .canal-card').filter(function(c){ return c.querySelector('.tt') && c.querySelector('.tt').textContent.indexOf(alvo.slice(1)) === 0; })[0] : $('#vista ' + alvo.split(',').join(',#vista '));
+      if (!el){ if (Date.now() - t0 < 5000) setTimeout(tenta, 120); return; }
+      var cx = el.closest('.linha-ch,.fd-regra,.canal-card,.campo,.aj-lin,.at-sep,.ag-dias,.ag-chips') || el;
+      cx.scrollIntoView({block:'center'}); cx.classList.remove('achou'); void cx.offsetWidth; cx.classList.add('achou'); setTimeout(function(){ cx.classList.remove('achou'); }, 2200);
+    })();
+  }
+  /* textos do tipo "conecte em Canais" são atalhos: data-ir leva ao lugar */
+  var ATALHO = {email:['', '', 'canais', '@E-mail'], canais:['', '', 'canais', '.canal-card'], instagram:['', '', 'canais', '.canal-card:has(.ic-duo),.canal-card:nth-child(2)'], push:['', '', 'ajustes', '#ajPush,.aj-conta']};
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-ir]'); if (b && ATALHO[b.getAttribute('data-ir')]){ e.preventDefault(); irAjuste(ATALHO[b.getAttribute('data-ir')]); } });
   /* Explicações longas das Configurações ficam atrás de um botão "i" ao lado do título e abrem no toque.
      Só textos de ajuda: avisos e estados (o que falta conectar, erros) continuam sempre à vista. */
   var AJUDA_MAX = 60, ajudaN = 0;
@@ -2654,18 +2712,30 @@
   function vConfig(){
     if (desktopLargo()){ vai('ajustes'); return; }
     $('#vista').innerHTML = '<div class="cfg-lista">' +
-      '<div class="cfg-busca"><input type="search" id="cfgQ" placeholder="Buscar nas configurações" aria-label="Buscar nas configurações" autocomplete="off"></div>' +
+      '<div class="cfg-busca"><input type="search" id="cfgQ" placeholder="Buscar nas configurações" aria-label="Buscar nas configurações" autocomplete="off"></div><div class="cfg-grupo-m" id="cfgAch" hidden></div>' +
       itensCfg().map(function(g){
         return '<div class="cfg-grupo-m"><div class="cfg-cat">' + esc(g.cat) + '</div><div class="cfg-bloco">' + g.itens.map(itemCfgHtml).join('') + '</div></div>';
       }).join('') + '<p class="nota-bot cfg-vazio" id="cfgVazio" hidden>Nada encontrado.</p></div>';
     var q = $('#cfgQ');
     q.oninput = function(){
-      var t = q.value.trim().toLowerCase(), alguma = false;
+      var t = semAcento(q.value.trim()), alguma = false, A = achaAjustes(t), ac = $('#cfgAch');
       $$('#vista .cfg-item').forEach(function(b){ var ok = !t || b.getAttribute('data-q').indexOf(t) >= 0; b.hidden = !ok; if (ok) alguma = true; });
-      $$('#vista .cfg-grupo-m').forEach(function(g){ g.hidden = !g.querySelector('.cfg-item:not([hidden])'); });
-      $('#cfgVazio').hidden = alguma;
+      $$('#vista .cfg-grupo-m:not(#cfgAch)').forEach(function(g){ g.hidden = !g.querySelector('.cfg-item:not([hidden])'); });
+      ac.innerHTML = A.length ? '<div class="cfg-cat">Ajustes</div><div class="cfg-bloco">' + A.map(function(x){ var v = VISTAS.filter(function(y){ return y.id === x.a[2]; })[0]; return '<div class="cfg-li"><button type="button" class="cfg-ach" data-aj-i="' + x.i + '"><span class="cfg-tx"><span class="t">' + x.a[0] + '</span><span class="d">' + esc(v.nome) + '</span></span><span class="seta" aria-hidden="true">›</span></button></div>'; }).join('') + '</div>' : '';
+      ac.hidden = !A.length;
+      $('#cfgVazio').hidden = alguma || !!A.length;
     };
-    $('#vista').onclick = function(e){ var b = e.target.closest('[data-v]'); if (b) vai(b.getAttribute('data-v')); };
+    $('#vista').onclick = function(e){
+      var l = e.target.closest('[data-lig]'), j = e.target.closest('[data-aj-i]'), b = e.target.closest('[data-v]');
+      if (j) return irAjuste(AJUSTES[+j.getAttribute('data-aj-i')]);
+      if (l){
+        var on = l.getAttribute('aria-checked') !== 'true', id = l.getAttribute('data-lig');
+        if (id === 'agendamento'){ if (!agLiga(on)) return; }
+        else { if (!S.ia) S.ia = {}; S.ia.ativo = on; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('IA de atendimento ' + (on ? '<b>ligada</b>. Ela já responde os clientes.' : '<b>desligada</b>.')); }
+        l.setAttribute('aria-checked', on); l.parentNode.querySelector('.cfg-tx .d').textContent = estadoCfg({id:id}).t; return;
+      }
+      if (b) vai(b.getAttribute('data-v'));
+    };
   }
   /* Leads: tudo o que traz leads e prepara a ligação, numa página só. */
   var LD_ABAS = [['busca','Buscar com a IA'], ['importar','Importar planilha'], ['roteiros','Roteiros de ligação'], ['prontas','Mensagens prontas'], ['extensao','Extensão do Chrome']];
@@ -3819,7 +3889,7 @@
   function htmlComentarios(){
     var topo = '<div class="com-barra"><span>' + (COM.itens ? comFiltrados().length + ' de ' + COM.itens.length + ' comentários' : '') + '</span><button type="button" class="btn peq" data-com-recarga' + (COM.carregando ? ' disabled' : '') + '>' + (COM.carregando ? 'Atualizando…' : 'Atualizar') + '</button></div>';
     if (COM.carregando && !COM.itens) return topo + '<div class="vazio">Carregando os comentários…</div>';
-    if (COM.erro) return topo + '<div class="vazio">' + esc(COM.erro) + '</div>';
+    if (COM.erro) return topo + '<div class="vazio">' + esc(COM.erro) + (/Canais/.test(COM.erro) ? '<div style="margin-top:12px"><button type="button" class="btn" data-ir="instagram">Abrir Canais</button></div>' : '') + '</div>';
     if (!COM.itens) return topo + '<div class="vazio">Toque em Atualizar para ver os comentários dos seus posts.</div>';
     var L = comFiltrados();
     return topo + (L.length ? L.map(cardComentario).join('') : '<div class="vazio">' + (COM.itens.length ? 'Nenhum comentário com esse filtro.' : 'Nenhum comentário nos últimos posts.') + '</div>');
@@ -5694,7 +5764,14 @@
   }
   function linkAgenda(a){ var d = limpaDominio(a.dominio); return d ? 'https://' + d + '/' : 'https://app.abertodigital.com/agendar/?e=' + encodeURIComponent(a.slug); }
   var agPasso = 0;
+  function agLiga(on){ // liga/desliga na hora (menu e tela); devolve false se faltar dia de atendimento
+    var a = agCfg(), pr = S.agenda && S.agenda.marca, tec = !iaLogado() || ehAgencia();
+    if (on && !Object.keys(a.dias || {}).length){ aviso('Marque pelo menos um dia de atendimento em Horários e salve.'); return false; }
+    S.agenda = Object.assign({}, a, {ativo:on}); if (!tec) S.agenda.marca = Object.assign({}, pr || {}); salva();
+    aviso(on ? 'Agendamento online <b>ligado</b>. Compartilhe o link com seus clientes.' : 'Agendamento online <b>desligado</b>.'); return true;
+  }
   function vAgendamento(){
+    var bb = $('#agBarra'); if (bb && !bb.hidden) return; // mudança em andamento: a sincronização não redesenha por cima
     var a = agCfg(), N = window.Nuvem, logado = N && N.logado && N.logado(), tec = !logado || ehAgencia(); // endereço e aparência: só a equipe da abertodigital
     var emailOk = N && N.canalLigado ? N.canalLigado('email') : false;
     var servs = S.produtos.filter(function(p){ return p.ativo !== false; });
@@ -5706,13 +5783,13 @@
         '<div class="campo"><label for="agDom">Endereço próprio <span class="nota-bot">(recomendado)</span></label><input id="agDom" value="' + esc(a.dominio || '') + '" placeholder="agendar.seusite.com.br" autocomplete="off" inputmode="url"></div>' +
         '<p class="nota-bot aj-campo">A página abre no endereço da sua marca. No painel do seu domínio, crie um registro <b>CNAME</b> com nome <b>agendar</b> apontando para <b>api.abertodigital.com</b>. O HTTPS é ativado sozinho no primeiro acesso.</p>'
         : '<div class="campo" style="margin-top:14px"><label>Endereço da sua página</label><div class="link-conv" data-sem-traducao>' + esc(linkAgenda(a).replace(/^https:\/\//, '').replace(/\/$/, '')) + '</div></div>') +
-        '<div class="bts-l"><button class="btn" id="agCopia" type="button">Copiar link</button><a class="btn" id="agAbre" target="_blank" rel="noopener" href="' + esc(linkAgenda(a)) + '">Abrir página</a></div>' +
+         '<div class="bts-l">' + (navigator.share ? '<button class="btn pri" id="agShare" type="button">Compartilhar</button>' : '') + '<button class="btn" id="agCopia" type="button">Copiar link</button><a class="btn" id="agAbre" target="_blank" rel="noopener" href="' + esc(linkAgenda(a)) + '">Abrir página</a></div>' +
         (logado ? '' : '<p class="aviso-dup" style="margin-top:12px">Na demonstração a página não recebe agendamentos. Entre na sua conta para ativar.</p>') +
       '</section>' +
       '<section class="painel"><h2>Confirmação</h2><div class="seg" id="agConf">' +
         '<button type="button" data-c="auto" aria-pressed="' + (a.confirmacao !== 'manual') + '">Automática</button><button type="button" data-c="manual" aria-pressed="' + (a.confirmacao === 'manual') + '">Eu aprovo cada pedido</button></div>' +
         '<p class="nota-bot" style="margin-top:8px">' + (a.confirmacao === 'manual' ? 'O pedido fica pendente na sua Agenda até você confirmar. O cliente recebe a resposta por e-mail.' : 'O horário livre escolhido pelo cliente já fica confirmado.') + '</p></section>' +
-      '<section class="painel"><h2>Horários de atendimento</h2><div class="ag-dias">' + [1,2,3,4,5,6,0].map(function(d){
+      '<section class="painel"><h2>Horários de atendimento</h2><button type="button" class="btn" id="agRep" style="margin-bottom:10px"></button><div class="ag-dias">' + [1,2,3,4,5,6,0].map(function(d){
         var j = (a.dias[String(d)] || [])[0];
         return '<div class="ag-dia"><label><input type="checkbox" data-dia="' + d + '"' + (j ? ' checked' : '') + '> ' + DIAS_SEM[d] + '</label>' +
           '<input type="time" data-ini="' + d + '" value="' + (j ? j.ini : '09:00') + '"' + (j ? '' : ' disabled') + '><span>até</span><input type="time" data-fim="' + d + '" value="' + (j ? j.fim : '18:00') + '"' + (j ? '' : ' disabled') + '></div>';
@@ -5726,9 +5803,9 @@
       '</section>' +
       '<section class="painel"><h2>Lembretes</h2>' +
         '<div class="grupo-t">Para o cliente</div>' + chips('lc', a.lembretesCliente) +
-        '<p class="nota-bot">' + (emailOk ? 'Saem pelo e-mail conectado da empresa. Pelo WhatsApp, quando o número estiver conectado e o cliente tiver falado com você nas últimas 24 horas.' : '<b>Conecte o e-mail da empresa em Canais</b> para os lembretes ao cliente saírem por e-mail. O WhatsApp entra quando o número estiver conectado.') + '</p>' +
+        '<p class="nota-bot">' + (emailOk ? 'Saem pelo e-mail conectado da empresa. Pelo WhatsApp, quando o número estiver conectado e o cliente tiver falado com você nas últimas 24 horas.' : '<button type="button" class="lk" data-ir="email">Conecte o e-mail da empresa</button> para os lembretes ao cliente saírem por e-mail. O WhatsApp entra quando o número estiver conectado.') + '</p>' +
         '<div class="grupo-t">Para você</div>' + chips('ld', a.lembretesDono) +
-        '<p class="nota-bot">Notificação neste aparelho. Ative em Conta → Notificações.</p>' +
+        '<p class="nota-bot">Chegam como notificação neste aparelho. <button type="button" class="lk" data-ir="push">Ver notificações</button></p>' +
         '<div class="campo"><label for="agAviso">Recado na confirmação e nos lembretes</label><textarea id="agAviso" rows="2" placeholder="Ex.: Chegue 5 minutos antes. Endereço: Rua..., 123.">' + esc(a.aviso) + '</textarea></div></section>' +
       '<div class="barra-salvar" id="agBarra" hidden><span>Mudanças não salvas</span><button class="btn pri" id="agSalva">Salvar</button></div></div>';
     (function(){ /* passos: uma parte por vez; todos os campos continuam na página e o botão salva tudo */
@@ -5748,11 +5825,24 @@
     $$('[data-ago]').forEach(function(x){ x.onchange = function(){ $('[data-agd="' + x.getAttribute('data-ago') + '"]').hidden = x.value !== 'agenda'; }; });
     $('#agAtivo').onclick = function(){ // salva só o ligar/desligar, na hora; o resto do formulário espera o botão Salvar
       var on = this.getAttribute('aria-checked') !== 'true';
-      if (on && !Object.keys(a.dias || {}).length){ aviso('Marque pelo menos um dia de atendimento em Horários e salve.'); return; }
-      a.ativo = on; S.agenda = Object.assign({}, a); if (!tec) S.agenda.marca = propria; salva();
-      this.setAttribute('aria-checked', on);
-      aviso(on ? 'Agendamento online <b>ligado</b>. Compartilhe o link com seus clientes.' : 'Agendamento online <b>desligado</b>.');
+      if (agLiga(on)){ a.ativo = on; this.setAttribute('aria-checked', on); }
     };
+    /* repetir o horário de um dia nos outros dias ligados: usa o último dia mexido (ou o primeiro ligado) */
+    var diaBase = null;
+    function repTexto(){
+      var L = $$('[data-dia]').filter(function(x){ return x.checked; }).map(function(x){ return x.getAttribute('data-dia'); }), b = $('#agRep');
+      var d = diaBase != null && L.indexOf(diaBase) >= 0 ? diaBase : L[0]; b.hidden = L.length < 2; if (d == null) return;
+      b.setAttribute('data-d', d); b.textContent = 'Repetir ' + DIAS_SEM[d].toLowerCase() + ' (' + $('[data-ini="' + d + '"]').value + ' às ' + $('[data-fim="' + d + '"]').value + ') nos outros dias';
+    }
+    $('#vista .ag-dias').addEventListener('input', function(e){ var d = e.target.getAttribute('data-ini') || e.target.getAttribute('data-fim'); if (d != null) diaBase = d; repTexto(); });
+    $('#vista .ag-dias').addEventListener('change', function(){ setTimeout(repTexto, 0); });
+    $('#agRep').onclick = function(){
+      var d = this.getAttribute('data-d'), i = $('[data-ini="' + d + '"]').value, f = $('[data-fim="' + d + '"]').value;
+      $$('[data-dia]').forEach(function(x){ var k = x.getAttribute('data-dia'); if (x.checked){ $('[data-ini="' + k + '"]').value = i; $('[data-fim="' + k + '"]').value = f; } });
+      $('#agBarra').hidden = false; aviso('Horário repetido nos dias ligados. Falta salvar.');
+    };
+    repTexto();
+    if ($('#agShare')) $('#agShare').onclick = function(){ navigator.share({title:CONFIG.empresa || 'Agendamento', text:'Agende seu horário:', url:linkAtual()}).catch(function(){}); };
     $$('[data-dia]').forEach(function(cb){ cb.onchange = function(){ var d = cb.getAttribute('data-dia'); $('[data-ini="' + d + '"]').disabled = $('[data-fim="' + d + '"]').disabled = !cb.checked; }; });
     var propria = Object.assign({}, (S.agenda && S.agenda.marca) || {});
     function linkAtual(){ return tec ? linkAgenda({slug:slugify($('#agSlug').value), dominio:$('#agDom').value}) : linkAgenda(a); }
@@ -5776,7 +5866,7 @@
       n.aviso = $('#agAviso').value.trim().slice(0, 400);
       S.produtos.forEach(function(p){ var so = $('[data-ago="' + p.id + '"]'), sd = $('[data-agd="' + p.id + '"]'); if (so){ p.agendavel = so.value === 'agenda'; p.orcavel = so.value === 'orcamento'; p.dur = +sd.value; } });
       if (n.ativo && !Object.keys(n.dias).length){ aviso('Marque pelo menos um dia de atendimento.'); return; }
-      S.agenda = n; salva();
+      S.agenda = n; salva(); $('#agBarra').hidden = true;
       aviso(n.ativo ? 'Agendamento online <b>ligado</b>. Compartilhe o link com seus clientes.' : 'Agendamento online salvo (desligado).');
       vAgendamento();
     };
@@ -6873,9 +6963,10 @@
       var g = t[0] ? L.filter(function(p){ return p.tipo === t[0]; }) : resto; if (!g.length) return '';
       return '<div class="cfg-grupo-m"><div class="cfg-cat">' + t[1] + '</div><div class="cfg-bloco">' + g.map(function(p){
         var nome = p.tipo === 'Pacote' ? Core.nomePacote(p.nome) : p.nome;
-        var ex = [p.agendavel ? 'Online: agenda' : p.orcavel ? 'Online: orçamento' : '', p.estoque == null ? '' : p.estoque === 0 ? 'Estoque zerado' : 'Estoque ' + p.estoque].filter(Boolean).join(' · ');
+        var ex = [p.agendavel ? 'Online: agenda' : p.orcavel ? 'Online: orçamento' : ''].filter(Boolean).join(' · ');
         return '<div class="pl-it' + (p.ativo === false ? ' off' : '') + '"><button type="button" class="pl-b" data-ed="' + p.id + '" aria-label="Editar ' + esc(nome) + '">' + (p.foto ? '<img class="prod-mini" src="' + esc(p.foto) + '" alt="">' : '') +
-          '<span class="cfg-tx"><span class="t">' + esc(nome) + '</span><span class="d">' + precoCurto(p) + '</span>' + (ex ? '<span class="d' + (p.estoque === 0 ? ' zero' : '') + '">' + ex + '</span>' : '') + '</span></button>' +
+          '<span class="cfg-tx"><span class="t">' + esc(nome) + '</span><span class="d">' + precoCurto(p) + '</span>' + (ex ? '<span class="d">' + ex + '</span>' : '') + '</span></button>' +
+          (p.estoque == null ? '' : '<button type="button" class="pl-e' + (p.estoque === 0 ? ' zero' : '') + '" data-ent="' + p.id + '" aria-label="Entrada de estoque de ' + esc(nome) + ', saldo ' + p.estoque + '">' + (p.estoque === 0 ? 'Acabou' : 'Estoque ' + p.estoque) + '<b aria-hidden="true">+</b></button>') +
           '<button class="chave" role="switch" aria-checked="' + (p.ativo !== false) + '" data-at="' + p.id + '" aria-label="Ativar ' + esc(nome) + '"></button></div>';
       }).join('') + '</div></div>';
     }).join('') || '<p class="nota-bot" style="margin:8px 4px">Nada encontrado.</p>';
@@ -6901,6 +6992,7 @@
     $('#novoP').onclick = function(){ modalProduto(); };
     $('#vista').onclick = function(e){
       var a = e.target.closest('[data-at]'), ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
+      var en = e.target.closest('[data-ent]'); if (en){ window.FidUI.entrada(+en.getAttribute('data-ent')); return; }
       if (del){ excluiProduto(+del.getAttribute('data-del')); return; }
       if (a){ var p = S.produtos.filter(function(x){ return x.id === +a.getAttribute('data-at'); })[0]; p.ativo = !p.ativo; salva(); a.setAttribute('aria-checked', p.ativo); var it = a.closest('.pl-it'); if (it) it.classList.toggle('off', !p.ativo); }
       if (ed) modalProduto(+ed.getAttribute('data-ed'));
@@ -7295,7 +7387,7 @@
     var sit = autoSt.situacao || {}, L = autoSt.automacoes || [];
     var faltaPerm = sit.instagram && sit.permissoes.length && sit.permissoes.indexOf('instagram_manage_comments') < 0;
     var faltaHook = sit.instagram && sit.webhook && sit.webhook.indexOf('comments') < 0;
-    var faixa = !sit.instagram ? '<div class="auto-aviso">Ligue o Instagram em <b>Configurações → Canais</b> para usar as automações.</div>'
+    var faixa = !sit.instagram ? '<div class="auto-aviso"><button type="button" class="lk" data-ir="instagram">Conecte o Instagram</button> para usar as automações.</div>'
       : (faltaPerm || faltaHook) ? '<div class="auto-aviso">Respostas de <b>story</b> e <b>DM</b> já funcionam em ' + esc(sit.instagram) + '. Para <b>comentários</b> falta ' +
           [faltaPerm ? 'a permissão de comentários no login da Meta (reconectar o Instagram em Canais)' : '', faltaHook ? 'assinar o aviso de comentários no app da Meta' : ''].filter(Boolean).join(' e ') + '.</div>'
       : '<div class="auto-ok">' + ic('ok') + 'Ligado em ' + esc(sit.instagram) + '</div>';

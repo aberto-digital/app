@@ -2247,7 +2247,7 @@
   if (!S || !S.contatos || !S.ia) S = (function(n){ if (S && S.contatos){ n.contatos = S.contatos.concat(n.contatos.filter(function(x){ return !S.contatos.some(function(y){ return y.id === x.id; }); })); } return n; })(semente());
   Core.garante(S);
   try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch (e) {}
-  function salva(){ try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch (e) {} }
+  function salva(){ try { localStorage.setItem(CHAVE, JSON.stringify(S)); window.__salvaFalhou = 0; } catch (e) { window.__salvaFalhou = Date.now(); /* memória do aparelho cheia: a cópia local fica defasada, então o envio ao servidor espera (core/nuvem.js) */ } }
   function contato(id){ for (var i = 0; i < S.contatos.length; i++) if (S.contatos[i].id === id) return S.contatos[i]; return null; }
   /* ========== CONVERSA "ASSISTENTE ABERTOCORE" (interna, compartilhada pela equipe) ========== */
   var convMovel = false; // no celular: conversa aberta por cima da lista
@@ -3510,6 +3510,7 @@
   function excluiConversa(c){
     if (!confirm('Excluir a conversa com ' + c.nome + '?\n\nApaga o contato, as mensagens e os compromissos dele no AbertoCore. As mensagens continuam no WhatsApp/Instagram/e-mail do cliente. N\u00e3o d\u00e1 para desfazer.')) return;
     var nome = c.nome;
+    if (window.Nuvem && Nuvem.apagou){ Nuvem.apagou('contatos', c.id); S.eventos.forEach(function(e){ if (e.contato === c.id) Nuvem.apagou('eventos', e.id); }); } // só o que a pessoa apaga de propósito sai do servidor
     S.contatos = S.contatos.filter(function(x){ return x.id !== c.id; });
     S.eventos = S.eventos.filter(function(e){ return e.contato !== c.id; });
     salva();
@@ -7341,6 +7342,7 @@
   function excluiProduto(id){
     var p = S.produtos.filter(function(x){ return x.id === id; })[0]; if (!p) return;
     if (!confirm('Excluir "' + p.nome + '"?\n\nEle sai da lista de produtos e serviços e das próximas propostas. Para só esconder, use a chave "Ativo". Não dá para desfazer.')) return;
+    if (window.Nuvem && Nuvem.apagou) Nuvem.apagou('produtos', id);
     S.produtos = S.produtos.filter(function(x){ return x.id !== id; });
     salva(); aviso('<b>' + esc(p.nome) + '</b> excluído.'); vProdutos();
   }

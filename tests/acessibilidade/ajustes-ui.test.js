@@ -73,8 +73,8 @@ const ativo = (page) => page.evaluate(() => { const a = document.activeElement; 
     await t('aviso de mensagem no celular cabe na barra superior e não cobre Voltar nem Notificações', async () => {
       await p.evaluate(() => { const d = document.createElement('div'); d.className = 'clica'; d.textContent = 'Nova mensagem de Teste'; document.querySelector('#aviso').appendChild(d) })
       await p.waitForTimeout(450) // espera a animação de entrada terminar
-      const r = await p.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(); const a = q('#aviso .clica'); return { baixo: a.bottom, topo: q('.topo').bottom, esq: a.left, dir: a.right, marca: q('#iaTopo svg').right, sino: q('#sinoBtn').left } })
-      assert.ok(r.baixo <= r.topo && r.esq >= r.marca && r.dir <= r.sino, JSON.stringify(r))
+      const r = await p.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(); const a = q('#aviso .clica'); return { baixo: a.bottom, topo: q('.topo').bottom, esq: a.left, dir: a.right, sino: q('#sinoBtn').left } })
+      assert.ok(r.baixo <= r.topo && r.esq >= 48 && r.dir <= r.sino, JSON.stringify(r))
     })
     await cel.ctx.close()
 

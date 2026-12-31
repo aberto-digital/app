@@ -1940,9 +1940,11 @@
     #vista .canais:has(>.cl){padding:0;gap:0}
     #vista .cl .tt{padding-left:16px}#vista .canal-card:is(.cl,.cl-nota){border:0;border-bottom:1px solid var(--linha);border-radius:0}
   }
-  /* celular: AbertoCore pequeno no meio da barra, com o nome da página embaixo; Voltar (ou a logo) à esquerda e o sino à direita */
+  /* celular: AbertoCore pequeno no meio da barra, com o nome da página embaixo; Voltar à esquerda (nas telas principais, nada) e o sino à direita */
   @media (max-width:760px){
     .topo .dir{margin-left:auto}
+    .topo .marca-ia-topo,.topo .tit .nv-ponto:not(.erro){display:none}
+    .topo .tit .nv-ponto{position:absolute;left:-14px;bottom:15px;width:9px;height:9px;margin:0;pointer-events:auto}.topo .tit .nv-ponto::before{content:"";position:absolute;inset:-17px}
     .topo .tit{position:absolute;left:50%;bottom:0;height:60px;transform:translateX(-50%);max-width:calc(100vw - 168px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;pointer-events:none}
     .topo .tit-marca{display:block;line-height:0;color:#0B1B33}html[data-tema="escuro"] .topo .tit-marca{color:#fff}
     .tit-marca svg{display:block;height:16px;width:auto}
@@ -2719,10 +2721,10 @@
 
   $('#iaRail').setAttribute('aria-label', 'abertodigital'); $('#iaTopo').setAttribute('aria-label', 'abertodigital · Conversas');
   var dicaRail = $('#iaRail .dica'); if (dicaRail) dicaRail.textContent = 'abertodigital';
-  /* bolinha de conectado (criada pelo core/nuvem.js) no canto do logo visível: barra lateral no computador, topo no celular */
+  /* bolinha de conectado (criada pelo core/nuvem.js) no canto da foto na barra lateral (computador) ou ao lado do nome da página (celular, só quando a conexão falha) */
   function poePonto(){
     var p = document.querySelector('.nv-ponto'); if (!p) return;
-    var alvo = matchMedia('(max-width:760px)').matches ? $('#iaTopo') : $('#trAv');
+    var alvo = matchMedia('(max-width:760px)').matches ? $('.topo .tit') : $('#trAv');
     if (alvo && p.parentNode !== alvo) alvo.appendChild(p);
     if (!p._sop){ p._sop = 1; p.addEventListener('click', function(e){ e.stopPropagation(); }); }
   }

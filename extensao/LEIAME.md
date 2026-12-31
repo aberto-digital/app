@@ -3,9 +3,9 @@
 Lê o Google Maps, a busca do Google e perfis do Instagram no navegador do cliente, com o login dele, e manda os leads para aprovação em **Leads → Buscar com a IA**. Só lê: não envia mensagens, não segue, não curte. Desenho: `docs/superpowers/specs/2026-12-24-extensao-chrome-leads-design.md`.
 
 ## Instalar (por enquanto, à mão)
-O cliente baixa o ZIP e vê o passo a passo em **Leads → Extensão do Chrome**. Mudou algo aqui? Suba a versão no `manifest.json` e em `VERSAO_EXT` (`core/busca-leads-ui.js`) e rode `extensao/empacota.sh`. Para testar a pasta direto:
+O cliente baixa o ZIP e vê o passo a passo em **Leads → Configurações do buscador de leads**. Mudou algo aqui? Suba a versão no `manifest.json` e em `VERSAO_EXT` (`core/busca-leads-ui.js`) e rode `extensao/empacota.sh`. Para testar a pasta direto:
 1. Chrome → `chrome://extensions` → ligue o **Modo do desenvolvedor** → **Carregar sem compactação** → escolha esta pasta (`extensao/`).
-2. No app, **Leads → Extensão do Chrome → Conectar extensão** mostra um código de 10 minutos.
+2. No app, **Leads → Configurações do buscador de leads → Conectar extensão** mostra um código de 10 minutos.
 3. Clique no ícone da extensão, leia e aceite o aviso e cole o código.
 4. Num perfil de busca, marque **Buscar também no meu navegador**. As tarefas chegam sozinhas, com o Chrome aberto, e o lote aparece em Buscar leads.
 

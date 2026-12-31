@@ -1,5 +1,5 @@
 /* =====================================================================
-   AbertoCore: abas "Buscar com a IA" e "Extensão do Chrome" da página Leads (plus).
+   AbertoCore: abas "Buscar com a IA" e "Configurações do buscador de leads" da página Leads (plus).
    Fala com /api/abertocore/busca (infra/pocketbase/pb_hooks/busca_leads.pb.js).
    O CRM entrega o contexto em window.AC antes de abrir a tela.
    ===================================================================== */
@@ -49,9 +49,9 @@
   }
   function fontesTxt(p) {
     var f = p.fontes || {}, a = [];
-    if (f.servidor) return 'Servidor: Google Maps' + (f.instagram ? ' + Instagram' : '');
+    if (f.servidor) return 'Busca automática' + (f.instagram ? ' + Instagram' : '');
     if (f.places !== false) a.push('Google Places'); if (f.apify) a.push('Instagram (extra)');
-    if (f.navegador) a.push('Meu navegador' + (f.instagram ? ' + Instagram' : ''));
+    if (f.navegador) a.push('Buscas manuais' + (f.instagram ? ' + Instagram' : ''));
     return a.join(' · ') || 'nenhuma';
   }
   function tabela(itens) {
@@ -68,100 +68,102 @@
     if (proposto) {
       prop = '<div class="bl-msg ia"><small>Perfil montado</small>' + quadro(proposto) +
         (amostra ? '<p class="nota-bot" style="margin:8px 0 4px">Amostra: ' + amostra.itens.length + ' lead(s) que se encaixam.</p>' + tabela(amostra.itens) + (amostra.erros.length ? '<p class="nota-bot">' + esc(amostra.erros.join(' ')) + '</p>' : '') : '') +
-        (st.servidor ? blocoOnde() : '<div class="bl-fontes"><label class="bl-modo"><input type="checkbox" id="blNav"' + (proposto.fontes && proposto.fontes.navegador ? ' checked' : '') + '> Buscar também no meu navegador (extensão do Chrome, sem custo de API)</label>' +
+        (st.servidor ? blocoOnde() : '<div class="bl-fontes"><label class="bl-modo"><input type="checkbox" id="blNav"' + (proposto.fontes && proposto.fontes.navegador ? ' checked' : '') + '> Buscar também pelo meu Chrome</label>' +
         (proposto.fontes && proposto.fontes.navegador ? '<label class="bl-modo"><input type="checkbox" id="blIg"' + (proposto.fontes.instagram ? ' checked' : '') + '> Incluir Instagram</label>' + (proposto.fontes.instagram ? '<p class="bl-erro">O Instagram proíbe coleta automatizada e pode limitar a sua conta. A extensão só lê, devagar e com teto baixo, mas o risco é seu. Você vê o aviso completo ao conectar a extensão.</p>' : '') : '') + '</div>') +
         '<div class="bl-bts"><label class="bl-modo">Aprovação <select id="blModo"><option value="manual">Eu aprovo cada varredura</option><option value="auto">Automática</option></select></label>' +
         (noServidor(proposto) ? '' : '<button class="btn" id="blAmostra"' + (ocupado ? ' disabled' : '') + '>Rodar amostra</button>') +
         '<button class="btn pri" id="blSalva"' + (ocupado ? ' disabled' : '') + '>' + (editId ? 'Salvar alterações' : 'Salvar e rodar todo dia') + '</button></div></div>';
     }
     return '<section class="painel"><h2 class="bl-h">' + (editId ? 'Ajustar busca' : 'Nova busca') + '<small>conversa com a IA</small></h2>' +
-      (msgs || '<p class="nota-bot">Conte quem você quer encontrar: o ramo, a cidade, quantos leads por dia e com que frequência. Ex.: "salões e barbearias em Arujá, 10 por dia, todo dia às 7h".</p>') + prop +
+      (msgs || '<p class="nota-bot">Ex.: "salões e barbearias em Arujá, 10 por dia, todo dia às 7h".</p>') + prop +
       (erro ? '<p class="bl-erro">' + esc(erro) + '</p>' : '') +
-      '<form id="blForm" class="bl-prompt"><input id="blTxt" type="text" placeholder="Descreva ou ajuste a busca…" autocomplete="off"' + (ocupado ? ' disabled' : '') + '><button class="bl-send" aria-label="Enviar"' + (ocupado ? ' disabled' : '') + '>↑</button></form></section>';
+      '<form id="blForm" class="bl-prompt"><input id="blTxt" type="text" placeholder="Quem você quer encontrar?" autocomplete="off"' + (ocupado ? ' disabled' : '') + '><button class="bl-send" aria-label="Enviar"' + (ocupado ? ' disabled' : '') + '>↑</button></form></section>';
   }
   // Onde a busca roda (só para quem tem a busca pelo servidor ligada).
   function noServidor(p) { return !!(p && p.fontes && p.fontes.servidor); }
   function blocoOnde() {
     var f = proposto.fontes = proposto.fontes || {}, op = function (v, on, t, d) { return '<label class="bl-op' + (on ? ' on' : '') + '"><input type="radio" name="blOnde" value="' + v + '"' + (on ? ' checked' : '') + '><span><b>' + t + '</b><small>' + d + '</small></span></label>'; };
     return '<fieldset class="bl-onde"><legend>Onde rodar</legend>' +
-      op('servidor', !!f.servidor, 'Servidor', 'Roda sozinha, com o computador desligado. Usa a cota do Apify; se ela acabar antes da meta, o seu Chrome continua.') +
-      op('navegador', !f.servidor, 'Meu Chrome', 'Usa a extensão, sem custo. O Chrome precisa ficar aberto.') + '</fieldset>' +
+      op('servidor', !!f.servidor, 'Busca automática', 'Roda sozinha, com o computador desligado.') +
+      op('navegador', !f.servidor, 'Buscas manuais', 'Usa o seu Chrome aberto no computador.') + '</fieldset>' +
       '<div class="bl-fontes"><label class="bl-modo"><input type="checkbox" id="blIg"' + (f.instagram ? ' checked' : '') + '> Incluir Instagram</label></div>' +
-      (f.servidor && !st.servidor.chave ? '<p class="bl-erro">Falta a chave do Apify para esta busca rodar. <button class="bl-link" data-ir="extensao">Colocar a chave</button></p>' : '') +
+      (f.servidor && !st.servidor.chave ? '<p class="bl-erro">Falta configurar a busca automática. <button class="bl-link" data-ir="extensao">Configurar</button></p>' : '') +
       (!f.servidor && f.instagram ? '<p class="bl-erro">O Instagram proíbe coleta automatizada e pode limitar a sua conta. A extensão só lê, devagar e com teto baixo, mas o risco é seu.</p>' : '');
   }
   function usd(n) { return 'US$ ' + (Number(n) || 0).toFixed(2).replace('.', ','); }
+  function blocoUso() {
+    var pct = st.teto ? Math.min(100, Math.round(st.usado / st.teto * 100)) : 0;
+    return '<section class="painel"><h2 class="bl-h">Uso do plano</h2><div class="bl-meta"><span>Leads neste mês</span><b>' + st.usado + ' de ' + st.teto + '</b></div><div class="bl-bar"><i style="width:' + pct + '%"></i></div></section>';
+  }
   function blocoServidor() {
     var s = st.servidor; if (!s || !st.agencia) return '';
     var c = s.cota, pct = c ? Math.min(100, Math.round(c.usado / c.teto * 100)) : 0;
-    return '<section class="painel"><h2 class="bl-h">Busca pelo servidor<small>' + (s.chave ? 'pronta' : 'falta a chave') + '</small></h2>' +
-      '<p class="nota-bot">Lê o Google Maps, o Google e perfis públicos do Instagram pelo Apify, sem o seu login e sem o Chrome aberto. Só a abertodigital vê esta parte.</p>' +
-      (c ? '<div class="bl-bar"><i style="width:' + pct + '%"></i></div><div class="bl-meta"><span>Cota do mês: ' + usd(c.usado) + ' de ' + usd(c.teto) + '</span><span>' + (c.fim ? 'Renova em ' + esc(new Date(Date.parse(c.fim) + 1000).toLocaleDateString('pt-BR')) : '') + '</span></div>' : '') +
-      '<p class="nota-bot">Ao chegar em ' + usd(c ? c.teto : 4.75) + ', a busca para até a cota renovar.</p>' +
+    return '<section class="painel"><h2 class="bl-h">Busca automática<small>' + (s.chave ? 'pronta' : 'falta a chave') + '</small></h2>' +
+      (c ? '<div class="bl-meta"><span>Custo neste mês</span><b>' + usd(c.usado) + ' de ' + usd(c.teto) + '</b></div><div class="bl-bar"><i style="width:' + pct + '%"></i></div>' + (c.fim ? '<p class="nota-bot" style="margin-top:8px">Renova em ' + esc(new Date(Date.parse(c.fim) + 1000).toLocaleDateString('pt-BR')) + '.</p>' : '') : '') +
       (s.chave ? '<div class="bl-bts"><button class="btn bl-del" id="blChaveApaga"' + (ocupado ? ' disabled' : '') + '>Remover a chave</button></div>' :
-        '<form id="blChaveForm" class="bl-chave"><label for="blChave">Chave do Apify</label><div><input id="blChave" type="password" autocomplete="off" spellcheck="false" placeholder="apify_api_…"' + (ocupado ? ' disabled' : '') + '><button class="btn pri"' + (ocupado ? ' disabled' : '') + '>Salvar chave</button></div></form>' +
+        '<form id="blChaveForm" class="bl-chave"><label for="blChave">Chave da busca automática</label><div><input id="blChave" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui"' + (ocupado ? ' disabled' : '') + '><button class="btn pri"' + (ocupado ? ' disabled' : '') + '>Salvar chave</button></div></form>' +
         ajuda('chave', 'Como pegar a chave', true, [
           'Crie a conta gratuita em <a href="https://console.apify.com/sign-up" target="_blank" rel="noopener">console.apify.com</a>. Não precisa de cartão.',
           'Abra <a href="https://console.apify.com/settings/integrations" target="_blank" rel="noopener">Settings, API &amp; Integrations</a>.',
-          'Copie o token pessoal (Personal API token), que começa com apify_api_.',
+          'Copie o token pessoal (Personal API token).',
           'Cole no campo acima e clique em <b>Salvar chave</b>. O app confere na hora e guarda só no servidor.'])) + '</section>';
   }
   // O que aconteceu com a busca pelo navegador: sem isso "Rodar agora" parece não fazer nada.
   function situacaoBusca(p) {
-    if (recado && recado.id === p.id && recado.txt) return '<p class="nota-bot">' + esc(recado.txt) + '</p>';
-    var srv = noServidor(p.perfil);
+    if (recado && recado.id === p.id && recado.txt) return '<p class="nota-bot">' + esc(semNome(recado.txt)) + '</p>';
+    var srv = noServidor(p.perfil), ir = function (txt, bt) { return '<p class="bl-erro">' + txt + ' <button class="bl-link" data-ir="extensao">' + bt + '</button></p>'; };
     if (!srv && !(p.perfil.fontes && p.perfil.fontes.navegador)) return '';
-    if (srv && !(st.servidor && st.servidor.chave)) return '<p class="bl-erro">Falta a chave do Apify para esta busca rodar. <button class="bl-link" data-ir="extensao">Colocar a chave</button></p>';
+    if (srv && !(st.servidor && st.servidor.chave)) return ir('Falta configurar a busca automática.', 'Configurar');
+    if (!srv && ext && !ext.extensoes.length) return ir('Conecte o seu Chrome para esta busca rodar.', 'Conectar');
     var t = ext && ext.tarefas.filter(function (x) { return x.perfil_id === p.id; })[0];
-    if (!srv && ext && !ext.extensoes.length) return '<p class="bl-erro">Conecte a extensão do Chrome para esta busca rodar. <button class="bl-link" data-ir="extensao">Conectar</button></p>';
     if (!t) return '';
-    if (esperaHora(t)) { // bateu o teto por hora sem chegar à meta: volta sozinha
-      var a = t.resultado || {}, h0 = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje.novos : 0;
-      return '<p class="nota-bot">' + (h0 ? '<b>' + h0 + (h0 === 1 ? ' lead novo' : ' leads novos') + '</b> até agora' : 'Nenhum lead novo até agora') + (a.atualizados ? ' e ' + a.atualizados + (a.atualizados === 1 ? ' contato' : ' contatos') + ' com dados novos' : '') + '. A busca continua sozinha às ' + horaTxt(t.depois) + ', com o Chrome aberto.' + (h0 ? { espera: ' O que já chegou espera a sua aprovação nesta tela.', leads: ' ' + verLeads(t), revisto: ' Você já revisou o que chegou.' }[ondeEstao(p, t)] : '') + '</p>';
-    }
-    if (t.estado === 'pendente' && t.passou) return '<p class="nota-bot">O limite do Apify acabou antes da meta. ' + (chromeAberto() ? 'O seu Chrome continua a busca em até 1 minuto.' : '<b>Abra o Chrome no computador</b> para a busca continuar por ele ainda hoje.') + '</p>';
-    if (t.estado === 'pendente' && t.onde === 'servidor') return '<p class="nota-bot">Na fila: o servidor começa em até 1 minuto. Pode fechar o app e o computador.</p>';
-    if (t.estado === 'pendente') return '<p class="nota-bot">Na fila: a extensão começa em até 1 minuto, com o Chrome aberto.</p>';
-    if (t.estado === 'em_andamento') return aoVivo(t.progresso, t.iniciada, t.onde === 'servidor', !!st.servidor);
-    if (t.estado === 'falhou') return '<p class="bl-erro">A busca de hoje falhou: ' + esc(motivoTxt(t.motivo)) + ' Clique em Rodar agora para tentar de novo.</p>';
+    if (t.estado === 'falhou') return '<p class="bl-erro">A busca de hoje falhou: ' + esc(motivoTxt(t.motivo)) + '</p>';
+    if (t.estado === 'em_andamento') return aoVivo(t.progresso, t.onde === 'servidor');
+    if (t.estado === 'pendente' && t.onde !== 'servidor' && !esperaHora(t) && !chromeAberto()) return '<p class="nota-bot">Abra o Chrome no computador para a busca continuar.</p>';
     if (t.dia !== st.dia) return '';
-    var r = t.resultado, mot = t.motivo ? ' ' + esc(t.motivo) : '';
-    if (!r) return '<p class="nota-bot">Busca de hoje concluída.' + mot + '</p>';
-    var pl = function (n, um, muitos) { return n + ' ' + (n === 1 ? um : muitos); }, partes = [];
-    if (r.novos) partes.push('<b>' + pl(r.novos, 'lead novo', 'leads novos') + '</b>');
-    if (r.atualizados) partes.push(pl(r.atualizados, 'contato com dados novos', 'contatos com dados novos'));
-    if (!partes.length) return '<p class="nota-bot">Busca concluída sem leads novos' + (r.existentes ? ': ' + pl(r.existentes, 'encontrado já estava', 'encontrados já estavam') + ' na sua base' : ' para os filtros (' + esc(filtrosTxt(p.perfil)) + ')') + '.' + mot + '</p>';
-    return '<p class="nota-bot">Busca concluída: ' + partes.join(' e ') + { espera: ', esperando a sua aprovação nesta tela.', leads: ' em Conversas > Leads. ' + verLeads(t), revisto: '. Você já revisou esta lista.' }[ondeEstao(p, t)] + mot + '</p>';
+    var h = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje.novos : 0;
+    if (!h) return t.estado === 'concluida' ? '<p class="nota-bot">Nenhum lead novo hoje.</p>' : '';
+    return { espera: '<p class="nota-bot">Os leads esperam a sua aprovação.</p>', leads: '<p class="bl-ver">' + verLeads(t) + '</p>', revisto: '' }[ondeEstao(p, t)];
   }
-  // Busca rodando agora: barra animada, o que a extensão está lendo e quanto já leu (vem da extensão a cada poucos segundos).
-  // Placar de hoje de cada um dentro da busca: o que o servidor (Apify) trouxe e o que o Chrome trouxe.
   function chromeAberto() { return !!ext && ext.extensoes.some(function (x) { return Date.parse(String(x.ultimo_uso).replace(' ', 'T')) > Date.now() - 5 * 60000; }); }
+  // As barrinhas de hoje de cada tipo dentro da busca. servidor = busca automática; navegador = buscas manuais (pelo Chrome da pessoa).
+  var NOMES = { servidor: 'Busca automática', navegador: 'Buscas manuais' };
   function placar(p) {
-    if (!st.servidor || !ext) return '';
-    var srv = noServidor(p.perfil); if (!srv && !(p.perfil.fontes && p.perfil.fontes.navegador)) return '';
+    if (!ext) return '';
+    var srv = noServidor(p.perfil), nav = !!(p.perfil.fontes && p.perfil.fontes.navegador); if (!srv && !nav) return '';
     var t = ext.tarefas.filter(function (x) { return x.perfil_id === p.id && x.dia === st.dia; })[0] || null;
     var por = (t && t.por) || {}, agora = t ? t.onde : '', alvo = (t && t.alvo) || p.perfil.meta;
     if (t && !t.por && t.resultado) por[agora] = { novos: t.resultado.novos || 0, lidos: 0 };
-    var fim = function () { return { concluida: 'terminou por hoje', falhou: 'parou com erro' }[t.estado]; };
-    var linha = function (k, nome, estado) {
-      var d = por[k] || { novos: 0, lidos: 0 }, vivo = !!t && agora === k && t.estado === 'em_andamento', pr = (vivo && t.progresso) || {};
-      var lidos = k === 'servidor' ? Math.max(d.lidos, pr.lidos || 0) : d.lidos + (pr.lidos || 0), pct = Math.min(100, Math.round(d.novos / alvo * 100));
-      return '<div class="bl-fo ' + k + (vivo ? ' vivo' : '') + '"><div class="bl-fo-t"><b>' + nome + '</b><span>' + (vivo ? '<i class="bl-pulso"></i>buscando agora' : estado) + '</span></div>' +
-        '<div class="bl-fo-b" role="progressbar" aria-label="' + nome + '" aria-valuemin="0" aria-valuemax="' + alvo + '" aria-valuenow="' + d.novos + '"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="bl-fo-n"><span><b>' + d.novos + '</b> ' + (d.novos === 1 ? 'lead novo' : 'leads novos') + '</span><span>' + lidos + (lidos === 1 ? ' lido' : ' lidos') + '</span></div></div>';
+    var fim = function () { return /limite|cota/i.test(t.motivo || '') && t.estado === 'concluida' ? 'limite atingido' : { concluida: 'terminou por hoje', falhou: 'parou com erro' }[t.estado]; };
+    var linha = function (k, estado) {
+      var d = por[k] || { novos: 0 }, vivo = !!t && agora === k && t.estado === 'em_andamento', pct = Math.min(100, Math.round(d.novos / alvo * 100));
+      return '<div class="bl-fo ' + k + (vivo ? ' vivo' : '') + '"><div class="bl-fo-t"><b>' + NOMES[k] + '</b><span>' + (vivo ? '<i class="bl-pulso"></i>buscando agora' : estado) + '</span></div>' +
+        '<div class="bl-fo-l"><div class="bl-fo-b" role="progressbar" aria-label="' + NOMES[k] + ' hoje" aria-valuemin="0" aria-valuemax="' + alvo + '" aria-valuenow="' + d.novos + '"><i style="width:' + pct + '%"></i></div><b>' + d.novos + '</b></div></div>';
     };
     var o = '';
-    if (srv || por.servidor) o += linha('servidor', 'Servidor (Apify)', !st.servidor.chave ? 'falta a chave' : !t ? 'ainda não rodou hoje' : agora === 'servidor' ? fim() || 'na fila' : t.passou ? 'limite atingido' : 'já rodou hoje');
-    o += linha('navegador', 'Meu Chrome', !ext.extensoes.length ? 'não conectado' : agora !== 'navegador' ? (srv ? 'entra se o limite do Apify acabar' : 'ainda não rodou hoje') : fim() || (esperaHora(t) ? 'volta às ' + horaTxt(t.depois) : chromeAberto() ? 'na fila' : 'esperando o Chrome abrir'));
+    if (srv || por.servidor) o += linha('servidor', !(st.servidor && st.servidor.chave) ? 'não configurada' : !t ? 'ainda não rodou hoje' : agora === 'servidor' ? fim() || 'na fila' : t.passou ? 'limite atingido' : '');
+    o += linha('navegador', !ext.extensoes.length ? 'não conectado' : agora !== 'navegador' ? (srv ? '' : 'ainda não rodou hoje') : fim() || (esperaHora(t) ? 'volta às ' + horaTxt(t.depois) : chromeAberto() ? 'na fila' : 'esperando o Chrome'));
     return '<div class="bl-placar">' + o + '</div>';
   }
-  function aoVivo(pr, iniciada, srv, comPlacar) {
+  // Quantos leads cada tipo já trouxe: total até hoje e a soma por dia. O servidor manda até 7 dias, desde o primeiro dia de busca.
+  function blocoTotais() {
+    var x = ext && ext.totais; if (!x) return '';
+    var ks = ['servidor', 'navegador'].filter(function (k) { return x[k].total || (k === 'servidor' ? st.servidor : st.perfis.some(function (p) { return p.perfil.fontes && p.perfil.fontes.navegador; })); });
+    if (!ks.length || !x[ks[0]].dias.length && !ks.some(function (k) { return x[k].total; })) return '';
+    var topo = Math.max.apply(null, [1].concat(ks.map(function (k) { return Math.max.apply(null, [0].concat(x[k].dias.map(function (d) { return d.novos; }))); })));
+    return '<section class="painel bl-kpis" aria-label="Leads encontrados por tipo de busca">' + ks.map(function (k) {
+      var d = x[k].dias, n = d.length, s = d.reduce(function (a, b) { return a + b.novos; }, 0);
+      return '<div class="bl-kpi ' + k + '"><h2>' + NOMES[k] + '</h2><div class="bl-kpi-n"><b>' + x[k].total + '</b><span>' + (x[k].total === 1 ? 'lead' : 'leads') + ' até hoje</span></div>' +
+        (n ? '<div class="bl-dias" aria-hidden="true">' + d.map(function (i) {
+          return '<div><b>' + i.novos + '</b><i style="height:' + (i.novos ? Math.max(4, Math.round(i.novos / topo * 44)) : 2) + 'px"></i><span>' + (i.dia === st.dia ? 'hoje' : DIAS[new Date(i.dia + 'T12:00:00Z').getUTCDay()]) + '</span></div>'; }).join('') + '</div>' +
+          '<p><b>' + s + '</b> ' + (n === 1 ? 'hoje' : 'nos últimos ' + n + ' dias') + '</p>' : '') + '</div>';
+    }).join('') + '</section>';
+  }
+  // Busca rodando agora: o que está sendo lido (vem a cada poucos segundos) e o aviso quando o sinal some.
+  function aoVivo(pr, srv) {
     var seg = pr && pr.em ? Math.max(0, Math.round((Date.now() - Date.parse(pr.em)) / 1000)) : null;
-    var txt = pr && pr.texto ? esc(pr.texto) : srv ? 'Começando a busca' : 'Abrindo a janela da busca';
-    var cont = pr ? (comPlacar ? '' : '<span><b>' + (pr.lidos || 0) + '</b> lidos</span>') + '<span><b>' + (pr.candidatos || 0) + '</b> candidatos</span>' : '';
-    var ini = iniciada ? '<span>desde ' + horaTxt(iniciada) + '</span>' : '';
-    var vel = seg !== null && seg > 180 ? '<span class="bl-vel">sem sinal ' + (srv ? 'do servidor' : 'da extensão') + ' há ' + Math.round(seg / 60) + ' min' + (srv ? '' : ': confira se o Chrome está aberto') + '</span>' : '';
-    return '<div class="bl-vivo" role="status"><div class="bl-vivo-t"><i class="bl-pulso"></i><b>Buscando agora</b></div><div class="bl-vivo-x">' + txt + '</div>' + (comPlacar ? '' : '<div class="bl-vivo-b"><i></i></div>') + '<div class="bl-vivo-n">' + cont + ini + vel + '</div><div class="bl-vivo-d">Pode fechar o aplicativo ou usar o celular: quando a busca terminar, você recebe um aviso aqui e uma notificação.' + (srv ? ' A busca roda no servidor: pode desligar o computador.' : ' Não feche a janela da busca no computador.') + '</div></div>';
+    return '<p class="nota-bot" role="status">' + (pr && pr.texto ? esc(semNome(pr.texto)) : 'Começando a busca') + (pr && pr.lidos ? ' · ' + pr.lidos + (pr.lidos === 1 ? ' lido' : ' lidos') : '') + '</p>' +
+      (seg !== null && seg > 180 ? '<p class="bl-vel">Sem sinal há ' + Math.round(seg / 60) + ' min' + (srv ? '.' : '. Confira se o Chrome está aberto.') + '</p>' : '');
   }
   function rodadasDe(t) { return t.dia + '-' + t.perfil_id + '-'; } // todas as rodadas de hoje desta busca
   function verLeads(t) { return '<button class="bl-link" data-ver-leads="' + esc(rodadasDe(t)) + '">Ver os leads</button>'; }
@@ -173,8 +175,11 @@
   }
   function esperaHora(t) { return t.estado === 'pendente' && Date.parse(t.depois || '') > Date.now(); }
   function horaTxt(iso) { return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+  function semNome(m) { // textos guardados antes de 31/12/2026 citavam a ferramenta por trás da busca automática
+    return String(m || '').replace(/cota gratuita do Apify/gi, 'cota da busca automática').replace(/\bdo Apify\b/gi, 'da busca automática').replace(/\b(o )?Apify\b/gi, function (x, o) { return (o === 'O ' ? 'A ' : o ? 'a ' : '') + 'busca automática'; });
+  }
   function motivoTxt(m) {
-    m = String(m || '');
+    m = semNome(m);
     if (/^janela|No tab with id/i.test(m)) return 'a janela da busca foi fechada antes de terminar.';
     return m.replace(/^\w+:\s*/, '') || 'motivo não informado.';
   }
@@ -186,20 +191,18 @@
     relogio = setTimeout(function () { if (!document.getElementById('blRaiz')) return; var k = document.getElementById('blChave'); if (ocupado || document.hidden || (k && k.value)) return acompanha(); carrega(true); }, perto ? 6000 : 120000);
   }
   function cartaoPerfil(p) {
-    var s = p.stats || {}, h = s.hoje && s.hoje.dia === st.dia ? s.hoje : null, meta = p.perfil.meta;
-    var pct = h ? Math.min(100, Math.round(h.novos / meta * 100)) : 0;
+    var s = p.stats || {}, h = s.hoje && s.hoje.dia === st.dia ? s.hoje.novos : 0;
     return '<div class="bl-sp"><div class="bl-t"><b>' + esc(p.nome) + '</b><span class="bl-tag' + (p.ativo ? '' : ' off') + '">' + (p.ativo ? 'Ativa' : 'Pausada') + '</span></div>' +
-      '<div class="bl-s">' + esc((p.perfil.cidades || []).join(', ')) + ' · ' + esc(filtrosTxt(p.perfil)) + ' · ' + esc(recorrTxt(p.perfil)) + '</div>' +
-      '<div class="bl-num"><div><b>' + (s.encontrados || 0) + '</b><span>encontrados</span></div><div><b>' + (s.novos || 0) + '</b><span>novos</span></div><div><b>' + (s.atualizados || 0) + '</b><span>atualizados</span></div><div><b>' + (s.aprovados || 0) + '</b><span>aprovados</span></div></div>' +
-      '<div class="bl-bar"><i style="width:' + pct + '%"></i></div><div class="bl-meta"><span>Hoje: ' + (h ? h.novos : 0) + ' de ' + meta + ' (meta)</span><span>Aprovação ' + (p.modo === 'auto' ? 'automática' : 'manual') + '</span></div>' +
+      '<div class="bl-s">' + esc((p.perfil.cidades || []).join(', ')) + (filtrosTxt(p.perfil) === 'sem filtros' ? '' : ' · ' + esc(filtrosTxt(p.perfil))) + ' · ' + esc(recorrTxt(p.perfil)) + '</div>' +
+      '<div class="bl-hoje"><b>' + h + '</b> de ' + p.perfil.meta + ' leads hoje</div>' +
       placar(p) + situacaoBusca(p) +
       '<div class="bl-bts"><button class="btn" data-rodar="' + p.id + '"' + (ocupado ? ' disabled' : '') + '>Rodar agora</button><button class="btn" data-edita="' + p.id + '">Editar</button><button class="btn" data-pausa="' + p.id + '">' + (p.ativo ? 'Pausar' : 'Reativar') + '</button><button class="btn bl-del" data-apaga="' + p.id + '">Apagar</button></div></div>';
   }
-  function blocoSalvas() {
-    var ativas = st.perfis.filter(function (p) { return p.ativo; }).length;
-    return '<section class="painel"><h2 class="bl-h">Buscas salvas<small>' + ativas + ' ativa(s)</small></h2>' +
-      (st.perfis.length ? '<div class="bl-lista">' + st.perfis.map(cartaoPerfil).join('') + '</div>' : '<p class="nota-bot">Nenhuma busca salva ainda. Crie a primeira na conversa acima.</p>') +
-      '<p class="nota-bot">Uso do plano neste mês: ' + st.usado + ' de ' + st.teto + ' leads. Os aprovados vão para Conversas > Leads.</p></section>';
+  function blocoSalvas() { // ativas primeiro; as pausadas ficam em um bloco próprio, só quando houver
+    return [['Buscas ativas', true], ['Buscas pausadas', false]].map(function (g) {
+      var l = st.perfis.filter(function (p) { return !!p.ativo === g[1]; });
+      return l.length ? '<section class="painel"><h2 class="bl-h">' + g[0] + (l.length > 1 ? '<small>' + l.length + '</small>' : '') + '</h2><div class="bl-lista">' + l.map(cartaoPerfil).join('') + '</div></section>' : '';
+    }).join('');
   }
   function blocoLote(l) {
     var p = st.perfis.filter(function (x) { return x.id === l.perfil_id; })[0];
@@ -207,7 +210,7 @@
     var n = Object.keys(s).filter(function (k) { return s[k]; }).length;
     var rot = { novo: '<b class="bl-novo">Novo</b>', atualizacao: '<b class="bl-atu">Atualização: + ' + 'dados</b>', existente: '<span class="bl-ex">Já existia, sem novidade</span>' };
     return '<section class="painel"><h2 class="bl-h">Para aprovar · ' + esc(p ? p.nome : 'busca') + '<small>varredura de ' + esc(l.dia.split('-').reverse().join('/')) + '</small></h2>' +
-      (l.erros.length ? '<p class="bl-erro">' + esc(l.erros.join(' ')) + '</p>' : '') +
+      (l.erros.length ? '<p class="bl-erro">' + esc(semNome(l.erros.join(' '))) + '</p>' : '') +
       '<table class="bl-tab"><tr><th></th><th>Negócio</th><th>Situação</th><th>Contato</th><th>Nota</th><th>Score</th></tr>' + l.itens.map(function (c) {
         var tx = c.situacao === 'atualizacao' ? '<b class="bl-atu">Atualização: + ' + esc((c.mudou || []).join(', ')) + '</b>' : rot[c.situacao];
         return '<tr><td><input type="checkbox" data-sel="' + l.id + '" value="' + esc(c.id) + '"' + (s[c.id] ? ' checked' : '') + (c.situacao === 'existente' ? ' disabled' : '') + '></td><td>' + esc(c.empresa) + '</td><td>' + tx + '</td><td>' + esc(c.tel || (c.ig ? '@' + c.ig : '') || '—') + '</td><td>' + esc(c.nota || '') + '</td><td title="' + esc(c.motivo || '') + '">' + (c.score == null ? '' : esc(c.score)) + '</td></tr>';
@@ -228,7 +231,7 @@
         'Clique em <b>Carregar sem compactação</b> e escolha a pasta <b>abertocore-extensao</b>.',
         'Aqui, clique em <b>Conectar extensão</b> para gerar o código.',
         'Clique no ícone da extensão, ao lado da barra de endereço, leia o aviso, marque que aceita e cole o código.',
-        'Na aba <b>Buscar com a IA</b>, crie uma busca, ou clique em <b>Editar</b> em uma salva, e marque <b>' + (st.servidor ? 'Meu Chrome' : 'Buscar também no meu navegador') + '</b>. Ela roda com o Chrome aberto.']) +
+        'Na aba <b>Buscar com a IA</b>, crie uma busca, ou clique em <b>Editar</b> em uma salva, e marque <b>' + (st.servidor ? 'Buscas manuais' : 'Buscar também pelo meu Chrome') + '</b>. Ela roda com o Chrome aberto.']) +
       ajuda('atualizar', 'Como atualizar', false, [
         'Abra ' + pag + ' e veja a versão da extensão do AbertoCore. Se já for ' + VERSAO_EXT + ', está tudo certo.',
         'Se for menor, baixe o arquivo e substitua os arquivos da pasta onde você instalou pelos novos.',
@@ -237,8 +240,8 @@
   function blocoExtensao() {
     var conectada = ext && ext.extensoes.length;
     var u = ext && ext.tarefas.filter(function (x) { return x.onde !== 'servidor'; })[0];
-    return '<section class="painel"><h2 class="bl-h">Extensão do Chrome<small>' + (conectada ? 'conectada' : 'não conectada') + '</small></h2>' +
-      '<p class="nota-bot">Busca no seu navegador, com o seu login, sem custo de API. Só lê (Google Maps, Google e, se você ligar, Instagram) e funciona com o Chrome aberto. Os leads chegam na aba <button class="bl-link" data-ir="busca">Buscar com a IA</button>.</p>' +
+    return '<section class="painel"><h2 class="bl-h">Buscas manuais<small>' + (conectada ? 'conectada' : 'não conectada') + '</small></h2>' +
+      '<p class="nota-bot">Faz as buscas manuais pelo seu Chrome, com ele aberto no computador.</p>' +
       (conectada ? ext.extensoes.map(function (x) { return '<div class="bl-sp"><div class="bl-t"><b>' + esc(x.nome) + '</b><button class="btn bl-del" data-desc-ext="' + x.id + '">Desconectar</button></div><div class="bl-s">Última vez: ' + esc(x.ultimo_uso ? new Date(x.ultimo_uso).toLocaleString('pt-BR') : '—') + '</div></div>'; }).join('') : '') +
       (u ? '<p class="nota-bot">Última tarefa (' + esc(u.dia.split('-').reverse().join('/')) + '): ' + esc({ pendente: 'esperando a extensão', em_andamento: 'em andamento', concluida: 'concluída', falhou: 'falhou' }[u.estado] || u.estado) + (u.motivo ? ' · ' + esc(motivoTxt(u.motivo)) : '') + '</p>' : '') +
       (codigo ? '<div class="bl-perfil"><p style="margin:0 0 6px">Cole este código na extensão (vale ' + codigo.expira_em_min + ' minutos, uso único):</p><p style="font:700 22px/1.2 ui-monospace,monospace;letter-spacing:2px;margin:0">' + esc(codigo.codigo) + '</p></div>' : '') +
@@ -246,11 +249,9 @@
       '<div class="bl-bts"><a class="btn' + (conectada ? '' : ' pri') + '" id="blBaixa" href="' + ZIP_EXT + '" download="extensao-abertocore.zip">Baixar a extensão</a><button class="btn' + (conectada ? ' pri' : '') + '" id="blCodigo"' + (ocupado ? ' disabled' : '') + '>' + (conectada ? 'Conectar outro navegador' : 'Conectar extensão') + '</button></div>' +
       blocoInstalar(conectada) + '</section>';
   }
-  function faixaExtensao() { // a configuração tem aba própria; aqui só o estado
-    if (st.servidor) { var s = st.servidor; return '<div class="bl-faixa"><span><i class="bl-pt' + (s.chave ? ' on' : '') + '"></i>' + (s.chave ? 'Busca pelo servidor pronta' + (s.cota ? ' · ' + usd(s.cota.usado) + ' de ' + usd(s.cota.teto) + ' neste mês' : '') : 'Coloque a chave do Apify para buscar sem o Chrome aberto') + '</span><button class="bl-link" data-ir="extensao">Configurar</button></div>'; }
-    if (!ext) return '';
-    var on = ext.extensoes.length;
-    return '<div class="bl-faixa"><span><i class="bl-pt' + (on ? ' on' : '') + '"></i>' + (on ? 'Extensão do Chrome conectada' : 'Conecte a extensão do Chrome para buscar no seu navegador, sem custo de API') + '</span><button class="bl-link" data-ir="extensao">' + (on ? 'Configurar' : 'Instalar e conectar') + '</button></div>';
+  function faixaExtensao() { // só aparece quando falta configurar; o resto fica na aba de configurações
+    if (st.servidor ? st.servidor.chave : !ext || ext.extensoes.length) return '';
+    return '<div class="bl-faixa"><span><i class="bl-pt"></i>' + (st.servidor ? 'Falta configurar a busca automática' : 'Conecte o seu Chrome para buscar leads') + '</span><button class="bl-link" data-ir="extensao">Configurar</button></div>';
   }
   function resumo() { return { plus: !!st.plus, receitas: st.agencia ? receitas.length : 0, aprovar: (st.lotes || []).length }; }
   function blocoReceitas() {
@@ -272,7 +273,7 @@
     var foco = document.activeElement && document.activeElement.id === 'blTxt';
     if (!st) el.innerHTML = '<p class="nota-bot">' + (carregando ? 'Carregando…' : esc(erro || 'Sem dados.')) + '</p>';
     else if (!st.plus) el.innerHTML = semPlus();
-    else el.innerHTML = parte === 'extensao' ? blocoReceitas() + blocoServidor() + blocoExtensao() : blocoConversa() + st.lotes.map(blocoLote).join('') + blocoSalvas() + faixaExtensao();
+    else el.innerHTML = parte === 'extensao' ? blocoReceitas() + blocoUso() + blocoServidor() + blocoExtensao() : blocoTotais() + st.lotes.map(blocoLote).join('') + (editId || hist.length ? blocoConversa() + blocoSalvas() : blocoSalvas() + blocoConversa()) + faixaExtensao();
     el.setAttribute('data-ok', '1');
     liga(el);
     var i = $('#blTxt', el); if (i) { i.value = escrito; i.oninput = function () { escrito = i.value; }; if (foco) i.focus(); }
@@ -326,13 +327,13 @@
     el.querySelectorAll('[name="blOnde"]').forEach(function (r) { r.onchange = function () { var s = r.value === 'servidor'; proposto.fontes = { servidor: s, navegador: !s, places: false, instagram: !!proposto.fontes.instagram }; amostra = null; desenha(); }; });
     var ch = $('#blChaveForm', el); if (ch) ch.onsubmit = function (ev) {
       ev.preventDefault(); var v = $('#blChave', el).value.trim(); if (!v || ocupado) return;
-      roda(function () { return api('POST', '/servidor/chave', { token: v }).then(function () { aviso('Chave conferida e guardada. A busca pelo servidor está pronta.'); }); });
+      roda(function () { return api('POST', '/servidor/chave', { token: v }).then(function () { aviso('Chave conferida e guardada. A busca automática está pronta.'); }); });
     };
-    var ca = $('#blChaveApaga', el); if (ca) ca.onclick = function () { if (window.confirm('Remover a chave do Apify? As buscas pelo servidor param de rodar.')) roda(function () { return api('POST', '/servidor/chave', { apagar: true }); }); };
+    var ca = $('#blChaveApaga', el); if (ca) ca.onclick = function () { if (window.confirm('Remover a chave? A busca automática para de rodar.')) roda(function () { return api('POST', '/servidor/chave', { apagar: true }); }); };
     var ig = $('#blIg', el); if (ig) ig.onchange = function () { proposto.fontes.instagram = ig.checked; desenha(); };
     var m = $('#blModo', el); if (m && editId) { var p = st.perfis.filter(function (x) { return x.id === editId; })[0]; if (p) m.value = p.modo; }
     Array.prototype.forEach.call(el.querySelectorAll('[data-rodar]'), function (b) {
-      b.onclick = function () { roda(function () { return api('POST', '/rodar', { id: b.getAttribute('data-rodar') }).then(function (j) { recado = { id: b.getAttribute('data-rodar'), txt: j.tarefa ? '' : (j.erros || []).join(' ') || ('Varredura pronta: ' + j.stats.novos + ' novos, ' + j.stats.atualizados + ' atualizados.') }; aviso(j.servidor ? 'Busca enviada para o servidor.' : j.tarefa ? 'Busca enviada para a extensão do Chrome.' : 'Varredura pronta: <b>' + j.stats.novos + '</b> novos, <b>' + j.stats.atualizados + '</b> atualizados.'); puxaContatos(); }); }); };
+      b.onclick = function () { roda(function () { return api('POST', '/rodar', { id: b.getAttribute('data-rodar') }).then(function (j) { recado = { id: b.getAttribute('data-rodar'), txt: j.tarefa ? '' : (j.erros || []).join(' ') || ('Varredura pronta: ' + j.stats.novos + ' novos, ' + j.stats.atualizados + ' atualizados.') }; aviso(j.servidor ? 'Busca automática iniciada.' : j.tarefa ? 'Busca enviada para o seu Chrome.' : 'Varredura pronta: <b>' + j.stats.novos + '</b> novos, <b>' + j.stats.atualizados + '</b> atualizados.'); puxaContatos(); }); }); };
     });
     Array.prototype.forEach.call(el.querySelectorAll('[data-edita]'), function (b) {
       b.onclick = function () {
@@ -391,22 +392,24 @@
 
   var css = document.createElement('style');
   css.textContent = '.bl-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;margin:10px 0}.bl-lista .bl-sp{margin:0}.bl-faixa{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 6px 20px;font-size:13.5px;color:var(--sec)}.bl-pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--linha2);margin-right:8px}.bl-pt.on{background:var(--verde)}' +
-    '.bl-onde{border:0;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.bl-onde legend{font-weight:700;font-size:14px;padding:0;margin-bottom:6px}.bl-op{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--linha2);border-radius:12px;cursor:pointer}.bl-op.on{border-color:var(--ceu);background:color-mix(in srgb,var(--ceu) 9%,transparent)}.bl-op input{margin:3px 0 0}.bl-op b{display:block;font-size:14px}.bl-op span small{display:block;margin:0;font-weight:400;font-size:13px;line-height:1.4;color:var(--sec)}.bl-ajuda a{color:var(--ceu-t,var(--ceu))}' +
+    '.bl-onde{border:0;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.bl-onde legend{font-weight:700;font-size:14px;padding:0;margin-bottom:6px}.bl-op{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--linha2);border-radius:12px;cursor:pointer}.bl-op.on{border-color:var(--ceu);background:color-mix(in srgb,var(--ceu) 9%,transparent)}.bl-op input{margin:3px 0 0}.bl-op b{display:block;font-size:14px}.bl-op.bl-op span small{display:block;margin:0;font-weight:400;font-size:13px;line-height:1.4;color:var(--sec)}.bl-ajuda a{color:var(--ceu-t,var(--ceu))}' +
     '.bl-chave{margin-top:12px}.bl-chave label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}.bl-chave div{display:flex;gap:8px;flex-wrap:wrap}.bl-chave input{flex:1 1 220px;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--linha2);border-radius:10px;background:var(--papel);color:inherit;font:inherit;font-size:16px}' +
     '.bl-ajuda{border-top:1px solid var(--linha);padding:10px 0 0;margin-top:10px}.bl-ajuda summary{cursor:pointer;font-weight:700;font-size:14px}.bl-ajuda ol{margin:8px 0 0;padding-left:22px;font-size:14px;line-height:1.5}.bl-ajuda li{margin-bottom:6px;overflow-wrap:anywhere}' +
-    '.bl-link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--azul,#2f6fed);text-decoration:underline;cursor:pointer}' +
+    '.bl-link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ceu-t,#2f6fed);text-decoration:underline;cursor:pointer}' +
     '.bl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bl-h small{font-size:12.5px;font-weight:600;color:var(--sec)}.bl-plus{font-size:11px;font-weight:800;background:#FFF2D6;color:#8a5a00;padding:3px 8px;border-radius:99px}' +
     '.bl-msg{padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}.bl-msg.eu{background:#EEF3FF;margin-left:auto}.bl-msg.ia{background:#FFF7E3;border:1px solid #F5DFA8}.bl-msg small{display:block;font-size:11px;font-weight:700;color:#8a5a00;margin-bottom:3px}' +
     '.bl-perfil{border:1px solid var(--linha2);border-radius:12px;padding:10px 12px;margin:6px 0;background:var(--papel)}.bl-perfil dl{display:grid;grid-template-columns:96px 1fr;gap:3px 8px;font-size:13px}.bl-perfil dt{color:var(--sec)}.bl-chip{display:inline-block;padding:2px 9px;margin:0 6px 4px 0;border-radius:99px;background:var(--branco);border:1px solid var(--linha2);font-size:12px;font-weight:600}' +
     '.bl-prompt{display:flex;gap:8px;align-items:center;border:1px solid var(--linha2);border-radius:14px;padding:6px 6px 6px 14px;margin-top:10px}.bl-prompt input{flex:1;border:0;outline:0;font:inherit;background:none;min-width:0}.bl-send{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-size:17px}' +
     '.bl-bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.bl-modo{font-size:13px;color:var(--sec);display:flex;gap:6px;align-items:center}.bl-modo select{padding:7px;border:1px solid var(--linha2);border-radius:9px;background:var(--branco)}' +
     '.bl-tab{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.bl-tab th{text-align:left;font-size:11.5px;color:var(--sec);padding:6px;border-bottom:1px solid var(--linha)}.bl-tab td{padding:8px 6px;border-bottom:1px solid var(--linha)}' +
-    '.bl-vivo{margin:10px 0;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--ceu) 9%,transparent);border:1px solid color-mix(in srgb,var(--ceu) 35%,transparent)}.bl-vivo-t{display:flex;align-items:center;gap:8px;font-size:14px}.bl-pulso{width:9px;height:9px;border-radius:50%;background:var(--ceu);animation:blPulso 1.2s ease-in-out infinite}@keyframes blPulso{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ceu) 55%,transparent)}50%{box-shadow:0 0 0 7px transparent}}.bl-vivo-x{font-size:13.5px;margin:6px 0 8px;overflow-wrap:anywhere}.bl-vivo-b{height:5px;border-radius:9px;background:var(--linha);overflow:hidden;position:relative}.bl-vivo-b i{position:absolute;inset:0 auto 0 0;width:35%;border-radius:9px;background:var(--ceu);animation:blVai 1.6s ease-in-out infinite}@keyframes blVai{0%{left:-35%}100%{left:100%}}.bl-vivo-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--sec);margin-top:8px}.bl-vivo-n b{color:var(--texto)}.bl-vel{color:#B26A00}.bl-vivo-d{font-size:11.5px;color:var(--muted);margin-top:6px}@media (prefers-reduced-motion:reduce){.bl-pulso,.bl-vivo-b i{animation:none}.bl-vivo-b i{width:100%}}' +
-    '.bl-placar{display:grid;gap:12px;margin:12px 0;padding-top:12px;border-top:1px solid var(--linha)}.bl-fo{--cor:var(--ceu)}.bl-fo.navegador{--cor:var(--verde)}.bl-fo-t,.bl-fo-n{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--sec)}.bl-fo-t b{font-size:13.5px;color:var(--texto)}.bl-fo-t span{text-align:right}.bl-fo-t .bl-pulso{display:inline-block;margin-right:7px;background:var(--cor)}.bl-fo-n b{color:var(--texto)}.bl-fo-b{height:8px;border-radius:9px;background:var(--linha);margin:5px 0 4px;overflow:hidden;position:relative}.bl-fo-b i{display:block;height:100%;border-radius:9px;background:var(--cor)}.bl-fo.vivo .bl-fo-b::after{content:"";position:absolute;inset:0 auto 0 0;width:30%;border-radius:9px;background:var(--cor);opacity:.4;animation:blVai 1.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.bl-fo.vivo .bl-fo-b::after{animation:none;width:100%;opacity:.25}}' +
+    '.bl-pulso{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ceu);animation:blPulso 1.2s ease-in-out infinite}@keyframes blPulso{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ceu) 55%,transparent)}50%{box-shadow:0 0 0 7px transparent}}@keyframes blVai{0%{left:-35%}100%{left:100%}}.bl-vel{color:var(--ambar);font-size:13px;margin:4px 0}@media (prefers-reduced-motion:reduce){.bl-pulso{animation:none}}' +
+    '.bl-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0}.bl-kpi{--cor:var(--ceu);min-width:0}.bl-kpi.navegador{--cor:var(--verde)}.bl-kpi+.bl-kpi{border-left:1px solid var(--linha);padding-left:16px}.bl-kpi:not(:last-child){padding-right:16px}.bl-kpi h2{display:flex;align-items:center;justify-content:flex-start;gap:7px;margin:0;font:inherit;font-size:13px;font-weight:700;color:var(--sec);white-space:nowrap}.bl-kpi h2::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--cor)}.bl-kpi-n{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 7px;margin:4px 0 10px}.bl-kpi-n b{font-size:34px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.bl-kpi-n span{font-size:12.5px;color:var(--sec)}' +
+    '.bl-dias{display:flex;align-items:flex-end;gap:4px;min-height:82px;max-width:260px}.bl-dias div{flex:0 1 34px;min-width:0;text-align:center;font-size:11px;color:var(--sec)}.bl-dias b,.bl-dias span{display:block}.bl-dias b{color:var(--texto)}.bl-dias i{display:block;margin:3px 0 4px;border-radius:4px;background:var(--cor)}.bl-kpi p{margin:8px 0 0;font-size:13px;color:var(--sec)}.bl-kpi p b{color:var(--texto)}@media(max-width:359px){.bl-dias{gap:3px}.bl-dias span{font-size:8.5px}}' +
+    '.bl-placar{display:grid;gap:12px;margin:12px 0;padding-top:12px;border-top:1px solid var(--linha)}.bl-fo{--cor:var(--ceu)}.bl-fo.navegador{--cor:var(--verde)}.bl-fo-t{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--sec)}.bl-fo-t b{font-size:13.5px;color:var(--texto)}.bl-fo-t span{text-align:right}.bl-fo-t .bl-pulso{display:inline-block;margin-right:7px;background:var(--cor)}.bl-fo-l{display:flex;align-items:center;gap:10px;margin-top:4px}.bl-fo-l>b{min-width:20px;text-align:right;font-size:14px}.bl-fo-b{flex:1;height:8px;border-radius:9px;background:var(--linha);overflow:hidden;position:relative}.bl-fo-b i{display:block;height:100%;border-radius:9px;background:var(--cor)}.bl-fo.vivo .bl-fo-b::after{content:"";position:absolute;inset:0 auto 0 0;width:30%;border-radius:9px;background:var(--cor);opacity:.4;animation:blVai 1.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.bl-fo.vivo .bl-fo-b::after{animation:none;width:100%;opacity:.25}}' +
     '.bl-novo{color:var(--verde)}.bl-atu{color:#B26A00}.bl-ex{color:var(--muted)}.bl-erro{color:var(--vermelho);font-size:13px;margin:8px 0}' +
     '.bl-sp{border:1px solid var(--linha);border-radius:12px;padding:12px;margin:10px 0}.bl-t{display:flex;justify-content:space-between;gap:8px}.bl-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#E4F5EA;color:var(--verde)}.bl-tag.off{background:var(--papel);color:var(--sec)}.bl-s{color:var(--sec);font-size:12.5px;margin:3px 0 8px}' +
-    '.bl-num{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.bl-num div{background:var(--papel);border-radius:8px;padding:6px 2px}.bl-num b{display:block;font-size:16px}.bl-num span{font-size:10.5px;color:var(--sec)}' +
-    '.bl-bar{height:6px;border-radius:9px;background:var(--linha);margin:8px 0 2px}.bl-bar i{display:block;height:100%;background:var(--ceu);border-radius:9px}.bl-meta{font-size:12px;color:var(--sec);display:flex;justify-content:space-between}.bl-del{color:var(--vermelho)}.bl-pre{background:var(--papel);border-radius:8px;padding:8px;font-size:11.5px;overflow:auto;max-height:200px;margin:6px 0}.bl-fontes{margin-top:8px}.bl-fontes .bl-modo{margin:4px 0}';
+    '.bl-hoje{font-size:14px;color:var(--sec);margin-top:10px}.bl-hoje b{font-size:20px;color:var(--texto)}.bl-ver{margin:10px 0 0}' +
+    '.bl-bar{height:6px;border-radius:9px;background:var(--linha);margin:8px 0 2px}.bl-bar i{display:block;height:100%;background:var(--ceu);border-radius:9px}.bl-meta{font-size:13.5px;margin-top:8px;color:var(--sec);display:flex;justify-content:space-between}.bl-del{color:var(--vermelho)}.bl-pre{background:var(--papel);border-radius:8px;padding:8px;font-size:11.5px;overflow:auto;max-height:200px;margin:6px 0}.bl-fontes{margin-top:8px}.bl-fontes .bl-modo{margin:4px 0}';
   css.textContent += '@media(max-width:760px){.bl-tab th:nth-child(5),.bl-tab td:nth-child(5){display:none}.bl-tab td{overflow-wrap:anywhere}}';
   css.textContent += 'html[data-tema="escuro"] .bl-msg.eu{background:#22345A}html[data-tema="escuro"] .bl-msg.ia{background:var(--sup2);border-color:var(--linha2)}html[data-tema="escuro"] .bl-msg small{color:var(--ambar)}html[data-tema="escuro"] .bl-send{background:var(--ceu)}html[data-tema="escuro"] .bl-tag:not(.off){background:rgba(31,157,85,.18)}html[data-tema="escuro"] .bl-atu{color:var(--ambar)}';
   document.head.appendChild(css);

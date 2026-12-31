@@ -204,4 +204,20 @@ t('resumo do fim da busca: com leads, sem leads novos e falha', () => {
   assert.strictEqual(E.resumoFinal({}, false), 'A busca de leads de hoje terminou sem leads novos.')
   assert.ok(/parou: A janela da busca foi fechada/.test(E.resumoFinal(null, false, 'janela: A janela da busca foi fechada.')))
 })
+t('totais por tipo: soma até hoje e por dia, com as tarefas antigas sem placar', () => {
+  const app = fakeApp(), q = new Date('2026-12-31T15:00:00Z')
+  const tar = (emp, dia, passos, perfil) => { const r = new Record({ name: 'busca_tarefas' }); r.set('empresa', emp); r.set('perfil_id', perfil || 'p1'); r.set('dia', dia); r.set('passos', passos); app.save(r) }
+  assert.deepStrictEqual(E.totaisPorTipo(app, 'e1', q), { servidor: { total: 0, dias: [] }, navegador: { total: 0, dias: [] } })
+  const l = new Record({ name: 'busca_lotes' }); l.set('empresa', 'e1'); l.set('perfil_id', 'p1'); l.set('dia', '2026-12-28'); l.set('stats', { novos: 9 }); app.save(l)
+  tar('e1', '2026-12-28', {}) // antes de existir o resultado na tarefa: vale o lote
+  tar('e1', '2026-12-29', { onde: 'navegador', resultado: { novos: 4 } })
+  tar('e1', '2026-12-30', { onde: 'navegador', por: { servidor: { novos: 17 }, navegador: { novos: 13 } }, resultado: { novos: 30 } })
+  tar('e1', '2026-12-31', { onde: 'servidor', por: { servidor: { novos: 5 } } }); tar('e1', '2026-12-31', { onde: 'servidor', por: { servidor: { novos: 2 } } }, 'p2')
+  tar('outra', '2026-12-31', { onde: 'servidor', por: { servidor: { novos: 99 } } })
+  const r = E.totaisPorTipo(app, 'e1', q)
+  assert.strictEqual(r.servidor.total, 24); assert.strictEqual(r.navegador.total, 26)
+  assert.deepStrictEqual(r.servidor.dias.map((d) => d.novos), [0, 0, 17, 7]); assert.deepStrictEqual(r.navegador.dias.map((d) => d.novos), [9, 4, 13, 0])
+  tar('e1', '2026-12-01', { onde: 'navegador', resultado: { novos: 3 } })
+  const z = E.totaisPorTipo(app, 'e1', q); assert.strictEqual(z.navegador.total, 29); assert.strictEqual(z.navegador.dias.length, 7); assert.strictEqual(z.navegador.dias[6].dia, '2026-12-31')
+})
 console.log(n + ' testes passaram')

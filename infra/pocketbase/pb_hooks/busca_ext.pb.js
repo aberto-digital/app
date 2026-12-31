@@ -28,7 +28,7 @@ routerAdd("GET", "/api/abertocore/busca/extensao/estado", (e) => {
   const emp = R.donoComPlus(e)
   const exts = $app.findRecordsByFilter("busca_extensoes", "empresa = {:e} && ativo = true", "-created", 20, 0, { e: emp }).map((r) => ({ id: r.id, nome: r.getString("nome"), ultimo_uso: r.getString("ultimo_uso") }))
   const tarefas = $app.findRecordsByFilter("busca_tarefas", "empresa = {:e}", "-created", 10, 0, { e: emp }).map((r) => ({ id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), estado: r.getString("estado"), onde: (R.lerJson(r, "passos", {}) || {}).onde || "navegador", por: (R.lerJson(r, "passos", {}) || {}).por || null, alvo: (R.lerJson(r, "passos", {}) || {}).alvo || 0, passou: (R.lerJson(r, "passos", {}) || {}).passou || "", motivo: r.getString("motivo"), progresso: R.lerJson(r, "progresso", null), iniciada: r.getString("iniciada"), resultado: (R.lerJson(r, "passos", {}) || {}).resultado || null, depois: (R.lerJson(r, "passos", {}) || {}).depois || "" }))
-  return e.json(200, { extensoes: exts, tarefas: tarefas })
+  return e.json(200, { extensoes: exts, tarefas: tarefas, totais: require(`${__hooks}/busca_ext.js`).totaisPorTipo($app, emp) })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/abertocore/busca/extensao/desconectar", (e) => {

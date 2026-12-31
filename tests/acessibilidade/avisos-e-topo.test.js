@@ -71,6 +71,11 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
         assert.match(m.fundo, /rgba\(.*0\.\d+\)/); assert.match(m.vidro, /blur/)
       }
     })
+    await t('Barra superior no celular: AbertoCore no meio, página embaixo, Voltar à esquerda e sino à direita', async () => {
+      const p = await abre('produtos')
+      const m = await p.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), g = q('.tit-marca'), h = q('#titulo'); return { meio: (g.left + g.right) / 2, meioH: (h.left + h.right) / 2, tela: innerWidth / 2, embaixo: h.top >= g.bottom, volta: q('#voltarCfg').right <= g.left, sino: q('#sinoBtn').left >= g.right, pagina: document.querySelector('#titulo').textContent } })
+      assert.ok(Math.abs(m.meio - m.tela) <= 1 && Math.abs(m.meioH - m.tela) <= 1 && m.embaixo && m.volta && m.sino, JSON.stringify(m)); assert.strictEqual(m.pagina, 'Produtos')
+    })
     await t('Conversas: a faixa do grupo para logo abaixo da barra', async () => {
       const p = await abre('mensagens'); await p.evaluate(() => { document.querySelector('.inbox>.lista').scrollTop = 175 }); await p.waitForTimeout(200)
       const d = await p.evaluate(() => document.querySelector('.faixa-fix.on .div-lista').getBoundingClientRect().top - document.querySelector('.topo').getBoundingClientRect().bottom)

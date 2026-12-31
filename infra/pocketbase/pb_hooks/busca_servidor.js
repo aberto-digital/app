@@ -39,16 +39,16 @@ function falha(tipo, msg) { const e = new Error(msg); e.tipo = tipo; return e }
 function chama(http, tk, metodo, caminho, corpo) {
   const base = $os.getenv("ABERTOCORE_APIFY_BASE") || "https://api.apify.com"
   const r = http.send({ url: base + "/v2/" + caminho, method: metodo, timeout: 40, headers: { Authorization: "Bearer " + tk, "Content-Type": "application/json" }, body: corpo ? JSON.stringify(corpo) : "" })
-  if (r.status === 401 || r.status === 403) throw falha("chave", "O Apify recusou a chave. Confira em Leads, na aba Extensão do Chrome.")
-  if (r.status === 402) throw falha("cota", "O Apify avisou que a cota deste mês acabou.")
-  if (r.status < 200 || r.status >= 300) throw falha("rede", "O Apify respondeu " + r.status + ".")
+  if (r.status === 401 || r.status === 403) throw falha("chave", "A chave da busca automática foi recusada. Confira em Leads, na aba Configurações do buscador de leads.")
+  if (r.status === 402) throw falha("cota", "O limite deste mês da busca automática acabou.")
+  if (r.status < 200 || r.status >= 300) throw falha("rede", "A busca automática não respondeu (" + r.status + ").")
   return r.json
 }
 // Quanto a conta já gastou no mês, direto do Apify. O teto é o menor entre o nosso e o da conta.
 function cota(http, tk, agora) {
   const d = (chama(http, tk, "GET", "users/me/limits") || {}).data || {}
   const max = Number((d.limits || {}).maxMonthlyUsageUsd), usado = Number((d.current || {}).monthlyUsageUsd)
-  if (isNaN(usado)) throw falha("rede", "O Apify não informou o gasto do mês.") // sem saber o gasto, não gasta
+  if (isNaN(usado)) throw falha("rede", "Não consegui conferir o gasto do mês da busca automática.") // sem saber o gasto, não gasta
   const teto = Math.min(TETO_MES, isNaN(max) ? TETO_MES : max), fim = String((d.monthlyUsageCycle || {}).endAt || "")
   const dias = Math.max(1, Math.ceil((Date.parse(fim) - agora.getTime()) / 86400000) || 30)
   return { usado: usado, teto: teto, resta: Math.max(0, teto - usado), fim: fim, dias: dias }
@@ -56,7 +56,7 @@ function cota(http, tk, agora) {
 function guardaCota(app, c, agora) { const k = le(app, "config"); k.cota = { usado: c.usado, teto: c.teto, fim: c.fim, em: agora.toISOString() }; guarda(app, "config", k) }
 function salvaChave(app, tk, http, agora) {
   tk = String(tk || "").trim()
-  if (!/^apify_api_[A-Za-z0-9]{20,}$/.test(tk)) throw new Error("Essa não parece uma chave do Apify. Ela começa com apify_api_.")
+  if (!/^apify_api_[A-Za-z0-9]{20,}$/.test(tk)) throw new Error("Essa não parece a chave certa. Confira o passo a passo e copie de novo.")
   const c = cota(http || B.httpPadrao(), tk, agora || new Date())
   const k = le(app, "config"); k.token = tk; guarda(app, "config", k); guardaCota(app, c, agora || new Date())
   return estado(app)
@@ -67,7 +67,7 @@ function estado(app) { return { chave: !!token(app), cota: le(app, "config").cot
 function inicia(http, tk, etapa, entrada, custo) {
   const teto = etapa === "insta" ? Math.max(0.01, custo * 1.1) : 0.5
   const d = (chama(http, tk, "POST", "acts/" + ATOR[etapa] + "/runs?timeout=900&maxTotalChargeUsd=" + teto.toFixed(4), entrada) || {}).data || {}
-  if (!d.id) throw falha("rede", "O Apify não iniciou a leitura.")
+  if (!d.id) throw falha("rede", "A busca automática não iniciou a leitura.")
   return { id: d.id, ds: d.defaultDatasetId, etapa: etapa, custo: custo }
 }
 
@@ -129,11 +129,11 @@ function recolhe(http, tk, m, agora) {
 function proxima(app, http, tk, rec, p, m, falta, agora) {
   const c = cota(http, tk, agora); guardaCota(app, c, agora)
   const volta = c.fim ? " Ela renova em " + B.diaBR(new Date(Date.parse(c.fim) + 1000)).split("-").reverse().slice(0, 2).join("/") + "." : ""
-  if (c.resta < 0.03) return { motivo: "A cota gratuita do Apify deste mês acabou." + volta, limite: true }
+  if (c.resta < 0.03) return { motivo: "O limite deste mês da busca automática acabou." + volta, limite: true }
   let limite = false
   const cs = combos(p), f = p.fontes || {}, avisos = []
   const comeca = (etapa, itens, entrada, custo, txt) => { m.run = Object.assign(inicia(http, tk, etapa, entrada, custo), { itens: itens, ini: agora.toISOString(), txt: txt }); return true }
-  const semSaldo = () => { if (m.dia.usd >= TETO_DIA) { limite = true; avisos.push("O limite de gasto de hoje foi atingido."); return true } if (c.resta < MINIMO_RUN) { limite = true; avisos.push("A cota gratuita do Apify deste mês está no fim." + volta); return true } return false }
+  const semSaldo = () => { if (m.dia.usd >= TETO_DIA) { limite = true; avisos.push("O limite de gasto de hoje foi atingido."); return true } if (c.resta < MINIMO_RUN) { limite = true; avisos.push("O limite deste mês da busca automática está no fim." + volta); return true } return false }
   const insta = () => {
     if (!f.instagram || m.dia.nao.insta) { if (m.dia.nao.insta) avisos.push(m.dia.nao.insta); return false }
     const ind = B.criaIndice(app, rec.getString("empresa")), tem = {}
@@ -185,7 +185,7 @@ function encerra(app, t, motivo, limite, agora, lidos) {
 function passo(app, t, agora, http) {
   const rec = app.findRecordById("busca_perfis", t.getString("perfil_id")), p = JSON.parse(rec.getString("perfil") || "{}"), chaveMem = "mem:" + rec.id
   const tk = token(app)
-  if (!tk) throw falha("chave", "Falta a chave do Apify. Coloque em Leads, na aba Extensão do Chrome.")
+  if (!tk) throw falha("chave", "Falta a chave da busca automática. Coloque em Leads, na aba Configurações do buscador de leads.")
   const m = memoria(app, rec.id, p, agora)
   if (t.getString("estado") === "pendente") { m.dia.nao = {}; t.set("estado", "em_andamento"); t.set("iniciada", agora.toISOString()) }
   if (m.run) {
@@ -213,7 +213,7 @@ function passo(app, t, agora, http) {
 }
 function avisa(app, emp, r, motivo) {
   const n = (r.total && r.total.novos) || 0
-  const txt = r.passou ? "O limite do Apify acabou antes da meta" + (n ? ", com " + n + (n === 1 ? " lead novo" : " leads novos") : "") + ". " + (r.passou.aberto ? "A busca continua agora pelo seu Chrome." : "Abra o Chrome no computador para a busca continuar por ele ainda hoje.")
+  const txt = r.passou ? "A busca automática chegou ao limite antes da meta" + (n ? ", com " + n + (n === 1 ? " lead novo" : " leads novos") : "") + ". " + (r.passou.aberto ? "A busca continua agora pelo seu Chrome." : "Abra o Chrome no computador para a busca continuar por ele ainda hoje.")
     : X.resumoFinal(r.total, r.auto, r.falhou ? motivo || "motivo não informado." : "")
   try { require(`${__hooks}/ia.js`).postaChat(app, emp, "ia", "aviso", txt, "", null, r.rodadas && !r.falhou ? "leads:" + r.rodadas : "tela:buscaleads") } catch (e) {}
 }

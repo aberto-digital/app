@@ -1025,7 +1025,13 @@
   .ia-lin .seta{flex:none;color:var(--muted);font-size:22px;line-height:1}
   .ia-lin select{flex:none;max-width:52%;padding:8px 10px;border:1px solid var(--linha2);border-radius:9px;background:var(--branco);color:var(--texto);font:inherit}
   dialog:has(.ia-ed){width:min(640px,calc(100vw - 28px))}
-  .ia-ed h3{margin-bottom:6px}.ia-ed .campo{margin:12px 0 6px}.ia-ed textarea{resize:vertical;line-height:1.5}
+  .ia-ed-t{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}.ia-ed-t h3{margin:0}
+  .ia-ed-x{display:grid;place-items:center;width:44px;height:44px;margin:-8px -12px -8px 0;border:0;border-radius:12px;background:none;color:var(--sec);cursor:pointer}.ia-ed-x svg{width:20px;height:20px}
+  .ia-ed-b{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--linha);background:var(--branco);font-size:14px;color:var(--sec)}.ia-ed-b[hidden]{display:none}.ia-ed-b .btn{min-height:44px;padding-inline:22px}
+  dialog.tecl .ia-ed{padding-bottom:12px}
+  .ia-esp{display:flex;gap:10px;margin:14px 0 8px}.ia-esp input{width:96px;text-align:center}.ia-esp select{flex:1;max-width:220px}.ia-esp input,.ia-esp select{min-height:48px;padding:0 14px;border:1px solid var(--linha);border-radius:12px;background:var(--branco);color:var(--texto);font:inherit;font-size:16px}.ia-ed-b .btn:disabled{opacity:.5}
+  .botoes-ia.ia-apr{margin:12px 0 0}
+  .ia-ed .campo{margin:12px 0 6px}.ia-ed textarea{resize:vertical;line-height:1.5}
   .ia-ed-p{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:32px;margin-bottom:8px}.ia-ed-p small{margin-left:auto;font-size:12.5px;color:var(--sec)}
   .ia-ed .linkb{background:none;border:0;padding:8px 0;color:var(--ceu-t);font:inherit;font-size:14px;font-weight:600;cursor:pointer}.ia-ed .linkb[hidden]{display:none}
   html[data-tema="escuro"] .ck-aviso{background:#2E2410;color:#F5D98F}
@@ -7416,14 +7422,14 @@
   function iaPrevia(k){ var v = iaTxt(k).replace(/\s+/g, ' ').trim(); return v ? esc(v.slice(0, 320)) : '<i>' + (IA_TXT[k].vazio || 'Toque para preencher') + '</i>'; }
   function editaIA(k){
     var o = IA_TXT[k], M = $('#modal'), ini = iaTxt(k), c, pd; if (!M) return;
-    M.innerHTML = '<form method="dialog" class="ia-ed' + (o.alto ? ' alto' : '') + '" id="fIaEd"><h3><label for="iaEdT">' + o.t + '</label></h3><p class="nota-bot" id="iaEdD">' + o.d + '</p>' +
+    M.innerHTML = '<form method="dialog" class="ia-ed' + (o.alto ? ' alto' : '') + '" id="fIaEd"><div class="ia-ed-t"><h3><label for="iaEdT">' + o.t + '</label></h3><button type="button" class="ia-ed-x" id="iaEdX" aria-label="Fechar">' + ic('x') + '</button></div><p class="nota-bot" id="iaEdD">' + o.d + '</p>' +
       '<div class="campo">' + (o.curto ? '<input id="iaEdT" aria-describedby="iaEdD" autocomplete="off" placeholder="' + esc(o.ex) + '">' : '<textarea id="iaEdT" aria-describedby="iaEdD" rows="' + (o.alto ? 12 : 6) + '" placeholder="' + esc(o.ex) + '"></textarea>') + '</div>' +
       '<div class="ia-ed-p">' + (o.pad ? '<button type="button" class="linkb" id="iaEdP">Usar o texto padrão</button>' : '') + '<small id="iaEdN"></small></div>' +
-      '<div class="bts"><button type="button" class="btn" id="iaEdX">Cancelar</button><button class="btn pri" id="iaEdS">Salvar</button></div></form>';
+      '<div class="ia-ed-b" id="iaEdB" hidden><span role="status">Mudanças não salvas</span><button class="btn pri" id="iaEdS">Salvar</button></div></form>';
     c = $('#iaEdT'); pd = $('#iaEdP');
     if (o.max) c.maxLength = Math.max(o.max, ini.length);
     c.value = ini; ini = c.value; // o campo normaliza as quebras de linha: compara com o que ele devolve
-    function conta(){ $('#iaEdN').textContent = o.max && !o.curto ? c.value.length + ' de ' + o.max : ''; if (pd) pd.hidden = c.value === IA_PADRAO[k]; }
+    function conta(){ $('#iaEdN').textContent = o.max && !o.curto ? c.value.length + ' de ' + o.max : ''; if (pd) pd.hidden = c.value === IA_PADRAO[k]; $('#iaEdB').hidden = c.value === ini; }
     function sai(){ if (c.value !== ini && !confirm('Sair sem salvar o que você mudou?')) return; M.close(); }
     conta(); c.oninput = conta;
     if (pd) pd.onclick = function(){ c.value = IA_PADRAO[k]; conta(); c.scrollTop = 0; };
@@ -7434,26 +7440,60 @@
       if (c.value !== ini){ S.ia[k] = c.value.trim(); salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('<b>' + o.t + '</b>: salvo.'); }
       M.close(); var v = $('#' + o.id + ' .v'); if (v) v.innerHTML = iaPrevia(k);
     };
-    M.returnValue = ''; if (!M.open) M.showModal();
+    abreEditorIA(M);
     if (ehMovel()) c.blur(); else c.focus(); // no celular abre sem teclado, para ler o texto inteiro antes
     c.scrollTop = 0;
+  }
+  function abreEditorIA(M){
+    // celular: com o teclado aberto, a janela fica na parte visível da tela e a faixa de salvar encosta no teclado
+    var vv = window.visualViewport;
+    function cabe(){ var t = ehMovel() ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0; M.style.marginBottom = t > 80 ? t + 'px' : ''; M.style.maxHeight = t > 80 ? vv.height - 12 + 'px' : ''; M.classList.toggle('tecl', t > 80); }
+    if (vv){ vv.addEventListener('resize', cabe); vv.addEventListener('scroll', cabe); }
+    M.addEventListener('close', function(){ if (vv){ vv.removeEventListener('resize', cabe); vv.removeEventListener('scroll', cabe); } M.style.marginBottom = M.style.maxHeight = ''; M.classList.remove('tecl'); M.oncancel = null; }, {once:true});
+    M.returnValue = ''; if (!M.open) M.showModal();
+  }
+  // Espera personalizada: de 1 segundo a 60 minutos. A escolha fica guardada na lista (S.ia.esperaMinha), mesmo se a pessoa usar outra depois.
+  var ESPERAS = [0, 5, 10, 15, 20];
+  function esperaTxt(s){ if (!s) return 'Na hora'; var m = Math.floor(s / 60), r = s % 60; return [m ? m + (m === 1 ? ' minuto' : ' minutos') : '', r ? r + (r === 1 ? ' segundo' : ' segundos') : ''].filter(Boolean).join(' e '); }
+  function esperaAtual(){ var A = S.ia || {}; return A.espera == null || A.espera === '' ? 10 : +A.espera; }
+  function opsEspera(){
+    var e = esperaAtual(), l = ESPERAS.slice(); [+(S.ia || {}).esperaMinha || 0, e].forEach(function(x){ if (x && l.indexOf(x) < 0) l.push(x); });
+    return l.sort(function(a, b){ return a - b; }).map(function(x){ return [x, esperaTxt(x), x === e]; }).concat([['outro', 'Personalizar…', false]]);
+  }
+  function redesenhaEspera(){ var s = $('#iaE'); if (s) s.innerHTML = opsEspera().map(function(x){ return '<option value="' + x[0] + '"' + (x[2] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); }
+  function gravaEspera(n){ S.ia.espera = n; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('<b>Espera</b>: ' + esperaTxt(n).toLowerCase() + '.'); redesenhaEspera(); }
+  function editaEspera(){
+    var M = $('#modal'), e = +(S.ia || {}).esperaMinha || esperaAtual(), emMin = e >= 60 && e % 60 === 0; if (!M) return;
+    M.innerHTML = '<form method="dialog" class="ia-ed" id="fIaEd" novalidate><div class="ia-ed-t"><h3>Tempo de espera</h3><button type="button" class="ia-ed-x" id="iaEdX" aria-label="Fechar">' + ic('x') + '</button></div><p class="nota-bot" id="iaEdD">Quanto a IA espera depois da última mensagem do cliente. Se ele escrever de novo, a contagem recomeça. Até 60 minutos.</p>' +
+      '<div class="ia-esp"><input id="iaEsN" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Tempo" aria-describedby="iaEdD iaEsR"><select id="iaEsU" aria-label="Unidade"><option value="1">segundos</option><option value="60">minutos</option></select></div><p class="nota-bot" id="iaEsR" role="status"></p>' +
+      '<div class="ia-ed-b" id="iaEdB" hidden><span>Mudanças não salvas</span><button class="btn pri" id="iaEdS">Salvar</button></div></form>';
+    var n = $('#iaEsN'), u = $('#iaEsU'); n.value = emMin ? e / 60 : e || ''; u.value = emMin ? '60' : '1';
+    var ini = n.value + '|' + u.value;
+    function val(){ var v = /^\d+$/.test(n.value.trim()) ? +n.value * +u.value : 0; return v >= 1 && v <= 3600 ? v : 0; }
+    function mudou(){ return n.value + '|' + u.value !== ini; }
+    function conta(){ var v = val(); $('#iaEsR').textContent = n.value.trim() && !v ? 'Escolha de 1 segundo a 60 minutos.' : ''; $('#iaEdS').disabled = !v; $('#iaEdB').hidden = !mudou() && val() === esperaAtual(); }
+    function sai(){ if (mudou() && !confirm('Sair sem salvar o que você mudou?')) return; M.close(); }
+    conta(); n.oninput = u.onchange = conta;
+    $('#iaEdX').onclick = sai;
+    M.oncancel = function(ev){ if (!$('#fIaEd')) return; ev.preventDefault(); sai(); };
+    $('#fIaEd').onsubmit = function(ev){ ev.preventDefault(); var v = val(); if (!v) return; if (ESPERAS.indexOf(v) < 0) S.ia.esperaMinha = v; gravaEspera(v); M.close(); };
+    abreEditorIA(M); n.focus(); n.select();
   }
   function htmlConfigIA(A, logado){
     function lin(k){ var o = IA_TXT[k]; return '<button type="button" class="ia-lin" id="' + o.id + '" data-iatx="' + k + '"><span class="tx"><span class="t">' + o.t + '</span><span class="v">' + iaPrevia(k) + '</span></span><span class="seta" aria-hidden="true">›</span></button>'; }
     function esco(id, t, d, ops){ return '<div class="ia-lin esc"><span class="tx"><label class="t" for="' + id + '">' + t + '</label>' + (d ? '<span class="v">' + d + '</span>' : '') + '</span><select id="' + id + '">' + ops.map(function(x){ return '<option value="' + x[0] + '"' + (x[2] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>'; }
-    var esp = A.espera == null ? 10 : +A.espera;
     return '<div class="ck-cfg">' +
-      '<h3 class="ia-gr">Quem ela é</h3>' + lin('nome') + lin('papel') + esco('iaT', 'Tom de voz', '', ['Próximo e direto','Formal','Animado'].map(function(t){ return [t, t, t === A.tom]; })) +
-      '<h3 class="ia-gr">Como conversa</h3>' + lin('objetivo') + lin('comportamento') + esco('iaE', 'Esperar antes de responder', 'Junta mensagens seguidas e responde uma vez só', [[0,'Na hora'],[5,'5 segundos'],[10,'10 segundos'],[15,'15 segundos'],[20,'20 segundos']].map(function(o){ return [o[0], o[1], o[0] === esp]; })) +
-      '<h3 class="ia-gr">Limites</h3>' + lin('chamar') + lin('nunca') +
-      '<h3 class="ia-gr">Seu negócio</h3>' + lin('base') + lin('horario') +
-      '<h3 class="ia-gr">Aprendizado</h3>' +
       '<div class="linha-ch"><div><div class="t">Aprender com as conversas</div><div class="d">Toda noite a IA lê as conversas do dia (o que o cliente disse e o que a equipe e a IA responderam) e sugere argumentos novos. Nada entra nas respostas sem a sua aprovação.</div></div><button class="chave" role="switch" id="iaApr" aria-checked="' + !!(A && A.aprendizado) + '" aria-label="Aprender com as conversas"' + (logado ? '' : ' disabled') + '></button></div>' +
-      '<div class="botoes-ia"><button class="btn" id="iaAprender" type="button"' + (logado ? '' : ' disabled') + '>Aprender com os últimos 3 dias</button></div></div>';
+      '<div class="botoes-ia ia-apr"><button class="btn" id="iaAprender" type="button"' + (logado ? '' : ' disabled') + '>Aprender com os últimos 3 dias</button></div>' +
+      '<h3 class="ia-gr">Quem ela é</h3>' + lin('nome') + lin('papel') + esco('iaT', 'Tom de voz', '', ['Próximo e direto','Formal','Animado'].map(function(t){ return [t, t, t === A.tom]; })) +
+      '<h3 class="ia-gr">Como conversa</h3>' + lin('objetivo') + lin('comportamento') + esco('iaE', 'Esperar antes de responder', 'Junta mensagens seguidas e responde uma vez só', opsEspera()) +
+      '<h3 class="ia-gr">Limites</h3>' + lin('chamar') + lin('nunca') +
+      '<h3 class="ia-gr">Seu negócio</h3>' + lin('base') + lin('horario') + '</div>';
   }
   function ligaConfigIA(A, avisoFn){
     $$('#vista [data-iatx]').forEach(function(b){ b.onclick = function(){ editaIA(b.getAttribute('data-iatx')); }; });
-    [['iaT', 'tom', 'Tom de voz'], ['iaE', 'espera', 'Espera']].forEach(function(x){ $('#' + x[0]).onchange = function(){ S.ia[x[1]] = x[1] === 'espera' ? +this.value : this.value; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('<b>' + x[2] + '</b>: salvo.'); }; });
+    $('#iaT').onchange = function(){ S.ia.tom = this.value; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('<b>Tom de voz</b>: salvo.'); };
+    $('#iaE').onchange = function(){ if (this.value === 'outro'){ redesenhaEspera(); editaEspera(); return; } gravaEspera(+this.value); };
     $('#iaApr').onclick = function(e){ var b = e.currentTarget, v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); A.aprendizado = v; salva(); if (window.Nuvem && Nuvem.enviar) Nuvem.enviar(); aviso('Aprender com as conversas ' + (v ? '<b>ligado</b>' : '<b>desligado</b>') + '.'); };
     $('#iaAprender').onclick = function(e){
       var b = e.currentTarget; if (b.disabled) return; b.disabled = true; var t0 = b.textContent; b.textContent = 'Lendo as conversas…';

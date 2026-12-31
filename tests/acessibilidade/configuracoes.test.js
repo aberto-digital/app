@@ -47,7 +47,9 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
       const p = await abre('assistente', true), ia = () => p.evaluate(() => JSON.parse(localStorage.getItem('abertocore-demo-v1')).ia)
       await p.locator('#vista .ck-aba', { hasText: 'Como atende' }).click()
       assert.strictEqual(await p.locator('#vista .ck-cfg textarea, #vista .ck-cfg input').count(), 0); assert.strictEqual(await p.locator('#vista [data-iatx]').count(), 8)
-      await p.click('#iaObj'); const c = p.locator('#iaEdT'); assert.ok(await c.evaluate((e) => e.scrollHeight <= e.clientHeight + 1), 'texto cortado no editor')
+      assert.ok(await p.evaluate(() => document.querySelector('#iaApr').getBoundingClientRect().top < document.querySelector('#iaN').getBoundingClientRect().top), 'aprendizado fica no topo')
+      await p.click('#iaObj'); const c = p.locator('#iaEdT'); assert.ok(await p.locator('#iaEdB').isHidden(), 'Salvar só aparece com mudança'); assert.ok(await c.evaluate((e) => e.scrollHeight <= e.clientHeight + 1), 'texto cortado no editor')
+      const era = await c.inputValue(); await c.fill('x'); assert.ok(await p.locator('#iaEdB').isVisible()); await c.fill(era); assert.ok(await p.locator('#iaEdB').isHidden())
       await c.fill('Marcar uma visita\ncom hora'); await p.click('#iaEdS')
       assert.ok(!(await p.locator('#modal').evaluate((e) => e.open))); assert.strictEqual((await ia()).objetivo, 'Marcar uma visita\ncom hora'); assert.match(await p.locator('#iaObj .v').innerText(), /Marcar uma visita com hora/)
       // sair com mudança pergunta antes; recusar mantém o texto, aceitar descarta
@@ -55,6 +57,13 @@ async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } ca
       await p.click('#iaEdX'); assert.strictEqual(await c.inputValue(), 'teste'); resp = true; await p.click('#iaEdX'); assert.ok(!(await p.locator('#modal').evaluate((e) => e.open))); assert.strictEqual((await ia()).nunca, antes)
       // voltar ao padrão só aparece quando o texto é outro
       await p.click('#iaObj'); await p.click('#iaEdP'); assert.ok(await p.locator('#iaEdP').isHidden()); await p.click('#iaEdS'); assert.match((await ia()).objetivo, /^tirar dúvidas/)
+      // teclado aberto (simulado): a faixa de salvar fica inteira acima dele
+      await p.click('#iaComp'); await c.fill('novo'); await p.evaluate(() => { const v = window.visualViewport; Object.defineProperty(v, 'height', { configurable: true, get: () => 480 }); v.dispatchEvent(new Event('resize')) })
+      const f = await p.locator('#iaEdB').boundingBox(), d = await p.locator('#modal').boundingBox(); assert.ok(f.y + f.height <= 480 && d.y >= 0, JSON.stringify([f, d])); await p.click('#iaEdS')
+      // espera personalizada: fica guardada na lista mesmo depois de usar outra
+      await p.selectOption('#iaE', 'outro'); await p.fill('#iaEsN', '61'); await p.selectOption('#iaEsU', '60'); assert.ok(await p.locator('#iaEdS').isDisabled(), 'passa de 60 minutos')
+      await p.fill('#iaEsN', '2'); await p.click('#iaEdS'); assert.strictEqual(await p.locator('#iaE option:checked').textContent(), '2 minutos')
+      await p.selectOption('#iaE', '5'); assert.strictEqual(await p.locator('#iaE option[value="120"]').count(), 1)
       await p.selectOption('#iaE', '20'); assert.strictEqual((await ia()).espera, 20); await p.selectOption('#iaT', 'Formal'); assert.strictEqual((await ia()).tom, 'Formal')
     })
     await t('Celular: nenhuma caixa dentro de caixa e nada mais largo que a tela', async () => {

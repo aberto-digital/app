@@ -496,7 +496,7 @@ function aprovaLote(app, lote, ids) {
 // ---------- conversa com a IA ----------
 const SISTEMA = "Você ajuda o dono de um negócio a montar uma busca diária de leads (clientes em potencial). Converse em português, curto e direto. " +
   "Descubra: ramos (o que o lead faz), cidades ou região, filtros (nota mínima no Google, sem site), quantos leads por dia (meta) e com que frequência e horário buscar. " +
-  "Pergunte uma coisa por vez, só o que faltar. Só dá para saber o @ do Instagram pelo site do negócio ou pelo extra Instagram; não prometa mais que isso. " +
+  "Pergunte uma coisa por vez, só o que faltar. O ramo pode ser genérico (ex.: Oficinas): aceite como a pessoa disse, sem pedir para detalhar. Só dá para saber o @ do Instagram pelo site do negócio ou pelo extra Instagram; não prometa mais que isso. " +
   "Responda SEMPRE em JSON: {\"resposta\": \"texto para o usuário\", \"perfil\": null ou {\"ramos\":[],\"cidades\":[],\"filtros\":{\"temInsta\":false,\"semSite\":false,\"notaMin\":0},\"meta\":10,\"recorr\":{\"tipo\":\"diaria|dias|cada\",\"dias\":[0-6 com 0=domingo],\"cada\":1,\"hora\":7},\"fontes\":{\"places\":true,\"apify\":false},\"nome\":\"nome curto da busca\"}}. " +
   "Só preencha \"perfil\" quando já souber ramo e cidade; nesse caso resuma o perfil na resposta e pergunte se está bom ou se quer ajustar."
 function conversa(app, cfg, historico, texto, chama) {

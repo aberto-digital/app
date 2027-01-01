@@ -34,7 +34,8 @@ function fakeApp() { // como no PocketBase, cada busca devolve uma cópia: só o
 }
 const B = require(path.join(global.__hooks, 'busca_leads.js')), X = require(path.join(global.__hooks, 'busca_ext.js')), V = require(path.join(global.__hooks, 'busca_servidor.js'))
 const chat = []
-require.cache[require.resolve(path.join(global.__hooks, 'ia.js'))] = { id: 'ia', loaded: true, exports: { postaChat: (a, e, d, k, txt, x, y, alvo) => chat.push([txt, alvo]) } }
+let ia = null, pedidos = [] // IA de mentira: desligada por padrão
+require.cache[require.resolve(path.join(global.__hooks, 'ia.js'))] = { id: 'ia', loaded: true, exports: { postaChat: (a, e, d, k, txt, x, y, alvo) => chat.push([txt, alvo]), cfgDaEmpresa: () => ia && { getString: () => 'k' }, iaPausada: () => null, chama: (a, c, tipo, sis, txt) => { pedidos.push([sis, JSON.parse(txt)]); return ia(sis, JSON.parse(txt)) } } }
 const TK = 'apify_api_' + 'x'.repeat(30)
 
 function apify(o) { // Apify de mentira: conta o que foi pedido e gasto
@@ -49,9 +50,9 @@ function apify(o) { // Apify de mentira: conta o que foi pedido e gasto
     const r = s.runs[Number((c.match(/run(\d+)/) || [])[1])]
     if (/^actor-runs\//.test(c)) { if (s.status === 'SUCCEEDED') s.usado += 0.05; return ok({ data: { status: s.status, defaultDatasetId: r.id, usageTotalUsd: 0.05 } }) }
     if (s.status !== 'SUCCEEDED') return ok([])
-    if (/google-places/.test(r.ator)) return ok(Array.from({ length: s.maps }, (_, i) => ({ title: 'Negócio ' + i, placeId: 'P' + i, phone: '(11) 90000-00' + (10 + i), website: i % 2 ? 'https://neg' + i + '.exemplo' : null, totalScore: 4.8, reviewsCount: 30, city: 'Cidade Teste', permanentlyClosed: i === 5 })))
-    if (/search-scraper/.test(r.ator)) return ok([{ searchQuery: { term: r.e.queries.split('\n')[0] }, organicResults: Array.from({ length: s.perfis }, (_, i) => ({ url: 'https://www.instagram.com/perfil' + i + '/' })).concat([{ url: 'https://www.instagram.com/reel/AbC/' }, { url: 'https://outro.exemplo/x' }]) }])
-    return ok(r.e.usernames.map((u) => ({ username: u, fullName: 'Studio ' + u, biography: 'Agende por direct', followersCount: 900, externalUrl: 'https://wa.me/55119' + String(10000000 + Number(u.replace(/\D/g, ''))), latestPosts: [{ shortCode: 'Dhfs3UKpSx3' }] })))
+    if (/google-places/.test(r.ator)) return ok(Array.from({ length: s.maps }, (_, i) => ({ title: 'Negócio ' + (s.porNome ? r.e.searchStringsArray[0] + ' ' : '') + i, placeId: 'P' + (s.porNome ? r.e.searchStringsArray[0] : '') + i, phone: s.porNome ? '' : '(11) 90000-00' + (10 + i), categoryName: (s.cats || ['Oficina'])[i % (s.cats || [1]).length], website: i % 2 ? 'https://neg' + i + '.exemplo' : null, totalScore: 4.8, reviewsCount: 30, city: 'Cidade Teste', permanentlyClosed: i === 5 })))
+    if (/search-scraper/.test(r.ator)) return ok([{ searchQuery: { term: r.e.queries.split('\n')[0] }, organicResults: Array.from({ length: s.perfis }, (_, i) => ({ url: 'https://www.instagram.com/perfil' + i + '/' })).concat((s.videos || []).map((h) => ({ url: 'https://www.instagram.com/reel/x' + h + '/', websiteTitle: 'Instagram · ' + h }))).concat([{ url: 'https://www.instagram.com/reel/AbC/' }, { url: 'https://outro.exemplo/x' }]) }])
+    return ok(r.e.usernames.map((u) => ({ username: u, fullName: 'Studio ' + u, biography: (s.bios || {})[u] || 'Agende por direct', followersCount: 900, externalUrl: 'https://wa.me/55119' + String(10000000 + Number(u.replace(/\D/g, ''))), latestPosts: [{ shortCode: 'Dhfs3UKpSx3' }] })))
   }
   return s
 }
@@ -152,6 +153,41 @@ t('sem extensão conectada não passa; com o Chrome fechado pede para abrir; met
   c = cenario(5); chrome(c, t0); c.roda(apify({ http: 402 })); assert.strictEqual(c.passos().onde, 'navegador')
   c = cenario(5); chrome(c, t0); c.roda(apify({ http: 401 })); assert.strictEqual(c.tarefa().getString('estado'), 'falhou')
   c = cenario(3); chrome(c, t0); c.roda(apify()); assert.strictEqual(c.tarefa().getString('estado'), 'concluida'); assert.deepStrictEqual(c.passos().por, { servidor: { novos: 3, lidos: 6 } })
+})
+const NOMES = { nomes: [{ ramo: 'salão', outros: ['cabeleireiro', 'Salão', 'barbearia'] }], ramos: ['manicure'], cidades: ['Cidade Vizinha', 'Cidade Teste'] }
+t('ramo genérico: depois do nome escrito, segue sozinha com os outros nomes, um por dia, e avisa quando a lista acaba', () => {
+  const c = cenario(30), h = apify({ porNome: true }); pedidos = []
+  ia = (sis) => /outros nomes/.test(sis) ? NOMES : { fora: [] }
+  const ver = () => V.lista(c.app, c.p.id, JSON.parse(c.perfil().getString('perfil')))
+  c.roda(h); assert.deepStrictEqual(h.runs.map((r) => [r.e.searchStringsArray[0], r.e.maxCrawledPlacesPerSearch]), [['salão', 100], ['cabeleireiro', 60]])
+  assert.match(c.tarefa().getString('motivo'), /Na próxima vez.*barbearia/); assert.strictEqual(ver(), null)
+  c.roda(h, 1); assert.deepStrictEqual(h.runs.map((r) => r.e.searchStringsArray[0]), ['salão', 'cabeleireiro', 'barbearia'])
+  assert.deepStrictEqual(ver(), { estado: 'acabou', ramos: ['manicure'], cidades: ['Cidade Vizinha'] }); assert.match(chat[1][0], /A lista desta busca acabou/)
+  c.roda(h, 2); assert.strictEqual(h.runs.length, 3); assert.match(c.tarefa().getString('motivo'), /já foram lidos/)
+  assert.strictEqual(pedidos.filter((x) => /outros nomes/.test(x[0])).length, 1) // uma chamada só
+  const pf = c.perfil(), p = JSON.parse(pf.getString('perfil')); p.cidades.push('Cidade Vizinha'); pf.set('perfil', p); c.app.save(pf) // um toque na sugestão
+  assert.strictEqual(ver(), null); ia = (sis) => /outros nomes/.test(sis) ? { nomes: [{ ramo: 'salão', outros: ['outro nome'] }], ramos: [], cidades: [] } : { fora: [] }
+  c.roda(h, 3); assert.strictEqual(h.runs[3].e.locationQuery, 'Cidade Vizinha, Brasil'); assert.strictEqual(h.runs[4].e.searchStringsArray[0], 'cabeleireiro') // os nomes não mudam
+  ia = null
+})
+t('incluir cidade guarda o estoque já pago; trocar o ramo descarta', () => {
+  const c = cenario(2), h = apify(), mem = () => JSON.parse(c.app.store.busca_servidor.filter((r) => /^mem/.test(r.getString('chave')))[0].getString('dados')); c.roda(h); assert.strictEqual(mem().est.length, 3)
+  const muda = (f) => { const pf = c.perfil(), p = JSON.parse(pf.getString('perfil')); f(p); pf.set('perfil', p); c.app.save(pf) }
+  muda((p) => p.cidades.push('Cidade Vizinha')); c.roda(h, 1); assert.strictEqual(h.runs.length, 1); assert.strictEqual(mem().est.length, 1)
+  muda((p) => { p.ramos = ['oficina'] }); c.roda(h, 2); assert.strictEqual(h.runs[1].e.searchStringsArray[0], 'oficina')
+})
+t('categoria de outro ramo fica de fora e é conferida uma vez; sem IA nada é descartado', () => {
+  ia = (sis, d) => /outros nomes/.test(sis) ? null : { fora: d.lista.map((x, i) => /Lava/.test(x) ? i + 1 : 0).filter(Boolean) }; pedidos = []
+  let c = cenario(10), h = apify({ cats: ['Salão de Beleza', 'Lava-rápido'] }); c.roda(h); assert.strictEqual(B.novosHoje(c.perfil(), t0), 3) // 0, 2 e 4 são salões
+  assert.strictEqual(pedidos.filter((x) => /CLARAMENTE/.test(x[0])).length, 1)
+  ia = null; c = cenario(10); c.roda(apify({ cats: ['Salão de Beleza', 'Lava-rápido'] })); assert.strictEqual(B.novosHoje(c.perfil(), t0), 5)
+})
+t('dono do vídeo só entra se o perfil combinar', () => {
+  const o = { maps: 0, perfis: 2, videos: ['studio77', 'noticias88'], bios: { studio77: 'Salão em Cidade Teste', noticias88: 'Notícias da região' } }
+  ia = null; let c = cenario(10, { instagram: true }, { temInsta: true }), h = apify(o); c.roda(h)
+  const nomes = () => c.app.store.contatos.map((x) => JSON.parse(x.getString('dados')).usuario).join(' ')
+  assert.deepStrictEqual(h.runs[1].e.usernames, ['perfil0', 'perfil1', 'studio77', 'noticias88']); assert.match(nomes(), /studio77/); assert.ok(!/noticias88/.test(nomes()))
+  ia = (sis) => /vídeos/.test(sis) ? { dentro: [] } : null; c = cenario(10, { instagram: true }, { temInsta: true }); c.roda(apify(o)); assert.ok(!/studio77/.test(nomes())); assert.match(nomes(), /perfil1/); ia = null
 })
 t('país da pesquisa e perfis válidos', () => {
   assert.strictEqual(V.pais('Arujá'), 'br'); assert.strictEqual(V.pais('Belém, PA'), 'br'); assert.strictEqual(V.pais('Newark, NJ'), 'us')

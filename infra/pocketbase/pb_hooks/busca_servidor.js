@@ -13,6 +13,7 @@ const ATOR = { maps: "compass~crawler-google-places", google: "apify~google-sear
 const NOME = { maps: "Google Maps", google: "Google", insta: "Instagram" }
 const DIAS = { maps: 30, google: 7, visto: 90 }
 const MAPS_POR_BUSCA = 100, PAGINAS_GOOGLE = 5, IG_POR_VEZ = 30, SITES_POR_PASSO = 6, FILA_MAX = 500
+const MAPS_POR_NOME = 60 // leitura com um nome parecido: boa parte já foi vista na primeira
 const PRESA_MIN = 20
 const RE_EUA = /\b(EUA|USA|Estados Unidos|United States|New Jersey|New York|Nova York|Nova Jersey|Fl[oó]rida|Massachusetts|Connecticut|Texas|Calif[oó]rnia)\b|,\s*(NJ|NY|FL|CT|TX|CA|GA|IL|NC|VA)\s*$/i
 
@@ -27,7 +28,12 @@ function diasAntes(agora, n) { return B.diaBR(new Date(agora.getTime() - n * 864
 function memoria(app, perfilId, p, agora) {
   const m = Object.assign({ v: {}, fila: [], est: [], g: {}, m: {}, run: null }, le(app, "mem:" + perfilId))
   const hoje = B.diaBR(agora), criterio = JSON.stringify([p.ramos, p.cidades]), corte = diasAntes(agora, DIAS.visto)
-  if (m.criterio !== criterio) { m.fila = []; m.est = []; m.criterio = criterio } // a busca mudou: o estoque era da antiga
+  if (m.criterio !== criterio) { // a busca mudou: o estoque era da antiga, a não ser que só tenham entrado ramos ou cidades
+    let v = [[], []]; try { v = JSON.parse(m.criterio || "[[],[]]") } catch (e) {}
+    const so = (a, b) => (a || []).every((x) => (b || []).indexOf(x) >= 0)
+    if (!so(v[0], p.ramos) || !so(v[1], p.cidades)) { m.fila = []; m.est = [] }
+    m.criterio = criterio; delete m.lista
+  }
   Object.keys(m.v).forEach((k) => { if (m.v[k] < corte) delete m.v[k] })
   if (!m.dia || m.dia.d !== hoje) m.dia = { d: hoje, ig: 0, usd: 0, nao: {} }
   return m
@@ -76,7 +82,7 @@ function texto(v) { return v == null ? "" : String(v) }
 function doMaps(i, ctx) {
   if (!i || !i.title || i.permanentlyClosed || i.temporarilyClosed) return null
   return { empresa: i.title, tel: texto(i.phone || i.phoneUnformatted), site: texto(i.website), endereco: texto(i.address), cidade: texto(i.city) || ctx.cidade, nota: i.totalScore == null ? "" : String(i.totalScore).replace(".", ","),
-    avaliacoes: texto(i.reviewsCount), ramo: ctx.ramo, fonte: "Google Maps (servidor)", chave: "m:" + texto(i.placeId || i.fid || i.url).slice(0, 150) }
+    avaliacoes: texto(i.reviewsCount), cat: texto(i.categoryName).slice(0, 60), ramo: ctx.ramo, fonte: "Google Maps (servidor)", chave: "m:" + texto(i.placeId || i.fid || i.url).slice(0, 150) }
 }
 function doInsta(i, ctx) {
   if (!i || i.error || !i.username) return null
@@ -87,16 +93,88 @@ function doInsta(i, ctx) {
 function arrobas(pagina) {
   return ((pagina && pagina.organicResults) || []).map((r) => (texto(r && r.url).match(/^https?:\/\/(?:www\.)?instagram\.com\/([A-Za-z0-9._]{2,30})(?:[\/?#]|$)/i) || [])[1]).filter((h) => h && !/^(p|reel|reels|explore|accounts|tv|stories|popular|share|about|legal|web)$/i.test(h)).map((h) => h.toLowerCase())
 }
-function consulta(c) { return 'site:instagram.com "' + c.ramo + '" "' + c.cidade.replace(/\s*,.*$/, "") + '"' }
+// Vídeos e fotos: o dono vem no título do resultado ("Instagram · nome"). Às vezes é quem só divulgou, por isso o perfil passa pela conferência depois de lido.
+function donos(pagina) {
+  return ((pagina && pagina.organicResults) || []).filter((r) => /instagram\.com\/(?:[A-Za-z0-9._]+\/)?(?:p|reel|reels|tv)\//i.test(texto(r && r.url))).map((r) => (texto(r.websiteTitle).match(/^Instagram\s*·\s*([A-Za-z0-9._]{2,30})$/i) || [])[1]).filter(Boolean).map((h) => h.toLowerCase())
+}
+function consulta(c) { return 'site:instagram.com "' + (c.termo || c.ramo) + '" "' + c.cidade.replace(/\s*,.*$/, "") + '"' }
 function pais(cidade) { return RE_EUA.test(cidade) ? "us" : "br" }
 function combos(p) { const o = []; (p.ramos || []).forEach((r) => (p.cidades || []).forEach((c) => o.push({ ramo: r, cidade: c, k: r + "|" + c }))); return o }
+
+// ---------- nomes parecidos e conferência (IA) ----------
+// O ramo escrito pela pessoa pode ser genérico ("Oficinas"): a IA diz os outros nomes do mesmo tipo de negócio. Guardado por ramo, uma chamada só.
+function pedeIA(app, empresa, sistema, dados, tam) {
+  const I = require(`${__hooks}/ia.js`), cfg = I.cfgDaEmpresa(app, empresa)
+  if (!cfg || !cfg.getString("api_key") || I.iaPausada(app, empresa)) return null
+  return I.chama(app, cfg, "busca", sistema, JSON.stringify(dados), true, tam)
+}
+const limpos = (l, n, fora) => { const v = {}; (fora || []).forEach((x) => { v[LA.nome(x)] = true }); return (Array.isArray(l) ? l : []).map((x) => texto(x).trim().slice(0, 60)).filter((x) => { const k = LA.nome(x); if (!k || v[k]) return false; v[k] = true; return true }).slice(0, n) }
+const SIS_NOMES = "Você ajuda uma busca de negócios locais no Google Maps e no Instagram. Recebe os ramos e as cidades que a pessoa escolheu. O ramo pode ser genérico e vale para todos os tipos dele. " +
+  "Para cada ramo, liste até 6 outros nomes que negócios DO MESMO RAMO usam, do mais comum ao menos comum, curtos, como se digita no Google Maps (ex.: \"Oficinas\": oficina mecânica, auto elétrica, funilaria e pintura). Não mude de ramo. " +
+  "Sugira também até 4 ramos diferentes de clientes parecidos e até 4 cidades vizinhas reais, no mesmo formato das cidades recebidas. Use a língua da cidade. " +
+  "Responda SOMENTE em JSON: {\"nomes\":[{\"ramo\":\"igual ao recebido\",\"outros\":[]}],\"ramos\":[],\"cidades\":[]}"
+function temNomes(m, p) { return !!m.nomes && m.nomes.c === m.criterio }
+function buscaNomes(app, empresa, p, m) {
+  if (temNomes(m, p) || m.dia.semIa) return
+  let r = null
+  try { r = pedeIA(app, empresa, SIS_NOMES, { ramos: p.ramos, cidades: p.cidades }, 900) } catch (e) { console.log("busca-servidor: nomes: " + e) }
+  if (!r || !Array.isArray(r.nomes)) { m.dia.semIa = true; return } // tenta de novo amanhã
+  const velho = (m.nomes && m.nomes.por) || {}, por = {}, usados = (p.ramos || []).slice()
+  ;(p.ramos || []).forEach((ramo) => { const x = r.nomes.filter((y) => y && LA.nome(y.ramo) === LA.nome(ramo))[0]; por[ramo] = velho[ramo] || limpos(x && x.outros, 6, usados); // nome já escolhido não muda: trocar faria ler (e pagar) de novo
+    por[ramo].forEach((t) => usados.push(t)) })
+  m.nomes = { c: m.criterio, por: por, ramos: limpos(r.ramos, 4, usados), cidades: limpos(r.cidades, 4, p.cidades) }
+}
+function combosNomes(m, p) {
+  const o = []; if (!temNomes(m, p)) return o
+  for (let i = 0; i < 6; i++) (p.ramos || []).forEach((r) => { const t = (m.nomes.por[r] || [])[i]; if (t) (p.cidades || []).forEach((c) => o.push({ ramo: r, termo: t, cidade: c, k: t + "|" + c })) })
+  return o
+}
+const SIS_COMBINA = "Você confere o resultado de uma busca de clientes em potencial. Recebe os ramos procurados e uma lista numerada com a categoria de negócios do Google Maps. " +
+  "Os ramos podem ser genéricos e valem para todos os tipos deles. Diga quais números são CLARAMENTE de outro tipo de negócio (ex.: procurando estética de pessoas: lava-rápido, funilaria, banho e tosa). Na dúvida, não inclua. Responda SOMENTE em JSON: {\"fora\":[números]}"
+// Tira do estoque o que é claramente de outro ramo. Cada categoria é conferida uma vez; sem IA, nada é descartado.
+function confereCategorias(app, empresa, p, m, hoje) {
+  const chave = LA.nome((p.ramos || []).join(" "))
+  if (!m.cats || m.cats.c !== chave) m.cats = { c: chave, v: {} }
+  const novas = []; m.est.forEach((c) => { if (c.cat && m.cats.v[c.cat] == null && novas.indexOf(c.cat) < 0 && novas.length < 80) novas.push(c.cat) })
+  if (novas.length) {
+    let r = null
+    try { r = pedeIA(app, empresa, SIS_COMBINA, { ramos: p.ramos, lista: novas.map((x, i) => (i + 1) + ". " + x) }, 400) } catch (e) { console.log("busca-servidor: categorias: " + e) }
+    if (r && Array.isArray(r.fora)) novas.forEach((x, i) => { m.cats.v[x] = r.fora.map(Number).indexOf(i + 1) >= 0 ? 0 : 1 })
+  }
+  m.est = m.est.filter((c) => { if (!c.cat || m.cats.v[c.cat] !== 0) return true; m.v[c.chave] = hoje; return false })
+}
+const SIS_PERFIS = "Você confere perfis do Instagram achados em vídeos. Recebe os ramos e as cidades procurados e uma lista numerada de perfis (nome, categoria, bio). " +
+  "Diga quais números são negócios ou profissionais de um desses ramos que atendem em uma dessas cidades. Deixe de fora páginas de notícia, divulgação, marcas nacionais, pessoas comuns e quem não mostra a cidade. Na dúvida, deixe de fora. Responda SOMENTE em JSON: {\"dentro\":[números]}"
+function conferePerfis(app, empresa, p, l) { // devolve só os que combinam; sem IA, exige o ramo e a cidade escritos no perfil
+  if (!l.length) return []
+  let r = null
+  try { r = pedeIA(app, empresa, SIS_PERFIS, { ramos: p.ramos, cidades: p.cidades, lista: l.map((i, n) => (n + 1) + ". " + [i.username, i.fullName, i.businessCategoryName, texto(i.biography).slice(0, 300)].filter(Boolean).join(" | ")) }, 400) } catch (e) { console.log("busca-servidor: perfis: " + e) }
+  if (r && Array.isArray(r.dentro)) return l.filter((i, n) => r.dentro.map(Number).indexOf(n + 1) >= 0)
+  return l.filter((i) => { const t = LA.nome([i.username, i.fullName, i.biography].join(" ")), tem = (x) => { const k = LA.nome(texto(x).replace(/\s*,.*$/, "")); return !!k && t.indexOf(k) >= 0 }; return p.ramos.some(tem) && p.cidades.some(tem) })
+}
+// Como está a lista desta busca: null (há o que ler), "acabando" (o que sobrou não dá uma meta) ou "acabou".
+function pendentes(cs, mapa, dias, agora) { const corte = diasAntes(agora, dias); return cs.filter((x) => !mapa[x.k] || mapa[x.k] <= corte) }
+function situaLista(m, p, agora) {
+  const ig = !!(p.fontes || {}).instagram, cs = combos(p).concat(combosNomes(m, p))
+  delete m.lista
+  if (!temNomes(m, p) && !m.dia.semIa) return
+  if (pendentes(cs, m.m, DIAS.maps, agora).length || (ig && pendentes(cs, m.g, DIAS.google, agora).length)) return
+  const sobra = m.est.length + (ig ? m.fila.length : 0)
+  if (sobra < (p.meta || 10)) m.lista = sobra ? "acabando" : "acabou"
+}
+function lista(app, perfilId, p) { // para a tela: situação e sugestões que ainda não estão na busca
+  const m = le(app, "mem:" + perfilId)
+  if (!m.lista || m.criterio !== JSON.stringify([p.ramos, p.cidades])) return null
+  const n = temNomes(m, p) ? m.nomes : {}
+  return { estado: m.lista, ramos: n.ramos || [], cidades: n.cidades || [] }
+}
 
 // ---------- um passo da busca ----------
 function progresso(app, t, txt, m, agora) {
   t.set("progresso", { texto: txt.slice(0, 140), fonte: "", lidos: m.dia.lidos || 0, candidatos: m.est.length, em: agora.toISOString() }); app.save(t)
 }
 // Lê o resultado de uma leitura que terminou (mesmo pela metade: o que veio já foi pago).
-function recolhe(http, tk, m, agora) {
+function recolhe(app, empresa, p, http, tk, m, agora) {
   const r = m.run, hoje = B.diaBR(agora)
   const d = (chama(http, tk, "GET", "actor-runs/" + r.id) || {}).data || {}
   const viva = /^(READY|RUNNING|TIMING-OUT|ABORTING)$/.test(d.status)
@@ -113,15 +191,18 @@ function recolhe(http, tk, m, agora) {
   if (r.etapa === "maps") {
     m.m[r.itens[0].k] = hoje
     l.forEach((i) => { const c = doMaps(i, r.itens[0]); if (c && !m.v[c.chave] && !m.est.some((e) => e.chave === c.chave)) m.est.push(c) })
+    confereCategorias(app, empresa, p, m, hoje)
   } else if (r.etapa === "google") {
     r.itens.forEach((c) => { m.g[c.k] = hoje })
     l.forEach((pg) => {
       const termo = texto(pg.searchQuery && pg.searchQuery.term), c = r.itens.filter((x) => consulta(x) === termo)[0] || r.itens[0]
-      arrobas(pg).forEach((h) => { if (m.fila.length < FILA_MAX && !m.v["i:" + h] && !m.fila.some((x) => x.h === h)) m.fila.push({ h: h, ramo: c.ramo, cidade: c.cidade }) })
+      const poe = (h, vid) => { if (m.fila.length < FILA_MAX && !m.v["i:" + h] && !m.fila.some((x) => x.h === h)) m.fila.push(Object.assign({ h: h, ramo: c.ramo, cidade: c.cidade }, vid ? { vid: 1 } : {})) }
+      arrobas(pg).forEach((h) => poe(h)); donos(pg).forEach((h) => poe(h, true))
     })
   } else {
     r.itens.forEach((x) => { m.v["i:" + x.h] = hoje }) // inclui os que não existem mais: não pagar de novo
-    l.forEach((i) => { const h = texto(i && i.username).toLowerCase(), c = doInsta(i, r.itens.filter((x) => x.h === h)[0] || r.itens[0]); if (c && !m.est.some((e) => e.chave === c.chave)) m.est.push(c) })
+    const de = (i) => r.itens.filter((x) => x.h === texto(i && i.username).toLowerCase())[0], duvida = l.filter((i) => i && !i.error && i.username && (de(i) || {}).vid), bons = conferePerfis(app, empresa, p, duvida)
+    l.filter((i) => duvida.indexOf(i) < 0 || bons.indexOf(i) >= 0).forEach((i) => { const h = texto(i && i.username).toLowerCase(), c = doInsta(i, r.itens.filter((x) => x.h === h)[0] || r.itens[0]); if (c && !m.est.some((e) => e.chave === c.chave)) m.est.push(c) })
   }
   return true
 }
@@ -131,10 +212,10 @@ function proxima(app, http, tk, rec, p, m, falta, agora) {
   const volta = c.fim ? " Ela renova em " + B.diaBR(new Date(Date.parse(c.fim) + 1000)).split("-").reverse().slice(0, 2).join("/") + "." : ""
   if (c.resta < 0.03) return { motivo: "O limite deste mês da busca automática acabou." + volta, limite: true }
   let limite = false
-  const cs = combos(p), f = p.fontes || {}, avisos = []
+  const f = p.fontes || {}, avisos = [], emp = rec.getString("empresa")
   const comeca = (etapa, itens, entrada, custo, txt) => { m.run = Object.assign(inicia(http, tk, etapa, entrada, custo), { itens: itens, ini: agora.toISOString(), txt: txt }); return true }
   const semSaldo = () => { if (m.dia.usd >= TETO_DIA) { limite = true; avisos.push("O limite de gasto de hoje foi atingido."); return true } if (c.resta < MINIMO_RUN) { limite = true; avisos.push("O limite deste mês da busca automática está no fim." + volta); return true } return false }
-  const insta = () => {
+  const insta = (cs) => {
     if (!f.instagram || m.dia.nao.insta) { if (m.dia.nao.insta) avisos.push(m.dia.nao.insta); return false }
     const ind = B.criaIndice(app, rec.getString("empresa")), tem = {}
     ind.linhas.forEach((x) => { if (x.g) tem[x.g] = true })
@@ -149,20 +230,25 @@ function proxima(app, http, tk, rec, p, m, falta, agora) {
       return true
     }
     if (m.dia.nao.google) { avisos.push(m.dia.nao.google); return false }
-    const corte = diasAntes(agora, DIAS.google), pend = cs.filter((x) => !m.g[x.k] || m.g[x.k] <= corte)
+    const pend = pendentes(cs, m.g, DIAS.google, agora)
     if (!pend.length || semSaldo()) return false
     const pa = pais(pend[0].cidade), vez = pend.filter((x) => pais(x.cidade) === pa).slice(0, 3)
     return comeca("google", vez, { queries: vez.map(consulta).join("\n"), maxPagesPerQuery: PAGINAS_GOOGLE, countryCode: pa, languageCode: "pt-BR", saveHtml: false, saveHtmlToKeyValueStore: false }, vez.length * PAGINAS_GOOGLE * PRECO.google, "Procurando perfis do Instagram no Google")
   }
-  const maps = () => {
+  const maps = (cs, extra) => {
     if (m.dia.nao.maps) { avisos.push(m.dia.nao.maps); return false }
-    const corte = diasAntes(agora, DIAS.maps), x = cs.filter((y) => !m.m[y.k] || m.m[y.k] <= corte)[0]
-    if (!x || semSaldo()) return false
-    const n = Math.min(MAPS_POR_BUSCA, Math.floor((c.resta - 0.05) / PRECO.maps))
-    return comeca("maps", [x], { searchStringsArray: [x.ramo], locationQuery: x.cidade + (pais(x.cidade) === "us" ? ", USA" : ", Brasil"), maxCrawledPlacesPerSearch: n, language: "pt-BR", maxImages: 0, maxReviews: 0, scrapePlaceDetailPage: false, scrapeContacts: false }, n * PRECO.maps, "Lendo o Google Maps: " + x.ramo + " em " + x.cidade)
+    const x = pendentes(cs, m.m, DIAS.maps, agora)[0], nome = x && (x.termo || x.ramo)
+    if (!x) return false
+    if (extra && m.dia.nome) { avisos.push("Na próxima vez, a busca continua com outro nome: " + nome + "."); return false } // um por dia: a cota precisa durar o mês
+    if (semSaldo()) return false
+    if (extra) m.dia.nome = nome
+    const n = Math.min(extra ? MAPS_POR_NOME : MAPS_POR_BUSCA, Math.floor((c.resta - 0.05) / PRECO.maps))
+    return comeca("maps", [x], { searchStringsArray: [nome], locationQuery: x.cidade + (pais(x.cidade) === "us" ? ", USA" : ", Brasil"), maxCrawledPlacesPerSearch: n, language: "pt-BR", maxImages: 0, maxReviews: 0, scrapePlaceDetailPage: false, scrapeContacts: false }, n * PRECO.maps, "Lendo o Google Maps: " + nome + " em " + x.cidade)
   }
-  const ordem = f.instagram && p.filtros && p.filtros.temInsta ? [insta, maps] : [maps, insta]
-  if (ordem[0]() || ordem[1]()) return null
+  const ordem = f.instagram && p.filtros && p.filtros.temInsta ? [insta, maps] : [maps, insta], base = combos(p)
+  if (ordem[0](base) || ordem[1](base)) return null
+  // o que a pessoa escreveu já foi lido: segue com os outros nomes do mesmo ramo (o Instagram antes, porque custa bem menos)
+  if (!limite) { buscaNomes(app, emp, p, m); const outros = combosNomes(m, p); if (outros.length && (insta(outros) || maps(outros, true))) return null }
   const motivo = avisos.filter((a, i) => avisos.indexOf(a) === i).join(" ") || "Todos os negócios encontrados para esta busca já foram lidos. Para achar mais, inclua outros ramos ou cidades."
   return { motivo: motivo, limite: limite }
 }
@@ -189,7 +275,7 @@ function passo(app, t, agora, http) {
   const m = memoria(app, rec.id, p, agora)
   if (t.getString("estado") === "pendente") { m.dia.nao = {}; t.set("estado", "em_andamento"); t.set("iniciada", agora.toISOString()) }
   if (m.run) {
-    if (!recolhe(http, tk, m, agora)) { progresso(app, t, m.run.txt, m, agora); return null }
+    if (!recolhe(app, rec.getString("empresa"), p, http, tk, m, agora)) { progresso(app, t, m.run.txt, m, agora); return null }
     guarda(app, chaveMem, m)
   }
   const q = JSON.parse(t.getString("passos") || "{}"), falta = (q.alvo || p.meta || 10) - B.novosHoje(rec, agora)
@@ -201,11 +287,13 @@ function passo(app, t, agora, http) {
     const r = entrega(app, t, vez, false, "", agora, m.dia.lidos), hoje = B.diaBR(agora), sobras = r.sobras || []
     m.est = m.est.slice(vez.length)
     vez.slice().reverse().forEach((c) => { if (sobras.indexOf(c.chave) >= 0) m.est.unshift(c); else m.v[c.chave] = hoje })
+    if (r.fim) situaLista(m, p, agora)
     guarda(app, chaveMem, m)
     if (!r.fim) progresso(app, r.tarefa, "Conferindo o que chegou", m, agora)
     return r
   }
   const parou = proxima(app, http, tk, rec, p, m, falta, agora)
+  if (parou) situaLista(m, p, agora)
   guarda(app, chaveMem, m)
   if (parou) return encerra(app, t, parou.motivo, parou.limite, agora, m.dia.lidos)
   progresso(app, t, m.run.txt, m, agora)
@@ -215,7 +303,8 @@ function avisa(app, emp, r, motivo) {
   const n = (r.total && r.total.novos) || 0
   const txt = r.passou ? "A busca automática chegou ao limite antes da meta" + (n ? ", com " + n + (n === 1 ? " lead novo" : " leads novos") : "") + ". " + (r.passou.aberto ? "A busca continua agora pelo seu Chrome." : "Abra o Chrome no computador para a busca continuar por ele ainda hoje.")
     : X.resumoFinal(r.total, r.auto, r.falhou ? motivo || "motivo não informado." : "")
-  try { require(`${__hooks}/ia.js`).postaChat(app, emp, "ia", "aviso", txt, "", null, r.rodadas && !r.falhou ? "leads:" + r.rodadas : "tela:buscaleads") } catch (e) {}
+  const fim = r.falhou || r.passou || !r.lista ? "" : r.lista === "acabou" ? " A lista desta busca acabou: veja as sugestões em Leads para continuar recebendo." : " A lista desta busca está acabando: veja as sugestões em Leads."
+  try { require(`${__hooks}/ia.js`).postaChat(app, emp, "ia", "aviso", txt + fim, "", null, r.rodadas && !r.falhou ? "leads:" + r.rodadas : "tela:buscaleads") } catch (e) {}
 }
 // Chamado a cada minuto. Uma busca com problema não atrapalha as outras; três erros seguidos encerram a tarefa do dia.
 function trabalha(app, opc) {
@@ -242,9 +331,10 @@ function trabalha(app, opc) {
     }
     if (r && r.fim) {
       r.rodadas = r.auto && r.total && r.total.novos + r.total.atualizados ? t.getString("dia") + "-" + t.getString("perfil_id") + "-" : ""
+      r.lista = le(app, "mem:" + t.getString("perfil_id")).lista || ""
       avisa(app, emp, r, motivo); feitos.push(t.id)
     }
   })
   return feitos
 }
-module.exports = { trabalha, estado, salvaChave, apagaChave, cota, doMaps, doInsta, arrobas, consulta, pais, TETO_MES }
+module.exports = { trabalha, lista, donos, estado, salvaChave, apagaChave, cota, doMaps, doInsta, arrobas, consulta, pais, TETO_MES }

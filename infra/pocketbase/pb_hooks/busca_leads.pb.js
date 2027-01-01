@@ -20,6 +20,7 @@ routerAdd("GET", "/api/abertocore/busca", (e) => {
   if (!plano.plus) return e.json(200, { plus: false })
   const perfis = $app.findRecordsByFilter("busca_perfis", "empresa = {:e}", "-created", 100, 0, { e: emp }).map((r) => ({
     id: r.id, nome: r.getString("nome"), perfil: R.lerJson(r, "perfil", {}), ativo: r.getBool("ativo"), modo: r.getString("modo") || "manual", ultima_exec: r.getString("ultima_exec"), stats: R.lerJson(r, "stats", {}),
+    lista: plano.servidor ? require(`${__hooks}/busca_servidor.js`).lista($app, r.id, R.lerJson(r, "perfil", {})) : null,
   }))
   const lotes = $app.findRecordsByFilter("busca_lotes", "empresa = {:e} && status = 'pendente'", "-created", 20, 0, { e: emp }).map((r) => ({
     id: r.id, perfil_id: r.getString("perfil_id"), dia: r.getString("dia"), itens: R.lerJson(r, "itens", []), stats: R.lerJson(r, "stats", {}), erros: R.lerJson(r, "erros", []),

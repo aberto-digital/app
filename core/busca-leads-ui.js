@@ -122,8 +122,10 @@
     if (t.estado === 'pendente' && t.onde !== 'servidor' && !esperaHora(t) && !chromeAberto()) return '<p class="nota-bot">Abra o Chrome no computador para a busca continuar.</p>';
     if (t.dia !== st.dia) return '';
     var h = p.stats && p.stats.hoje && p.stats.hoje.dia === st.dia ? p.stats.hoje.novos : 0;
-    if (!h) return t.estado === 'concluida' ? '<p class="nota-bot">Nenhum lead novo hoje.</p>' : '';
-    return { espera: '<p class="nota-bot">Os leads esperam a sua aprovação.</p>', leads: '<p class="bl-ver">' + verLeads(t) + '</p>', revisto: '' }[ondeEstao(p, t)];
+    var pq = t.estado === 'concluida' && t.onde === 'servidor' && t.motivo ? esc(motivoTxt(t.motivo)) : '';
+    if (!h) return t.estado === 'concluida' ? '<p class="nota-bot">Nenhum lead novo hoje.' + (pq ? ' ' + pq : '') + '</p>' : '';
+    if (pq && h < p.perfil.meta) pq = '<p class="nota-bot">' + pq + '</p>'; else pq = '';
+    return pq + { espera: '<p class="nota-bot">Os leads esperam a sua aprovação.</p>', leads: '<p class="bl-ver">' + verLeads(t) + '</p>', revisto: '' }[ondeEstao(p, t)];
   }
   function chromeAberto() { return !!ext && ext.extensoes.some(function (x) { return Date.parse(String(x.ultimo_uso).replace(' ', 'T')) > Date.now() - 5 * 60000; }); }
   // As barrinhas de hoje de cada tipo dentro da busca. servidor = busca automática; navegador = buscas manuais (pelo Chrome da pessoa).
@@ -190,12 +192,19 @@
     var perto = ext.tarefas.some(function (t) { return (t.estado === 'pendente' && !esperaHora(t)) || t.estado === 'em_andamento'; });
     relogio = setTimeout(function () { if (!document.getElementById('blRaiz')) return; var k = document.getElementById('blChave'); if (ocupado || document.hidden || (k && k.value)) return acompanha(); carrega(true); }, perto ? 6000 : 120000);
   }
+  // A lista está no fim: cada sugestão entra na busca com um toque, e ela já roda.
+  function blocoLista(p) {
+    var l = p.lista; if (!l || !p.ativo) return '';
+    var b = function (k, v) { return '<button class="btn" data-inclui="' + p.id + '" data-campo="' + k + '" data-valor="' + esc(v) + '"' + (ocupado ? ' disabled' : '') + '>+ ' + esc(v) + '</button>'; };
+    var o = l.cidades.map(function (v) { return b('cidades', v); }).concat(l.ramos.map(function (v) { return b('ramos', v); }));
+    return '<div class="bl-fim"><b>' + (l.estado === 'acabou' ? 'A lista desta busca acabou' : 'A lista desta busca está acabando') + '</b><p class="nota-bot">' + (o.length ? 'Toque para incluir e buscar mais:' : 'Toque em Editar e inclua outra cidade ou ramo.') + '</p>' + (o.length ? '<div class="bl-bts">' + o.join('') + '</div>' : '') + '</div>';
+  }
   function cartaoPerfil(p) {
     var s = p.stats || {}, h = s.hoje && s.hoje.dia === st.dia ? s.hoje.novos : 0;
     return '<div class="bl-sp"><div class="bl-t"><b>' + esc(p.nome) + '</b><span class="bl-tag' + (p.ativo ? '' : ' off') + '">' + (p.ativo ? 'Ativa' : 'Pausada') + '</span></div>' +
       '<div class="bl-s">' + esc((p.perfil.cidades || []).join(', ')) + (filtrosTxt(p.perfil) === 'sem filtros' ? '' : ' · ' + esc(filtrosTxt(p.perfil))) + ' · ' + esc(recorrTxt(p.perfil)) + '</div>' +
       '<div class="bl-hoje"><b>' + h + '</b> de ' + p.perfil.meta + ' leads hoje</div>' +
-      placar(p) + situacaoBusca(p) +
+      placar(p) + situacaoBusca(p) + blocoLista(p) +
       '<div class="bl-bts"><button class="btn" data-rodar="' + p.id + '"' + (ocupado ? ' disabled' : '') + '>Rodar agora</button><button class="btn" data-edita="' + p.id + '">Editar</button><button class="btn" data-pausa="' + p.id + '">' + (p.ativo ? 'Pausar' : 'Reativar') + '</button><button class="btn bl-del" data-apaga="' + p.id + '">Apagar</button></div></div>';
   }
   function blocoSalvas() { // ativas primeiro; as pausadas ficam em um bloco próprio, só quando houver
@@ -343,6 +352,16 @@
         var t = $('#blTxt'); if (t) t.focus();
       };
     });
+    el.querySelectorAll('[data-inclui]').forEach(function (b) {
+      b.onclick = function () {
+        var p = st.perfis.filter(function (x) { return x.id === b.getAttribute('data-inclui'); })[0], k = b.getAttribute('data-campo'), v = b.getAttribute('data-valor'); if (!p || ocupado) return;
+        if (p.perfil[k].length >= 10) { aviso('Esta busca já tem 10 ' + k + '. Crie uma busca nova para <b>' + esc(v) + '</b>.'); return; }
+        var n = Object.assign({}, p.perfil); n[k] = n[k].concat([v]);
+        roda(function () {
+          return api('POST', '/perfil', { id: p.id, nome: p.nome, perfil: n, modo: p.modo, ativo: p.ativo }).then(function () { return api('POST', '/rodar', { id: p.id }); }).then(function () { recado = null; aviso('<b>' + esc(v) + '</b> entrou na busca, e ela já está rodando.'); });
+        });
+      };
+    });
     Array.prototype.forEach.call(el.querySelectorAll('[data-pausa]'), function (b) {
       b.onclick = function () {
         var p = st.perfis.filter(function (x) { return x.id === b.getAttribute('data-pausa'); })[0]; if (!p) return;
@@ -408,6 +427,7 @@
     '.bl-placar{display:grid;gap:12px;margin:12px 0;padding-top:12px;border-top:1px solid var(--linha)}.bl-fo{--cor:var(--ceu)}.bl-fo.navegador{--cor:var(--verde)}.bl-fo-t{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--sec)}.bl-fo-t b{font-size:13.5px;color:var(--texto)}.bl-fo-t span{text-align:right}.bl-fo-t .bl-pulso{display:inline-block;margin-right:7px;background:var(--cor)}.bl-fo-l{display:flex;align-items:center;gap:10px;margin-top:4px}.bl-fo-l>b{min-width:20px;text-align:right;font-size:14px}.bl-fo-b{flex:1;height:8px;border-radius:9px;background:var(--linha);overflow:hidden;position:relative}.bl-fo-b i{display:block;height:100%;border-radius:9px;background:var(--cor)}.bl-fo.vivo .bl-fo-b::after{content:"";position:absolute;inset:0 auto 0 0;width:30%;border-radius:9px;background:var(--cor);opacity:.4;animation:blVai 1.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.bl-fo.vivo .bl-fo-b::after{animation:none;width:100%;opacity:.25}}' +
     '.bl-novo{color:var(--verde)}.bl-atu{color:#B26A00}.bl-ex{color:var(--muted)}.bl-erro{color:var(--vermelho);font-size:13px;margin:8px 0}' +
     '.bl-sp{border:1px solid var(--linha);border-radius:12px;padding:12px;margin:10px 0}.bl-t{display:flex;justify-content:space-between;gap:8px}.bl-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#E4F5EA;color:var(--verde)}.bl-tag.off{background:var(--papel);color:var(--sec)}.bl-s{color:var(--sec);font-size:12.5px;margin:3px 0 8px}' +
+    '.bl-fim{margin-top:14px;padding-top:12px;border-top:1px solid var(--linha);font-size:14px}.bl-fim p{margin:4px 0 0}.bl-fim .btn{min-height:44px;max-width:100%;white-space:normal}' +
     '.bl-hoje{font-size:14px;color:var(--sec);margin-top:10px}.bl-hoje b{font-size:20px;color:var(--texto)}.bl-ver{margin:10px 0 0}' +
     '.bl-bar{height:6px;border-radius:9px;background:var(--linha);margin:8px 0 2px}.bl-bar i{display:block;height:100%;background:var(--ceu);border-radius:9px}.bl-meta{font-size:13.5px;margin-top:8px;color:var(--sec);display:flex;justify-content:space-between}.bl-del{color:var(--vermelho)}.bl-pre{background:var(--papel);border-radius:8px;padding:8px;font-size:11.5px;overflow:auto;max-height:200px;margin:6px 0}.bl-fontes{margin-top:8px}.bl-fontes .bl-modo{margin:4px 0}';
   css.textContent += '@media(max-width:760px){.bl-tab th:nth-child(5),.bl-tab td:nth-child(5){display:none}.bl-tab td{overflow-wrap:anywhere}}';

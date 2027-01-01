@@ -189,6 +189,13 @@ t('dono do vídeo só entra se o perfil combinar', () => {
   assert.deepStrictEqual(h.runs[1].e.usernames, ['perfil0', 'perfil1', 'studio77', 'noticias88']); assert.match(nomes(), /studio77/); assert.ok(!/noticias88/.test(nomes()))
   ia = (sis) => /vídeos/.test(sis) ? { dentro: [] } : null; c = cenario(10, { instagram: true }, { temInsta: true }); c.roda(apify(o)); assert.ok(!/studio77/.test(nomes())); assert.match(nomes(), /perfil1/); ia = null
 })
+t('o aviso de fim diz qual busca terminou e sai mesmo se algo falhar depois da entrega', () => {
+  const c = cenario(3), h = apify(), pf = c.perfil(); pf.set('nome', 'Oficinas Teste'); pf.set('modo', 'manual'); c.app.save(pf); c.roda(h)
+  assert.match(chat[0][0], /^A busca "Oficinas Teste" de hoje terminou: 3 leads novos, esperando a sua aprovação/); assert.strictEqual(chat[0][1], 'tela:buscaleads')
+  const d = cenario(3), salva = d.app.save
+  d.app.save = (r) => { if (/^mem/.test(r.getString('chave')) && d.app.store.busca_lotes) throw new Error('disco cheio'); return salva(r) }
+  d.roda(apify()); assert.strictEqual(chat.length, 1); assert.match(chat[0][0], /terminou: 3 leads novos/)
+})
 t('país da pesquisa e perfis válidos', () => {
   assert.strictEqual(V.pais('Arujá'), 'br'); assert.strictEqual(V.pais('Belém, PA'), 'br'); assert.strictEqual(V.pais('Newark, NJ'), 'us')
   assert.deepStrictEqual(V.arrobas({ organicResults: [{ url: 'https://www.instagram.com/Studio.Um/?hl=pt' }, { url: 'https://www.instagram.com/p/abc/' }, { url: 'https://instagram.com/studio_dois/reel/x' }] }), ['studio.um', 'studio_dois'])

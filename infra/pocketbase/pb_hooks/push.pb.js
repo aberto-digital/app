@@ -67,7 +67,8 @@ onRecordAfterCreateSuccess((e) => {
       if (alvo) {
         const leads = alvo.indexOf("leads:") === 0 ? alvo.slice(6) : ""
         require(`${__hooks}/push.js`).notifica(e.app, r.getString("empresa"), "ia", {
-          titulo: leads === "prontas" ? "Mensagens prontas" : "Busca de leads", corpo: t, tag: leads === "prontas" ? "rascunhos-noite" : "busca-leads", url: leads ? "/?busca=" + encodeURIComponent(leads) + "#mensagens" : "/#" + alvo.replace(/^tela:/, ""), alvo: ir,
+          titulo: leads === "prontas" ? "Mensagens prontas" : "Busca de leads", corpo: t, tag: leads === "prontas" ? "rascunhos-noite" : "busca-" + r.id, // uma por aviso: com a mesma etiqueta o iPhone troca a antiga sem tocar
+           url: leads ? "/?busca=" + encodeURIComponent(leads) + "#mensagens" : "/#" + alvo.replace(/^tela:/, ""), alvo: ir,
         })
         e.next(); return
       }

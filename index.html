@@ -2266,7 +2266,7 @@
     if (m.de === 'eu' && !m.pend) IA_CHAT = IA_CHAT.filter(function(x){ return !(x.pend && x.txt === m.txt); });
     IA_CHAT.push(m); IA_CHAT.sort(function(a, b){ return a.ts - b.ts; }); return true;
   }
-  function carregaChatIA(){ return Nuvem.ia('GET', '/chat').then(function(j){ IA_CHAT = j.msgs || []; iaChatOk = true; var temLido = false; try { temLido = localStorage.getItem(CH_LIDO) != null; } catch (e){} if (!temLido) iaMarcaLido(); }); }
+  function carregaChatIA(){ return Nuvem.ia('GET', '/chat').then(function(j){ IA_CHAT = j.msgs || []; iaChatOk = true; var temLido = false; try { temLido = localStorage.getItem(CH_LIDO) != null; } catch (e){} if (!temLido) iaMarcaLido(); sinoEmDia(); }); }
   // nome da conversa interna da IA: o que está em Configurações > Nome do assistente
   function nomeIA(){ var n = S && S.ia && String(S.ia.nome || '').trim(); return n || 'Assistente AbertoCore'; }
   function itemIA(){
@@ -2650,11 +2650,26 @@
   // até 31/12/2026 o sino guardava também as confirmações de botão (sem a marca s): ficam só os avisos de verdade
   NOTIFS = NOTIFS.filter(function(n){ return n.s || (n.a && !/importados para a aba Leads/.test(n.h)) || /^(<b>Assistente:|Juntei sozinho|Auditoria de )/.test(n.h || ''); });
   function salvaNotifs(){ try { localStorage.setItem('abertocore-notifs', JSON.stringify(NOTIFS.slice(0, 60))); } catch (e){} }
-  function guardaNotif(html, alvo){
+  /* Avisos do assistente que chegaram com o app fechado ou suspenso: entram no sino quando ele volta. */
+  var SINO_ATE = 'abertocore-sino-ate';
+  function htmlAvisoIA(m){ return '<b>Assistente:</b> ' + esc(m.tipo === 'resumo' ? 'o resumo do dia chegou.' : m.txt.slice(0, 120)); }
+  function sinoEmDia(){
+    if (!iaChatOk) return; // o chat ainda vai carregar e chama de novo
+    var ate = 0; try { ate = +localStorage.getItem(SINO_ATE) || 0; } catch (e){}
+    var de = Math.max(ate, Date.now() - 86400000), fim = de;
+    IA_CHAT.forEach(function(m){
+      if (m.de !== 'ia' || (m.tipo !== 'aviso' && m.tipo !== 'resumo') || m.ts <= de) return;
+      fim = Math.max(fim, m.ts);
+      var h = htmlAvisoIA(m), lido = m.ts <= iaLido();
+      if (!NOTIFS.some(function(n){ return n.k === m.id || (n.h === h && Math.abs(n.ts - m.ts) < 600000); })) guardaNotif(h, alvoAviso(m) || {ia:m.id || ''}, m, lido);
+    });
+    try { localStorage.setItem(SINO_ATE, String(fim)); } catch (e){}
+  }
+  function guardaNotif(html, alvo, m, lido){
     var txt = String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     if (!txt) return;
-    NOTIFS.unshift({id: Date.now() + '' + Math.floor(Math.random() * 1000), h: String(html), ts: Date.now(), a: alvo || null, nova: true, s: 1});
-    NOTIFS = NOTIFS.slice(0, 60); salvaNotifs(); desenhaSino();
+    NOTIFS.unshift({id: Date.now() + '' + Math.floor(Math.random() * 1000), h: String(html), ts: m ? m.ts : Date.now(), a: alvo || null, nova: !lido, s: 1, k: m ? m.id : undefined});
+    NOTIFS.sort(function(a, b){ return b.ts - a.ts; }); NOTIFS = NOTIFS.slice(0, 60); salvaNotifs(); desenhaSino();
   }
   function quando(ts){ var m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'agora'; if (m < 60) return 'há ' + m + ' min'; var h = Math.round(m / 60); if (h < 24) return 'há ' + h + ' h'; return 'há ' + Math.round(h / 24) + ' d'; }
   function desenhaSino(){
@@ -6684,7 +6699,8 @@
       if (buscaVivoAntes && !t && !(j.rodando || []).some(function(x){ return x.passou && !x.depois; })){ // passou do servidor para o Chrome: o aviso já veio pelo chat
         var novos = (j.perfis || []).reduce(function(n, p){ var h = p.stats && p.stats.hoje; return n + (h && h.dia === j.dia ? h.novos || 0 : 0); }, 0);
         var volta = (j.rodando || []).filter(function(x){ return x.depois; })[0];
-        aviso(volta ? 'A busca de leads fez uma pausa e continua sozinha mais tarde: <b>' + novos + '</b> novos hoje.' : 'A busca de leads terminou: <b>' + novos + (novos === 1 ? ' lead novo' : ' leads novos') + '</b> hoje.', novos && j.dia ? {l:j.dia + '-'} : {v:'buscaleads'}, true);
+        if (volta) aviso('A busca de leads fez uma pausa e continua sozinha mais tarde: <b>' + novos + '</b> novos hoje.', novos && j.dia ? {l:j.dia + '-'} : {v:'buscaleads'}, true);
+        else if (iaLogado() && iaChatOk && !iaPensando) carregaChatIA().catch(function(){}); // o aviso de que terminou vem do servidor: confere se ele chegou
       }
       buscaVivoAntes = !!t;
     }).catch(function(){});
@@ -6692,7 +6708,7 @@
   (function(){ var pill = $('#buscaVivo'); if (pill) pill.addEventListener('click', function(){ vai('buscaleads'); }); })();
   setTimeout(buscaVivoPoll, 6000);
   setInterval(buscaVivoPoll, 20000);
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden) buscaVivoPoll(); });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) return; buscaVivoPoll(); if (iaLogado() && iaChatOk && !iaPensando) carregaChatIA().then(desenhaNav).catch(function(){}); }); // suspenso, o app perde os avisos em tempo real
 
   setTimeout(function(){ try { juntaAutomatica(); } catch (e) {} }, 8000);
   setInterval(function(){ try { juntaAutomatica(); } catch (e) {} }, 180000);
@@ -8468,7 +8484,7 @@
       desenhaLista();
     } else {
       desenhaNav(); if (atual === 'mensagens') desenhaLista();
-      if (m.de === 'ia' && (m.tipo === 'aviso' || m.tipo === 'resumo')) aviso('<b>Assistente:</b> ' + esc(m.tipo === 'resumo' ? 'o resumo do dia chegou.' : m.txt.slice(0, 120)), alvoAviso(m) || {ia:m.id || ''}, true);
+      if (m.de === 'ia' && (m.tipo === 'aviso' || m.tipo === 'resumo')) { aviso(htmlAvisoIA(m), alvoAviso(m) || {ia:m.id || ''}); sinoEmDia(); }
     }
   });
   document.addEventListener('focusout', function(){

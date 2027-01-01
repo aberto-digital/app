@@ -111,7 +111,7 @@ function avisaLeads(app) {
       av[mes] = nivel; perfil.leadsAvisos = av; emp.set("perfil", perfil); app.save(emp)
       const txt = nivel === 100 ? "Os Novos Leads do mês acabaram (" + u + " de " + pl.teto + "). A busca automática volta no dia 1º. Fale com a abertodigital para liberar mais leads agora."
         : "Você já usou " + Math.round(pc * 100) + "% dos Novos Leads do mês (" + u + " de " + pl.teto + ")."
-      try { PU.notifica(app, emp.id, "leads", { titulo: "Novos Leads", corpo: txt, url: "/#leads", tag: "leads-franquia" }) } catch (e) {}
+      try { PU.notifica(app, emp.id, "leads", { titulo: "Novos Leads", corpo: txt, url: "/#leads", tag: "leads-franquia", alvo: { v: "leads", s: "plano" } }) } catch (e) {}
       try { AL.envia(app, "Novos Leads " + nivel + "%: " + emp.getString("nome"), "<p><b>" + emp.getString("nome").replace(/[<>&]/g, "") + "</b>: " + txt + "</p><p>Extra: R$ 15 por 100 leads (EUA: US$ 5). Lançar em perfil.leadsExtra.</p>") } catch (e) {}
     } catch (e) { app.logger().warn("busca: aviso de Novos Leads falhou", "empresa", emp.id, "erro", String(e)) }
   })

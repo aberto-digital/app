@@ -61,6 +61,7 @@ function avisaMensagemNova(app, rec, antes) {
     url: "/#mensagens",
     tag: "c" + rec.getInt("local_id"),
     contato: rec.getInt("local_id"),
+    alvo: { c: rec.getInt("local_id"), m: nova.ts }, // o que o clique abre (abreAlvo no index.html)
   })
 }
 

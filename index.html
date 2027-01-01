@@ -183,6 +183,13 @@
   @keyframes achou{0%,55%{background:#FFF1C9;box-shadow:0 0 0 6px #FFF1C9}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
   html[data-tema="escuro"] .achou{animation-name:achou-e}@keyframes achou-e{0%,55%{background:#4A3B12;box-shadow:0 0 0 6px #4A3B12}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
   @media (prefers-reduced-motion:reduce){.achou{outline:3px solid var(--ambar);outline-offset:4px}}
+  /* contato e mensagem abertos por uma notificação: acende e volta à cor que o elemento já tinha */
+  .dq{animation:dq 2.6s ease-out}
+  @keyframes dq{0%,60%{background:#FFF1C9;box-shadow:0 0 0 2px #FFB020}}
+  html[data-tema="escuro"] .dq{animation-name:dq-e}@keyframes dq-e{0%,60%{background:#4A3B12;box-shadow:0 0 0 2px #C98A1B}}
+  .item.dq{animation-name:dq-i}@keyframes dq-i{0%,60%{background:#FFF1C9;box-shadow:inset 4px 0 0 #FFB020}}
+  html[data-tema="escuro"] .item.dq{animation-name:dq-ie}@keyframes dq-ie{0%,60%{background:#4A3B12;box-shadow:inset 4px 0 0 #C98A1B}}
+  @media (prefers-reduced-motion:reduce){.dq{outline:3px solid var(--ambar);outline-offset:-1px}}
   .lk{display:inline;padding:0;color:var(--ceu-t);font-weight:700;text-decoration:underline;text-underline-offset:2px;position:relative}.lk::after{content:"";position:absolute;inset:-12px -6px}
   .pl-e{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--linha);border-radius:99px;font-size:12.5px;font-weight:600;color:var(--sec)}.pl-e b{color:var(--ceu-t);font-size:15px}.pl-e.zero{border-color:#F3B8B2;color:#B42318}
   .cfg-ir{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;text-align:left;font-weight:600;border-bottom:1px solid var(--linha)}
@@ -1996,7 +2003,7 @@
 <script src="core/nuvem.js?v=32"></script>
 <script src="core/fidelidade.js?v=4"></script>
 <script src="core/fidelidade-ui.js?v=7"></script>
-<script src="core/busca-leads-ui.js?v=14"></script>
+<script src="core/busca-leads-ui.js?v=15"></script>
 <script src="core/ads-meta.js?v=1"></script>
 <script src="core/auditoria-dados.js?v=7"></script>
 <script src="core/audio.js?v=1"></script>
@@ -2402,6 +2409,16 @@
   if (BELEZA) VISTAS.forEach(function(v){ if (v.id === 'agenda'){ v.nome = 'Agenda'; v.sub = 'Horários da semana, manutenções e retornos'; } if (v.id === 'produtos'){ v.nome = 'Serviços e preços'; v.curto = 'Serviços'; v.sub = 'O que você faz e por quanto'; } });
   var CONVITE = (location.hash.match(/^#convite=([A-Za-z0-9]{20,80})$/) || [])[1];
   if (CONVITE) history.replaceState(null, '', '#mensagens');
+  /* Clique numa notificação: o que abrir vem no endereço (#ir=...). Fica guardado por um minuto porque o app se recarrega sozinho
+     ao abrir com dados novos; qualquer toque da pessoa na tela descarta. */
+  function leIr(h){ try { var j = JSON.parse(decodeURIComponent(h.replace(/^#?ir=/, ''))); return j && j.alvo ? j : null; } catch (e){ return null; } }
+  function guardaIr(j){ try { if (j) sessionStorage.setItem('abertocore-ir', JSON.stringify({alvo:j.alvo, q:j.q, ts:Date.now()})); else sessionStorage.removeItem('abertocore-ir'); } catch (e){} }
+  var IR_INI = null;
+  if (/^#ir=/.test(location.hash)) IR_INI = leIr(location.hash);
+  else if (/^#[\w-]+\?(c|ia)=\d+$/.test(location.hash)) IR_INI = {alvo: /\?c=/.test(location.hash) ? {c:+location.hash.split('=')[1]} : {ia:''}}; // endereço das notificações até 01/01/2027
+  else if (Core.param('c') || Core.param('ia')) IR_INI = {alvo: Core.param('c') ? {c:+Core.param('c')} : {ia:''}};
+  if (IR_INI || /^#ir=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#mensagens');
+  else try { var irg = JSON.parse(sessionStorage.getItem('abertocore-ir') || 'null'); if (irg && Date.now() - irg.ts < 60000) IR_INI = irg; } catch (e){}
   var atual = (location.hash || '#mensagens').slice(1);
   var abaAt = 'ia';
   if (atual === 'chatbot'){ atual = 'assistente'; abaAt = 'chatbot'; }
@@ -2416,7 +2433,7 @@
   /* o app se recarrega sozinho ao abrir com dados novos ou ao sair versão nova: sem isto o filtro da notificação se perdia */
   function guardaRodada(r){ try { if (r) sessionStorage.setItem('abertocore-rodada', JSON.stringify({r:r, ts:Date.now()})); else sessionStorage.removeItem('abertocore-rodada'); } catch (e){} }
   function rodadaGuardada(){ try { var g = JSON.parse(sessionStorage.getItem('abertocore-rodada') || 'null'); return g && Date.now() - g.ts < 60000 ? g.r : ''; } catch (e){ return ''; } }
-  var sel = Core.param('c') ? +Core.param('c') : null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], soRasc = false, secSel = [], ordemUlt = '', rodadaSel = ''; // rodadaSel: mostra só os leads de uma busca; não é salvo entre aparelhos
+  var sel = null, aba = 'entrada', canaisSel = [], busca = '', respSel = '', etiqSel = [], tipoSel = [], etapaSel = [], soRasc = false, secSel = [], ordemUlt = '', rodadaSel = ''; // rodadaSel: mostra só os leads de uma busca; não é salvo entre aparelhos
   /* Lista de conversas: posição de rolagem e quantas conversas aparecem, por aba (sobrevivem a abrir uma conversa e a redesenhar a tela). */
   var PAG = 30, posLista = {entrada:0, prospeccao:0, finalizado:0}, limLista = {entrada:PAG, prospeccao:PAG, finalizado:PAG}, maisCarregando = {}, atualizandoLista = false, travaAba = 0;
   function ehMovel(){ return matchMedia('(max-width:760px)').matches; }
@@ -2568,7 +2585,8 @@
   function alvoAviso(m){
     var a = m.alvo || '', t = m.txt || '';
     if (m.de !== 'ia' || m.tipo !== 'aviso') return null;
-    if (m.contato && contato(m.contato)) return {c: m.contato};
+    if (m.contato) return {c: m.contato, ia: m.id || ''}; // ia: se o contato não existir mais, abre o aviso
+    var dep = t.match(/^Novo depoimento(?:.*?\(@([\w.]+)\))?/); if (dep && BELEZA) return {v: 'depoimentos', d: dep[1] || ''};
     if (a === 'tela:assistente') return /sugest(ão|ões) para você aprovar/.test(t) ? {v: "assistente", p: 1} : {obs: 1};
     if (a.indexOf('leads:') === 0) return {l: a.slice(6)};
     if (a.indexOf('tela:') === 0) return {v: a.slice(5)};
@@ -2658,30 +2676,123 @@
     return alvoAviso({de:'ia', tipo:'aviso', txt:t.replace(/^Assistente:\s*/, ''), ts:n.ts}) || (/^Assistente:/.test(t) ? {ia:''} : null);
   }
   // rola até o que foi notificado e destaca; espera a tela terminar de carregar
-  function mostraAlvo(acha){
-    var t0 = Date.now();
+  function mostraAlvo(acha, ms){
+    var t0 = Date.now(), n = irN;
     (function tenta(){
-      var el = acha(); if (!el){ if (Date.now() - t0 < 5000) setTimeout(tenta, 120); return; }
+      if (n !== irN) return;
+      var el = acha(); if (!el){ if (Date.now() - t0 < (ms || 5000)) setTimeout(tenta, 120); return; }
       el.scrollIntoView({block:el.offsetHeight > innerHeight * .6 ? 'start' : 'center'}); el.classList.add('achou'); setTimeout(function(){ el.classList.remove('achou'); }, 2200);
     })();
   }
+  var irN = 0, irQ = 0; // irN muda quando a pessoa toca na tela: quem ainda esperava os dados desiste de trocar a tela
+  document.addEventListener('click', function(e){ if (e.isTrusted){ irN++; guardaIr(null); } }, true);
+  /* O que foi notificado pode ainda não ter chegado a este aparelho: busca no servidor e espera um pouco. */
+  function aguarda(tem, feito, falhou){
+    var t0 = Date.now(), n = irN, pediu = false, chegou = 0, avisou = false;
+    (function ve(){
+      if (n !== irN) return;
+      if (tem()) return feito();
+      var N = window.Nuvem, dt = Date.now() - t0;
+      if (!(N && N.logado()) || dt > 20000 || (chegou && Date.now() - chegou > 1000)) return falhou && falhou();
+      if (!pediu && /^(ok|erro)$/.test(N.estado())){ pediu = true; N.atualizar().catch(function(){}).then(function(){ chegou = Date.now(); }); }
+      if (falhou && !avisou && dt > 1500){ avisou = true; aviso('Buscando o que foi notificado…'); }
+      setTimeout(ve, 250);
+    })();
+  }
+  /* Contato e mensagem da notificação acesos. A lista e a conversa são redesenhadas várias vezes ao abrir: o destaque continua de onde estava. */
+  var DQ = null; // {c: contato, m: horário da mensagem (0 = só o contato), t: desde quando, tm: desde quando a mensagem}
+  function acende(el, t0){
+    var p = Date.now() - t0; if (!el || p > 2600) return;
+    el.style.animationDelay = -p + 'ms'; el.classList.add('dq');
+    setTimeout(function(){ el.classList.remove('dq'); el.style.animationDelay = ''; }, 2600 - p);
+  }
+  function pintaDQ(){
+    if (!DQ) return; if (Date.now() - DQ.t > 25000){ DQ = null; return; }
+    if (atual !== 'mensagens') return;
+    acende($('#itens .pane.ativa .item[data-id="' + DQ.c + '"]') || $('#itens .pane[data-pane="' + aba + '"] .item[data-id="' + DQ.c + '"]'), DQ.t);
+    var f = $('#fio'); if (sel !== DQ.c || !f) return;
+    if (!DQ.m){ acende($('#conversa .conv-topo'), DQ.t); return; }
+    var el = f.querySelector('.msg[data-t="' + DQ.m + '"]'); if (!el) return;
+    if (!DQ.tm){
+      DQ.tm = Date.now();
+      var q = f.getBoundingClientRect(), b = el.getBoundingClientRect();
+      if (f.scrollHeight - f.clientHeight - (b.top - q.top + f.scrollTop) > 0){ f.dataset.leu = '1'; f.scrollTop += b.top - q.top - Math.max(20, (f.clientHeight - b.height) / 2); } // mensagem lá atrás: vai até ela
+      var c = contato(DQ.c); if (c && c.naoLidas) setTimeout(function(){ c.naoLidas = 0; salva(); desenhaNav(); desenhaLista(); }, 0);
+    }
+    acende(el, DQ.tm);
+  }
+  function contatoVivo(id){ return contato(id) || S.contatos.filter(function(x){ return (x.juntados || []).some(function(f){ return f.b && f.b.local_id === id; }); })[0] || null; } // juntado a outro: abre com quem ficou
+  function ultCli(c){ var m = (c.msgs || []).filter(function(x){ return x.de === 'cli'; }); return m.length ? m[m.length - 1].ts : 0; }
+  function abreConversaDe(a){
+    var c = contatoVivo(a.c), m = a.m != null ? a.m : ultCli(c);
+    if (atual !== 'mensagens' || busca || rodadaSel){ busca = ''; rodadaSel = ''; guardaRodada(''); vai('mensagens'); if (atual !== 'mensagens') return; }
+    var ib = $('#inbox'), ja = sel === c.id && $('#conversa') && $('#conversa').dataset.c === String(c.id) && (!ehMovel() || (ib && ib.classList.contains('mostra-conv')));
+    DQ = {c:c.id, m:m, t:Date.now(), tm:0};
+    if (!ja) abre(c.id); // já aberta: não mexe no que a pessoa está escrevendo
+    DQ.tm = 0; pintaDQ(); // de novo porque abrir a conversa rola até o fim
+    var it = function(){ return $('#itens .pane[data-pane="' + aba + '"] .item[data-id="' + c.id + '"]'); };
+    if (!it() && filtrados().indexOf(c) >= 0){ limLista[aba] = S.contatos.length; desenhaLista(); }
+    if (!ehMovel() && it()) it().scrollIntoView({block:'nearest', inline:'nearest'});
+    if (a.m) aguarda(function(){ var k = contato(c.id); return !k || k.msgs.some(function(x){ return x.ts === a.m; }); }, function(){ setTimeout(pintaDQ, 400); }); // a mensagem pode chegar depois da conversa
+  }
   var iaIrProp = false; // a notificação pede as sugestões que esperam decisão
+  /* Único caminho de abertura do que foi notificado: sino, aviso na tela e notificação do aparelho.
+     c contato (m: horário da mensagem) | ia mensagem do assistente | l leads | e compromisso | v tela (s: parte da tela, p: sugestões, d: depoimento) | j juntados | obs observação */
   function abreAlvo(a){
     if (!a) return;
+    if (a.ia != null && a.t != null) a = a.c ? {c:a.c, ia:a.ia} : alvoAviso({de:'ia', tipo:'aviso', alvo:a.al || '', txt:a.t, ts:a.ts || Date.now()}) || {ia:a.ia}; // aviso do assistente que chegou por notificação: mesma regra do sino
     if (a.j) return modalJuntados(a.j);
     if (a.obs) return irAjuste(['', '', 'assistente', '.obs', 'config']);
-    if (a.ia != null){
-      sel = 'ia'; vai('mensagens'); abreIA();
-      if (a.ia) mostraAlvo(function(){ if (!iaChatOk) return null; var f = $('#fio'), el = f && $$('[data-m]', f).filter(function(x){ return x.getAttribute('data-m') === String(a.ia); })[0]; if (el) f.dataset.leu = '1'; return el; });
+    if (a.c){
+      if (contatoVivo(a.c)) return abreConversaDe(a);
+      if (atual !== 'mensagens') vai('mensagens');
+      aguarda(function(){ return contatoVivo(a.c); }, function(){ abreConversaDe(a); }, function(){ if (a.ia) abreAlvo({ia:a.ia}); else aviso('Esse contato não existe mais. Ele pode ter sido excluído ou juntado a outro.'); });
       return;
     }
-    if (a.l) abreRodada(a.l, /^[tnr]:/.test(a.l));
-    else if (a.c != null){ if (contato(a.c)){ vai('mensagens'); abre(a.c); } else aviso('Esse contato não existe mais. Ele pode ter sido excluído ou juntado a outro.'); }
-    else if (a.v && (a.v === 'buscaleads' || VISTAS.some(function(v){ return v.id === a.v; }))){
-      if (a.p && atual === a.v) $('#vista').innerHTML = ''; // já está na tela: carrega de novo para trazer as sugestões
-      iaIrProp = !!a.p; vai(a.v);
-      if (a.p) mostraAlvo(function(){ return $('#vista .ck-sec-prop'); });
+    if (a.ia != null){
+      sel = 'ia'; vai('mensagens'); abreIA();
+      if (a.ia){
+        if (iaChatOk && !IA_CHAT.some(function(x){ return x.id === a.ia; })) carregaChatIA().then(function(){ if (sel === 'ia' && atual === 'mensagens'){ iaMarcaLido(); desenhaLista(); desenhaConversa(); } }).catch(function(){});
+        mostraAlvo(function(){ if (!iaChatOk) return null; var f = $('#fio'), el = f && $$('[data-m]', f).filter(function(x){ return x.getAttribute('data-m') === String(a.ia); })[0]; if (el) f.dataset.leu = '1'; return el; }, 15000);
+      }
+      return;
     }
+    if (a.l){
+      abreRodada(a.l, /^[tnr]:/.test(a.l));
+      if (!S.contatos.some(function(c){ return daRodada(c, a.l); })) aguarda(function(){ return S.contatos.some(function(c){ return daRodada(c, a.l); }); }, function(){ if (atual === 'mensagens') abreRodada(a.l); });
+      return;
+    }
+    if (a.e){
+      vai('agenda'); var ev = function(){ var x = $('#vista .ev[data-evid="' + (+a.e) + '"]') || $('#vista [data-ev="' + (+a.e) + '"]'); return x && (x.closest('.fu') || x); };
+      aguarda(function(){ return S.eventos.some(function(x){ return x.id === +a.e; }); }, function(){});
+      mostraAlvo(ev, 15000); return;
+    }
+    if (a.v && (a.v === 'buscaleads' || VISTAS.some(function(v){ return v.id === a.v; }))){
+      if (a.p && atual === a.v) $('#vista').innerHTML = ''; // já está na tela: carrega de novo para trazer as sugestões
+      if (a.v === 'depoimentos') DEP.st = 'pendente';
+      if (a.s === 'plano') ldAba = 'extensao';
+      if (a.s === 'uso'){ iaAbaSel = 'geral'; atAba = 'geral'; }
+      if (a.s === 'fila'){ aba = 'prospeccao'; busca = ''; rodadaSel = ''; guardaRodada(''); sel = null; convMovel = false; }
+      iaIrProp = !!a.p; vai(a.v);
+      var onde = a.p ? '.ck-sec-prop' : {uso:'#usoIA > *', plano:'[data-plano]', ret:'[data-sec="fu"] .fu-col', man:'.ag-lado .painel'}[a.s];
+      if (onde) mostraAlvo(function(){ return $('#vista ' + onde.split(',').join(',#vista ')); }, 10000);
+      if (a.v === 'depoimentos') mostraAlvo(function(){ var L = $$('#vista .docs .doc-l'); return L.filter(function(x){ return a.d && x.innerHTML.indexOf('>@' + a.d + '<') >= 0; })[0] || L[0]; }, 10000);
+    }
+  }
+  /* Notificação do aparelho: chega por mensagem do service worker, pelo endereço ou pelo clique guardado. Cada clique abre uma vez só. */
+  function irPara(j){
+    if (!j || !j.alvo || (j.q && j.q === irQ)) return;
+    irQ = j.q || 0;
+    var md = $('#modal');
+    if (md && md.open){ // um formulário aberto esconderia a conversa
+      if ($$('input:not([type=checkbox]):not([type=radio]),textarea', md).some(function(x){ return x.value !== x.defaultValue; }) && !confirm('Há um formulário aberto. Sair sem salvar?')) return;
+      md.close();
+    }
+    irN++; guardaIr(j); abreAlvo(j.alvo);
+  }
+  function cliqueGuardado(){
+    if (!window.caches) return;
+    caches.open('abertocore-notif').then(function(c){ return c.match('__clique').then(function(r){ return r && r.json().then(function(j){ c.delete('__clique'); if (j && Date.now() - j.q < 120000) irPara(j); }); }); }).catch(function(){});
   }
   (function(){
     var pn = document.createElement('div'); pn.className = 'sino-pn'; pn.id = 'sinoPn'; pn.hidden = true; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Notificações');
@@ -3681,15 +3792,13 @@
       };
     });
   }
-  // clique numa notificação com o app aberto: abre a conversa ou o assistente
+  // clique numa notificação com o app aberto
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('message', function(e){
       var d = e.data || {}; if (!d.abertocoreNotif) return;
-      if (d.busca){ var rd = decodeURIComponent(d.busca); abreRodada(rd, rd.indexOf('t:') === 0); return; }
-      if (d.destino === 'buscaleads'){ vai('buscaleads'); return; }
-      if (d.destino === 'depoimentos' && BELEZA){ vai('depoimentos'); return; }
-      if (d.ia){ if (atual !== 'mensagens') vai('mensagens'); abreIA(); return; }
-      if (d.contato && contato(d.contato)){ if (atual !== 'mensagens') vai('mensagens'); abre(d.contato); }
+      if (d.alvo) return irPara({alvo:d.alvo, q:d.q});
+      // service worker da versão anterior
+      irPara({alvo: d.busca ? {l:decodeURIComponent(d.busca)} : d.contato ? {c:d.contato} : d.ia ? {ia:''} : {v:d.destino || 'mensagens'}});
     });
     // mantém o service worker registrado quando já há inscrição
     swReg().catch(function(){});
@@ -3779,7 +3888,7 @@
   /* ========== MENSAGENS ========== */
   var ABAS = [['entrada','Entrada'],['prospeccao','Leads'],['comentarios','Comentários'],['finalizado','Arquivados']];
   /* Ao atualizar a página, volta para a aba em que estava (Entrada, Leads ou Comentários), a não ser que o link abra um contato. */
-  (function(){ try { var sa = localStorage.getItem('abertocore-aba'); if (!Core.param('c') && (sa === 'prospeccao' || sa === 'comentarios')) aba = sa; } catch (e){} })();
+  (function(){ try { var sa = localStorage.getItem('abertocore-aba'); if ((sa === 'prospeccao' || sa === 'comentarios')) aba = sa; } catch (e){} })();
   var abaAnt = 'entrada'; // de onde o usuário abriu os Arquivados (o botão Voltar leva para lá)
   var COM = {itens:null, carregando:false, erro:'', status:'todos', post:'', aberto:'', ocupado:{}}; // caixa de comentários do Instagram
   function idxAba(a){ for (var i = 0; i < ABAS.length; i++) if (ABAS[i][0] === a) return i; return 0; }
@@ -3904,7 +4013,6 @@
     ligaPuxar(lis);
     window.addEventListener('resize', function(){ vaiParaAba(aba, false); });
     $('#itens').addEventListener('click', function(e){ var b = e.target.closest('.item'); if (!b) return; if (b.hasAttribute('data-ia')) abreIA(); else abre(+b.getAttribute('data-id')); });
-    if (Core.param('ia') === '1' && iaLogado()) sel = 'ia';
     if (sel === 'ia' && !iaLogado()) sel = null;
     if (sel !== 'ia' && (!sel || !contato(sel))) { var p = filtrados()[0]; sel = p ? p.id : (S.contatos[0] ? S.contatos[0].id : null); }
     desenhaLista(); desenhaConversa(); desenhaDetalhe();
@@ -4563,6 +4671,7 @@
       var tl = pane.querySelector('[data-todos-leads]'); if (tl) tl.onclick = function(){ rodadaSel = ''; guardaRodada(''); pane.scrollTop = 0; desenhaLista(); };
       var sj = pane.querySelector('[data-sugj]'); if (sj) sj.onclick = modalSugJuntar;
     });
+    pintaDQ();
   }
   /* Reações nas DMs do Instagram e Messenger: a do cliente aparece na nossa mensagem; o ❤ nosso vai na mensagem dele. */
   function reacaoHtml(c, m){
@@ -4653,7 +4762,7 @@
         else if (m.st === 'delivered') st = ' <span class="st" aria-label="entregue">✓✓</span>' + (m.entregueTs ? ' <span class="st-h" title="Horário de entrega">entregue ' + horaTique(m.entregueTs, m.ts) + '</span>' : '');
         else if (m.st === 'sent' || m.wa) st = ' <span class="st" aria-label="enviada">✓</span>';
       }
-      html += '<div class="msg ' + cls + (m.erro ? ' falhou' : '') + '">' + (m.de === 'ia' ? '<span class="quem">' + ic('ia') + 'Assistente de IA</span>' : m.de === 'bot' ? '<span class="quem">' + ic('msg') + (m.auto ? 'Automação · ' + esc(m.auto) : 'Chatbot') + '</span>' : '') + corpo + '<span class="h">' + hm(m.ts) + st + '</span>' + (m.botoes ? '<span class="wa-bts fixos">' + (m.lista ? '<span class="wa-bt">☰ Ver opções</span>' : '') + m.botoes.map(function(b){ return '<span class="wa-bt">' + esc(b) + '</span>'; }).join('') + '</span>' : '') + (m.erro ? '<span class="erro-msg">' + esc(m.erro) + '</span>' : '') + reacaoHtml(c, m) + '</div>';
+      html += '<div class="msg ' + cls + (m.erro ? ' falhou' : '') + '" data-t="' + (+m.ts || 0) + '">' + (m.de === 'ia' ? '<span class="quem">' + ic('ia') + 'Assistente de IA</span>' : m.de === 'bot' ? '<span class="quem">' + ic('msg') + (m.auto ? 'Automação · ' + esc(m.auto) : 'Chatbot') + '</span>' : '') + corpo + '<span class="h">' + hm(m.ts) + st + '</span>' + (m.botoes ? '<span class="wa-bts fixos">' + (m.lista ? '<span class="wa-bt">☰ Ver opções</span>' : '') + m.botoes.map(function(b){ return '<span class="wa-bt">' + esc(b) + '</span>'; }).join('') + '</span>' : '') + (m.erro ? '<span class="erro-msg">' + esc(m.erro) + '</span>' : '') + reacaoHtml(c, m) + '</div>';
     });
     box.innerHTML = '<div class="conv-topo">' +
         '<button class="voltar" id="voltar" aria-label="Voltar para a lista">' + ic('voltar') + '</button>' +
@@ -4682,6 +4791,7 @@
     box.classList.toggle('em-lig', ligPainelId === c.id);
     if (ligPainelId === c.id) ligaPainel(c);
     var fio = $('#fio'); if (posAnt != null){ fio.scrollTop = posAnt; fio.dataset.leu = '1'; } else fimConversa(fio);
+    pintaDQ();
     var appEl = $('#app'); appEl.classList.remove('rolou-conv');
     if (rolar) rolar.el = null;
     fio.addEventListener('scroll', function(){ barraRolagem(fio, 'rolou-conv', {mostraNoFundo:true}); }, {passive:true});
@@ -6148,7 +6258,7 @@
       var dt = new Date(d + 'T12:00:00');
       var evs = S.eventos.filter(function(e){ return e.data === d && e.status !== 'cancelado' && e.status !== 'recusado'; }).sort(function(a, b){ return a.hora < b.hora ? -1 : 1; });
       return '<div class="dia-col' + (d === HOJE ? ' hoje' : '') + '"><div class="d">' + (d === HOJE ? 'hoje' : dt.toLocaleDateString('pt-BR', {weekday:'short'}).replace('.', '')) + '</div><div class="n">' + dt.getDate() + '</div>' +
-        evs.map(function(e){ var c = contato(e.contato); return '<button class="ev ' + ({'Visita':'visita','Ligação':'ligacao','Aplicação':'visita','Manutenção':'ligacao','Remoção':'remocao'}[e.tipo] || '') + '" data-c="' + e.contato + '"><b>' + e.hora + ' ' + e.tipo + '</b>' + esc(e.titulo) + (c ? '<br><span style="color:var(--sec)">' + esc(c.nome) + '</span>' : '') + '</button>'; }).join('') + '</div>';
+        evs.map(function(e){ var c = contato(e.contato); return '<button class="ev ' + ({'Visita':'visita','Ligação':'ligacao','Aplicação':'visita','Manutenção':'ligacao','Remoção':'remocao'}[e.tipo] || '') + '" data-evid="' + e.id + '" data-c="' + e.contato + '"><b>' + e.hora + ' ' + e.tipo + '</b>' + esc(e.titulo) + (c ? '<br><span style="color:var(--sec)">' + esc(c.nome) + '</span>' : '') + '</button>'; }).join('') + '</div>';
     }).join('');
     // só o que a equipe agendou: os follow-ups automáticos ficam na aba Leads. Retorno no mesmo dia de um compromisso já aparece como compromisso
     var fus = S.contatos.filter(function(c){ return retCombinado(c) && !c.ignorado && !S.eventos.some(function(e){ return e.contato === c.id && e.data === c.followup && evVale(e) && diffDias(e.data) >= 0; }); }).sort(function(a, b){ return a.followup < b.followup ? -1 : 1; });
@@ -6553,7 +6663,7 @@
           try { var salvo = JSON.parse(localStorage.getItem('abertocore-demo-v1') || '{}'), cc = (salvo.contatos || []).filter(function(x){ return x.id === c.id; })[0]; if (cc && cc.auditoria){ c.auditoria = cc.auditoria; c.auditorias = cc.auditorias; } } catch (e) {}
           c.auditoriaPronta = {v:2, ts:Date.now(), arq:arq, anexa:via === 'wa' || via === 'em', texto:via === 'em' ? textoDoc('auditoria', c) : link};
           c.auditoriaFalhou = null; salva(); try { desenhaLista(); } catch (e) {}
-          aviso('Auditoria de <b>' + esc(c.negocio || c.nome) + '</b> pronta: abra a conversa e envie.', {c:c.id}, true);
+          aviso('Auditoria de <b>' + esc(c.negocio || c.nome) + '</b> pronta: abra a conversa e envie.', {c:c.id, m:0}, true);
         });
       }).catch(function(){ c.auditoriaFalhou = Date.now(); }).then(function(){ prox(i + 1); });
     })(0);
@@ -8273,7 +8383,7 @@
   function ligaVivo(){ clearInterval(timer); if (vivo) timer = setInterval(chega, CONFIG.intervaloAoVivo); }
   if (!vivo){ $('#aovivo').setAttribute('aria-pressed', 'false'); $('#aovivo').style.display = 'none'; var dm = document.querySelector('.demo'); if (dm) dm.style.display = 'none'; }
   $('#aovivo').onclick = function(){ vivo = !vivo; this.setAttribute('aria-pressed', vivo); aviso(vivo ? 'Simulação ao vivo <b>ligada</b>.' : 'Simulação ao vivo pausada.'); ligaVivo(); };
-  window.addEventListener('hashchange', function(){ var h = location.hash.slice(1); if (h === 'conhecimento'){ iaAbaSel = 'config'; h = 'assistente'; history.replaceState(null, '', '#assistente'); } if (h === 'chatbot'){ abaAt = 'chatbot'; h = 'assistente'; if (atual === 'assistente'){ iaAbaSel = 'geral'; var jb = $('#conhecBloco'); if (jb) jb.removeAttribute('data-ok'); vConhecimento(); return; } } if (h === 'buscaleads'){ vai(h); return; } if (h && h !== atual && VISTAS.some(function(v){ return v.id === h; })) vai(h); });
+  window.addEventListener('hashchange', function(){ if (/^#ir=/.test(location.hash)){ var j = leIr(location.hash); history.replaceState(null, '', '#' + atual); irPara(j); return; } var h = location.hash.slice(1); if (h === 'conhecimento'){ iaAbaSel = 'config'; h = 'assistente'; history.replaceState(null, '', '#assistente'); } if (h === 'chatbot'){ abaAt = 'chatbot'; h = 'assistente'; if (atual === 'assistente'){ iaAbaSel = 'geral'; var jb = $('#conhecBloco'); if (jb) jb.removeAttribute('data-ok'); vConhecimento(); return; } } if (h === 'buscaleads'){ vai(h); return; } if (h && h !== atual && VISTAS.some(function(v){ return v.id === h; })) vai(h); });
 
   document.addEventListener('focusin', function(e){ if (e.target.matches('textarea, input:not([type=checkbox]):not([type=date]):not([type=time]), select')) document.body.classList.add('teclado'); });
   document.addEventListener('focusout', function(){ setTimeout(function(){ if (!document.activeElement || !document.activeElement.matches('textarea, input, select')) document.body.classList.remove('teclado'); }, 50); });
@@ -8332,7 +8442,7 @@
     var d = e.detail || {};
     if (d.novas && d.nome) recarregaJa(); else recarrega();
     try { corrigeRetornoVencido(); } catch (er) {}
-    if (d.novas && d.nome){ var cn = S.contatos.filter(function(x){ return d.id != null ? x.id === d.id : x.nome === d.nome; })[0]; aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.', cn ? {c:cn.id} : {v:'mensagens'}, true); }
+    if (d.novas && d.nome){ var cn = S.contatos.filter(function(x){ return d.id != null ? x.id === d.id : x.nome === d.nome; })[0]; aviso('Nova mensagem de <b>' + esc(d.nome) + '</b> no ' + esc(d.canal || 'WhatsApp') + '.', cn ? {c:cn.id, m:ultCli(cn)} : d.id != null ? {c:d.id} : {v:'mensagens'}, true); }
   });
   /* canais: só redesenha o bloco de canais, e só se algo mudou (sem refazer a página toda) */
   var canaisRaw = '';
@@ -8382,7 +8492,7 @@
     } catch (e) {}
   }
   window.addEventListener('pageshow', function(e){ if (e.persisted) recarrega(); setTimeout(voltaAoContato, 300); });
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden){ recarrega(); setTimeout(voltaAoContato, 300); } });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden){ recarrega(); cliqueGuardado(); setTimeout(voltaAoContato, 300); } });
   setTimeout(voltaAoContato, 1200);
   var mq = window.matchMedia('(max-width:760px)');
   (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(function(){ if (atual === 'dashboard') vDash(); });
@@ -8460,6 +8570,8 @@
   })();
   if (BUSCA_INI){ rodadaSel = BUSCA_INI; aba = 'prospeccao'; sel = null; }
   desenha();
+  if (IR_INI) irPara(IR_INI);
+  cliqueGuardado();
   ligaVivo();
   if (CONVITE) telaConvite(CONVITE);
   if (vivo) setTimeout(chega, 6000);

@@ -102,7 +102,7 @@ routerAdd("POST", "/api/abertocore/busca/extensao/relatorio", (e) => {
       const c = cfg && cfg.getString("api_key") ? X.consertaReceita($app, cfg, rel, I.chama) : { candidata: null, motivo: "A IA da abertodigital não está configurada." }
       const txt = c.candidata ? "Uma receita da busca de leads quebrou (" + rel.getString("site") + "/" + rel.getString("passo") + ") e a IA propôs a correção. Aprove em Buscar leads." : "Uma receita da busca de leads quebrou (" + rel.getString("site") + "/" + rel.getString("passo") + ") e a IA não conseguiu corrigir sozinha: " + c.motivo
       I.postaChat($app, ag.id, "ia", "aviso", txt, "")
-      require(`${__hooks}/push.js`).notifica($app, ag.id, "ia", { titulo: "Receita da busca quebrou", corpo: txt, url: "/#buscaleads", tag: "busca-receita" })
+      require(`${__hooks}/push.js`).notifica($app, ag.id, "ia", { titulo: "Receita da busca quebrou", corpo: txt, url: "/#buscaleads", tag: "busca-receita", alvo: { v: "buscaleads" } })
     } catch (er) { console.log("busca-receita: " + er) }
   }
   return e.json(200, { ok: true, voltou: !!r.voltou })

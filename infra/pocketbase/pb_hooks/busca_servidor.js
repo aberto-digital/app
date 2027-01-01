@@ -303,8 +303,9 @@ function avisa(app, emp, r, motivo) {
   const n = (r.total && r.total.novos) || 0
   const txt = r.passou ? "A busca automática chegou ao limite antes da meta" + (n ? ", com " + n + (n === 1 ? " lead novo" : " leads novos") : "") + ". " + (r.passou.aberto ? "A busca continua agora pelo seu Chrome." : "Abra o Chrome no computador para a busca continuar por ele ainda hoje.")
     : X.resumoFinal(r.total, r.auto, r.falhou ? motivo || "motivo não informado." : "")
+  const nome = r.nome ? "A busca \"" + r.nome + "\"" : "", dito = nome ? txt.replace(/^A busca (de leads|automática)/, nome) : txt // com mais de uma busca salva, o aviso diz qual
   const fim = r.falhou || r.passou || !r.lista ? "" : r.lista === "acabou" ? " A lista desta busca acabou: veja as sugestões em Leads para continuar recebendo." : " A lista desta busca está acabando: veja as sugestões em Leads."
-  try { require(`${__hooks}/ia.js`).postaChat(app, emp, "ia", "aviso", txt + fim, "", null, r.rodadas && !r.falhou ? "leads:" + r.rodadas : "tela:buscaleads") } catch (e) {}
+  try { require(`${__hooks}/ia.js`).postaChat(app, emp, "ia", "aviso", dito + fim, "", null, r.rodadas && !r.falhou ? "leads:" + r.rodadas : "tela:buscaleads") } catch (e) { console.log("busca-servidor: o aviso não saiu: " + e) }
 }
 // Chamado a cada minuto. Uma busca com problema não atrapalha as outras; três erros seguidos encerram a tarefa do dia.
 function trabalha(app, opc) {
@@ -327,11 +328,16 @@ function trabalha(app, opc) {
       const n = app.findRecordById("busca_tarefas", t.id), q = JSON.parse(n.getString("passos") || "{}"); q.erros = (q.erros || 0) + 1; n.set("passos", q); app.save(n)
       if (e && e.tipo === "cota") r = encerra(app, t, motivo, true, agora)
       else if ((e && e.tipo === "chave") || q.erros >= 3) r = Object.assign(X.recebeResultado(app, { getString: () => emp }, t.id, { erro: { tipo: (e && e.tipo) || "outro", msg: motivo } }, agora), { fim: true })
-      else console.log("busca-servidor: " + t.id + ": " + motivo)
+      else {
+        console.log("busca-servidor: " + t.id + ": " + motivo)
+        // falhou depois de já ter entregado tudo: a busca não volta a rodar hoje, então o aviso precisa sair agora
+        if (n.getString("estado") === "concluida") { const rec = app.findRecordById("busca_perfis", t.getString("perfil_id")); r = { fim: true, total: q.resultado, auto: rec.getString("modo") === "auto" } }
+      }
     }
     if (r && r.fim) {
       r.rodadas = r.auto && r.total && r.total.novos + r.total.atualizados ? t.getString("dia") + "-" + t.getString("perfil_id") + "-" : ""
       r.lista = le(app, "mem:" + t.getString("perfil_id")).lista || ""
+      try { r.nome = app.findRecordById("busca_perfis", t.getString("perfil_id")).getString("nome") } catch (e) {}
       avisa(app, emp, r, motivo); feitos.push(t.id)
     }
   })

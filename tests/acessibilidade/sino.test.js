@@ -11,7 +11,8 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const servidor = http.createServer((req, res) => {
   const p = path.join(RAIZ, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html')
   if (!p.startsWith(RAIZ) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end() }
-  res.writeHead(200, { 'content-type': TIPOS[path.extname(p)] || 'application/octet-stream' }); res.end(fs.readFileSync(p))
+  res.writeHead(200, { 'content-type': TIPOS[path.extname(p)] || 'application/octet-stream' }); // a junção automática está pausada no app (JUNTA_AUTO_PAUSADA); aqui ela roda ligada, para o recurso continuar testado
+  res.end(path.basename(p) === 'index.html' ? fs.readFileSync(p, 'utf8').replace('JUNTA_AUTO_PAUSADA = true', 'JUNTA_AUTO_PAUSADA = false') : fs.readFileSync(p))
 })
 let n = 0; const falhas = [], erros = []
 async function t(nome, f) { try { await f(); n++; console.log('ok -', nome) } catch (e) { falhas.push(nome); console.log('FALHOU -', nome, '\n   ', String(e.message).slice(0, 400)) } }
@@ -101,7 +102,7 @@ function criaApi() {
       await toca(p, 'Aprendi'); await p.locator('.ck-sec-prop', { hasText: 'Parcelamos' }).waitFor({ timeout: 4000 })
       await toca(p, 'resumo do dia'); assert.strictEqual(await p.locator('#conversa').getAttribute('data-c'), 'ia')
       await p.evaluate(() => { location.hash = 'config' }); await p.waitForTimeout(300)
-      await toca(p, 'Sumiu'); assert.match(await p.locator('#aviso').innerText(), /não existe mais/)
+      await toca(p, 'Sumiu'); await p.locator('#aviso', { hasText: 'não existe mais' }).waitFor({ timeout: 6000 }); assert.match(await p.locator('#aviso').innerText(), /não existe mais/)
     })
     await t('Junção automática: mostra os dois, desfaz ali mesmo e não junta de novo', async () => {
       const api = criaApi(), p = await abre('mensagens', api)

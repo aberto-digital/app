@@ -926,7 +926,7 @@ function avisaFranquias(app) {
       const txt = nivel === 120 ? "A IA de atendimento pausou: o uso do mês passou de 120% da franquia (" + milhar(u) + " de " + milhar(f) + " ações). Fale com a abertodigital para liberar um pacote extra."
         : nivel === 100 ? "Franquia de IA do mês atingida (" + milhar(u) + " de " + milhar(f) + " ações). A IA continua até 120%; depois disso pausa o atendimento automático."
         : "Você já usou " + Math.round(pc * 100) + "% da franquia de IA do mês (" + milhar(u) + " de " + milhar(f) + " ações)."
-      try { PU.notifica(app, emp.id, "ia", { titulo: "Uso da IA", corpo: txt, url: "/#assistente", tag: "ia-franquia" }) } catch (e) {}
+      try { PU.notifica(app, emp.id, "ia", { titulo: "Uso da IA", corpo: txt, url: "/#assistente", tag: "ia-franquia", alvo: { v: "assistente", s: "uso" } }) } catch (e) {}
       try { AL.envia(app, "Franquia de IA " + nivel + "%: " + emp.getString("nome"), "<p><b>" + escHtml(emp.getString("nome")) + "</b>: " + escHtml(txt) + "</p><p>Pacotes: +2.000 ações por R$ 39 ou +5.000 por R$ 89 (Clientes no AbertoCore → Uso de IA no mês).</p>") } catch (e) {}
     } catch (e) { app.logger().warn("ia: aviso de franquia falhou", "empresa", emp.id, "erro", String(e)) }
   })

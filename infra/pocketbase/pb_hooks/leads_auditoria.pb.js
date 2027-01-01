@@ -31,7 +31,7 @@ routerAdd("POST", "/api/abertocore/leads-importar", (e) => {
       const emp = e.app.findFirstRecordByData("empresas", "nome", "abertodigital")
       const txt = r.criados + (r.criados === 1 ? " lead novo entrou" : " leads novos entraram") + " na Prospecção."
       require(`${__hooks}/ia.js`).postaChat(e.app, emp.id, "ia", "aviso", txt, "")
-      require(`${__hooks}/push.js`).notifica(e.app, emp.id, "ia", { titulo: "Leads novos", corpo: txt, url: "/#mensagens", tag: "leads-novos" })
+      require(`${__hooks}/push.js`).notifica(e.app, emp.id, "ia", { titulo: "Leads novos", corpo: txt, url: "/#mensagens", tag: "leads-novos", alvo: { l: "n:" + Date.now() } })
     } catch (er) {}
   }
   return e.json(200, { ok: true, criados: r.criados, atualizados: r.atualizados, ignorados: r.ignorados, ids: r.ids })

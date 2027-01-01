@@ -227,7 +227,7 @@ cronAdd("agenda-lembretes", "*/5 * * * *", () => {
       ;(ag.lembretesDono || []).forEach((m) => {
         if (!(falta <= m && falta > m - 60)) return
         if (A.jaEnviou($app, empresaId, base + "|d|" + m)) return
-        P.notifica($app, empresaId, "agenda", { titulo: "Daqui " + A.antecedenciaTxt(m).replace(/^em /, "") + ": " + nome, corpo: (d.titulo || "Compromisso") + ", " + quando, url: "/#agenda", tag: "ev" + d.id })
+        P.notifica($app, empresaId, "agenda", { titulo: "Daqui " + A.antecedenciaTxt(m).replace(/^em /, "") + ": " + nome, corpo: (d.titulo || "Compromisso") + ", " + quando, url: "/#agenda", tag: "ev" + d.id, alvo: { e: r.getInt("local_id") } })
       })
     })
   })
@@ -260,7 +260,7 @@ cronAdd("retornos-do-dia", "0 11 * * *", () => {
       if (ret.length) partes.push(ret.length + (ret.length === 1 ? " retorno agendado" : " retornos agendados") + " para hoje: " + nomes(ret))
       if (seg) partes.push(seg + (seg === 1 ? " follow-up" : " follow-ups") + " para fazer em Leads")
       if (man.length) partes.push(man.length + (man.length === 1 ? " manutenção vence" : " manutenções vencem") + " até " + semana.slice(8, 10) + "/" + semana.slice(5, 7) + " sem horário marcado: " + nomes(man))
-      P.notifica($app, empresaId, "agenda", { titulo: "Bom dia! Quem chamar hoje", corpo: partes.join(". ") + ".", url: ret.length || man.length ? "/#agenda" : "/#mensagens", tag: "retornos-" + hoje })
+      P.notifica($app, empresaId, "agenda", { titulo: "Bom dia! Quem chamar hoje", corpo: partes.join(". ") + ".", url: ret.length || man.length ? "/#agenda" : "/#mensagens", tag: "retornos-" + hoje, alvo: ret.length ? { v: "agenda", s: "ret" } : man.length ? { v: "agenda", s: "man" } : { v: "mensagens", s: "fila" } })
     } catch (e) { $app.logger().warn("retornos do dia falhou", "empresa", empresaId, "erro", String(e)) }
   })
 })

@@ -93,7 +93,7 @@
   function usd(n) { return 'US$ ' + (Number(n) || 0).toFixed(2).replace('.', ','); }
   function blocoUso() {
     var pct = st.teto ? Math.min(100, Math.round(st.usado / st.teto * 100)) : 0;
-    return '<section class="painel"><h2 class="bl-h">Uso do plano</h2><div class="bl-meta"><span>Leads neste mês</span><b>' + st.usado + ' de ' + st.teto + '</b></div><div class="bl-bar"><i style="width:' + pct + '%"></i></div></section>';
+    return '<section class="painel" data-plano><h2 class="bl-h">Uso do plano</h2><div class="bl-meta"><span>Leads neste mês</span><b>' + st.usado + ' de ' + st.teto + '</b></div><div class="bl-bar"><i style="width:' + pct + '%"></i></div></section>';
   }
   function blocoServidor() {
     var s = st.servidor; if (!s || !st.agencia) return '';

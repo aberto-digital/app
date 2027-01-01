@@ -57,21 +57,25 @@ onRecordAfterCreateSuccess((e) => {
     const r = e.record
     if (r.getString("de") === "ia" && r.getString("tipo") === "aviso") {
       const t = r.getString("txt")
+      // o que o clique abre: o app decide pela mesma regra do sino (abreAlvo no index.html); o texto vai junto no corpo
+      const ir = { ia: r.id, ts: r.getInt("ts") }
+      if (r.getString("alvo")) ir.al = r.getString("alvo")
+      if (r.getInt("contato")) ir.c = r.getInt("contato")
       // o aviso de depoimento novo (feito pelo formulário do site) tem interruptor e destino próprios
       const dep = /^Novo depoimento/.test(t)
       const alvo = r.getString("alvo") // aviso com destino (busca de leads): abre os leads daquela busca ou a tela
       if (alvo) {
         const leads = alvo.indexOf("leads:") === 0 ? alvo.slice(6) : ""
         require(`${__hooks}/push.js`).notifica(e.app, r.getString("empresa"), "ia", {
-          titulo: leads === "prontas" ? "Mensagens prontas" : "Busca de leads", corpo: t, tag: leads === "prontas" ? "rascunhos-noite" : "busca-leads", url: leads ? "/?busca=" + encodeURIComponent(leads) + "#mensagens" : "/#" + alvo.replace(/^tela:/, ""),
+          titulo: leads === "prontas" ? "Mensagens prontas" : "Busca de leads", corpo: t, tag: leads === "prontas" ? "rascunhos-noite" : "busca-leads", url: leads ? "/?busca=" + encodeURIComponent(leads) + "#mensagens" : "/#" + alvo.replace(/^tela:/, ""), alvo: ir,
         })
         e.next(); return
       }
       require(`${__hooks}/push.js`).notifica(e.app, r.getString("empresa"), dep ? "depoimento" : "ia", dep ? {
-        titulo: "Novo depoimento", corpo: t.length > 180 ? t.slice(0, 177) + "…" : t, url: "/#depoimentos", tag: "depoimento",
+        titulo: "Novo depoimento", corpo: t.length > 180 ? t.slice(0, 177) + "…" : t, url: "/#depoimentos", tag: "depoimento", alvo: ir,
       } : {
         titulo: "Assistente AbertoCore", corpo: t.length > 180 ? t.slice(0, 177) + "…" : t, url: "/#mensagens", tag: "ia", ia: true,
-        contato: r.getInt("contato") || null,
+        contato: r.getInt("contato") || null, alvo: ir,
       })
     }
   } catch (err) { e.app.logger().warn("push: aviso IA falhou", "erro", String(err)) }
